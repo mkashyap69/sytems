@@ -9,7 +9,8 @@ Strategy: **prove the core loop with a small, polished slice first**, then scale
 ### Phase 0: Foundations & Spikes (~2–3 weeks)
 **Goal:** de-risk the hardest technical bets and set up the factory.
 - Monorepo (pnpm + Turborepo), Expo app running on **iOS, Android, and Web**, CI pipeline.
-- **Canvas spike:** drag nodes, draw wires, 500 animated particles. Test on a mid-range Android phone + Safari + Chrome. **Go/no-go decision on Skia vs SVG** for web.
+- **3D spike:** port the `prototypes/rush-hour.html` scene to React Three Fiber in the Expo app. Measure frame rate, memory and load time on a mid-range Android phone, an iPhone, and Safari/Chrome on the web. **Go/no-go on the device tiers** (and when to fall back to the 2D Blueprint view).
+- **Art pipeline test:** one character (Pip) modeled, rigged and exported to glTF with 3 animation clips, loaded in the app.
 - **Sim engine v0:** Client, Load Balancer, Server, Cache, Database, plus 10 golden scenarios.
 - **Content schema + `content-cli` v0** with one sample level running end to end from YAML.
 - Art direction explorations (city map + canvas), character sketches, metaphor dictionary sign-off.
@@ -129,7 +130,9 @@ Crash-free sessions ≥ 99.5% · canvas at 60 fps on target devices · API p95 <
 | Risk | Impact | Mitigation |
 |------|--------|-----------|
 | Content volume / accuracy | Very high | Concept graph + CI coverage linter, AI-assisted drafting with mandatory expert review, vertical-slice-first, analytics-driven rework |
-| Canvas performance on web or low-end Android | High | Phase 0 spike before committing. SVG fallback behind the same renderer interface. Particle count scales with device capability. |
+| 3D performance on low-end Android and older iPhones | High | Phase 0 spike on real devices. Device tiers, instancing, compressed assets, and the 2D Blueprint view as a full fallback. |
+| 3D art cost (5 characters, ~13 districts of buildings) | High | Modular building kit shared across districts, one toon shader, characters built once and reused. Budget a contract 3D artist from Phase 1. |
+| App size from 3D assets | Medium | Stream each World's assets on demand. Only World 0–1 ship in the app. |
 | Simulator feels "fake" or misleading | High | Explicitly "pedagogical, not production" with real-world anchors. Golden scenarios. Expert sign-off per World. |
 | Boredom / drop-off mid-journey | High | Mission rotation rules, adaptive difficulty, story cliffhangers, events, step-level analytics ([Game Design §7](01-game-design.md#7-anti-boredom--anti-drift-playbook)) |
 | Experts find it too basic | Medium | Placement, Fast-Track Gates, Pro Mode, Hard Mode, Expeditions |
@@ -146,7 +149,7 @@ These are your calls. My recommendation is listed for each.
 | # | Decision | Options | Recommendation |
 |---|----------|---------|----------------|
 | 1 | **App name** | "Stackopolis" (working title) or another name | Decide before Phase 2 (store listing). Check trademark and domain availability. |
-| 2 | **Art style** | Cozy isometric city · blueprint + neon · pixel art | Blueprint + neon for the canvas, cozy isometric for the city map |
+| 2 | **Art style** | ~~Cozy isometric · blueprint + neon · pixel art~~ | **Decided:** 3D toon "Blueprint Night" city with a 2D Blueprint view as fallback. See [Game Design §10](01-game-design.md#10-feel--art-direction-a-living-3d-city) and `prototypes/rush-hour.html`. |
 | 3 | **Backend** | Supabase · custom Node + Postgres + Redis | Supabase for speed. Keep the domain logic in `game-core` so we can move later. |
 | 4 | **Monetization** | Free · freemium subscription · one-time purchase · B2B only | Freemium: core path free forever; subscription unlocks AI mock interviews, Expeditions, unlimited freezes, Sprint mode. B2B teams later. |
 | 5 | **AI timing** | In MVP · Phase 3 | Phase 3. Prove the core loop first, and build the golden-set eval before shipping AI grading. |

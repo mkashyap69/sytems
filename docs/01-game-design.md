@@ -51,7 +51,7 @@ The **Drafting Table** is an interactive canvas where you design systems by drag
 1. **Drag** components from a tray (Client, DNS, CDN, Load Balancer, App Server, Cache, Database, Queue, Worker, and so on). Components unlock as you learn them.
 2. **Connect** them with wires. Wires carry a protocol (HTTP, gRPC, WebSocket, async message).
 3. **Tune** knobs with progressive disclosure: instance count, cache TTL, replication mode, shard key, retry policy. Beginners see 1 or 2 knobs, advanced players see more.
-4. **Run.** Pip-dots stream along the wires. Busy components glow orange, then red. Queues visibly fill up. Live meters show **latency (p50/p95/p99)**, **throughput**, **error rate**, **cost per month**, and **availability**.
+4. **Run.** The district comes alive in 3D: Pip drones fly each request's route, drones circle busy buildings as queues build, customers line up outside, and rings glow mint, amber, then coral as load rises (see §10). Live meters show **latency (p50/p95/p99)**, **throughput**, **error rate**, **cost per month**, and **availability**.
 5. **Get explanations, not just numbers.** "Your database hit 140% capacity because 90% of traffic is reads and nothing sits in front of it. A cache or read replicas would help."
 6. **Survive the Gremlin.** Mid-run events: a server dies, a traffic spike, a region goes down, a hot key, a slow dependency.
 7. **Earn stars** for meeting the mission goals (SLO, budget, resilience rules). Extra stars for elegance (fewer components, lower cost).
@@ -202,9 +202,39 @@ If the user has an interview date, the path is compressed: high-yield concepts a
 | **Shop** | Freezes, skins (soft currency) |
 | **Settings** | Goal, reminders, depth mode, accessibility, account |
 
-## 10. Feel & art direction (to decide)
+## 10. Feel & art direction: a living 3D city
 
-- **Visual style options:** (a) cozy isometric city, (b) clean "blueprint paper" look with neon traffic, (c) pixel-art city. Recommendation: **(b) blueprint + neon traffic** for the canvas, with **(a) cozy isometric** for the city map. Technical visuals stay crisp while the world stays warm.
-- **Motion:** satisfying micro-animations on success, traffic particles, characters with simple expressive states (e.g. Rive animations).
-- **Sound:** soft UI clicks, a "city hum" that gets busier as traffic rises, an alarm when the Gremlin appears. All optional.
-- **Reduced-motion mode** and a **color-blind-safe** palette from day one.
+**Decision:** Stackopolis is a real 3D game. Every system you build is a small 3D diorama of a city district, simulated live. A playable prototype of this direction exists: `prototypes/rush-hour.html` ("Rush Hour", Mission 5.3).
+
+### The look: "Blueprint Night" in 3D
+- **Toon-shaded 3D** (stepped lighting, ink outlines) on a night-blue blueprint grid. Buildings carry glowing white edge lines, as if a blueprint came to life.
+- **Lit windows mean learned.** Districts you've completed glow warm. Locked ones stay dark outlines in the distance.
+- **Amber is motion:** traffic, Pip and the next action. **Mint and coral** are kept for pass and fail.
+
+### The world *is* the simulation (real-world metaphors you can watch)
+| System concept | What you see in 3D |
+|----------------|--------------------|
+| Request | A **Pip delivery drone** carrying an envelope, flying hop by hop: host gate → kitchen → ready shelf → storeroom → back to the customer |
+| Latency / queueing | Drones **circle and wait** above a busy building. The swarm grows as utilization approaches 100% |
+| Errors / timeouts | Drones **spark and fall** out of the sky |
+| User experience | A **queue of customers** outside the gate that grows, stomps impatiently, or cheers as performance changes |
+| Server load | Chimney **smoke** thickens, the building's ground ring turns mint → amber → pulsing coral |
+| Database load | A **gauge** on the storeroom wall fills. A coral light pulses when it's overloaded |
+| Cache warm-up | Shelf **pastries light up** one by one as the hit ratio climbs |
+| Traffic volume | **Road dashes flow** faster as requests per second rise |
+| Failure injection | The **Gremlin runs in**, pulls a plug or empties the shelf, and the lights go out |
+| Replication | Ledger-copy warehouses linked to the storeroom, with replication lag shown on hover |
+
+### 3D characters
+- Wren, Pip, Mayor Hale, the Gremlin and Vex as **toon 3D models** with ink outlines, matching the 2D character sheets (which become the model sheets for 3D artists).
+- They live **in the scene**: they face the camera, gesture while talking, and speak in speech bubbles anchored to their heads. The Gremlin physically runs to its target.
+- Production characters are modeled and rigged in Blender, exported as glTF with skeletal animation clips. The animation states in each character sheet (idle, talk, point, celebrate, worry, run, sabotage, flee) are the clip list.
+
+### Game feel
+- **Camera:** drag to orbit, pinch or scroll to zoom, a smooth cinematic sweep on mission start, and **Follow Pip** to ride along with a single request while its hop-by-hop latency builds up on screen.
+- **Juice:** buildings pop in with an elastic bounce and a dust burst, stars burst on success, the toast confirms each action, and the Gremlin flickers with a cyan "glitch" double.
+- **Tap anything:** buildings open an inspector (load, latency, cost, Remove). Drones become followable.
+- **Plain vs. real names:** one toggle switches every label between "Kitchen / Ready shelf / Storeroom" and "App server / Cache / Database", the plain-words-first pillar in the UI itself.
+- **Clear view:** a **2D Blueprint view** of the same graph (the Design canvas look) for small screens, screen readers, low-end devices and anyone who prefers it. Same simulation, same grading.
+- **Sound** (optional): a city hum that thickens with traffic, drone whirs, a Gremlin cackle, a bell on each star.
+- **Reduced-motion mode** (fewer particles, no camera sweeps or bobbing) and a **color-blind-safe** palette from day one.
