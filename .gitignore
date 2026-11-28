@@ -1,0 +1,10 @@
+node_modules/
+.turbo/
+dist/
+.expo/
+web-build/
+*.log
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json
