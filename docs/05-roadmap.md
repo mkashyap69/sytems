@@ -1,0 +1,165 @@
+# 05 · Roadmap
+
+Strategy: **prove the core loop with a small, polished slice first**, then scale content. The canvas + simulator + story + streak loop has to be fun before we write 200 levels for it.
+
+*Durations below assume a small team (about 2 engineers, 1 content lead, 1 designer, part-time expert reviewers). A solo builder should roughly double them.*
+
+## 1. Phases
+
+### Phase 0: Foundations & Spikes (~2–3 weeks)
+**Goal:** de-risk the hardest technical bets and set up the factory.
+- Monorepo (pnpm + Turborepo), Expo app running on **iOS, Android, and Web**, CI pipeline.
+- **Canvas spike:** drag nodes, draw wires, 500 animated particles. Test on a mid-range Android phone + Safari + Chrome. **Go/no-go decision on Skia vs SVG** for web.
+- **Sim engine v0:** Client, Load Balancer, Server, Cache, Database, plus 10 golden scenarios.
+- **Content schema + `content-cli` v0** with one sample level running end to end from YAML.
+- Art direction explorations (city map + canvas), character sketches, metaphor dictionary sign-off.
+
+**Exit:** one level, authored in YAML, playable on all three platforms.
+
+### Phase 1: Vertical Slice / MVP (~8 weeks)
+**Goal:** prove people come back, have fun, and actually learn.
+- **Content:** W0 complete, W1 chapters 1.1–1.3, plus 2 "Rush Hour preview" build levels (the wow moment of scaling).
+- **Lesson player** with 8 mission types: Story, Picture Cards, Build, Gremlin Attack, Trade-off Duel, Sequence It, Sort It, Pocket It (+ standard quiz).
+- **Canvas v1:** about 10 components, Run, explanations, stars, Hard Mode.
+- **Game core:** XP, daily goal, streak + freeze, FSRS Morning Rounds, mastery states.
+- **Onboarding:** the 60-second hook, goal, daily target, placement-lite.
+- **Accounts:** guest → account upgrade, cloud sync via the event outbox.
+- City map v1, profile, analytics, crash reporting.
+- **Release:** public web beta link + TestFlight / Play internal testing.
+
+**Exit criteria:** 30–50 testers for 2+ weeks. Lesson completion ≥ 80%. A healthy D7 retention signal. Testers can explain W0/W1 concepts in their own words (checked manually via Teach Pip prompts).
+
+### Phase 2: Core Path & Public Launch (~10–12 weeks)
+**Goal:** a complete, launchable beginner-to-intermediate journey.
+- **Content:** W1–W5 complete with capstones (What happens when you type a URL, Typeahead UI, Infinite Feed, Rate Limiter, Food-Delivery API, URL Shortener, Pastebin, Photo-Sharing App, 1 → 10M Users).
+- **Interview Dojo v1:** Seven Doors, Estimation gym, Boss interviews (non-AI: structured checklist + self-assessment against the model answer).
+- **More mission types:** Estimation Sprint, Follow Pip, Spot the Flaw, Config Puzzle, Speed Round.
+- **Fast-Track Gates** and full adaptive placement.
+- **Engagement:** leagues, achievements, Bytes + shop, smart notifications, Daily Incident with server verification, share cards.
+- City map v2 (districts light up, buildings grow).
+- **Store launch:** iOS + Android + Web.
+
+**Exit:** retention targets met (§4). Crash-free sessions ≥ 99.5%.
+
+### Phase 3: Depth & AI (~10–12 weeks)
+- **Content:** W6–W8 + first 6 Grand Expeditions (News Feed, Chat, Video Streaming, Cloud Storage, Ride-Hailing, Ticket Booking).
+- **AI:** Teach Pip grading, AI mock interviewer, smart hints, each gated by golden-set evals, with quotas.
+- **Interview Readiness score** and **Interview Sprint mode**.
+- Blueprint gallery + sharing, Sandbox mode, first seasonal event.
+- Monetization, if chosen (§6).
+
+### Phase 4: Mastery & Scale (~12+ weeks)
+- **Content:** W9–W12, remaining Expeditions, the **Launch Day** finale.
+- **Community:** friends, guilds, community design reviews of shared blueprints (with moderation).
+- **Teams / B2B:** companies use Stackopolis for engineer onboarding and interview prep.
+- Localization (starting with the top requested languages).
+
+### Ongoing live ops
+- New Daily Incident every day (procedurally generated from templates, plus curated specials).
+- Monthly content drop (new Expedition or event).
+- Seasonal events ("Black Friday Rush", "Region Down Day").
+- A continuous A/B testing program on onboarding, notifications, and difficulty.
+
+## 2. Content production: the real long pole
+
+About 200 levels + 28 capstones + 20 Expeditions is a large body of expert content. Engineering is not the bottleneck. Content is.
+
+### Per-level pipeline
+| Stage | Who | Est. time |
+|-------|-----|-----------|
+| 1. Outline from concept graph (concepts, beats, mission mix) | Content lead | 0.5 h |
+| 2. Draft all 3 depth layers + items (AI-assisted drafting) | Content author | 2–3 h |
+| 3. Build & tune simulation scenarios, reference solution | Content engineer | 1–2 h |
+| 4. Technical accuracy review | Senior engineer | 1 h |
+| 5. Plain-words review (read by a non-engineer) | Reviewer | 0.5 h |
+| 6. Playtest + fix | Team | 0.5–1 h |
+| **Total** | | **~6–8 h per level** |
+
+**Rough totals:** levels ~1,400 h · capstones ~400 h (≈15 h each) · Expeditions ~400 h (≈20 h each). **About 2,200 hours of content work in total**, spread across phases. AI-assisted drafting cuts stage 2, but stages 4 and 5 (human review) are never skipped.
+
+### Quality gates
+- `content-cli` must pass: schema, prerequisites, coverage, solvability, readability.
+- Each World gets a **pre-release external cross-check** against interview topic lists ([Learning Design §8.4](02-learning-design.md#84-external-cross-check)).
+- After launch, **step-level analytics** flag confusing content for rework.
+
+## 3. Milestone summary
+
+| Milestone | What a user can do |
+|-----------|--------------------|
+| **M0** (end of Phase 0) | Play one sample level on phone and web |
+| **M1** (end of Phase 1) | Full first week of daily play: W0 + part of W1, streaks, reviews, first canvas builds |
+| **M2** (end of Phase 2) | Go from zero to designing a URL shortener and a photo-sharing app, with leagues and Daily Incidents. Public launch. |
+| **M3** (end of Phase 3) | Distributed systems and microservices, famous-system Expeditions, AI mock interviews |
+| **M4** (end of Phase 4) | The full journey through Launch Day, community and teams |
+
+## 4. Success metrics
+
+Targets are starting hypotheses to calibrate with real data, not promises.
+
+### North star
+**Weekly Habit Learners:** users who complete 3+ sessions in a week **and** move at least one concept to Mastered. It captures both habit and actual learning.
+
+### Engagement
+| Metric | Initial target |
+|--------|----------------|
+| D1 retention | ≥ 45% |
+| D7 retention | ≥ 25% |
+| D30 retention | ≥ 12% |
+| Daily goal hit rate (of daily actives) | ≥ 70% |
+| Lesson completion rate | ≥ 85% |
+| Median session length | 8–15 min |
+| Users with a 7+ day streak (of weekly actives) | ≥ 30% |
+
+### Learning
+| Metric | Initial target |
+|--------|----------------|
+| Review recall rate | ≥ 85% |
+| Boss first-attempt pass rate | 50–70% (hard but fair) |
+| AI vs human grading agreement (golden set) | ≥ 85% within 1 rubric point |
+| Self-reported interview outcome (opt-in survey) | Tracked, used for case studies |
+
+### Content health (per step)
+Drop-off rate, retries, hint usage, and time-vs-estimate. Any step with more than 2× the median drop-off is automatically flagged for review.
+
+### Technical
+Crash-free sessions ≥ 99.5% · canvas at 60 fps on target devices · API p95 < 300 ms · AI cost per active user within budget.
+
+## 5. Risks & mitigations
+
+| Risk | Impact | Mitigation |
+|------|--------|-----------|
+| Content volume / accuracy | Very high | Concept graph + CI coverage linter, AI-assisted drafting with mandatory expert review, vertical-slice-first, analytics-driven rework |
+| Canvas performance on web or low-end Android | High | Phase 0 spike before committing. SVG fallback behind the same renderer interface. Particle count scales with device capability. |
+| Simulator feels "fake" or misleading | High | Explicitly "pedagogical, not production" with real-world anchors. Golden scenarios. Expert sign-off per World. |
+| Boredom / drop-off mid-journey | High | Mission rotation rules, adaptive difficulty, story cliffhangers, events, step-level analytics ([Game Design §7](01-game-design.md#7-anti-boredom--anti-drift-playbook)) |
+| Experts find it too basic | Medium | Placement, Fast-Track Gates, Pro Mode, Hard Mode, Expeditions |
+| Beginners find it too hard | Medium | Plain layer, worked examples, hints, no punishing lives system |
+| AI cost or quality | Medium | Quotas, caching, schema outputs, golden-set evals, full non-AI fallback |
+| Scope creep | High | Strict phase exit criteria. Every new feature must serve the core loop or retention metrics. |
+| Streak mechanics feel manipulative | Medium | Freezes, repair window, no guilt-tripping copy, easy opt-outs, notification caps |
+| App store review / policy | Low | Standard compliance, age gate, privacy labels, data deletion |
+
+## 6. Open decisions
+
+These are your calls. My recommendation is listed for each.
+
+| # | Decision | Options | Recommendation |
+|---|----------|---------|----------------|
+| 1 | **App name** | "Stackopolis" (working title) or another name | Decide before Phase 2 (store listing). Check trademark and domain availability. |
+| 2 | **Art style** | Cozy isometric city · blueprint + neon · pixel art | Blueprint + neon for the canvas, cozy isometric for the city map |
+| 3 | **Backend** | Supabase · custom Node + Postgres + Redis | Supabase for speed. Keep the domain logic in `game-core` so we can move later. |
+| 4 | **Monetization** | Free · freemium subscription · one-time purchase · B2B only | Freemium: core path free forever; subscription unlocks AI mock interviews, Expeditions, unlimited freezes, Sprint mode. B2B teams later. |
+| 5 | **AI timing** | In MVP · Phase 3 | Phase 3. Prove the core loop first, and build the golden-set eval before shipping AI grading. |
+| 6 | **AI model per route** | Claude Opus 5.5 for everything · cheaper models (Sonnet 5.5 / Haiku 5.5) for hints or grading | Start with Opus 5.5 and per-route effort settings. Revisit with eval data and real cost numbers. |
+| 7 | **Primary audience at launch** | Interview preppers · working devs leveling up · students | Interview preppers (clear, urgent motivation) without narrowing the content |
+| 8 | **Localization** | English only · English + others | English at launch. Structure strings for i18n from day one. |
+| 9 | **Who writes content** | You + AI-assisted drafting · hired experts · community contributors | You/content lead + AI drafting, with paid senior-engineer reviewers per World |
+| 10 | **Social scope** | Leagues only · friends · guilds · community reviews | Leagues + friends at launch. Guilds and reviews in Phase 4. |
+
+## 7. Immediate next steps (once the plan is approved)
+
+1. Lock decisions 1–3 (name, art direction, backend).
+2. Set up the monorepo, the Expo app (iOS/Android/Web), and CI.
+3. Run the **canvas spike** and the **sim engine v0**. Make the Skia go/no-go call.
+4. Write the **concept graph for W0–W1** and the first 3 levels in YAML.
+5. Build the lesson player + 4 mission types and get one level playable end to end on all platforms.
