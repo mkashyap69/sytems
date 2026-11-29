@@ -1,0 +1,177 @@
+import { initialState, replay } from '@stackopolis/game-core';
+import type { GameEvent, PlayerState } from '@stackopolis/game-core';
+import type { Account, ApiClientOptions, Clock, FlushResult, Rejection, SyncResponse } from './types';
+
+const realClock: Clock = { now: () => Date.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
+
+interface Persisted {
+  outbox: GameEvent[];
+  /** Last state returned by the server (null until the first successful sync). */
+  server: PlayerState | null;
+  userId: string | null;
+  /** Ids the server permanently refused. Kept so the app can surface them. */
+  rejected: Rejection[];
+}
+
+export class ApiClient {
+  private readonly opts: Required<Omit<ApiClientOptions, 'fetch' | 'clock' | 'random'>> & {
+    fetch: typeof fetch;
+    clock: Clock;
+    random: () => number;
+  };
+  private data: Persisted = { outbox: [], server: null, userId: null, rejected: [] };
+  private loaded: Promise<void> | null = null;
+  private account: Account | null = null;
+  private inflight: Promise<FlushResult> | null = null;
+  private listeners = new Set<() => void>();
+
+  constructor(options: ApiClientOptions) {
+    this.opts = {
+      namespace: 'stackopolis',
+      batchSize: 200,
+      maxRetries: 4,
+      baseDelayMs: 1000,
+      maxDelayMs: 60_000,
+      fetch: (...a) => globalThis.fetch(...a),
+      clock: realClock,
+      random: () => 0,
+      ...options,
+    } as ApiClient['opts'];
+  }
+
+  private get key() {
+    return `${this.opts.namespace}:sync`;
+  }
+
+  private load(): Promise<void> {
+    this.loaded ??= (async () => {
+      const raw = await this.opts.storage.getItem(this.key);
+      if (raw) this.data = { ...this.data, ...(JSON.parse(raw) as Partial<Persisted>) };
+    })();
+    return this.loaded;
+  }
+
+  private async persist(): Promise<void> {
+    await this.opts.storage.setItem(this.key, JSON.stringify(this.data));
+    for (const l of this.listeners) l();
+  }
+
+  /** Subscribe to local changes (enqueue, flush results). */
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  get isGuest(): boolean {
+    return this.account === null;
+  }
+
+  /** Restore persisted data. Call once at startup (other methods call it implicitly). */
+  async init(): Promise<void> {
+    await this.load();
+  }
+
+  /** Attach an authenticated account (e.g. after sign-in). Pending events stay queued. */
+  setAccount(account: Account | null): void {
+    this.account = account;
+  }
+
+  /**
+   * Guest to account upgrade: keep the local outbox, attach the account and push everything.
+   * Event ids are client-generated, so events the server already has are reported as duplicates.
+   */
+  async upgradeGuest(account: Account): Promise<FlushResult> {
+    await this.load();
+    this.account = account;
+    this.data.userId = account.userId;
+    await this.persist();
+    return this.flush();
+  }
+
+  /** Write an event locally first; sync happens on flush(). Re-enqueueing an id is a no-op. */
+  async enqueue(event: GameEvent): Promise<void> {
+    await this.load();
+    if (this.data.outbox.some((e) => e.id === event.id)) return;
+    if (this.data.server?.seen[event.id]) return;
+    this.data.outbox.push(event);
+    await this.persist();
+  }
+
+  async pending(): Promise<GameEvent[]> {
+    await this.load();
+    return [...this.data.outbox];
+  }
+
+  async rejected(): Promise<Rejection[]> {
+    await this.load();
+    return [...this.data.rejected];
+  }
+
+  /** Optimistic state: last server state plus every unacknowledged event. */
+  async getState(): Promise<PlayerState> {
+    await this.load();
+    return replay(this.data.outbox, this.data.server ?? initialState());
+  }
+
+  /** Send everything pending. Concurrent calls share one run. */
+  flush(): Promise<FlushResult> {
+    this.inflight ??= this.run().finally(() => {
+      this.inflight = null;
+    });
+    return this.inflight;
+  }
+
+  private async run(): Promise<FlushResult> {
+    await this.load();
+    const rejected: Rejection[] = [];
+    let sent = 0;
+    if (!this.account) return { ok: false, reason: 'guest', sent, rejected };
+
+    while (this.data.outbox.length > 0) {
+      const batch = this.data.outbox.slice(0, this.opts.batchSize);
+      const res = await this.postWithRetry(batch);
+      if ('failure' in res) return { ok: false, reason: res.failure, sent, rejected };
+      const done = new Set([...res.accepted, ...res.duplicate, ...res.rejected.map((r) => r.id)]);
+      // Anything the server did not mention stays queued; guard against an endless loop.
+      const before = this.data.outbox.length;
+      this.data.outbox = this.data.outbox.filter((e) => !done.has(e.id));
+      this.data.server = res.state;
+      this.data.rejected.push(...res.rejected);
+      rejected.push(...res.rejected);
+      sent += batch.length;
+      await this.persist();
+      if (this.data.outbox.length === before) return { ok: false, reason: 'server-error', sent, rejected };
+    }
+    return { ok: true, sent, rejected };
+  }
+
+  private async postWithRetry(
+    batch: GameEvent[],
+  ): Promise<SyncResponse | { failure: 'offline' | 'unauthorized' | 'server-error' }> {
+    const { maxRetries, baseDelayMs, maxDelayMs, clock, random } = this.opts;
+    let failure: 'offline' | 'server-error' = 'offline';
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      if (attempt > 0) {
+        const delay = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
+        await clock.sleep(delay * (1 + random() * 0.25));
+      }
+      try {
+        const token = await this.account!.getToken();
+        const r = await this.opts.fetch(`${this.opts.baseUrl}/sync`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify({ events: batch }),
+        });
+        if (r.status === 401 || r.status === 403) return { failure: 'unauthorized' };
+        if (r.status === 200) return (await r.json()) as SyncResponse;
+        if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
+          return { failure: 'server-error' };
+        }
+        failure = 'server-error';
+      } catch {
+        failure = 'offline';
+      }
+    }
+    return { failure };
+  }
+}
