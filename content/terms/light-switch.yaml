@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "light-switch"
+"plain": "Light switch"
+"real": "Bit"
+"oneLiner": "The smallest piece of data: a single on or off, written 0 or 1."

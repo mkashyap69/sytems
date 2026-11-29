@@ -1,0 +1,138 @@
+"kind": "level"
+"id": "w0.three-rooms"
+"world": "w0"
+"chapter": "what-is-a-system"
+"title": "Window, kitchen and storeroom"
+"plainTitle": "Three rooms and a rented building"
+"concepts":
+- "frontend-backend"
+- "database"
+- "cloud"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "I want customers to order online. So I need a menu they can see, a kitchen that takes the orders, and somewhere to keep the records."
+  - "speaker": "Wren"
+    "text": "Three rooms, three jobs. Let me show you."
+  - "speaker": "Aunt Lila"
+    "text": "But I do not own a building big enough. I only have my stand!"
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The shop window shows the menu. It sits on the customer's own phone or laptop."
+  - "plain": "The back of house does the real work: check the price, take the order, make the drink."
+  - "plain": "The storeroom keeps the records: what was ordered and what each drink costs. It must not lose them."
+  - "plain": "You do not have to build a kitchen. You can rent one by the hour from a company with big buildings."
+  - "plain": "Those buildings sit in different districts of the world. Pick a district near your customers, so Pip has less road to run."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The shop window is the part people see and touch."
+    "reveal":
+      "term": "shop-window"
+      "definition": "Frontend: the pages and screens that run on the customer's own device."
+  - "plain": "The back of house runs the rules and does the work."
+    "reveal":
+      "term": "back-of-house"
+      "definition": "Backend: the logic that runs on your servers and talks to the data."
+  - "plain": "The storeroom is where records live for good."
+    "reveal":
+      "term": "storeroom"
+      "definition": "A database: the durable store where the system keeps its data."
+  - "plain": "The rented kitchen is computing power you hire instead of owning."
+    "reveal":
+      "term": "rented-kitchen"
+      "definition": "The cloud: machines (virtual machines) and ready-made services rented from a provider and billed by use."
+  - "plain": "The district you rent in matters."
+    "reveal":
+      "term": "city-district"
+      "definition": "A region is a cluster of the provider's data centres in one part of the world."
+- "beat": "play"
+  "type": "build"
+  "prompt": "Connect the Kitchen to the Storeroom, so every order passes through the back of house and is recorded."
+  "starter":
+    "nodes":
+    - "id": "customers"
+      "kind": "client"
+      "plainName": "Customers"
+      "realName": "Clients"
+    - "id": "kitchen"
+      "kind": "server"
+      "plainName": "Kitchen"
+      "realName": "App server"
+    - "id": "storeroom"
+      "kind": "database"
+      "plainName": "Storeroom"
+      "realName": "Database"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen"
+  "palette":
+  - "server"
+  - "database"
+  "goals":
+  - "readPathIncludes":
+      "kind": "database"
+  - "p99LatencyMs":
+      "max": 200
+  - "errorRate":
+      "max": 0.01
+  "scenario":
+    "readRps": 40
+    "writeRps": 10
+    "curve": "steady"
+    "durationSec": 24
+  "solution":
+    "nodes": []
+    "edges":
+    - "from": "kitchen"
+      "to": "storeroom"
+  "hints":
+  - "Right now orders reach the Kitchen but nothing is recorded."
+  - "Draw a road from the Kitchen to the Storeroom."
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin edits the menu in a customer's shop window and sets a lemonade price of one cent. The window sends the order."
+  "question": "Where should the real price be checked?"
+  "options":
+  - "text": "In the shop window, because it shows the price."
+    "correct": false
+  - "text": "In the back of house, which looks up the true price in the storeroom."
+    "correct": true
+  - "text": "Nowhere. Customers are honest."
+    "correct": false
+  "explanation": "Anything on the customer's device can be changed by the customer. The backend must check every rule, such as prices and permissions."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Aunt Lila is just starting. Should she build her own kitchen or rent one?"
+  "options":
+  - "label": "Buy and run her own machines"
+    "pros":
+    - "Full control"
+    - "Cheaper at very large scale"
+    "cons":
+    - "Big up-front cost and weeks of setup"
+    - "She must fix broken hardware herself"
+  - "label": "Rent a kitchen from a provider"
+    "pros":
+    - "Ready in minutes, pay by use"
+    - "Provider repairs hardware and offers ready-made storerooms"
+    "cons":
+    - "Depends on the provider"
+    - "Bills grow with use"
+  "bestOption": 1
+  "explanation": "For a young product, speed and low risk win, so rent. Owning hardware pays off only when scale is huge and the team can run it."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "Frontend is what people see, backend does the work, the database keeps the records."
+  - "The backend enforces the rules, because anything on a customer's device can be changed."
+  - "The cloud means renting machines and services by use, in a region near your customers."
+  "interviewCard":
+    "question": "What is the cloud, and why would you use it?"
+    "answer": "Renting compute, storage and managed services from a provider, billed by use. It removes up-front hardware cost and ops work. I would pick regions near users and note the trade-offs: vendor lock-in and cost at large scale."
+  "sayItLikeAPro": "I would split it into a frontend, a stateless backend and a managed database in a region near our users."
+  "cliffhanger": "The stand is wired up. But how fast can one kitchen really cook?"

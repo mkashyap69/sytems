@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "directory-entry"
+"plain": "Directory entry"
+"real": "DNS record"
+"oneLiner": "One line in the directory. Its type, such as A, CNAME or MX, says what kind of answer it holds."

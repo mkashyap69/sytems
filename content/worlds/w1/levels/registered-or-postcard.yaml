@@ -1,0 +1,91 @@
+"kind": "level"
+"id": "w1.registered-or-postcard"
+"world": "w1"
+"chapter": "delivery-promises"
+"title": "Registered mail or postcard?"
+"plainTitle": "Delivery promises"
+"concepts":
+- "tcp"
+- "udp"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Mayor Hale"
+    "text": "My payment letter to the supplier must arrive complete. But my video call with them keeps freezing for no reason!"
+  - "speaker": "Wren"
+    "text": "Two kinds of messages need two kinds of promises. One must never be lost. The other must never be late."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Registered mail: you knock, they answer, you reply. Only then do you send the parcels."
+  - "plain": "Each parcel gets a signed receipt. A parcel with no receipt is sent again. Everything is opened in order."
+  - "plain": "A postcard needs no knock and no receipt. It may be lost, and nobody checks. But it is quick and light."
+  - "plain": "For a live call, an old postcard is useless. A newer one has already arrived. So skipping the receipts is fine."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The promise that nothing is lost and all is in order is registered mail."
+    "reveal":
+      "term": "registered-mail"
+      "definition": "TCP: reliable, ordered delivery using sequence numbers, acknowledgments and retransmission."
+  - "plain": "The knock, answer and reply is a short opening ritual."
+    "reveal":
+      "term": "knock-knock"
+      "definition": "The three-way handshake: SYN, SYN-ACK, ACK. It costs one round trip before data flows."
+  - "plain": "The no-receipt kind is the postcard."
+    "reveal":
+      "term": "postcard"
+      "definition": "UDP: send and forget. No handshake, no resend, no ordering. Used for live video, games and DNS."
+- "beat": "play"
+  "type": "sequenceIt"
+  "prompt": "Put one registered-mail delivery in order."
+  "steps":
+  - "The customer knocks: \"May I send you things?\""
+  - "The kitchen answers: \"Yes, I am ready.\""
+  - "The customer replies: \"Good, sending now.\""
+  - "The customer sends numbered parcels"
+  - "The kitchen signs a receipt for each parcel it got"
+  - "A parcel with no receipt is sent again"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "A live video call between Aunt Lila and the supplier uses registered mail. One lost frame makes the whole picture freeze while it is resent."
+  "question": "What should live video use?"
+  "options":
+  - "text": "Registered mail (TCP) with even more resending."
+    "correct": false
+  - "text": "Postcards (UDP), so a lost frame is skipped and the next one shows right away."
+    "correct": true
+  - "text": "Text messages."
+    "correct": false
+  "explanation": "For real-time media, a late packet is useless. UDP, or QUIC built on it, avoids waiting for a resend. Freshness beats completeness."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "The Mayor's payment confirmation must reach the supplier. Which promise should it use?"
+  "options":
+  - "label": "Registered mail (TCP)"
+    "pros":
+    - "Nothing is lost"
+    - "Arrives in order"
+    "cons":
+    - "Opening costs one round trip"
+    - "A lost packet stalls everything behind it"
+  - "label": "Postcard (UDP)"
+    "pros":
+    - "No setup, very fast"
+    "cons":
+    - "It may never arrive, and nobody tells you"
+  "bestOption": 0
+  "explanation": "Payments must arrive intact. Use TCP, or UDP with your own reliability, which is a lot of work. Reserve UDP for data that goes stale."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "TCP is registered mail: a handshake, receipts, resends and ordering."
+  - "UDP is a postcard: no promises, but fast. Good for video calls, games and DNS."
+  - "Opening a TCP connection costs one round trip before data moves."
+  "interviewCard":
+    "question": "TCP versus UDP: when would you pick each?"
+    "answer": "TCP for anything that must arrive complete and in order: web, APIs, databases, file transfer. UDP when freshness matters more than completeness or the app brings its own reliability: live audio and video, games, DNS, and QUIC underneath HTTP/3. The cost of TCP is a handshake round trip and head-of-line delay on loss."
+  "sayItLikeAPro": "I would use TCP by default, and UDP where a late packet is worse than a lost one."
+  "cliffhanger": "Registered mail is safe, but it takes time to open each line. How slow is it in the real world?"

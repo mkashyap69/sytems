@@ -1,7 +1,13 @@
-kind: world
-id: w1
-title: "Bakery Street"
-order: 1
-chapters:
-  - id: c1
-    title: "Rush hour"
+"kind": "world"
+"id": "w1"
+"title": "Roads & Addresses"
+"order": 1
+"chapters":
+- "id": "addresses"
+  "title": "Addresses"
+- "id": "delivery-promises"
+  "title": "Delivery promises"
+- "id": "city-directory"
+  "title": "The City Directory"
+- "id": "c1"
+  "title": "Preview: Rush hour"

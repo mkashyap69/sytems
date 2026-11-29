@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "dns-ttl"
+"title": "DNS caching and TTL"
+"plainTitle": "The shelf-life stamp"
+"summary": "Each answer carries a time to live. Everyone may reuse it until that time passes. So a change is not seen everywhere at once."
+"prerequisites":
+- "dns-lookup"
+"interviewNotes": "TTL is how long a cache may keep an answer. 'Propagation' is just old answers expiring, so lower the TTL a day before a planned change. Short TTL gives fast change and more load, long TTL the opposite."
+"depth":
+  "plain": "Every directory answer has a shelf-life stamp. Until it expires, people reuse their old note. If you move the stand, some people keep walking to the old spot until their note expires."
+  "builder": "The authoritative server sets a TTL in seconds on each record. Resolvers, operating systems and browsers cache the answer for that long. 60 to 300 seconds suits records that change, and 3600 or more suits stable ones. There is no way to force every cache to drop an entry early, so DNS changes are slow to take full effect."
+  "interview": "Before a migration I would lower the TTL to 60 seconds a day or two ahead, make the change, then raise it again. DNS failover is bounded by the TTL, and some clients ignore it, so I would not rely on DNS alone for fast failover; I would put a load balancer or anycast address in front."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "directory-assistant"
+"plain": "Directory assistant"
+"real": "Recursive resolver"
+"oneLiner": "The helper (often your ISP or 1.1.1.1) that does the whole lookup for you and remembers answers."

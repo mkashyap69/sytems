@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "dns-records"
+"title": "DNS record types"
+"plainTitle": "Kinds of directory entry"
+"summary": "Each directory entry has a type: A for IPv4, AAAA for IPv6, CNAME for an alias, MX for mail, NS for who is in charge, TXT for notes, SRV for service and port."
+"prerequisites":
+- "dns-lookup"
+"interviewNotes": "Know A, AAAA, CNAME, MX, NS, TXT and SRV. A CNAME points a name at another name and cannot sit at the zone apex. MX sets where mail goes and its priority. TXT is for verification and email policy such as SPF."
+"depth":
+  "plain": "Some entries give a house address. Some say 'this name is just another name for that one'. Some say where to send the mail. Each type of entry answers a different kind of question."
+  "builder": "A maps a name to an IPv4 address and AAAA to IPv6. CNAME makes a name an alias of another name, which is useful for pointing www at a hosting provider. MX lists mail servers with priorities. NS lists the authoritative name servers. TXT holds free text used for domain verification and SPF or DKIM. SRV gives host and port for a service."
+  "interview": "I would use A and AAAA for the apex, a CNAME for subdomains that point at a managed service, and note that the apex cannot hold a CNAME so providers offer ALIAS or ANAME records. Mail needs MX plus SPF, DKIM and DMARC TXT records or messages land in spam."

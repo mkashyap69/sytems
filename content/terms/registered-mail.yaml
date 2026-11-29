@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "registered-mail"
+"plain": "Registered mail"
+"real": "TCP"
+"oneLiner": "A delivery promise: data arrives complete and in order, or the sender is told it failed."

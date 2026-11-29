@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "customers-per-hour"
+"plain": "Customers per hour"
+"real": "Throughput"
+"oneLiner": "How much work the system finishes in a given time, such as requests per second."

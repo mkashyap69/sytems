@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "public-private-ip"
+"title": "Public and private addresses"
+"plainTitle": "Street address and room number inside"
+"summary": "Public addresses are reachable from the internet. Private ranges (10.x, 172.16-31.x, 192.168.x) work only inside a network."
+"prerequisites":
+- "ip-address"
+"interviewNotes": "Know the three private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. Put databases on private addresses, and only edge components on public ones. NAT translates between them."
+"depth":
+  "plain": "A shop has a street address anyone can use. Inside, rooms have numbers that only staff understand. Customers do not need your room numbers."
+  "builder": "Public IPs are routable across the internet. Private IPs are reused in every home and company network and are not routable from outside. A NAT device maps many private machines to one public address. Only the front door components, like a load balancer, need a public address; databases stay private."
+  "interview": "I would keep databases, caches and internal services on private subnets with no public IP, and expose only the load balancer or gateway. That shrinks the attack surface. I would remember that behind NAT many users share one public IP, so per-IP rate limits can hit innocent users."

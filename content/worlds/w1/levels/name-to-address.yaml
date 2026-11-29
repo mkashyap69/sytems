@@ -1,0 +1,94 @@
+"kind": "level"
+"id": "w1.name-to-address"
+"world": "w1"
+"chapter": "city-directory"
+"title": "Asking the city directory"
+"plainTitle": "How a name finds its address"
+"concepts":
+- "dns-lookup"
+- "dns-records"
+"minutes": 8
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Mayor Hale"
+    "text": "I typed the stand's name into my phone. How does my phone know which building to go to?"
+  - "speaker": "Wren"
+    "text": "Nobody remembers house numbers. The city keeps a directory that turns names into addresses."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "You check your own notes first. Then your computer's notes."
+  - "plain": "If neither knows, you ask a directory assistant who looks it up for you, and remembers the answer."
+  - "plain": "The assistant starts at city hall, which says: ask the .com office. The .com office says: ask the shop's own listing office. That office gives the real address."
+  - "plain": "Every entry in the directory says what kind of answer it is: a house address, \"this name is just another name for that one\", where to send the mail, who runs the listing."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The whole system is the city directory."
+    "reveal":
+      "term": "city-directory"
+      "definition": "DNS: the system that turns a readable name into the address of the machine that serves it."
+  - "plain": "The helper who does the lookup is the directory assistant."
+    "reveal":
+      "term": "directory-assistant"
+      "definition": "A recursive resolver, such as your ISP's, 8.8.8.8 or 1.1.1.1. It does the lookup and caches answers."
+  - "plain": "Each line is a directory entry."
+    "reveal":
+      "term": "directory-entry"
+      "definition": "A DNS record. A and AAAA give IPv4 and IPv6 addresses, CNAME makes an alias, MX says where mail goes, NS names who runs the listing, TXT holds notes, SRV gives a host and port."
+- "beat": "play"
+  "type": "sequenceIt"
+  "prompt": "Put one full DNS lookup in order, when no one has the answer yet."
+  "steps":
+  - "The browser checks its own memory"
+  - "The computer checks its own memory"
+  - "The directory assistant checks its memory"
+  - "City hall (a root server) says: ask the .com office"
+  - "The .com office says: ask the shop's own listing office"
+  - "The shop's listing office (authoritative server) gives the address"
+  - "The assistant remembers the answer and tells the browser"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin cuts the line to the directory assistant. The kitchen is running fine, but nobody can reach the stand by name."
+  "question": "What is going on?"
+  "options":
+  - "text": "The kitchen crashed."
+    "correct": false
+  - "text": "Names cannot be turned into addresses, so customers cannot find the stand even though it is running."
+    "correct": true
+  - "text": "The pantry is full."
+    "correct": false
+  "explanation": "DNS is a hidden dependency. A working server is unreachable by name if lookups fail. Typing the raw address would still work."
+- "beat": "choose"
+  "type": "sortIt"
+  "prompt": "Pick the right kind of directory entry for each job."
+  "buckets":
+  - "A"
+  - "AAAA"
+  - "CNAME"
+  - "MX"
+  - "TXT"
+  "items":
+  - "text": "Point the shop's name at an IPv4 house address"
+    "bucket": "A"
+  - "text": "Point the shop's name at an IPv6 house address"
+    "bucket": "AAAA"
+  - "text": "Make www.lemonade.example just another name for lemonade.example"
+    "bucket": "CNAME"
+  - "text": "Say which mail servers receive email for the shop"
+    "bucket": "MX"
+  - "text": "Prove to a service that you own the name"
+    "bucket": "TXT"
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "DNS turns a name into an IP address, using caches first."
+  - "A full lookup: browser, computer, resolver, root, TLD, authoritative server."
+  - "Record types: A, AAAA, CNAME, MX, NS, TXT, SRV."
+  "interviewCard":
+    "question": "How does DNS resolution work?"
+    "answer": "The browser checks its cache, then the OS, then asks a recursive resolver. On a miss the resolver asks a root server, which refers it to the TLD servers, which refer it to the domain's authoritative server, which returns the record. Each level caches it for the TTL. Typical queries use UDP port 53. A cold lookup costs tens of milliseconds, a cached one almost nothing."
+  "sayItLikeAPro": "I trace resolution through the caches, the resolver, then root, TLD and authoritative servers."
+  "cliffhanger": "Aunt Lila is moving to a bigger kitchen. Will everyone find the new address?"

@@ -1,0 +1,11 @@
+"kind": "concept"
+"id": "bits-bytes"
+"title": "Bits and bytes"
+"plainTitle": "Light switches and trays of switches"
+"summary": "A bit is a 0 or 1. A byte is 8 bits. Units climb in steps of 1000 or 1024: KB, MB, GB, TB, PB."
+"prerequisites": []
+"interviewNotes": "Know 1 byte = 8 bits, storage is in bytes and network speeds are in bits. 1 KB is 10^3 bytes (1,024 if binary), and the gap grows to about 13 percent at petabytes."
+"depth":
+  "plain": "One light switch is on or off. Eight switches in a tray make a byte, enough for one letter. Each rung of the size ladder holds about a thousand of the one below."
+  "builder": "Decimal units go in steps of 1000 (KB, MB, GB, TB, PB). Binary units go in steps of 1024 (KiB, MiB, GiB). For estimates the difference is small: 2^10 is 1,024, close to 1,000. Network links are quoted in bits per second, so 100 Mbps is about 12.5 MB per second."
+  "interview": "For estimation I use powers of ten and round: 1 KB = 10^3 bytes, 1 MB = 10^6, 1 GB = 10^9, 1 TB = 10^12, 1 PB = 10^15. I watch the bits versus bytes trap on network speeds, and I stay within a factor of two, which is enough for design decisions."

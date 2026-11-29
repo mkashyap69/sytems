@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "customer"
+"plain": "Customer"
+"real": "Client"
+"oneLiner": "Whoever sends a request: a browser, a phone app, or another service."

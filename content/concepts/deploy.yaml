@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "deploy"
+"title": "Deploy"
+"plainTitle": "Grand opening"
+"summary": "Putting your code on a machine that is running and reachable by name. Your first deploy is one server and one domain name."
+"prerequisites":
+- "cloud"
+- "frontend-backend"
+"interviewNotes": "Describe the minimal path: build, copy to a server, start the process, point a domain name at its address. Mention that a repeatable, scripted deploy beats manual steps."
+"depth":
+  "plain": "Opening day: put the kitchen in a rented building, switch it on, and hang a sign with the street name so customers can find you."
+  "builder": "To deploy you build the program, copy it to a server, start it, open its port to the internet and point a domain name at the server's IP address. The domain name is a readable label for the address. Scripts or a pipeline make it repeatable."
+  "interview": "For a first version, one VM or a managed platform with a domain pointed at it is enough. I would script the deploy so it is repeatable, keep configuration out of code and make rollback a one-step action. I would add a second environment for testing before production."

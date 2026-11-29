@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "written-down"
+"plain": "Written down"
+"real": "Persistence"
+"oneLiner": "Data that is saved to disk survives a restart. Data held only in memory does not."

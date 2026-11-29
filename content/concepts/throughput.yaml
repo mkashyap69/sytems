@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "throughput"
+"title": "Throughput"
+"plainTitle": "Customers served per hour"
+"summary": "How much work a system finishes per unit of time. Latency is one customer's wait, throughput is how many are served."
+"prerequisites":
+- "latency"
+"interviewNotes": "Latency is per request, throughput is per second. They are related but not the same: you can raise throughput with parallelism without lowering latency, and you can lower latency without raising throughput."
+"depth":
+  "plain": "One customer waits 2 minutes. The stand serves 30 customers an hour. The first number is waiting time, the second is throughput. Hiring a second chef raises the second and barely changes the first."
+  "builder": "Throughput is requests, bytes or jobs completed per second. Latency is the time for one. With one worker, throughput is 1 divided by latency. With N workers it can be up to N times that, until a shared resource saturates. Pushing a system near full capacity makes latency rise sharply."
+  "interview": "I would give both: a target throughput, say 5,000 requests a second at peak, and a latency target, say p99 under 200 ms. Little's law links them: concurrency equals throughput times latency, so 5,000 per second at 100 ms needs about 500 requests in flight."

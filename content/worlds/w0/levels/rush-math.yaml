@@ -1,0 +1,101 @@
+"kind": "level"
+"id": "w0.rush-math"
+"world": "w0"
+"chapter": "counting-things"
+"title": "Orders per second"
+"plainTitle": "The busiest minute"
+"concepts":
+- "throughput"
+- "requests-per-second"
+- "peak-vs-average"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Vex"
+    "text": "I serve a million orders a day. Beat that!"
+  - "speaker": "Aunt Lila"
+    "text": "A million?! That sounds impossible for one kitchen."
+  - "speaker": "Wren"
+    "text": "Let me show you why it is smaller than it sounds. A day has 86,400 seconds."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Spread a million orders over a whole day and you get about 12 orders every second."
+  - "plain": "That is far more than any coffee shop could serve, but one ordinary computer handles it easily."
+  - "plain": "But orders do not arrive evenly. At lunch the line can be five times longer than at breakfast."
+  - "plain": "Waiting time is how long one customer waits. Customers per hour is how many the stand serves in total. A second chef raises the second number, but does not shorten the first."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "How many customers are served in a time period is the customers-per-hour number."
+    "reveal":
+      "term": "customers-per-hour"
+      "definition": "Throughput: how much work the system finishes per unit of time."
+  - "plain": "Orders arriving each second."
+    "reveal":
+      "term": "orders-per-second"
+      "definition": "Requests per second (RPS): a million a day is about 12 a second. Divide the daily total by 86,400."
+  - "plain": "The busiest stretch is what you must be ready for."
+    "reveal":
+      "term": "busiest-minute"
+      "definition": "Peak load: the highest traffic, often 2 to 10 times the average."
+- "beat": "play"
+  "type": "sortIt"
+  "prompt": "Turn each daily total into a rate per second."
+  "buckets":
+  - "About 0.1 per second"
+  - "About 1 per second"
+  - "About 12 per second"
+  - "About 120 per second"
+  "items":
+  - "text": "10,000 orders a day"
+    "bucket": "About 0.1 per second"
+  - "text": "100,000 orders a day"
+    "bucket": "About 1 per second"
+  - "text": "1 million orders a day"
+    "bucket": "About 12 per second"
+  - "text": "10 million orders a day"
+    "bucket": "About 120 per second"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The stand is built for the average of 12 orders a second. At lunch the Gremlin sends 60 a second."
+  "question": "What happens to the kitchen?"
+  "options":
+  - "text": "Nothing. Averages are what matter."
+    "correct": false
+  - "text": "Orders pile up, waits grow, and some orders time out or fail."
+    "correct": true
+  - "text": "The kitchen cooks faster to catch up."
+    "correct": false
+  "explanation": "A system must handle its peak, not its average. When arrivals exceed capacity, queues grow, latency climbs and errors follow."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Peak is five times the average. How should the stand prepare?"
+  "options":
+  - "label": "Always have enough staff for the peak"
+    "pros":
+    - "Never overwhelmed"
+    - "Simple"
+    "cons":
+    - "Paying for idle staff most of the day"
+  - "label": "Staff for the average and call in extra help when the line grows"
+    "pros":
+    - "Much cheaper on quiet days"
+    "cons":
+    - "Help takes time to arrive, so a sudden spike can still hurt"
+    - "More moving parts"
+  "bestOption": 1
+  "explanation": "Paying for peak capacity all day wastes money. Adding capacity on demand is the usual answer, but you need headroom and a way to absorb the first seconds of a spike."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "Requests per day divided by 86,400 gives requests per second: a million a day is about 12."
+  - "Latency is one customer's wait. Throughput is how many are served per second."
+  - "Plan for the peak, which is often 2 to 10 times the average."
+  "interviewCard":
+    "question": "What is the difference between latency and throughput?"
+    "answer": "Latency is how long one request takes. Throughput is how many requests complete per second. More workers raise throughput without lowering latency, and running near capacity makes latency climb. Concurrency is roughly throughput times latency."
+  "sayItLikeAPro": "A million requests a day is about 12 a second on average, and I size for a peak of two to three times that."
+  "cliffhanger": "The stand is ready to go live..."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "house-address"
+"plain": "House address"
+"real": "IP address"
+"oneLiner": "A number that identifies a machine on a network so data can be sent to it."

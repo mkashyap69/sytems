@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "private-room-number"
+"plain": "Private room number"
+"real": "Private IP address"
+"oneLiner": "An address that works only inside one network, such as an office or a home."

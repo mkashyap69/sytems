@@ -1,0 +1,101 @@
+"kind": "level"
+"id": "w1.house-and-door"
+"world": "w1"
+"chapter": "addresses"
+"title": "House and door"
+"plainTitle": "Addresses and door numbers"
+"concepts":
+- "ip-address"
+- "public-private-ip"
+- "port"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Pip"
+    "text": "I am lost again! The blog sent a crowd and I ran to the wrong building."
+  - "speaker": "Wren"
+    "text": "Pip, how does anyone know where to send you? Every building needs an address. And inside each building, every shop needs a door number."
+  - "speaker": "Aunt Lila"
+    "text": "And some rooms are not for the public at all."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Every building on the road network has a number, so letters find it. The old style gives about 4 billion numbers. The city ran out."
+  - "plain": "The new style has far more numbers, enough for every grain of sand. Most cities now use both."
+  - "plain": "Some numbers work anywhere. Others are room numbers that mean something only inside one building."
+  - "plain": "Inside a building, each shop has a door number. The web's front door is number 443. The old unlocked door is number 80."
+  - "plain": "A building can hold many shops. The address finds the building, and the door number finds the shop."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The building's number is its house address."
+    "reveal":
+      "term": "house-address"
+      "definition": "An IP address: a number that identifies a machine on a network. IPv4 has 32 bits (about 4.3 billion addresses), IPv6 has 128 bits."
+  - "plain": "A room number that works only inside is a private room number."
+    "reveal":
+      "term": "private-room-number"
+      "definition": "A private IP address, such as 10.x.x.x, 172.16 to 172.31.x.x or 192.168.x.x. It is reused in every home and company network."
+  - "plain": "The door number picks the shop."
+    "reveal":
+      "term": "apartment-door"
+      "definition": "A port: a number from 0 to 65,535 that selects the program. 443 is HTTPS, 80 HTTP, 22 SSH, 53 DNS, 5432 PostgreSQL, 6379 Redis."
+- "beat": "play"
+  "type": "sortIt"
+  "prompt": "Which addresses can the whole internet reach, and which are private rooms?"
+  "buckets":
+  - "Public: reachable from the internet"
+  - "Private: inside one network only"
+  "items":
+  - "text": "203.0.113.7, the shop's front-door address"
+    "bucket": "Public: reachable from the internet"
+  - "text": "10.0.3.12, the storeroom's address"
+    "bucket": "Private: inside one network only"
+  - "text": "192.168.1.20, a laptop on a home network"
+    "bucket": "Private: inside one network only"
+  - "text": "172.16.4.9, an internal pricing service"
+    "bucket": "Private: inside one network only"
+  - "text": "93.184.216.34, a public website"
+    "bucket": "Public: reachable from the internet"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin leaves door 5432 of the storeroom open to the whole internet. Strangers start knocking."
+  "question": "What is the right fix?"
+  "options":
+  - "text": "Move the storeroom to a private address and open door 5432 only to the kitchen."
+    "correct": true
+  - "text": "Change the number to 5433 and hope nobody guesses."
+    "correct": false
+  - "text": "Leave it open. Strangers will not know what to do."
+    "correct": false
+  "explanation": "Only the front door should face the public. Keep databases on private addresses and allow their port only from the app tier."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "The kitchen team wants to reach the storeroom from their home laptops. How should you set it up?"
+  "options":
+  - "label": "Give the storeroom a public address so anyone with the password can connect"
+    "pros":
+    - "Easy for the team"
+    "cons":
+    - "Open to every scanner on the internet"
+    - "One leaked password means a breach"
+  - "label": "Keep the storeroom private and let the team come in through a controlled entrance"
+    "pros":
+    - "Much smaller attack surface"
+    "cons":
+    - "A little more setup for the team"
+  "bestOption": 1
+  "explanation": "A smaller surface is safer. Public exposure should be a deliberate exception."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "An IP address finds the machine and a port finds the program. Together they name one endpoint."
+  - "IPv4 has about 4.3 billion addresses and has run out. IPv6 has far more."
+  - "Private ranges are 10.x, 172.16 to 31.x and 192.168.x. Keep databases on private addresses."
+  "interviewCard":
+    "question": "What is the difference between an IP address and a port?"
+    "answer": "The IP address identifies the machine on the network. The port identifies the program on it. A connection is a source IP and port plus a destination IP and port. I would expose only 443 publicly and keep database ports private."
+  "sayItLikeAPro": "I would put the database on a private subnet and expose only the load balancer on 443."
+  "cliffhanger": "Pip knows the address now, but a big letter will not fit in one envelope..."

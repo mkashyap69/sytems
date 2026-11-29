@@ -1,0 +1,121 @@
+"kind": "level"
+"id": "w0.one-kitchen"
+"world": "w0"
+"chapter": "going-live"
+"title": "One kitchen is not enough"
+"plainTitle": "Festival day"
+"concepts":
+- "single-server-limits"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "The stand is online and busy. But my notebook of old receipts is almost full, and festival day is next week."
+  - "speaker": "Vex"
+    "text": "One kitchen for the whole business? Cute. What if it breaks?"
+  - "speaker": "Wren"
+    "text": "Vex has a point. Let us see how far one kitchen goes."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "One kitchen can only cook so much. Past that, the line grows and orders get dropped."
+  - "plain": "If that one kitchen closes, the whole stand closes. Nobody else can take over."
+  - "plain": "A second kitchen fixes both problems. But now someone must decide which kitchen gets each slip."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "A part that, if it fails, closes everything is the only one kitchen."
+    "reveal":
+      "term": "only-one-kitchen"
+      "definition": "A single point of failure: one part whose failure stops the whole system."
+  - "plain": "A bigger kitchen can cook more. More kitchens can cook more and keep going if one closes. Later you will learn how to spread the work well."
+- "beat": "play"
+  "type": "build"
+  "prompt": "Festival day sends up to 2,000 orders a second at the peak. Keep errors under 1 percent and make sure no single kitchen can close the stand."
+  "starter":
+    "nodes":
+    - "id": "customers"
+      "kind": "client"
+      "plainName": "Customers"
+      "realName": "Clients"
+    - "id": "kitchen"
+      "kind": "server"
+      "plainName": "Kitchen"
+      "realName": "App server"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen"
+  "palette":
+  - "server"
+  "goals":
+  - "errorRate":
+      "max": 0.01
+  - "p99LatencyMs":
+      "max": 150
+  - "noSinglePointOfFailure": true
+  "scenario":
+    "readRps": 800
+    "writeRps": 100
+    "curve": "spike"
+    "durationSec": 24
+    "spike":
+      "atSec": 8
+      "durationSec": 8
+      "multiplier": 2.2
+  "solution":
+    "nodes":
+    - "id": "kitchen2"
+      "kind": "server"
+      "plainName": "Second kitchen"
+      "realName": "App server"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen2"
+  "hints":
+  - "One kitchen is overloaded at the peak, and also a single point of failure."
+  - "Give customers a second kitchen to go to."
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin fills the notebook with endless junk notes until the pantry has no space. New orders cannot be written down."
+  "question": "What went wrong?"
+  "options":
+  - "text": "The disk is full, so writes fail. We needed monitoring and an alert before it filled."
+    "correct": true
+  - "text": "The chef got tired."
+    "correct": false
+  - "text": "The roads are blocked."
+    "correct": false
+  "explanation": "Disks fill up, often through logs. A full disk turns into failed writes. Monitor free space, rotate or cap logs, and alert early."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Festival day is close. Do you buy a bigger kitchen or add a second one?"
+  "options":
+  - "label": "One bigger kitchen"
+    "pros":
+    - "Simplest, nothing else to change"
+    - "No need to share work"
+    "cons":
+    - "There is a size limit"
+    - "If it breaks, everything stops"
+  - "label": "Two ordinary kitchens"
+    "pros":
+    - "Doubles capacity"
+    - "One can fail and the other keeps serving"
+    "cons":
+    - "Orders must be shared between kitchens"
+    - "The shared pantry can still limit you"
+  "bestOption": 1
+  "explanation": "A bigger machine is the quickest first step and fine early. But it has a ceiling and does not fix availability. Adding machines does both, at the cost of more moving parts."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "One server has a capacity ceiling and is a single point of failure."
+  - "Disks fill up, so monitor free space and cap logs."
+  - "A bigger machine is quick but limited. More machines give capacity and resilience but need work sharing."
+  "interviewCard":
+    "question": "When does a single server stop being enough?"
+    "answer": "When traffic exceeds its capacity, or when downtime becomes unacceptable. I would start with one, then scale out behind a load balancer with state in a shared database so no machine is special. A bigger machine is a fine first step, but it does not fix availability."
+  "sayItLikeAPro": "A single server is a single point of failure, so I scale out and keep servers stateless."
+  "cliffhanger": "Next up: your own Lemonade Online capstone."

@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "four-resources"
+"title": "The four resources"
+"plainTitle": "Chef, countertop, pantry and roads"
+"summary": "Every computer has four resources: CPU, memory, disk and network. Each can run out."
+"prerequisites":
+- "server"
+"interviewNotes": "Name the four resources and say which one a workload stresses: compute-heavy is CPU, caching is memory, databases are disk, media delivery is network."
+"depth":
+  "plain": "The chef cooks, the countertop holds what is being used now, the pantry holds everything else, and the roads bring ingredients and take orders out."
+  "builder": "CPU runs instructions. Memory (RAM) is fast, small and temporary. Disk is large, slower and permanent. Network moves data between machines and is the slowest and least predictable of the four. A request uses all four a little."
+  "interview": "For any component I ask which resource saturates first. Image resizing is CPU bound, a cache is memory bound, a database is often disk or IOPS bound, and a video service is network bound. That drives instance choice and scaling signals."

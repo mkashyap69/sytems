@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "layer-cake"
+"plain": "Layer cake"
+"real": "Network layers (TCP/IP model)"
+"oneLiner": "A stack of jobs: send on the wire, route by address, deliver reliably, then speak the app's language."

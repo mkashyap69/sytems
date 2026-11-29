@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "request-response"
+"title": "Request and response"
+"plainTitle": "The order slip and the delivered order"
+"summary": "A client sends a request and the server sends one response back. Almost everything on the web works this way."
+"prerequisites":
+- "client"
+- "server"
+"interviewNotes": "Walk the cycle in order: client sends, network carries, server works, response returns. Say what is on the critical path and where time is spent."
+"depth":
+  "plain": "Mayor Hale writes an order on a slip. Pip carries it to the kitchen. The kitchen makes the lemonade and Pip carries it back. One slip, one delivery."
+  "builder": "The client opens a connection and sends a request. The server does the work and returns a response with a result or an error. Each pair is independent unless you add state on top. Time is spent on the network, the server work and any data store the server calls."
+  "interview": "A request is a round trip: network to the server, server work, possibly calls to a database or other services, then back. Total latency is the sum along that path, so I would find the slowest hop first and work on that."

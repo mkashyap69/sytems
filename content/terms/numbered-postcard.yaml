@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "numbered-postcard"
+"plain": "Numbered postcard"
+"real": "Packet"
+"oneLiner": "A small chunk of a message with an address and a sequence number. Big messages are cut into many."

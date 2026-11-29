@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "orders-per-second"
+"plain": "Orders per second"
+"real": "Requests per second (RPS)"
+"oneLiner": "How many requests arrive each second. A million a day is about 12 a second."

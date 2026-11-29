@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "bottleneck"
+"title": "Bottleneck"
+"plainTitle": "The slowest station"
+"summary": "The resource that runs out first limits the whole system. Fixing anything else does not help."
+"prerequisites":
+- "four-resources"
+"interviewNotes": "Find the bottleneck with utilization of each resource, fix that one, then look again because the bottleneck moves. Say that adding capacity elsewhere does nothing."
+"depth":
+  "plain": "A kitchen with ten chefs and one narrow door still serves one customer at a time. The door is the bottleneck."
+  "builder": "Measure utilization of CPU, memory, disk and network on each component under load. The one near 100 percent while others idle is the limit. After you fix it, the next one becomes the limit. Throughput is capped by the slowest stage."
+  "interview": "Throughput of a pipeline equals its slowest stage. I would load test, find the saturated resource, scale or optimise that, and repeat. I would say upfront which part I expect to saturate first, for example the database at about 500 to 1000 writes a second on one node."

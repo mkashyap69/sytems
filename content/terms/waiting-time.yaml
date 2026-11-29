@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "waiting-time"
+"plain": "Waiting time"
+"real": "Latency"
+"oneLiner": "How long one customer waits between asking and getting the answer."

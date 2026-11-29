@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "cloud"
+"title": "The cloud"
+"plainTitle": "Renting someone else's kitchen"
+"summary": "Renting computing power, storage and ready-made services from a provider, billed by use, in the region you choose."
+"prerequisites":
+- "server"
+- "database"
+"interviewNotes": "Explain pay-as-you-go versus owning hardware, regions for latency and compliance, and managed versus self-run services. Name the trade: less ops work, more vendor reliance and cost at scale."
+"depth":
+  "plain": "You can build a kitchen or rent one by the hour. Renting is fast and cheap to start. You pick which city district the kitchen is in, so it is close to your customers."
+  "builder": "A virtual machine is a slice of a provider's physical machine that you rent. A managed service, such as a hosted database, is run for you: patching, backups and failover included. A region is a geographic cluster of data centers. You choose regions near your users and near laws that apply to your data."
+  "interview": "I would use managed services for anything undifferentiated, like databases, queues and object storage, and spend our effort on the product. I would choose the region by user location, latency and data residency, and note the costs: lock-in, egress fees and cost at very large scale."

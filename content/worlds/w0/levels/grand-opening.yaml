@@ -1,0 +1,90 @@
+"kind": "level"
+"id": "w0.grand-opening"
+"world": "w0"
+"chapter": "going-live"
+"title": "Grand opening"
+"plainTitle": "Open the doors online"
+"concepts":
+- "deploy"
+- "persistence"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "The recipe book is ready. How do I open the stand online?"
+  - "speaker": "Wren"
+    "text": "You move the kitchen into a rented building, switch it on, and hang a sign so people can find you. Let us go step by step."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "First you rent a kitchen. Then you move the recipes and tools inside."
+  - "plain": "Then you open the door and switch it on. The kitchen waits for slips to arrive."
+  - "plain": "Finally you hang a sign with a name people can remember. The sign points to the kitchen's real address."
+  - "plain": "But beware: anything left on the countertop disappears when the power goes out. Only what is written in the storeroom ledger is still there in the morning."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Putting the kitchen online and switching it on is the grand opening."
+    "reveal":
+      "term": "grand-opening"
+      "definition": "Deploy: putting your program on a server that is running and reachable."
+  - "plain": "The sign with a readable name is the street name."
+    "reveal":
+      "term": "street-name"
+      "definition": "A domain name: a readable name that points at your server's address."
+  - "plain": "Writing an order in the ledger, not just on the countertop."
+    "reveal":
+      "term": "written-down"
+      "definition": "Persistence: data saved to disk survives a restart, data in memory does not."
+- "beat": "play"
+  "type": "sequenceIt"
+  "prompt": "Put the grand opening steps in order."
+  "steps":
+  - "Write the recipe book (build the program)"
+  - "Rent a kitchen (get a server)"
+  - "Move the recipe book and tools in (copy the program to the server)"
+  - "Open the door and switch on (start the program, open its port)"
+  - "Hang the street-name sign pointing at the kitchen's address (point the domain name at the server)"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "At 3 pm the Gremlin unplugs the kitchen for a minute. When it comes back, every order taken today is gone."
+  "question": "Why did the orders disappear?"
+  "options":
+  - "text": "Orders were kept only on the countertop (in memory), which is cleared on restart."
+    "correct": true
+  - "text": "The street-name sign fell down."
+    "correct": false
+  - "text": "The customers cancelled."
+    "correct": false
+  "explanation": "A restart wipes memory. Anything that must survive has to be saved to disk or a database before you tell the customer it is done."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Where should a new order be saved?"
+  "options":
+  - "label": "Write each order to the storeroom ledger straight away"
+    "pros":
+    - "Survives restarts and crashes"
+    - "The customer's confirmation is honest"
+    "cons":
+    - "A little slower: each save costs a trip to disk"
+  - "label": "Keep orders on the countertop and write them in a batch every few minutes"
+    "pros":
+    - "Very fast"
+    "cons":
+    - "Anything not yet written is lost in a crash"
+    - "Customers were told orders were taken"
+  "bestOption": 0
+  "explanation": "For things like orders and payments, durability beats speed. Save first, then confirm. Memory is for temporary copies you can rebuild."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "Deploy means running your program on a server that is reachable by a domain name."
+  - "Memory is lost on restart. Disk and databases survive."
+  - "Save important data before you confirm it to the customer."
+  "interviewCard":
+    "question": "What happens to data when a server reboots?"
+    "answer": "Anything only in memory is gone. I would store orders in a database with durable commits, keep backups and test restores, and use memory only for data I can rebuild. I would alert before the disk fills."
+  "sayItLikeAPro": "I keep no authoritative state in server memory. Orders go to a durable database."
+  "cliffhanger": "The stand is open. Then the disk starts filling up..."

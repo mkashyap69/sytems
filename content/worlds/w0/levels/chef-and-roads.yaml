@@ -1,0 +1,133 @@
+"kind": "level"
+"id": "w0.chef-and-roads"
+"world": "w0"
+"chapter": "inside-the-machine"
+"title": "The chef and the roads"
+"plainTitle": "What runs out first"
+"concepts":
+- "four-resources"
+- "bottleneck"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "It is festival day and the line is out the door. My one chef is working as fast as she can!"
+  - "speaker": "Wren"
+    "text": "Every kitchen has four things that can run out. The trick is to spot which one runs out first."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The chef does the thinking and the cooking, one step after another."
+  - "plain": "The countertop is a small, quick workspace for what you are using right now. If the lights go out, it is cleared."
+  - "plain": "The pantry is big and keeps things for good. But fetching from it takes longer than grabbing from the countertop."
+  - "plain": "The delivery roads bring ingredients in and take orders out. Roads are the slowest of all, and they can jam."
+  - "plain": "A kitchen is only as fast as its slowest station. A hundred chefs cannot help if everything squeezes through one narrow door."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The chef is the computer's processor."
+    "reveal":
+      "term": "chef"
+      "definition": "CPU: runs the program's instructions, one step at a time."
+  - "plain": "The countertop is fast, small and forgetful."
+    "reveal":
+      "term": "countertop"
+      "definition": "Memory (RAM): quick working space that is emptied when power is lost."
+  - "plain": "The pantry is big and lasting."
+    "reveal":
+      "term": "pantry"
+      "definition": "Disk (SSD or HDD): large storage that keeps its contents without power."
+  - "plain": "The roads connect kitchens to the rest of the world."
+    "reveal":
+      "term": "delivery-roads"
+      "definition": "Network: the links that carry data between machines."
+  - "plain": "The station that fills up first holds everyone back."
+    "reveal":
+      "term": "slowest-station"
+      "definition": "A bottleneck: the one resource that runs out first and limits the whole system."
+- "beat": "play"
+  "type": "build"
+  "prompt": "Festival day brings about 1,800 orders a second. One chef handles at most 1,500. Hire another chef so errors stay under 1 percent and orders come out in under 100 ms."
+  "starter":
+    "nodes":
+    - "id": "customers"
+      "kind": "client"
+      "plainName": "Customers"
+      "realName": "Clients"
+    - "id": "kitchen"
+      "kind": "server"
+      "plainName": "Kitchen"
+      "realName": "App server"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen"
+  "palette":
+  - "server"
+  "goals":
+  - "errorRate":
+      "max": 0.01
+  - "p99LatencyMs":
+      "max": 100
+  "scenario":
+    "readRps": 1700
+    "writeRps": 100
+    "curve": "steady"
+    "durationSec": 24
+  "solution":
+    "nodes":
+    - "id": "kitchen2"
+      "kind": "server"
+      "plainName": "Second kitchen"
+      "realName": "App server"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen2"
+  "hints":
+  - "One kitchen shows as overloaded."
+  - "Customers can send orders to either of two kitchens."
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "Aunt Lila hired three more chefs. Orders are still slow! The Gremlin points at the pantry: only one worker at a time may walk in to fetch things."
+  "question": "Why did more chefs not help?"
+  "options":
+  - "text": "The chefs are not trained well enough."
+    "correct": false
+  - "text": "The pantry door is now the slowest station. The bottleneck moved, and more chefs cannot fix it."
+    "correct": true
+  - "text": "Hiring chefs never helps any kitchen."
+    "correct": false
+  "explanation": "Throughput is limited by the slowest stage. Fix one bottleneck and the next resource becomes the limit. Measure, fix the worst one, measure again."
+- "beat": "choose"
+  "type": "sortIt"
+  "prompt": "Which resource runs out first for each job? Sort the jobs."
+  "buckets":
+  - "Chef (CPU)"
+  - "Countertop (memory)"
+  - "Pantry (disk)"
+  - "Roads (network)"
+  "items":
+  - "text": "Shrinking thousands of photos to small sizes"
+    "bucket": "Chef (CPU)"
+  - "text": "Keeping a huge, popular menu ready to serve instantly"
+    "bucket": "Countertop (memory)"
+  - "text": "Storing ten years of past orders"
+    "bucket": "Pantry (disk)"
+  - "text": "Streaming HD cooking videos to thousands of viewers"
+    "bucket": "Roads (network)"
+  - "text": "Working out a complicated discount for every order"
+    "bucket": "Chef (CPU)"
+  - "text": "A database that must save every order to a drive"
+    "bucket": "Pantry (disk)"
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "Every machine has four resources: CPU, memory, disk and network."
+  - "The resource that runs out first is the bottleneck. Fix it and the next one takes over."
+  - "More of the wrong resource does nothing."
+  "interviewCard":
+    "question": "How do you find and fix a bottleneck?"
+    "answer": "Measure utilization of CPU, memory, disk and network under load. The one near 100 percent while others idle is the limit. Scale or optimise that one, then measure again, because the bottleneck moves."
+  "sayItLikeAPro": "Throughput is capped by the slowest stage, so I would load test, find the saturated resource and fix that first."
+  "cliffhanger": "Vex smirks: \"My stand is faster.\" Faster at what? Time to measure."

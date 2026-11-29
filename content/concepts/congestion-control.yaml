@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "congestion-control"
+"title": "Flow and congestion control"
+"plainTitle": "Traffic pacing"
+"summary": "TCP starts slow, speeds up while packets arrive, and slows down when they are lost, so it does not flood the road."
+"prerequisites":
+- "tcp"
+"interviewNotes": "Slow start doubles the send window each round trip from about 10 segments, then growth becomes linear, and loss halves it. Flow control protects the receiver, congestion control protects the network."
+"depth":
+  "plain": "A courier does not run a hundred trucks down a road on day one. They send a few, see they get through, and then send more. If trucks go missing, they pull back."
+  "builder": "Flow control: the receiver advertises how much it can take (the window). Congestion control: the sender grows its congestion window each round trip, starting at about 10 segments (about 14 KB) in slow start, doubling until loss, then growing gently and halving on loss. So a new connection is slow for the first few round trips."
+  "interview": "Because of slow start, small responses on fresh connections are dominated by round trips, not bandwidth: a 100 KB response needs about 3 to 4 round trips. That is why I reuse warm connections, keep payloads small and use a CDN to shorten the round trip."

@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "dns-lookup"
+"title": "DNS lookup"
+"plainTitle": "Asking the city directory"
+"summary": "DNS turns a name into an IP address. The lookup passes through caches, then a resolver, then root, top-level and authoritative servers."
+"prerequisites":
+- "ip-address"
+- "latency"
+"interviewNotes": "Walk the path: browser cache, OS cache, recursive resolver, root server, TLD server, authoritative server. Most lookups end early at a cache. A cold lookup costs tens to a hundred milliseconds. DNS uses UDP port 53."
+"depth":
+  "plain": "You look up the lemonade stand's name in the city directory. First you check your own notes, then you ask the directory assistant, who may know it, or who asks the directories one level at a time until the right entry is found."
+  "builder": "The browser checks its cache, then the operating system, then asks a recursive resolver (your ISP, 8.8.8.8 or 1.1.1.1). If the resolver does not know, it asks a root server, which points to the .com servers, which point to the domain's authoritative server, which answers with the IP. Each level caches the result. DNS mainly uses UDP on port 53."
+  "interview": "A cold DNS lookup is a few round trips, 20 to 120 ms, but most are served from caches in under a millisecond. The first request to a new domain pays it, so I would reduce the number of distinct hostnames on a page and use DNS prefetch for those I need."

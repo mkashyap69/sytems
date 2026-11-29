@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "only-one-kitchen"
+"plain": "Only one kitchen"
+"real": "Single point of failure"
+"oneLiner": "One part whose failure stops the whole system, because nothing else can take over."

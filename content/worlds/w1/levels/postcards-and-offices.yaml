@@ -1,0 +1,94 @@
+"kind": "level"
+"id": "w1.postcards-and-offices"
+"world": "w1"
+"chapter": "addresses"
+"title": "Postcards and sorting offices"
+"plainTitle": "How a letter travels"
+"concepts":
+- "packet"
+- "routing-hops"
+- "network-layers"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "I sent my supplier a big order with photos. Half of it arrived, mixed up."
+  - "speaker": "Wren"
+    "text": "Big messages do not travel whole. They are cut into small pieces first. Let me show you."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "A long letter is cut into small postcards. Each card carries the address and a page number."
+  - "plain": "The postcards go through a chain of sorting offices. Each office reads the address and hands the card to the next office."
+  - "plain": "Each stop is a hop. A typical journey crosses 10 to 20 hops. Different cards may take different roads."
+  - "plain": "The cards can arrive late, out of order, or not at all. Someone at the end must put them back together."
+  - "plain": "Delivery is a stack of jobs. One team carries cards along a road. One chooses the route. One makes sure all cards arrive. One writes the letter in a language both sides understand."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The numbered pieces are packets."
+    "reveal":
+      "term": "numbered-postcard"
+      "definition": "A packet: a small chunk, around 1,500 bytes at most on Ethernet, with the addresses and a sequence number."
+  - "plain": "Each sorting office is a router."
+    "reveal":
+      "term": "sorting-office"
+      "definition": "A router reads the destination IP address and forwards the packet one hop closer."
+  - "plain": "The stack of jobs is the layer cake."
+    "reveal":
+      "term": "layer-cake"
+      "definition": "Network layers: link (the wire), internet (IP routing), transport (TCP or UDP), application (HTTP, DNS)."
+- "beat": "play"
+  "type": "sequenceIt"
+  "prompt": "Follow Pip's postcards from sender to receiver."
+  "steps":
+  - "The long letter is cut into numbered postcards"
+  - "Each postcard is stamped with the destination address"
+  - "The first sorting office reads the address and passes the card to the next office"
+  - "More offices (hops) pass the cards along, maybe by different roads"
+  - "The cards arrive at the destination, possibly out of order"
+  - "The receiver sorts the cards by number and rebuilds the letter"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "Postcard 7 of 12 is lost in a flooded sorting office."
+  "question": "What does the plain delivery network do about it?"
+  "options":
+  - "text": "The sorting offices notice and send it again by themselves."
+    "correct": false
+  - "text": "Nothing. The network only does its best. A higher layer must notice the gap and ask again."
+    "correct": true
+  - "text": "It throws away the other 11 postcards."
+    "correct": false
+  "explanation": "IP is best effort. Packets can be dropped, reordered or duplicated. Reliability must be added above it, for example by TCP."
+- "beat": "choose"
+  "type": "sortIt"
+  "prompt": "Which team in the layer cake does each job?"
+  "buckets":
+  - "Link (the wire)"
+  - "Internet (routing by address)"
+  - "Transport (delivery rules and door numbers)"
+  - "Application (the language of the letter)"
+  "items":
+  - "text": "Radio signals between a laptop and the home router"
+    "bucket": "Link (the wire)"
+  - "text": "Choosing the next hop from the destination address"
+    "bucket": "Internet (routing by address)"
+  - "text": "Making sure all pages arrive in order, and picking the door number"
+    "bucket": "Transport (delivery rules and door numbers)"
+  - "text": "The shape of an order request the kitchen understands"
+    "bucket": "Application (the language of the letter)"
+  - "text": "Asking the directory for a shop's address"
+    "bucket": "Application (the language of the letter)"
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "Messages are cut into packets of up to about 1,500 bytes, routed hop by hop."
+  - "IP is best effort: packets may be lost, late or out of order."
+  - "Layers: link, internet (IP), transport (TCP or UDP), application (HTTP, DNS)."
+  "interviewCard":
+    "question": "What are the layers of the network stack, and why do they matter?"
+    "answer": "Link, internet, transport and application, as in the TCP/IP model. Each layer uses the one below. It lets me place each concern correctly, for example a layer 4 load balancer routes on IP and port, a layer 7 balancer reads HTTP. Light in fibre travels about 200 km per millisecond, so distance sets a floor on latency."
+  "sayItLikeAPro": "IP is best effort, so reliability is the job of the transport layer."
+  "cliffhanger": "Lost postcards need a promise. Which kind of delivery do you want?"

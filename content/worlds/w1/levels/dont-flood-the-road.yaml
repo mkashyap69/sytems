@@ -1,0 +1,97 @@
+"kind": "level"
+"id": "w1.dont-flood-the-road"
+"world": "w1"
+"chapter": "delivery-promises"
+"title": "Do not flood the road"
+"plainTitle": "Round trips and open lines"
+"concepts":
+- "congestion-control"
+- "connection-cost"
+"minutes": 7
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "Every message to the supplier is tiny, but each takes almost half a second. Why?"
+  - "speaker": "Wren"
+    "text": "It is not the size. It is the setup. Every new line needs a call and an answer, and the supplier is far away."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "A round trip is the time for a message to go and the reply to come back. Far away means long round trips."
+  - "plain": "Opening a new line costs one round trip, before you can say anything useful."
+  - "plain": "So keep the line open and reuse it for the next order, instead of hanging up and redialling."
+  - "plain": "A courier does not send a hundred trucks on day one. They send a few, see them get through, then send more. If trucks go missing, they pull back."
+  - "plain": "But a single lane has a problem: one huge parcel at the front keeps all the small ones behind it waiting."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "There and back is the round trip."
+    "reveal":
+      "term": "round-trip"
+      "definition": "Round-trip time (RTT): how long a message takes to reach the other side and for the reply to return."
+  - "plain": "Starting slow and pacing is traffic pacing."
+    "reveal":
+      "term": "traffic-pacing"
+      "definition": "Congestion control: TCP starts with about 10 segments (about 14 KB), doubles each round trip while all goes well, and backs off when packets are lost."
+  - "plain": "Reusing a line already set up is an open line."
+    "reveal":
+      "term": "open-line"
+      "definition": "Keep-alive and connection pooling: reuse a connection so the setup cost is paid once."
+  - "plain": "One stuck parcel holding up the rest is a single-lane jam."
+    "reveal":
+      "term": "single-lane-jam"
+      "definition": "Head-of-line blocking: items behind a slow or lost one must wait, even if they were ready."
+- "beat": "play"
+  "type": "quiz"
+  "question": "The supplier is 100 ms away by round trip. You open a new connection and then send one request. About how long until the first reply arrives, ignoring the work time?"
+  "choices":
+  - "About 100 ms"
+  - "About 200 ms: one round trip for the handshake and one for the request"
+  - "About 400 ms"
+  - "About 50 ms"
+  "answerIndex": 1
+  "explanation": "The three-way handshake takes one round trip. The request and its reply take another. Over a warm, reused connection you would pay only the second."
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin parks a huge parcel at the front of a single lane. Five small orders wait behind it, even though the road beyond is empty."
+  "question": "What is this problem called, and what helps?"
+  "options":
+  - "text": "A single-lane jam (head-of-line blocking). Use more lanes: multiple connections, or HTTP/2 or HTTP/3 which share one with separate streams."
+    "correct": true
+  - "text": "A bad chef. Hire another."
+    "correct": false
+  - "text": "A slow pantry. Add a shelf."
+    "correct": false
+  "explanation": "One slow or lost item can block everything queued behind it. HTTP/2 shares one connection across streams, and HTTP/3 over QUIC also removes the blocking caused by a lost packet."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "The kitchen calls the storeroom thousands of times a minute. Open a fresh line each time, or keep a set of lines ready?"
+  "options":
+  - "label": "Open a fresh line for every call"
+    "pros":
+    - "No idle lines to manage"
+    "cons":
+    - "Pays setup every time"
+    - "Too many new connections can overwhelm the storeroom"
+  - "label": "Keep a small pool of open lines and reuse them"
+    "pros":
+    - "No setup per call"
+    - "The storeroom sees a steady, limited number of lines"
+    "cons":
+    - "Idle lines use memory"
+    - "A stale line may need to be replaced"
+  "bestOption": 1
+  "explanation": "Connection pooling avoids setup cost on every call and protects the database from connection storms. Size the pool modestly, often tens, not thousands."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "A new connection costs round trips. Reuse connections with keep-alive and pooling."
+  - "TCP starts slow and speeds up, so small responses on new connections are dominated by round trips."
+  - "One slow item can block the ones behind it. HTTP/3 reduces this."
+  "interviewCard":
+    "question": "Why is a new HTTPS connection slow, and how do you reduce the cost?"
+    "answer": "A new connection pays one round trip for the TCP handshake and at least one more for TLS 1.3 before the request goes out. At 100 ms RTT that is 200 ms before the first request byte. I use keep-alive and pooling, put servers or a CDN close to users, and use HTTP/2 or HTTP/3 to avoid head-of-line blocking."
+  "sayItLikeAPro": "Round trips, not bandwidth, dominate small requests, so I reuse connections."
+  "cliffhanger": "Everything depends on finding the address in the first place. How does a name become an address?"

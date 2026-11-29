@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "slowest-station"
+"plain": "Slowest station"
+"real": "Bottleneck"
+"oneLiner": "The one resource that runs out first and limits how much the whole system can do."

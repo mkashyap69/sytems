@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "routing-hops"
+"title": "Routers and hops"
+"plainTitle": "Sorting offices on the route"
+"summary": "Routers read the address and pass each packet one step closer. Each step is a hop. A typical path crosses 10 to 20 hops."
+"prerequisites":
+- "packet"
+"interviewNotes": "Describe the path: your device, home router, ISP, several backbone routers, the destination network. Each hop adds delay. Routers keep no memory of a conversation and decide per packet."
+"depth":
+  "plain": "A postcard passes through many sorting offices. Each one only knows the next office to hand it to. The journey is a series of hops."
+  "builder": "Each router looks at the destination IP, consults its routing table and forwards the packet to the next hop. Packets carry a hop limit (TTL) that drops by one each hop, so loops die out. Tools like traceroute list the hops. Each hop adds a fraction of a millisecond, and long distances add far more because of the speed of light in fibre."
+  "interview": "Path length matters less than distance: light in fibre travels about 200 km per millisecond, so New York to London is at least 55 ms round trip and in practice about 70. I would put servers close to users, and I would not assume a route stays the same, since BGP can shift traffic at any time."

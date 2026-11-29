@@ -1,0 +1,122 @@
+"kind": "level"
+"id": "w0.lemonade-online"
+"world": "w0"
+"chapter": "going-live"
+"title": "Lemonade Online"
+"plainTitle": "Capstone: design the first online stand"
+"concepts":
+- "request"
+- "server"
+- "database"
+- "frontend-backend"
+- "persistence"
+"minutes": 8
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "It is launch weekend! Customers will order on their phones. Can you design the whole thing?"
+  - "speaker": "Vex"
+    "text": "One kitchen, one storeroom. I give it a week."
+  - "speaker": "Wren"
+    "text": "Show him. Put the pieces together, then walk Pip through a whole order."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "A shop window on the customer's phone shows the menu and sends orders."
+  - "plain": "The back of house checks the price, takes the order and writes it down."
+  - "plain": "The storeroom keeps every order safely, so a restart cannot lose anything."
+  - "plain": "A rented building holds the kitchen, and a street-name sign points to it."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The kitchen is the app server."
+    "reveal":
+      "term": "kitchen"
+      "definition": "The server receives each request, applies the rules and answers."
+  - "plain": "The storeroom is the database."
+    "reveal":
+      "term": "storeroom"
+      "definition": "The durable place where orders are saved."
+  - "plain": "Saving before confirming is persistence."
+    "reveal":
+      "term": "written-down"
+      "definition": "Data written to disk survives a restart."
+- "beat": "play"
+  "type": "build"
+  "prompt": "Build Lemonade Online: connect the Kitchen to the Storeroom so every order is saved. Keep errors under 1 percent and orders under 200 ms."
+  "starter":
+    "nodes":
+    - "id": "customers"
+      "kind": "client"
+      "plainName": "Customers"
+      "realName": "Clients"
+    - "id": "kitchen"
+      "kind": "server"
+      "plainName": "Kitchen"
+      "realName": "App server"
+    - "id": "storeroom"
+      "kind": "database"
+      "plainName": "Storeroom"
+      "realName": "Database"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen"
+  "palette":
+  - "server"
+  - "database"
+  "goals":
+  - "readPathIncludes":
+      "kind": "database"
+  - "p99LatencyMs":
+      "max": 200
+  - "errorRate":
+      "max": 0.01
+  "scenario":
+    "readRps": 120
+    "writeRps": 30
+    "curve": "steady"
+    "durationSec": 24
+  "solution":
+    "nodes": []
+    "edges":
+    - "from": "kitchen"
+      "to": "storeroom"
+  "hints":
+  - "Orders must be saved, so the Kitchen has to reach the Storeroom."
+  - "One road from the Kitchen to the Storeroom completes the design."
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin reboots the kitchen in the middle of launch weekend."
+  "question": "In your design, what happens to orders already taken?"
+  "options":
+  - "text": "They are safe in the storeroom. Only orders being written at that moment may need to be resent."
+    "correct": true
+  - "text": "They are all lost, like the countertop."
+    "correct": false
+  - "text": "The customers must start again from the beginning of the day."
+    "correct": false
+  "explanation": "Because orders are saved in the database before the customer is told they are done, a reboot of the server loses nothing that was confirmed."
+- "beat": "choose"
+  "type": "sequenceIt"
+  "prompt": "Narrate one order's journey, in the right order."
+  "steps":
+  - "The customer types the street name, which leads to the kitchen's address"
+  - "The shop window opens on the customer's phone and shows the menu"
+  - "The customer taps Order and the window sends the order slip along the roads"
+  - "The back of house checks the real price and the rules"
+  - "The kitchen writes the order into the storeroom ledger and waits for confirmation"
+  - "The kitchen sends the delivered order back along the roads"
+  - "The window shows \"Order received\""
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "A request travels from the shop window through the roads to the kitchen, which uses the storeroom."
+  - "Save to the database before confirming, so a reboot loses nothing."
+  - "One server is fine to launch, but it is a capacity limit and a single point of failure."
+  "interviewCard":
+    "question": "Walk me through what happens when a customer places an order on a simple website."
+    "answer": "The browser resolves the domain name, opens a connection, and sends a request. The server validates it, checks prices and rules, writes the order to the database, and returns a response. The browser then shows the result. It is one server and one database, which is fine to launch, but a single point of failure."
+  "sayItLikeAPro": "I would trace one request from the client through the server to the database and back, naming the time spent at each hop."
+  "cliffhanger": "Then a popular blog posts: \"Best lemonade in town, order online!\" Orders flood in. Pip gets lost in the crowd..."

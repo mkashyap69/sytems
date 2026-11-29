@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "traffic-pacing"
+"plain": "Traffic pacing"
+"real": "Congestion control"
+"oneLiner": "TCP starts slowly, speeds up while all is well, and backs off when packets are lost."

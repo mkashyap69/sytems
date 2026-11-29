@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "network-layers"
+"title": "The layer cake"
+"plainTitle": "A stack of delivery jobs"
+"summary": "Networking is split into layers: link (the wire), internet (IP routing), transport (TCP or UDP) and application (HTTP, DNS)."
+"prerequisites":
+- "routing-hops"
+- "port"
+"interviewNotes": "Use the four-layer TCP/IP model: link, internet, transport, application. Say which protocols sit where and that each layer only uses the one below it. The seven-layer OSI model is the teaching version."
+"depth":
+  "plain": "One job is carrying postcards along a road. Another is choosing the route. Another is making sure all pages arrive. The top one is the language in the letter. Each team does one job."
+  "builder": "Link layer: Ethernet or Wi-Fi, one hop. Internet layer: IP, routes across networks. Transport layer: TCP or UDP, adds ports and optional reliability. Application layer: HTTP, DNS, SMTP, the actual conversation. In OSI terms, a load balancer is called layer 4 if it looks at IP and port, and layer 7 if it reads HTTP."
+  "interview": "I would use layers to be precise: a layer 4 load balancer routes by IP and port and is fast, while a layer 7 balancer understands HTTP paths and headers and can route by URL. I would place each concern in the right layer, such as retries in the application and congestion control in transport."

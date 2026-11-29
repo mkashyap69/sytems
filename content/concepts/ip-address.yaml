@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "ip-address"
+"title": "IP address"
+"plainTitle": "House address"
+"summary": "A number that identifies a machine on a network. IPv4 has 32 bits (about 4.3 billion addresses). IPv6 has 128 bits."
+"prerequisites":
+- "request-response"
+"interviewNotes": "Explain IPv4 exhaustion, IPv6 as the long-term fix, and that most clients still reach you over IPv4 or dual stack. Machines talk by IP, people use names."
+"depth":
+  "plain": "Every house on the road network has a number so letters can find it. A machine on a network has an address in the same way."
+  "builder": "An IPv4 address is four numbers from 0 to 255, such as 203.0.113.7: 32 bits, about 4.3 billion addresses, now scarce. An IPv6 address is 128 bits, written in hex, such as 2001:db8::1, with room for effectively unlimited addresses. Many networks run both (dual stack)."
+  "interview": "IPv4 ran out in practice, so carriers use NAT and IPv6 is rolling out, with around 40 to 50 percent of traffic on some networks. For a design I would support dual stack at the edge, and I would not depend on a client IP being unique, since many users share one address behind NAT."

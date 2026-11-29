@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "shelf-life-stamp"
+"plain": "Shelf-life stamp"
+"real": "TTL (time to live)"
+"oneLiner": "How long an answer may be remembered before it must be looked up again."

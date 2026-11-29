@@ -1,0 +1,14 @@
+"kind": "concept"
+"id": "persistence"
+"title": "Persistence"
+"plainTitle": "Writing it down"
+"summary": "Data in memory vanishes when the server restarts. Data written to disk or a database survives."
+"prerequisites":
+- "deploy"
+- "database"
+- "four-resources"
+"interviewNotes": "Say what must survive a restart and put it in a database on durable storage. Memory is for copies and temporary state. Mention backups and the difference between durable and replicated."
+"depth":
+  "plain": "Orders written on the countertop are gone when the lights go out. Orders written in the storeroom ledger are still there in the morning."
+  "builder": "Program variables live in RAM and disappear on reboot or crash. A database writes to disk, usually through a log first, so a committed change survives power loss. Disk fails too, so you also keep backups. Disks can fill, which makes writes fail, so monitor free space."
+  "interview": "I would keep no authoritative state in server memory. Orders go to a database with durable commits, and I would add backups and test restoring them. Memory holds only reproducible data like caches. I would watch disk usage and alert before it fills, since a full disk turns into write failures."

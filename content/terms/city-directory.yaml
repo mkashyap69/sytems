@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "city-directory"
+"plain": "City directory"
+"real": "DNS"
+"oneLiner": "The system that turns a readable name into the address of the machine that serves it."

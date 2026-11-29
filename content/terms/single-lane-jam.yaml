@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "single-lane-jam"
+"plain": "Single-lane jam"
+"real": "Head-of-line blocking"
+"oneLiner": "Everything queued behind one stuck item must wait, even if it could have gone ahead."

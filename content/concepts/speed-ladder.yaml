@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "speed-ladder"
+"title": "The speed ladder"
+"plainTitle": "How slow is each trip?"
+"summary": "Memory takes about 100 nanoseconds, an SSD read about 100 microseconds, a same-datacenter hop about half a millisecond, a continent crossing about 150 milliseconds."
+"prerequisites":
+- "four-resources"
+- "latency"
+"interviewNotes": "Know the orders of magnitude: memory 100 ns, SSD 100 us, datacenter round trip 0.5 ms, HDD seek 10 ms, cross-continent 150 ms. Each rung is about 10 to 1000 times slower than the one before."
+"depth":
+  "plain": "If a memory read is one second on the countertop, an SSD read is about 17 minutes, a trip across the datacenter about an hour and a half, a spinning-disk seek about a day, and a trip to another continent about 17 days."
+  "builder": "Approximate figures: main memory reference 100 ns, NVMe or SSD random read 100 microseconds, round trip inside a data center 0.5 ms, HDD seek 10 ms, round trip between continents 100 to 200 ms. They are rough, but the ratios explain why we cache, batch and keep data close."
+  "interview": "Memory is about 1000 times faster than SSD, SSD about 5 times faster than a same-datacenter round trip, and a network round trip across continents is 300 times a local one. So I minimise network hops on the critical path, batch calls, cache hot data in memory and put data near users."

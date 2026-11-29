@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "apartment-door"
+"plain": "Apartment door"
+"real": "Port"
+"oneLiner": "A number that picks which program on a machine should receive the data. Web traffic uses 443."

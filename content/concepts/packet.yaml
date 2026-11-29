@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "packet"
+"title": "Packets"
+"plainTitle": "Numbered postcards"
+"summary": "A message is cut into small packets, each with an address and a number. They are reassembled at the other end."
+"prerequisites":
+- "ip-address"
+- "data-sizes"
+"interviewNotes": "Say that data is split into packets of roughly 1,500 bytes (the common Ethernet MTU). Packets can take different paths, arrive out of order or be lost, and something above IP must fix that."
+"depth":
+  "plain": "A long letter is cut into postcards. Each postcard carries the destination and a page number. The receiver sorts them back into order."
+  "builder": "IP splits data into packets. A typical limit is the MTU, 1,500 bytes on Ethernet, minus about 40 bytes of headers. Each packet is routed on its own, so they may take different paths, arrive in a different order, or vanish. A 1 MB response is around 700 packets."
+  "interview": "I would remember that the network is best effort: packets get dropped, reordered and duplicated, so reliability and ordering have to be added by a higher layer such as TCP. Large payloads mean many packets, so I would compress and avoid chatty small messages."

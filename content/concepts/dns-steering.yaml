@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "dns-steering"
+"title": "DNS traffic steering"
+"plainTitle": "The directory that points customers"
+"summary": "DNS can spread customers across servers: round robin rotates several addresses, GeoDNS answers by location, anycast routes to the nearest copy of one address."
+"prerequisites":
+- "dns-ttl"
+- "dns-records"
+"interviewNotes": "Round-robin DNS spreads load crudely with no health checks. GeoDNS returns different answers by location. Anycast announces one IP from many sites. DNS itself is a single point of failure unless you use several providers."
+"depth":
+  "plain": "The directory can list several kitchens for one name and shuffle the order. It can hand out the nearest kitchen. But it cannot see which kitchen is closed. And if the directory itself is down, nobody can find you."
+  "builder": "Round-robin DNS returns several A records in rotating order, so clients spread across them, but it does not check health and caching skews the split. GeoDNS picks the answer by the asker's location or resolver. Anycast makes many machines in different places share one IP so routing sends users to the closest. DNS is critical infrastructure: use multiple authoritative providers."
+  "interview": "For global traffic I would use anycast or GeoDNS with health checks to the nearest region, and a load balancer inside each region, because plain round robin cannot detect a dead server and TTLs delay failover. I would use two DNS providers because an outage at one, as happened to a major provider in 2016, takes down every site that depends on it."

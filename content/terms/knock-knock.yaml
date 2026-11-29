@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "knock-knock"
+"plain": "Knock, answer, reply"
+"real": "Three-way handshake"
+"oneLiner": "Three short messages that open a TCP connection before any real data is sent."

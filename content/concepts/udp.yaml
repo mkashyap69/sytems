@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "udp"
+"title": "UDP"
+"plainTitle": "Postcards"
+"summary": "Send and forget. No handshake, no receipt, no resend, no ordering. Fast and light, so good for video calls, games and DNS."
+"prerequisites":
+- "packet"
+"interviewNotes": "UDP is for cases where late data is worthless or the app adds its own reliability: live video and voice, games, DNS, and QUIC (HTTP/3). The trade: no guarantees, but no handshake or head-of-line wait."
+"depth":
+  "plain": "A postcard needs no signature. It may be lost or arrive late, and nobody checks. For a live video call, an old postcard is useless anyway, so skipping the receipts is the right call."
+  "builder": "UDP adds only ports and a checksum to IP. There is no connection, no retransmission and no ordering. The application decides what to do about loss. It suits real-time media, games, DNS queries, and protocols like QUIC that build their own reliability on top."
+  "interview": "I would choose UDP when freshness beats completeness, for example a video call where a dropped frame is better than a late one, or when I need custom reliability as QUIC does. For anything that must arrive intact, such as payments or file transfer, I would use TCP."

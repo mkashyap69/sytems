@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "size-ladder"
+"plain": "Size ladder"
+"real": "KB, MB, GB, TB, PB"
+"oneLiner": "Each rung is about a thousand times bigger than the one below it."

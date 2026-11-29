@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "switch-tray"
+"plain": "Tray of eight switches"
+"real": "Byte"
+"oneLiner": "Eight bits together. One byte can hold one letter of English text."

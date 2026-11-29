@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "connection-cost"
+"title": "The cost of a connection"
+"plainTitle": "Setting up the line"
+"summary": "Every new connection costs round trips. Reuse connections with keep-alive and pooling. One stuck item can block those behind it."
+"prerequisites":
+- "tcp"
+- "latency"
+"interviewNotes": "Round-trip time is the unit of cost. A new TCP connection costs 1 RTT, TLS adds 1 more (TLS 1.3). Use keep-alive and pools. Name head-of-line blocking, which HTTP/2 over TCP only partly fixes and HTTP/3 fixes."
+"depth":
+  "plain": "Setting up the line takes a call-and-answer each time. Keep the line open and reuse it for the next order. But if one slow parcel is stuck at the front of a single lane, everyone behind it waits."
+  "builder": "RTT is the time for a message to go and come back. A new HTTPS request to a server 50 ms away costs about 100 to 150 ms before the first byte: 1 RTT for TCP and 1 for TLS 1.3, plus the request itself. Keep-alive keeps the connection open for more requests. A connection pool holds ready connections to a database or service. Head-of-line blocking is when one lost or slow item stalls everything queued behind it."
+  "interview": "I would use connection pooling to the database, sized to the server's concurrency (often tens, not thousands), and keep-alive to services. I would mention HTTP/2 multiplexing removes application-level head-of-line blocking but a lost TCP packet still stalls all streams, which HTTP/3 over QUIC avoids."

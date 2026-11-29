@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "frontend-backend"
+"title": "Frontend, backend and data"
+"plainTitle": "Shop window, back of house and storeroom"
+"summary": "Most systems split into what people see (frontend), the logic that serves them (backend) and where data lives (database)."
+"prerequisites":
+- "request-response"
+"interviewNotes": "Draw three boxes: client or frontend, backend service, database. Say what each owns. Keep business rules in the backend, never only in the frontend."
+"depth":
+  "plain": "The shop window shows the menu. The kitchen in the back does the work. The storeroom keeps the records. Each room has one job, so you can change one without rebuilding the others."
+  "builder": "The frontend runs on the customer's device and shows the interface. The backend runs on your servers and holds the rules: prices, permissions, checks. The database stores what must last. The frontend calls the backend over the network, usually through an API."
+  "interview": "I would split the system into frontend, a stateless backend and a database. The backend enforces every rule because frontends can be bypassed. Keeping the backend stateless lets me add servers later. Data lives in one place we can back up and secure."

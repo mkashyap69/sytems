@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "tcp"
+"title": "TCP"
+"plainTitle": "Registered mail"
+"summary": "A delivery promise: bytes arrive complete and in order, or you are told. It opens with a three-way handshake and resends lost data."
+"prerequisites":
+- "packet"
+- "network-layers"
+"interviewNotes": "TCP gives reliable, ordered byte streams. Know the handshake (SYN, SYN-ACK, ACK), acknowledgments, retransmission on timeout, and sequence numbers for ordering. The cost is one round trip before data and extra delay on loss."
+"depth":
+  "plain": "Registered mail: you knock, they answer, you confirm. Each parcel is signed for. If a parcel is missing, the sender sends it again. Everything is opened in order."
+  "builder": "Client sends SYN, server replies SYN-ACK, client sends ACK: one round trip, then data flows. Every segment has a sequence number and the receiver acknowledges what it got. Missing acknowledgments trigger retransmission. The receiver reassembles in order. Web, databases and email use TCP."
+  "interview": "TCP gives me reliability and ordering at the price of a handshake round trip and head-of-line delay on loss. For a user 80 ms away, a fresh connection costs 80 ms before the first byte of the request is sent, which is why I reuse connections."

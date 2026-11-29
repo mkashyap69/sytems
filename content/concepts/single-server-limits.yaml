@@ -1,0 +1,14 @@
+"kind": "concept"
+"id": "single-server-limits"
+"title": "Limits of one server"
+"plainTitle": "Only one kitchen"
+"summary": "One server has a ceiling on work it can do and a single point of failure. When either matters, add a second."
+"prerequisites":
+- "persistence"
+- "bottleneck"
+- "peak-vs-average"
+"interviewNotes": "Say you would start with one server and move when you hit a capacity ceiling or need availability. Name the two reasons: throughput limit and single point of failure."
+"depth":
+  "plain": "One kitchen can only cook so many orders, and if it closes, the stand closes. A second kitchen fixes both, but now someone must decide which kitchen gets each order."
+  "builder": "A single server has finite CPU, memory, disk and network, so it has a maximum request rate. It is also a single point of failure: a crash, reboot or bad deploy takes everything down. You can buy a bigger machine (scale up) or add more machines (scale out). Scaling out needs a way to share traffic and keeps servers stateless."
+  "interview": "Start simple: one server is fine until traffic or availability needs say otherwise. Then scale out behind a load balancer, with state in a shared database, so no machine is special. I would still do a bigger machine first if it removes complexity, but note it caps out and does not fix availability."

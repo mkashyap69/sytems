@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "client"
+"title": "Client"
+"plainTitle": "The customer"
+"summary": "Whoever starts a request: a browser, a phone app or another service."
+"prerequisites":
+- "request"
+"interviewNotes": "Say who the clients are (browsers, mobile apps, other services) because they decide the protocol, the traffic shape and how much you can trust them. Never trust input from a client."
+"depth":
+  "plain": "A client is a customer standing at the counter. They ask, and they wait for an answer."
+  "builder": "A client is any program that sends requests: a browser, a mobile app, a script or another backend service. It starts the conversation. The server only answers."
+  "interview": "I would name the client types first, since a mobile app on a weak network and a partner API behave very differently. Clients are untrusted, so validate on the server, and design for retries because clients time out and resend."

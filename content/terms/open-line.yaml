@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "open-line"
+"plain": "Open line"
+"real": "Keep-alive and connection pooling"
+"oneLiner": "Reusing a connection that is already set up instead of paying the setup cost every time."

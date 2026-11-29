@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "round-trip"
+"plain": "Round trip"
+"real": "Round-trip time (RTT)"
+"oneLiner": "The time for a message to reach the other side and for the reply to come back."

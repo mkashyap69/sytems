@@ -1,0 +1,99 @@
+"kind": "level"
+"id": "w0.order-slip"
+"world": "w0"
+"chapter": "what-is-a-system"
+"title": "The order slip"
+"plainTitle": "How a customer gets a lemonade"
+"concepts":
+- "request"
+- "client"
+- "server"
+- "request-response"
+"minutes": 6
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "Welcome to my lemonade stand! Mayor Hale wants a lemonade. He writes it on a slip of paper."
+  - "speaker": "Wren"
+    "text": "Watch what happens next. A tiny messenger called Pip picks up the slip and runs it to the kitchen."
+  - "speaker": "Pip"
+    "text": "Got it! One lemonade, extra ice. Off I go!"
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The Mayor writes what he wants on an order slip. He is the one who starts everything."
+  - "plain": "Pip carries the slip to the kitchen. The kitchen reads it, makes the lemonade, and hands it to Pip."
+  - "plain": "Pip carries the finished lemonade back. The Mayor drinks it. One slip out, one delivery back."
+  - "plain": "The kitchen does not walk to the Mayor. It only answers slips that arrive."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Whoever writes the slip is the customer."
+    "reveal":
+      "term": "customer"
+      "definition": "A client is whoever sends a request: a browser, a phone app, or another service. It starts the conversation."
+  - "plain": "The slip Pip carries is a request."
+    "reveal":
+      "term": "pip"
+      "definition": "A request is one message from a client asking the system to do something."
+  - "plain": "The worker that reads slips and makes the drink is the kitchen."
+    "reveal":
+      "term": "kitchen"
+      "definition": "A server is the program or machine that receives requests, does the work and answers."
+  - "plain": "What Pip brings back is the delivered order."
+    "reveal":
+      "term": "delivered-order"
+      "definition": "A response is what the server sends back: the answer, the data, or an error."
+  - "plain": "One slip and one delivery together are a request and a response. Almost everything on the web works this way."
+- "beat": "play"
+  "type": "sequenceIt"
+  "prompt": "Put the journey of one order in the right order."
+  "steps":
+  - "Mayor Hale writes his order on a slip"
+  - "Pip carries the slip along the road to the kitchen"
+  - "The kitchen reads the slip and makes the lemonade"
+  - "Pip carries the finished lemonade back along the road"
+  - "Mayor Hale receives his drink"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin snatches Pip's slip on the road. The kitchen never sees the order, and Mayor Hale stands waiting."
+  "question": "What should the customer side do so the Mayor is not stuck forever?"
+  "options":
+  - "text": "Wait as long as it takes, because the order will turn up."
+    "correct": false
+  - "text": "Decide on a waiting limit. If no delivered order arrives in time, give up or send the slip again."
+    "correct": true
+  - "text": "Assume the lemonade was made and walk away."
+    "correct": false
+  "explanation": "Messages get lost, so every request needs a time limit. After the limit the client can retry or tell the person something went wrong."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Mayor Hale wants four lemonades. Do you send four slips or one slip listing all four?"
+  "options":
+  - "label": "Four separate slips"
+    "pros":
+    - "Each drink can succeed or fail on its own"
+    - "Simple to follow"
+    "cons":
+    - "Four trips for Pip, so four times the travel time"
+  - "label": "One slip with four drinks"
+    "pros":
+    - "One trip, so less travel time"
+    - "Less paperwork for the kitchen"
+    "cons":
+    - "If the slip is lost or wrong, all four drinks are affected"
+  "bestOption": 1
+  "explanation": "Each trip costs waiting time, so one combined request is usually cheaper. Keep separate requests when parts must succeed or fail independently."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "A client starts a request. A server does the work and sends one response back."
+  - "Every trip over the network can be slow or lost, so requests need a time limit."
+  - "Fewer, bigger requests usually cost less travel time than many tiny ones."
+  "interviewCard":
+    "question": "Explain client-server architecture."
+    "answer": "A client sends a request over the network. A server does the work, possibly calling a database, and returns a response. The client starts the conversation, the server answers. I would add timeouts and retries because the network can fail."
+  "sayItLikeAPro": "The client sends a request, the server processes it and returns a response, and I would put a timeout on every call."
+  "cliffhanger": "Aunt Lila wants a shop window and a storeroom. Is one kitchen enough?"

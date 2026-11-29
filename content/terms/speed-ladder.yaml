@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "speed-ladder"
+"plain": "Speed ladder"
+"real": "Latency numbers"
+"oneLiner": "How long common operations take, from nanoseconds in memory to hundreds of milliseconds across the world."

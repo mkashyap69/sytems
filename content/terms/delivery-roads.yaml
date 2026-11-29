@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "delivery-roads"
+"plain": "Delivery roads"
+"real": "Network"
+"oneLiner": "The links that carry data between machines. Every trip takes time and has a limit."

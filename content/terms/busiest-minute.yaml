@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "busiest-minute"
+"plain": "Busiest minute"
+"real": "Peak load"
+"oneLiner": "The highest traffic in a period. It is often 2 to 10 times the average, so plan for it."

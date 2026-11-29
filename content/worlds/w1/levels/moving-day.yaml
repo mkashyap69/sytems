@@ -1,0 +1,121 @@
+"kind": "level"
+"id": "w1.moving-day"
+"world": "w1"
+"chapter": "city-directory"
+"title": "Moving day"
+"plainTitle": "Shelf life and many kitchens"
+"concepts":
+- "dns-ttl"
+- "dns-steering"
+"minutes": 8
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Aunt Lila"
+    "text": "I moved to a bigger kitchen and updated the directory. But half my customers still go to the old address!"
+  - "speaker": "Wren"
+    "text": "Everyone keeps their old note until its shelf-life stamp runs out. The directory cannot recall them."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Every directory answer carries a shelf-life stamp. People may reuse their note until the stamp expires."
+  - "plain": "If you plan to move, shorten the stamp a day ahead. Then everyone's note expires quickly."
+  - "plain": "The directory can list two kitchens for one name and shuffle the order, so customers split between them."
+  - "plain": "It can also hand out the nearest kitchen to each customer. But it cannot see that a kitchen has closed."
+  - "plain": "And if the directory itself is down, nobody finds you. So serious shops hire two directory companies."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "The stamp is the shelf life."
+    "reveal":
+      "term": "shelf-life-stamp"
+      "definition": "TTL: how long, in seconds, an answer may be cached before it must be looked up again."
+  - "plain": "Listing several kitchens in rotating order is the shuffled directory."
+    "reveal":
+      "term": "shuffled-directory"
+      "definition": "Round-robin DNS: several A records returned in rotating order. It does not check health."
+  - "plain": "Giving each customer the closest kitchen is the nearest-branch listing."
+    "reveal":
+      "term": "nearest-branch-listing"
+      "definition": "GeoDNS answers by the asker's location. Anycast announces one address from many places so routing delivers to the nearest."
+- "beat": "play"
+  "type": "build"
+  "prompt": "Festival crowds are 1,800 requests a second, more than one kitchen can handle. Let the directory list a second kitchen so errors stay under 1 percent and no single kitchen is a point of failure."
+  "starter":
+    "nodes":
+    - "id": "customers"
+      "kind": "client"
+      "plainName": "Customers"
+      "realName": "Clients"
+    - "id": "kitchen-a"
+      "kind": "server"
+      "plainName": "Kitchen A"
+      "realName": "App server"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen-a"
+  "palette":
+  - "server"
+  "goals":
+  - "errorRate":
+      "max": 0.01
+  - "p99LatencyMs":
+      "max": 150
+  - "noSinglePointOfFailure": true
+  "scenario":
+    "readRps": 1800
+    "writeRps": 0
+    "curve": "steady"
+    "durationSec": 24
+  "solution":
+    "nodes":
+    - "id": "kitchen-b"
+      "kind": "server"
+      "plainName": "Kitchen B"
+      "realName": "App server"
+    "edges":
+    - "from": "customers"
+      "to": "kitchen-b"
+  "hints":
+  - "The directory can hand out more than one address for the same name."
+  - "Add a second kitchen and let customers reach it."
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "Kitchen B closes for the afternoon. The directory still hands out its address to half of all customers, and they remember it for an hour."
+  "question": "Why are half the customers failing?"
+  "options":
+  - "text": "The directory does not check which kitchens are open, and customers keep the old answer until the shelf life expires."
+    "correct": true
+  - "text": "Kitchen A is too slow."
+    "correct": false
+  - "text": "The street-name sign is the wrong colour."
+    "correct": false
+  "explanation": "Round-robin DNS has no health checking, and caches hold answers for the TTL. For fast failover, put a load balancer with health checks behind the name."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Aunt Lila may change her kitchen's address soon. Which shelf life should she stamp on the entry?"
+  "options":
+  - "label": "A short stamp, around 60 seconds"
+    "pros":
+    - "Changes and failover take effect quickly"
+    "cons":
+    - "More lookups, a little more load and delay for customers"
+  - "label": "A long stamp, around a day"
+    "pros":
+    - "Fewer lookups, faster for repeat customers"
+    "cons":
+    - "Changes take up to a day to reach everyone"
+  "bestOption": 0
+  "explanation": "For entries that may change, use a short TTL, especially before a migration. Stable records can be long. No TTL guarantees that every cache obeys it."
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "TTL controls how long answers are cached. \"Propagation\" is old answers expiring."
+  - "Round-robin DNS spreads load but cannot see dead servers. GeoDNS and anycast steer by location."
+  - "DNS itself is a single point of failure unless you use multiple providers."
+  "interviewCard":
+    "question": "How would you use DNS to steer traffic, and what are its limits?"
+    "answer": "Round robin for crude spreading, GeoDNS to send users to the nearest region, anycast to share one IP across sites. The limits: no health checks in plain round robin, and TTL caching delays failover, so I put a load balancer with health checks in each region and keep the TTL low where change is likely. I would use two DNS providers, as a single provider outage in 2016 took down many major sites."
+  "sayItLikeAPro": "I would keep TTLs short on records that change, and use health-checked load balancers instead of relying on DNS for failover."
+  "cliffhanger": "Next: how do the stand and its customers speak? Time to learn HTTP."

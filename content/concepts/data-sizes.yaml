@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "data-sizes"
+"title": "How big is it?"
+"plainTitle": "Weighing the goods"
+"summary": "Rules of thumb: a text message is 100 bytes to 1 KB, a user profile about 1 KB, a phone photo 2 to 5 MB, a minute of HD video 30 to 60 MB."
+"prerequisites":
+- "bits-bytes"
+"interviewNotes": "Quote sizes you can multiply: profile 1 KB, tweet-length text 300 bytes with metadata, photo 3 MB (200 KB after web compression), HD video about 50 MB a minute. Multiply by count to get storage and bandwidth."
+"depth":
+  "plain": "A text message is a postcard. A photo is a heavy parcel, about a thousand times heavier. A minute of video is a pallet."
+  "builder": "Typical sizes: short text message under 1 KB with metadata, user profile record about 1 KB, web photo 200 KB to 1 MB, raw phone photo 2 to 5 MB, one minute of 1080p video 30 to 60 MB. Storage per day is count times size, and replication multiplies it, usually by three."
+  "interview": "I would estimate 100 million users at 1 KB each is 100 GB, small enough for one database node. Ten million photos a day at 3 MB is 30 TB a day, so 11 PB a year before replication, which means object storage and a CDN. The size per item decides the architecture."

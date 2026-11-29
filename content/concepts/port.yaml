@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "port"
+"title": "Port"
+"plainTitle": "Apartment door number"
+"summary": "A number from 0 to 65535 that selects which program on a machine receives the data. HTTPS is 443, HTTP is 80."
+"prerequisites":
+- "ip-address"
+"interviewNotes": "Know the well-known ports: 80 HTTP, 443 HTTPS, 22 SSH, 53 DNS, 25 SMTP, 5432 PostgreSQL, 3306 MySQL, 6379 Redis. An address plus a port identifies one endpoint."
+"depth":
+  "plain": "The address gets you to the building. The port is the apartment door inside it. One building can host many shops, each with its own door number."
+  "builder": "A port is a 16-bit number. A server program listens on a port, and the client connects to ip:port. Common defaults: 80 for HTTP, 443 for HTTPS, 22 for SSH, 53 for DNS, 5432 for PostgreSQL, 3306 for MySQL, 6379 for Redis. Firewalls open or close ports."
+  "interview": "A socket is the tuple of source IP, source port, destination IP and destination port. I would expose only 443 to the internet and keep database ports closed to everything except the app tier. Each outgoing connection uses an ephemeral port, so a single client IP is limited to about 64,000 connections to one destination."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "nearest-branch-listing"
+"plain": "Nearest-branch listing"
+"real": "GeoDNS and anycast"
+"oneLiner": "Answering with the closest copy of a service, by the asker's location or by network routing."

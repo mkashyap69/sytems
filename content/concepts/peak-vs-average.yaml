@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "peak-vs-average"
+"title": "Average versus peak"
+"plainTitle": "The busiest minute"
+"summary": "Systems must handle the peak, not the average. Peak is often 2 to 10 times the average."
+"prerequisites":
+- "requests-per-second"
+"interviewNotes": "Size for peak. Use a peak factor of 2 to 3 for steady consumer traffic and up to 10 or more for events, launches and flash sales. Mention autoscaling and queues to absorb spikes."
+"depth":
+  "plain": "A lemonade stand with 12 orders a second on average might see 60 at lunchtime. If you plan for the average, lunch breaks you."
+  "builder": "Traffic follows daily and weekly cycles and sometimes sharp spikes. Peak to average ratio is typically 2 to 3 for a consumer app and much higher for sales or live events. You provision for the peak or use autoscaling and queues so spikes do not drop requests."
+  "interview": "I would state average and peak QPS: 1,200 average, 3,000 peak at a factor of 2.5. I design the steady path for the peak plus headroom, and handle burst beyond it with autoscaling, rate limiting and a queue, since being 10 percent over capacity causes disproportionate latency."

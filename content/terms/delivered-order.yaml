@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "delivered-order"
+"plain": "Delivered order"
+"real": "Response"
+"oneLiner": "What the server sends back after a request: the answer, the data, or an error."

@@ -1,0 +1,13 @@
+"kind": "world"
+"id": "w0"
+"title": "The Lemonade Stand"
+"order": 0
+"chapters":
+- "id": "what-is-a-system"
+  "title": "What is a system?"
+- "id": "inside-the-machine"
+  "title": "Inside the machine"
+- "id": "counting-things"
+  "title": "Counting things"
+- "id": "going-live"
+  "title": "Going live"

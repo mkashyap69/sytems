@@ -1,0 +1,89 @@
+"kind": "level"
+"id": "w0.speed-ladder"
+"world": "w0"
+"chapter": "inside-the-machine"
+"title": "The speed ladder"
+"plainTitle": "How slow is each trip?"
+"concepts":
+- "speed-ladder"
+- "latency"
+"minutes": 6
+"beats":
+- "beat": "hook"
+  "type": "story"
+  "lines":
+  - "speaker": "Vex"
+    "text": "My stand is way faster than yours, Lila. Customers get lemonade in a snap."
+  - "speaker": "Aunt Lila"
+    "text": "Faster how? A lemon from the countertop? Or one from the other side of the world?"
+  - "speaker": "Wren"
+    "text": "Good question. Not all trips are equal. Let me show you with a stopwatch."
+- "beat": "picture"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "Say grabbing a lemon from the countertop takes one second."
+  - "plain": "Fetching one from a modern pantry takes about 17 minutes at that scale."
+  - "plain": "Sending a runner to the next building in the same lot takes about an hour and a half."
+  - "plain": "An old spinning-disk pantry takes about a whole day."
+  - "plain": "A runner to another continent takes about 17 days. Same lemon, a million times slower than the countertop."
+- "beat": "nameIt"
+  "type": "pictureCards"
+  "cards":
+  - "plain": "This table of how long each trip takes is the speed ladder."
+    "reveal":
+      "term": "speed-ladder"
+      "definition": "Latency numbers: memory about 100 ns, SSD about 100 microseconds, same-datacenter round trip about 0.5 ms, HDD seek about 10 ms, cross-continent about 150 ms."
+  - "plain": "How long one customer waits for one answer is the waiting time."
+    "reveal":
+      "term": "waiting-time"
+      "definition": "Latency: the time between sending a request and receiving the answer."
+- "beat": "play"
+  "type": "sequenceIt"
+  "prompt": "Order these trips from fastest to slowest."
+  "steps":
+  - "Grab a lemon from the countertop (memory)"
+  - "Fetch a lemon from a modern pantry (SSD)"
+  - "Send a runner to the next building in the same lot (same data centre)"
+  - "Fetch a lemon from an old spinning-disk pantry (HDD)"
+  - "Send a runner to another continent (cross-continent network)"
+- "beat": "breakIt"
+  "type": "gremlinAttack"
+  "event": "The Gremlin rewrites the order page so it asks a supplier in another continent 50 times, one after the other, before showing anything. Each trip takes 150 ms."
+  "question": "About how long will the customer wait?"
+  "options":
+  - "text": "About 150 ms, like one trip."
+    "correct": false
+  - "text": "About 7.5 seconds, because 50 trips of 150 ms add up."
+    "correct": true
+  - "text": "About 50 ms."
+    "correct": false
+  "explanation": "Waits add up along the path. 50 x 150 ms = 7,500 ms. Cut the number of trips, ask in parallel, or keep copies nearby."
+- "beat": "choose"
+  "type": "tradeoffDuel"
+  "prompt": "Should the order page call the far-away supplier for the price list on every order, or keep a copy nearby?"
+  "options":
+  - "label": "Ask the supplier every time"
+    "pros":
+    - "The price is always the latest"
+    "cons":
+    - "About 150 ms added to every order"
+    - "Fails if the road is cut"
+  - "label": "Keep a copy in the kitchen and refresh it now and then"
+    "pros":
+    - "Reading from memory is about a million times quicker than crossing a continent"
+    - "Works even if the road is cut"
+    "cons":
+    - "The copy can be slightly out of date"
+  "bestOption": 1
+  "explanation": "When data changes slowly and speed matters, a nearby copy wins. Remember the cost: it can be a little stale. (You will build this idea, a cache, soon.)"
+- "beat": "pocketIt"
+  "type": "pocketIt"
+  "recap":
+  - "Each step down the ladder is much slower: memory, SSD, same data centre, HDD, other continent."
+  - "Waiting times add up along the path, so fewer trips means faster answers."
+  - "Keep data near where it is used, and avoid long trips on the critical path."
+  "interviewCard":
+    "question": "Roughly how fast is memory versus disk versus the network?"
+    "answer": "Memory is about 100 ns, SSD about 100 microseconds, a round trip inside a data centre about 0.5 ms, and between continents about 150 ms. So memory is roughly 1,000 times faster than SSD and a continental trip is about 300 times a local one. I minimise network hops and cache hot data."
+  "sayItLikeAPro": "Memory is about a thousand times faster than SSD, and a cross-continent round trip is about 150 milliseconds."
+  "cliffhanger": "Vex still brags. Time to count what the stand really handles."
