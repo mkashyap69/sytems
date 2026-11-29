@@ -127,6 +127,7 @@ export function SequenceIt({ beat, onAdvance }: Props<'sequenceIt'>) {
       {order.map((i) => (
         <Btn
           key={i}
+          testID={`step-${i}`}
           label={taken.includes(i) ? `${taken.indexOf(i) + 1}. ${beat.steps[i]}` : beat.steps[i]!}
           tone={taken.includes(i) ? 'good' : 'sand'}
           disabled={taken.includes(i)}

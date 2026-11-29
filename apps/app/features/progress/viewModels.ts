@@ -1,0 +1,145 @@
+// Pure view-model helpers for Home, Path and Profile. No React.
+import {
+  addDays,
+  allMastery,
+  chapterProgress,
+  dueCards,
+  goalXp,
+  levelProgress,
+  levelStatuses,
+  nextLevel,
+  streakAt,
+  streakInfo,
+  weekendShieldApplies,
+  countedDays,
+  type Curriculum,
+  type LevelStatus,
+  type MasteryState,
+  type PlayerState,
+} from '@stackopolis/game-core';
+
+export interface HomeSummary {
+  streak: number;
+  /** Streak is waiting on a repair: `streak` is the old number, not zero. */
+  repair: { oldStreak: number; xpNeeded: number } | null;
+  /** Alive but today's goal is not done yet. */
+  notDoneToday: boolean;
+  todayDone: boolean;
+  todayXp: number;
+  goalXp: number;
+  /** 0..1 */
+  goalFraction: number;
+  xp: number;
+  level: number;
+  xpIntoLevel: number;
+  xpForNext: number;
+  dueCount: number;
+  nextLevelId: string | null;
+}
+
+export function homeSummary(curriculum: Curriculum, state: PlayerState, now: number): HomeSummary {
+  const info = streakInfo(state, now);
+  const goal = goalXp(state.settings.dailyGoalMinutes, weekendShieldApplies(info.today, state.settings.weekendShield));
+  const todayXp = state.days[info.today]?.xp ?? 0;
+  const lp = levelProgress(state.xp);
+  const repair = info.repair
+    ? { oldStreak: streakAt(state, addDays(info.today, -2), countedDays(state)), xpNeeded: info.repair.xpNeeded }
+    : null;
+  return {
+    streak: repair ? repair.oldStreak : info.current,
+    repair,
+    notDoneToday: info.atRisk,
+    todayDone: info.todayDone,
+    todayXp,
+    goalXp: goal,
+    goalFraction: info.todayDone ? 1 : Math.min(1, goal === 0 ? 1 : todayXp / goal),
+    xp: state.xp,
+    level: lp.level,
+    xpIntoLevel: lp.xpIntoLevel,
+    xpForNext: lp.xpForNext,
+    dueCount: dueCards(state, now).length,
+    nextLevelId: nextLevel(curriculum, state),
+  };
+}
+
+export interface PathLevel {
+  id: string;
+  title: string;
+  status: LevelStatus;
+  stars: number;
+}
+export interface PathChapter {
+  id: string;
+  title: string;
+  done: number;
+  total: number;
+  levels: PathLevel[];
+}
+export interface PathWorld {
+  id: string;
+  title: string;
+  open: boolean;
+  chapters: PathChapter[];
+}
+
+export function pathView(
+  curriculum: Curriculum,
+  state: PlayerState,
+  titles: { world: (id: string) => string; chapter: (worldId: string, id: string) => string; level: (id: string) => string },
+): PathWorld[] {
+  const st = levelStatuses(curriculum, state);
+  return curriculum.map((w) => {
+    const chapters = w.chapters.map((ch) => {
+      const p = chapterProgress(curriculum, state, ch.id) ?? { done: 0, total: ch.levels.length };
+      return {
+        id: ch.id,
+        title: titles.chapter(w.id, ch.id),
+        ...p,
+        levels: ch.levels.map((l) => ({
+          id: l.id,
+          title: titles.level(l.id),
+          status: st[l.id] ?? 'locked',
+          stars: state.levels[l.id]?.stars ?? 0,
+        })),
+      };
+    });
+    const first = chapters[0]?.levels[0];
+    return { id: w.id, title: titles.world(w.id), open: !!first && first.status !== 'locked', chapters };
+  });
+}
+
+export const MASTERY_ORDER: readonly MasteryState[] = ['new', 'learning', 'practiced', 'mastered', 'interview-ready'];
+export const MASTERY_LABEL: Record<MasteryState, string> = {
+  new: 'New',
+  learning: 'Learning',
+  practiced: 'Practiced',
+  mastered: 'Mastered',
+  'interview-ready': 'Interview-ready',
+};
+
+export interface MasteryRow {
+  conceptId: string;
+  title: string;
+  state: MasteryState;
+}
+
+/** Every known concept (taught or not), most advanced first, then by title. */
+export function masteryRows(state: PlayerState, allConcepts: readonly { id: string; title: string }[]): MasteryRow[] {
+  const m = allMastery(state);
+  return allConcepts
+    .map((c) => ({ conceptId: c.id, title: c.title, state: m[c.id] ?? ('new' as MasteryState) }))
+    .sort((a, b) => MASTERY_ORDER.indexOf(b.state) - MASTERY_ORDER.indexOf(a.state) || a.title.localeCompare(b.title));
+}
+
+export function masteryCounts(rows: readonly MasteryRow[]): Record<MasteryState, number> {
+  const out: Record<MasteryState, number> = { new: 0, learning: 0, practiced: 0, mastered: 0, 'interview-ready': 0 };
+  for (const r of rows) out[r.state]++;
+  return out;
+}
+
+export const GOAL_CHOICES = [
+  { minutes: 5, label: 'Casual', detail: '5 min' },
+  { minutes: 10, label: 'Regular', detail: '10 min' },
+  { minutes: 15, label: 'Serious', detail: '15 min' },
+  { minutes: 20, label: 'Intense', detail: '20 min' },
+] as const;

@@ -12,6 +12,9 @@ export default function RootLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="path" options={{ headerShown: false }} />
+      <Stack.Screen name="review" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ headerShown: false }} />
       <Stack.Screen name="level/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="map" options={{ title: 'Map' }} />
       <Stack.Screen name="dev/pip" options={{ title: 'Pip (dev)' }} />

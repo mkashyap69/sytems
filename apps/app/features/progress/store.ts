@@ -1,0 +1,126 @@
+// Append-only game-core event log, persisted through a key-value adapter. PlayerState = replay(events).
+// Pure of React and of platform code: storage, clock and id source are injected.
+import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+
+export interface KeyValueStorage {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+}
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+/** An event as callers write it: id and time are filled in unless given. */
+export type NewEvent = DistributiveOmit<GameEvent, 'id' | 'at'> & { id?: string; at?: number };
+
+export interface ProgressSnapshot {
+  ready: boolean;
+  events: readonly GameEvent[];
+  state: PlayerState;
+}
+
+export interface ProgressStore {
+  load(): Promise<void>;
+  getSnapshot(): ProgressSnapshot;
+  subscribe(listener: () => void): () => void;
+  /** Appends the event (ignored when its id is already in the log) and persists the log. */
+  record(event: NewEvent): GameEvent;
+  now(): number;
+  /** Resolves when every pending write has finished. */
+  flush(): Promise<void>;
+}
+
+export const EVENTS_KEY = 'stackopolis.progress.events.v1';
+
+export function createId(now: number, rand: () => number = Math.random): string {
+  return `${now.toString(36)}-${Math.floor(rand() * 0x7fffffff).toString(36)}`;
+}
+
+function parseLog(raw: string | null): GameEvent[] | null {
+  if (raw === null) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (!Array.isArray(v)) return null;
+    return v.filter(
+      (e): e is GameEvent =>
+        !!e && typeof e === 'object' && typeof (e as GameEvent).id === 'string' && typeof (e as GameEvent).at === 'number' && typeof (e as GameEvent).type === 'string',
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function createProgressStore(opts: {
+  storage: KeyValueStorage;
+  now?: () => number;
+  rand?: () => number;
+  key?: string;
+}): ProgressStore {
+  const key = opts.key ?? EVENTS_KEY;
+  const clock = opts.now ?? Date.now;
+  const rand = opts.rand ?? Math.random;
+  let events: GameEvent[] = [];
+  let ready = false;
+  let loading: Promise<void> | null = null;
+  let snapshot: ProgressSnapshot = { ready, events, state: initialState() };
+  let writes: Promise<void> = Promise.resolve();
+  const listeners = new Set<() => void>();
+
+  const rebuild = () => {
+    snapshot = { ready, events, state: replay(events) };
+    listeners.forEach((l) => l());
+  };
+  const persist = () => {
+    const data = JSON.stringify(events);
+    writes = writes.then(() => opts.storage.setItem(key, data)).catch(() => {});
+  };
+
+  return {
+    load() {
+      loading ??= (async () => {
+        let stored: GameEvent[] = [];
+        try {
+          const raw = await opts.storage.getItem(key);
+          const parsed = parseLog(raw);
+          if (parsed) stored = parsed;
+          else if (raw !== null) await opts.storage.setItem(`${key}.corrupt`, raw); // keep it, start fresh
+        } catch {
+          // Unreadable storage: play on with a log that lasts this session.
+        }
+        // Events recorded while loading are kept after the stored ones.
+        events = dedupeEvents([...stored, ...events]);
+        ready = true;
+        persist();
+        rebuild();
+      })();
+      return loading;
+    },
+    getSnapshot: () => snapshot,
+    subscribe(l) {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    record(input) {
+      const at = input.at ?? clock();
+      const event = { ...input, at, id: input.id ?? createId(at, rand) } as GameEvent;
+      if (events.some((e) => e.id === event.id)) return event;
+      events = [...events, event];
+      persist();
+      rebuild();
+      return event;
+    },
+    now: clock,
+    flush: () => writes,
+  };
+}
+
+/**
+ * First launch, until onboarding exists: Regular goal (10 minutes) and the device's UTC offset.
+ * Fixed ids make this safe to call on every start.
+ */
+export function ensureDefaults(store: ProgressStore, tzOffsetMinutes: number): void {
+  const { state, events } = store.getSnapshot();
+  if (state.settings.onboarded || events.some((e) => e.type === 'DailyGoalChanged' || e.type === 'OnboardingCompleted')) return;
+  store.record({ id: 'default-timezone', type: 'TimezoneChanged', tz: tzOffsetMinutes });
+  store.record({ id: 'default-daily-goal', type: 'DailyGoalChanged', dailyGoalMinutes: 10 });
+}

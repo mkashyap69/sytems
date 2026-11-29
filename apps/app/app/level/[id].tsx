@@ -1,11 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIRST_LEVEL_ID, getLevel } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
-import { initLevel, levelReducer, progressOf, xpFor, XP_FOR_FINISHING, XP_PER_STAR } from '../../features/level/reducer';
-import { formatTimer, tickSession, useSessionRemaining } from '../../features/session/session';
+import { xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
+import { initLevel, levelReducer, progressOf } from '../../features/level/reducer';
+import { createId } from '../../features/progress/store';
+import { record, progress as progressStore } from '../../features/progress';
+import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';
 import { Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
 import { C } from '../../features/ui/theme';
 
@@ -30,6 +33,36 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const router = useRouter();
   const [state, dispatch] = useReducer(levelReducer, level.beats, initLevel);
   const remaining = useSessionRemaining();
+  // One id per visit makes every event of this visit idempotent (double effects, double taps).
+  const [attempt] = useState(() => createId(progressStore.now()));
+  const startRemaining = useRef(getRemaining());
+  const finished = useRef(false);
+  const finalStars = Math.max(1, state.stars) as 1 | 2 | 3;
+
+  useEffect(() => {
+    record({ id: `ss:${attempt}`, type: 'SessionStarted' });
+    // Leaving mid-level still counts the minutes spent.
+    return () => {
+      if (!finished.current) record({ id: `sx:${attempt}`, type: 'SessionFinished', minutes: elapsedSince(startRemaining.current) / 60 });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Finishing the level records the result; xp comes from game-core, not from this screen.
+  useEffect(() => {
+    if (!state.finished) return;
+    record({
+      id: `lc:${attempt}`,
+      type: 'LevelCompleted',
+      levelId: level.id,
+      stars: finalStars,
+      xp: xpForLevel(finalStars),
+      conceptIds: [...level.concepts],
+    });
+    finished.current = true;
+    record({ id: `sf:${attempt}`, type: 'SessionFinished', minutes: elapsedSince(startRemaining.current) / 60 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.finished]);
 
   // The session timer only counts down while a level is open.
   useEffect(() => {
@@ -66,7 +99,7 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
       )}
 
       {state.finished ? (
-        <Finish title={level.title} stars={state.stars} onHome={home} />
+        <Finish title={level.title} stars={finalStars} onHome={home} />
       ) : (
         <View style={{ flex: 1 }}>
           <BeatView
@@ -89,7 +122,7 @@ function Finish({ title, stars, onHome }: { title: string; stars: 0 | 1 | 2 | 3;
       <Txt style={{ color: C.sub }}>{title}</Txt>
       <StarRow stars={stars} size={56} testID="finish-stars" />
       <Card style={{ alignItems: 'center', minWidth: 260 }}>
-        <Txt testID="xp" style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{`+${xpFor(stars)} XP`}</Txt>
+        <Txt testID="xp" style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{`+${xpForLevel(stars)} XP`}</Txt>
         <Txt style={{ color: C.sub, fontSize: 14 }}>{`${XP_PER_STAR} per star (${stars}) + ${XP_FOR_FINISHING} for finishing`}</Txt>
       </Card>
       <Btn testID="back-to-town" label="Back to town" tone="good" onPress={onHome} />

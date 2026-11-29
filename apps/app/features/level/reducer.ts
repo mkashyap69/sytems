@@ -68,9 +68,3 @@ export function progressOf(state: LevelState): number {
   const within = state.step / (state.stepCounts[state.beatIndex] ?? 1);
   return (state.beatIndex + within) / total;
 }
-
-export const XP_PER_STAR = 10;
-export const XP_FOR_FINISHING = 20;
-export function xpFor(stars: Stars): number {
-  return stars * XP_PER_STAR + XP_FOR_FINISHING;
-}

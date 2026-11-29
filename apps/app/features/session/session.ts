@@ -23,6 +23,10 @@ export function resetSession() {
   remaining = SESSION_SECONDS;
   emit();
 }
+/** Seconds the timer has counted since a given reading (used to record session minutes). */
+export function elapsedSince(startRemaining: number): number {
+  return Math.max(0, startRemaining - remaining);
+}
 export function getRemaining() {
   return remaining;
 }

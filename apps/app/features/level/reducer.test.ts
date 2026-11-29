@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { initLevel, levelReducer, progressOf, stepCount, xpFor, type BeatLike, type LevelState } from './reducer';
+import { xpForLevel } from '@stackopolis/game-core';
+import { initLevel, levelReducer, progressOf, stepCount, type BeatLike, type LevelState } from './reducer';
 
 const beats: BeatLike[] = [
   { type: 'story', lines: [1, 2] },
@@ -63,6 +64,6 @@ describe('levelReducer', () => {
   });
 
   it('xp is 10 per star plus 20 for finishing', () => {
-    expect([0, 1, 2, 3].map((n) => xpFor(n as 0 | 1 | 2 | 3))).toEqual([20, 30, 40, 50]);
+    expect([0, 1, 2, 3].map((n) => xpForLevel(n))).toEqual([20, 30, 40, 50]);
   });
 });

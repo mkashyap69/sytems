@@ -1,0 +1,100 @@
+import { StyleSheet, View } from 'react-native';
+import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core';
+import { content } from '../features/level/content';
+import { curriculum, record, usePlayer } from '../features/progress';
+import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
+import { Btn, Card, Txt } from '../features/ui/kit';
+import { ProgressBar } from '../features/ui/ProgressBar';
+import { TabScreen } from '../features/ui/TabScreen';
+import { C } from '../features/ui/theme';
+
+const MASTERY_COLOR: Record<MasteryState, string> = {
+  new: C.sandDark,
+  learning: C.amber,
+  practiced: C.teal,
+  mastered: C.good,
+  'interview-ready': C.primary,
+};
+
+const CONCEPTS = Object.values(content.concept).map((c) => ({ id: c.id, title: c.title }));
+
+export default function Profile() {
+  const { state, now } = usePlayer();
+  const info = streakInfo(state, now);
+  const lp = levelProgress(state.xp);
+  const rows = masteryRows(state, CONCEPTS);
+  const counts = masteryCounts(rows);
+  const levelsDone = Object.keys(state.levels).length;
+  const totalLevels = curriculum.reduce((n, w) => n + w.chapters.reduce((m, c) => m + c.levels.length, 0), 0);
+  return (
+    <TabScreen active="profile" testID="profile">
+      <Txt style={styles.h1}>Profile</Txt>
+      <Card>
+        <Txt testID="profile-level" style={styles.big}>{`Level ${lp.level}`}</Txt>
+        <Txt testID="profile-xp" style={styles.sub}>{`${state.xp} XP in total`}</Txt>
+        <ProgressBar fraction={lp.xpForNext === 0 ? 0 : lp.xpIntoLevel / lp.xpForNext} color={C.primary} label="Progress to the next level" />
+        <Txt style={styles.sub}>{`${lp.xpIntoLevel} of ${lp.xpForNext} XP to level ${lp.level + 1}`}</Txt>
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Card style={{ flex: 1 }}>
+          <Txt testID="profile-longest" style={styles.big}>{String(info.longest)}</Txt>
+          <Txt style={styles.sub}>longest streak (days)</Txt>
+        </Card>
+        <Card style={{ flex: 1 }}>
+          <Txt testID="profile-freezes" style={styles.big}>{String(state.freezes)}</Txt>
+          <Txt style={styles.sub}>streak freezes (max 2)</Txt>
+        </Card>
+        <Card style={{ flex: 1 }}>
+          <Txt testID="profile-levels" style={styles.big}>{`${levelsDone}/${totalLevels}`}</Txt>
+          <Txt style={styles.sub}>levels done</Txt>
+        </Card>
+      </View>
+
+      <Card>
+        <Txt style={{ fontWeight: '800' }}>Daily goal</Txt>
+        <Txt testID="goal-current" style={styles.sub}>
+          {`${GOAL_CHOICES.find((g) => g.minutes === state.settings.dailyGoalMinutes)?.label ?? 'Custom'}: ${state.settings.dailyGoalMinutes} minutes, ${goalXp(state.settings.dailyGoalMinutes)} XP a day`}
+        </Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {GOAL_CHOICES.map((g) => (
+            <Btn
+              key={g.minutes}
+              testID={`goal-${g.minutes}`}
+              small
+              label={`${g.label} ${g.detail}`}
+              tone={state.settings.dailyGoalMinutes === g.minutes ? 'primary' : 'sand'}
+              selected={state.settings.dailyGoalMinutes === g.minutes}
+              onPress={() => {
+                if (state.settings.dailyGoalMinutes !== g.minutes) record({ type: 'DailyGoalChanged', dailyGoalMinutes: g.minutes });
+              }}
+            />
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <Txt style={{ fontWeight: '800' }}>What you know</Txt>
+        <Txt testID="mastery-summary" style={styles.sub}>
+          {(['learning', 'practiced', 'mastered', 'interview-ready'] as const).map((m) => `${counts[m]} ${MASTERY_LABEL[m].toLowerCase()}`).join(', ')}
+          {`, ${counts.new} new`}
+        </Txt>
+        {rows.map((r) => (
+          <View key={r.conceptId} style={styles.mrow} testID={`mastery-${r.conceptId}`}>
+            <View style={[styles.dot, { backgroundColor: MASTERY_COLOR[r.state] }]} />
+            <Txt style={{ flex: 1 }}>{r.title}</Txt>
+            <Txt style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{MASTERY_LABEL[r.state]}</Txt>
+          </View>
+        ))}
+      </Card>
+    </TabScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  h1: { fontSize: 30, fontWeight: '800' },
+  big: { fontSize: 26, fontWeight: '800' },
+  sub: { fontSize: 14, color: C.sub },
+  mrow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  dot: { width: 14, height: 14, borderRadius: 4 },
+});

@@ -29,6 +29,9 @@ importers:
       '@stackopolis/content-schema':
         specifier: workspace:*
         version: link:../../packages/content-schema
+      '@stackopolis/game-core':
+        specifier: workspace:*
+        version: link:../../packages/game-core
       '@stackopolis/sim-engine':
         specifier: workspace:*
         version: link:../../packages/sim-engine

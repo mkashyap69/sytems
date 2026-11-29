@@ -54,8 +54,8 @@ export function Btn({ label, onPress, tone = 'primary', disabled, testID, small,
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+export function Card({ children, style, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return <View testID={testID} style={[styles.card, style]}>{children}</View>;
 }
 
 export function Chip({ label, value, testID, tone }: { label: string; value: string; testID?: string; tone?: 'bad' | 'alert' }) {
