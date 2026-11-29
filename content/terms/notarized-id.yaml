@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "notarized-id",
+  "plain": "Notarized ID card",
+  "real": "Certificate",
+  "oneLiner": "A card that ties a public padlock to a name, stamped by a trusted notary."
+}

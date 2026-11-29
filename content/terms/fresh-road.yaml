@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "fresh-road",
+  "plain": "Fresh road with separate lanes",
+  "real": "HTTP/3 over QUIC",
+  "oneLiner": "A newer road built on postcards, where a stuck parcel in one lane blocks no other lane."
+}

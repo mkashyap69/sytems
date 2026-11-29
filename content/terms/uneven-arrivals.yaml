@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "uneven-arrivals",
+  "plain": "Uneven arrivals",
+  "real": "Jitter",
+  "oneLiner": "Trips that take a different time each time, so a call sounds choppy."
+}

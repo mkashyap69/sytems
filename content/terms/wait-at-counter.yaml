@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "wait-at-counter",
+  "plain": "Wait at the counter",
+  "real": "Long polling",
+  "oneLiner": "The client asks once and the server answers only when there is news, then the client asks again."
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "padlock-pair",
+  "plain": "Padlock pair",
+  "real": "Asymmetric encryption",
+  "oneLiner": "A public padlock anyone can close and a private key only the owner holds."
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "certificates",
+  "title": "Certificates and certificate authorities",
+  "plainTitle": "The notarized ID card",
+  "summary": "A certificate ties a public key to a domain name, signed by a certificate authority. Browsers trust a short list of authorities and follow the chain.",
+  "prerequisites": [
+    "encryption-keys",
+    "hashing"
+  ],
+  "interviewNotes": "A certificate holds the domain, the public key, validity dates and the CA's signature. The browser checks the chain from the site certificate through intermediates to a root in its trust store, then the name, then expiry and revocation. Expired certificates are a classic outage. Let's Encrypt automates issuance.",
+  "depth": {
+    "plain": "Anyone can say they are the stand. A notarized ID card proves it. The notary checked the owner first and stamped the card. A notary is trusted because a higher notary vouches for them, up to the city's most trusted office.",
+    "builder": "A certificate (X.509) binds a domain name to a public key and is signed by a certificate authority (CA). The server sends its certificate plus intermediate certificates. The browser verifies each signature up the chain to a root CA it already trusts, then checks the domain matches, the dates are valid and the certificate is not revoked. Certificates are short-lived, often 90 days, and renewed automatically, for example with ACME and Let's Encrypt.",
+    "interview": "The failure modes matter more than the happy path. Expiry causes outages, so I automate renewal and alert at 21 days and 7 days. A missing intermediate breaks some clients but not others. A mismatched name or clock skew breaks the chain. Private keys must be kept off disks I do not control, ideally in an HSM or managed key service. Internally I would run a private CA for service-to-service certificates."
+  }
+}

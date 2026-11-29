@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "action-stamp",
+  "plain": "Action stamp",
+  "real": "HTTP method",
+  "oneLiner": "A word on the slip that says what to do: GET, POST, PUT, PATCH or DELETE."
+}

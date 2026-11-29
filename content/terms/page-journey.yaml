@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "page-journey",
+  "plain": "Pip's page journey",
+  "real": "Page load sequence",
+  "oneLiner": "The chain from typing an address to seeing a page: directory, knock, seal, slip, kitchen, delivery, table."
+}

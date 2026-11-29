@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "lockbox-key",
+  "plain": "Lockbox key",
+  "real": "Symmetric encryption",
+  "oneLiner": "One shared key locks and unlocks. Fast, but both sides must hold the key safely."
+}

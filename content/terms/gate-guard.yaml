@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "gate-guard",
+  "plain": "Gate guard",
+  "real": "Firewall",
+  "oneLiner": "Checks every visitor against a list of allowed doors and turns the rest away."
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "http-versions",
+  "title": "HTTP/1.1, HTTP/2 and HTTP/3",
+  "plainTitle": "Lanes on the road",
+  "summary": "HTTP/1.1 sends one request at a time per connection. HTTP/2 shares one connection across many streams. HTTP/3 runs on QUIC over UDP to avoid shared stalls.",
+  "prerequisites": [
+    "http-message",
+    "connection-cost",
+    "udp"
+  ],
+  "interviewNotes": "HTTP/1.1: text, keep-alive, one request in flight per connection, so browsers open about six. HTTP/2: binary framing, multiplexing, HPACK header compression, but one lost TCP packet stalls all streams. HTTP/3: QUIC over UDP, per-stream loss recovery, TLS 1.3 built in, 0-RTT resume, connection migration.",
+  "depth": {
+    "plain": "On the old road, one parcel at a time rolls down each lane. Open many lanes and it is costly. A newer road lets many parcels share one lane in turns. The newest road gives each parcel its own lane, so a stuck parcel blocks nobody.",
+    "builder": "HTTP/1.1 handles one request at a time per connection, so a browser opens around six and still queues requests behind slow ones. HTTP/2 multiplexes many streams over one TCP connection and compresses repeated headers with HPACK, but a single lost TCP packet pauses every stream. HTTP/3 uses QUIC, which runs over UDP, gives each stream its own loss recovery, bundles the TLS 1.3 handshake into connection setup, and survives a phone switching from Wi-Fi to mobile data.",
+    "interview": "HTTP/2 removed head-of-line blocking at the HTTP layer but not at the TCP layer, so on lossy mobile links it can be worse than expected. HTTP/3 over QUIC fixes that with independent streams and also shortens setup to one round trip, or zero on resumption. Clients discover it through the Alt-Svc header and fall back to TCP when UDP is blocked. Cost: more CPU on the server and some networks throttle UDP, so I keep HTTP/2 as the fallback."
+  }
+}

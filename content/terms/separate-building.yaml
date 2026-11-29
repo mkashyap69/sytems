@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "separate-building",
+  "plain": "Separate building",
+  "real": "Availability zone",
+  "oneLiner": "One of several buildings in a district with its own power and roads, so one blackout spares the others."
+}

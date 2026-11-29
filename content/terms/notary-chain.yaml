@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "notary-chain",
+  "plain": "Chain of notaries",
+  "real": "Certificate authority chain of trust",
+  "oneLiner": "Each notary is vouched for by a higher one, up to a few offices every browser already trusts."
+}

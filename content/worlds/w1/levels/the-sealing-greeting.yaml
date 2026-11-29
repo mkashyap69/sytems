@@ -1,0 +1,169 @@
+{
+  "kind": "level",
+  "id": "w1.the-sealing-greeting",
+  "order": 19,
+  "world": "w1",
+  "chapter": "secret-letters",
+  "title": "The sealing greeting",
+  "plainTitle": "How a secret channel is opened",
+  "concepts": [
+    "tls-handshake",
+    "tls-resumption",
+    "mtls"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Pip",
+          "text": "Wren, every time I visit the shop's secure door it takes forever before my order is even read!"
+        },
+        {
+          "speaker": "Wren",
+          "text": "There is a greeting before any letter is sealed, and every step of it costs a trip. Let us count the trips."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Before any sealed letters move, both sides greet in a fixed way. Pip offers the seal styles it knows and a secret ingredient."
+        },
+        {
+          "plain": "The shop picks a style, adds its own ingredient, shows its notarized ID card and proves it owns the padlock. Both sides can now mix the same secret key."
+        },
+        {
+          "plain": "The old greeting needed two full back-and-forth trips. The new one folds everything into a single trip."
+        },
+        {
+          "plain": "Returning customers get a return-visitor pass. Next time they flash it and skip most of the greeting, and can even slip an order in with the first flash."
+        },
+        {
+          "plain": "A copied pass could be replayed by a thief, so risky errands such as payments must never ride on the first flash."
+        },
+        {
+          "plain": "At the back door of the kitchen, the guard also asks the visitor to show an ID card. Both sides prove who they are."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "That opening exchange is the sealing greeting.",
+          "reveal": {
+            "term": "seal-greeting",
+            "definition": "The TLS handshake. TLS 1.2 needs 2 round trips, TLS 1.3 needs 1, both after the TCP handshake."
+          }
+        },
+        {
+          "plain": "The sealed envelope for the whole conversation is the wax seal.",
+          "reveal": {
+            "term": "wax-seal",
+            "definition": "TLS. HTTPS is simply HTTP carried inside TLS."
+          }
+        },
+        {
+          "plain": "The pass for returning customers is the return-visitor pass.",
+          "reveal": {
+            "term": "return-pass",
+            "definition": "TLS session resumption with a ticket. TLS 1.3 can also send early data (0-RTT), which can be replayed, so use it only for safe requests."
+          }
+        },
+        {
+          "plain": "When both sides show an ID card, it is a two-way ID check.",
+          "reveal": {
+            "term": "two-way-id",
+            "definition": "Mutual TLS (mTLS): the client also presents a certificate. Common for service-to-service calls and zero trust."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "sequenceIt",
+      "prompt": "Put the TLS 1.3 greeting in order, from the first knock to the first sealed order.",
+      "steps": [
+        "Pip knocks and the three-way TCP handshake completes (1 round trip)",
+        "Pip sends hello: seal styles it supports and its half of the secret key",
+        "The shop replies: chosen style, its half of the key, its notarized ID card and proof it owns the padlock",
+        "Pip checks the ID card chain, the name and the dates",
+        "Both sides mix the same secret lockbox key and say Finished",
+        "Pip sends the sealed HTTP order slip"
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "At 3 a.m. the Gremlin lets the shop's notarized ID card expire. The kitchen is fine and the road is fine, but every customer sees a scary full-page warning and leaves.",
+      "question": "What is the best long-term fix?",
+      "options": [
+        {
+          "text": "Renew certificates automatically, and alert weeks before expiry.",
+          "correct": true
+        },
+        {
+          "text": "Turn off the seal so customers see no warning.",
+          "correct": false
+        },
+        {
+          "text": "Tell customers to click through the warning.",
+          "correct": false
+        }
+      ],
+      "explanation": "Expired certificates are one of the most common avoidable outages, because nothing breaks until the exact minute of expiry. Automating issuance and renewal (for example ACME with a short validity such as 90 days) turns it into routine work, and an alert at 21 and 7 days catches a renewal job that silently failed. Disabling security or training users to click through warnings removes the protection the certificate exists to give."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "Pip's morning coffee order is a simple read, and the pass lets it be sent with the first flash. Should the stand accept early data (0-RTT) for every request?",
+      "options": [
+        {
+          "label": "Accept it for everything, to save a round trip",
+          "pros": [
+            "Fastest possible repeat visit",
+            "No code changes needed"
+          ],
+          "cons": [
+            "An attacker who records it can replay it",
+            "A replayed payment could be charged twice"
+          ]
+        },
+        {
+          "label": "Accept it only for safe, repeatable requests such as reads",
+          "pros": [
+            "Repeat visits are faster for most traffic",
+            "Replays of a read do no harm"
+          ],
+          "cons": [
+            "The server must tell reads from writes",
+            "Writes still wait one round trip"
+          ]
+        }
+      ],
+      "bestOption": 1,
+      "explanation": "0-RTT data has no replay protection, because the server cannot yet prove the request is fresh. A replayed GET is harmless, a replayed POST may not be. Edges therefore accept early data only for idempotent requests and reject others (HTTP 425 Too Early). Resumption itself, without early data, is safe and still saves most of the handshake."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "TLS 1.3 takes 1 round trip. TLS 1.2 takes 2. Both come after the TCP handshake, so a new HTTPS connection costs 2 to 3 round trips.",
+        "Session resumption skips most of the handshake. 0-RTT early data can be replayed, so use it for safe requests only.",
+        "In mutual TLS the client also shows a certificate, so services can identify each other without passwords."
+      ],
+      "interviewCard": {
+        "question": "Walk me through a TLS handshake.",
+        "answer": "After the TCP handshake, in TLS 1.3 the client sends a ClientHello with supported versions, ciphers and a key share. The server answers with its chosen cipher, its key share, its certificate and a CertificateVerify signature proving it holds the private key. Both derive session keys with ephemeral Diffie-Hellman, so there is forward secrecy, and exchange Finished messages. That is one round trip before the client can send encrypted data. TLS 1.2 needs two. Resumption with a session ticket shortens it, and TLS 1.3 allows 0-RTT early data, which I would permit only for idempotent requests because of replay. With mTLS the server also requests and validates a client certificate."
+      },
+      "sayItLikeAPro": "I would use TLS 1.3, resume sessions where possible, and only allow 0-RTT for safe requests.",
+      "cliffhanger": "The Mayor now wants a doorkeeper and a gate guard. Who should be allowed to knock where?"
+    }
+  ]
+}

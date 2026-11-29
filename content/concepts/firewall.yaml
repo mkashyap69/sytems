@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "firewall",
+  "title": "Firewalls",
+  "plainTitle": "The city gate guard",
+  "summary": "A firewall checks each connection against rules and allows or blocks it by address, port and direction. The default should be to deny.",
+  "prerequisites": [
+    "ip-address",
+    "port"
+  ],
+  "interviewNotes": "Rules match source, destination, port and protocol. Stateful firewalls remember established connections so replies are allowed. Default deny inbound. Layer 7 firewalls (WAFs) inspect HTTP content. A firewall is one layer of defence in depth, not the whole plan.",
+  "depth": {
+    "plain": "A guard at the city gate has a list. Visitors to door 443 may enter. Visitors to any other door are turned away. The guard remembers who left, so replies to their own visitors can return.",
+    "builder": "A packet-filtering firewall allows or drops traffic by source and destination address, port and protocol. A stateful firewall keeps a table of live connections, so replies to allowed outbound requests pass back in automatically. A web application firewall works at the HTTP layer and blocks patterns such as SQL injection. The safest rule set starts with deny all inbound and opens only the ports a service needs.",
+    "interview": "I think in layers: edge or network firewall for ports, WAF for HTTP attacks, security groups per workload, then application auth. The principle is default deny and least privilege: only the load balancer is public, and databases accept connections only from the app tier. Firewalls do not stop stolen credentials or logic bugs, so they sit next to authentication, rate limiting and monitoring."
+  }
+}

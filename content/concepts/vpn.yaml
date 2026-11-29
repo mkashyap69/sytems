@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "vpn",
+  "title": "VPNs",
+  "plainTitle": "The private tunnel",
+  "summary": "A VPN wraps your traffic in an encrypted tunnel to another network, so outsiders on the way cannot read it and you appear to be inside.",
+  "prerequisites": [
+    "encryption-keys",
+    "nat"
+  ],
+  "interviewNotes": "A VPN encrypts traffic between a device and a gateway. Uses: remote access to a private network, site-to-site links between offices and clouds, hiding traffic on untrusted Wi-Fi. Protocols: IPsec, WireGuard, OpenVPN. Trade-off: extra latency and a gateway to scale.",
+  "depth": {
+    "plain": "A tunnel runs underground from you to a private district. Anyone on the road above sees a tunnel entrance, but not what travels inside. Once through, you are treated as being inside the district.",
+    "builder": "A VPN client encrypts packets and sends them to a VPN gateway, which decrypts them and forwards them into the private network. To the destination, you look like a local machine. Site-to-site VPNs join two networks, for example an office and a cloud VPC, over the public internet. WireGuard and IPsec are common protocols.",
+    "interview": "I would use a VPN or a private link for admin access to private subnets and for hybrid links to on-premises, and I would prefer identity-aware access (zero trust) over a flat network that trusts everyone on the VPN. Trade-offs: the tunnel adds latency and its gateway is a bottleneck and single point of failure, so I deploy it redundantly. A VPN protects the path, not the endpoint: a compromised laptop is still compromised."
+  }
+}

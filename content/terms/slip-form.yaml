@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "slip-form",
+  "plain": "Order slip form",
+  "real": "HTTP message",
+  "oneLiner": "A request or response has the same boxes every time: what to do, where, side notes, and the goods."
+}

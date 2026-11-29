@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "encryption-keys",
+  "title": "Symmetric and asymmetric encryption",
+  "plainTitle": "The lockbox key and the padlock pair",
+  "summary": "Symmetric encryption uses one shared key and is fast. Asymmetric uses a public and a private key and solves how to share a secret safely.",
+  "prerequisites": [
+    "packet"
+  ],
+  "interviewNotes": "Symmetric (AES) is fast but needs a safely shared key. Asymmetric (RSA, elliptic curves) is slower but needs no prior secret: anyone can encrypt or verify with the public key, only the owner decrypts or signs. Real systems use asymmetric to agree a key, then symmetric for the data.",
+  "depth": {
+    "plain": "A lockbox with one key is quick, but both sides need the same key, and passing it along is risky. A padlock pair fixes this. Anyone can snap the open padlock shut. Only the owner's private key opens it.",
+    "builder": "Symmetric encryption, such as AES-256-GCM, uses the same key to lock and unlock, so it is fast enough for bulk data. Asymmetric encryption has a key pair: what the public key locks, only the private key opens, and what the private key signs, the public key can verify. It is far slower, so TLS uses it only to agree on a fresh symmetric session key. Elliptic curve key exchange is used today, because it gives forward secrecy.",
+    "interview": "The pattern is hybrid: asymmetric math to authenticate and agree on a key, symmetric AEAD ciphers for the traffic. I would say forward secrecy out loud: with ephemeral Diffie-Hellman keys, stealing the server's long-term private key later cannot decrypt recorded traffic. For key sizes: AES-128 or 256, and elliptic curves such as X25519 or P-256 in place of 2048-bit RSA key exchange."
+  }
+}

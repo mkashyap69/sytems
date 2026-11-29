@@ -1,0 +1,174 @@
+{
+  "kind": "level",
+  "id": "w1.press-enter",
+  "order": 24,
+  "world": "w1",
+  "chapter": "live-conversations",
+  "title": "Press Enter: Pip's whole journey",
+  "plainTitle": "What happens when you type a URL and press Enter?",
+  "concepts": [
+    "page-load-journey"
+  ],
+  "minutes": 10,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Mayor Hale",
+          "text": "I typed lemonade.example and pressed Enter. The page appeared in a blink. What actually happened in that blink?"
+        },
+        {
+          "speaker": "Wren",
+          "text": "Pip walked the whole city and back. Today we follow every step, and the Gremlin will break one step at a time."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Pip first checks the notes, then asks the city directory which address the name points to."
+        },
+        {
+          "plain": "Pip knocks on the stand's door and waits for the answer. That is the registered-mail opening."
+        },
+        {
+          "plain": "Pip and the shop greet each other, check the notarized ID and agree a secret key. Every letter from now on is sealed."
+        },
+        {
+          "plain": "Pip hands in the order slip. Behind the doorkeeper a kitchen picks it up, maybe asks the ledger."
+        },
+        {
+          "plain": "The kitchen stamps a reply code on the order and sends it back through the doorkeeper."
+        },
+        {
+          "plain": "Pip carries the order home and lays it out on the table. If the order mentions more items, Pip walks again for them."
+        },
+        {
+          "plain": "Each step costs at least one trip there and back. Wherever a trip can be skipped, the page is faster."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "The whole chain, from typing to seeing, is Pip's page journey.",
+          "reveal": {
+            "term": "page-journey",
+            "definition": "DNS, then TCP, then TLS, then the HTTP request, server work, the response, and finally render."
+          }
+        },
+        {
+          "plain": "The directory lookup is the city directory.",
+          "reveal": {
+            "term": "city-directory",
+            "definition": "DNS. About one round trip when nothing is cached, almost free when it is."
+          }
+        },
+        {
+          "plain": "The knock and the sealing greeting are the registered-mail opening and the sealing greeting.",
+          "reveal": {
+            "term": "seal-greeting",
+            "definition": "TCP handshake (1 round trip) plus TLS 1.3 (1 round trip). HTTP/3 merges both into 1."
+          }
+        },
+        {
+          "plain": "The order slip and the stamped reply are the order slip form and the reply code stamp.",
+          "reveal": {
+            "term": "slip-form",
+            "definition": "The HTTP request and response, usually through a reverse proxy, the doorkeeper."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "sequenceIt",
+      "prompt": "Put Pip's whole journey in order.",
+      "steps": [
+        "The browser reads the URL and splits it into scheme, host and path",
+        "It checks its caches for the host's address, then asks the directory assistant (DNS) if missing",
+        "Pip knocks and completes the TCP three-way handshake with the server's address",
+        "Pip and the shop run the TLS handshake: ID card checked, secret key agreed",
+        "The browser sends the HTTP request, with method, path, headers and any cookie",
+        "The doorkeeper (reverse proxy) passes the request to a free kitchen",
+        "The kitchen does the work, possibly consulting the ledger",
+        "The kitchen returns a status code, headers and the page body",
+        "The browser reads the page and starts fetching the images, styles and scripts it names",
+        "The browser lays everything out and paints the page"
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin breaks a different step on each of four attempts. Attempt 1: the browser says server not found. Attempt 2: it spins, then says connection timed out. Attempt 3: it shows a full-page warning that the connection is not private. Attempt 4: the page loads a plain 502 Bad Gateway.",
+      "question": "Which list matches each attempt to the step that broke?",
+      "options": [
+        {
+          "text": "1 the directory lookup (DNS), 2 the knock (TCP connection), 3 the notarized ID (TLS certificate), 4 the kitchen behind the doorkeeper (upstream server)",
+          "correct": true
+        },
+        {
+          "text": "1 the notarized ID (TLS), 2 the order slip (HTTP), 3 the directory lookup (DNS), 4 the knock (TCP)",
+          "correct": false
+        },
+        {
+          "text": "1 the kitchen (server), 2 the directory lookup (DNS), 3 the knock (TCP), 4 the order slip (HTTP)",
+          "correct": false
+        }
+      ],
+      "explanation": "Read errors in the order the steps happen. Not found means no address was ever returned. A timeout with no answer means the knock got lost or blocked, so no connection formed. A certificate warning means the TCP connection worked and the TLS greeting failed on the ID check. A 502 means TLS and HTTP both worked, and the doorkeeper got a bad reply from the kitchen. The further along the journey the error appears, the more steps are known to be healthy."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "Pip is 150 ms away from the stand on a cold first visit. Where should the stand spend effort first to make the page feel faster?",
+      "options": [
+        {
+          "label": "Remove trips: TLS 1.3, HTTP/3, a nearby edge, reused connections",
+          "pros": [
+            "Saves 100 to 400 ms of pure waiting",
+            "Helps every page, including fast ones"
+          ],
+          "cons": [
+            "Needs edge and protocol changes",
+            "Does not speed up slow database work"
+          ]
+        },
+        {
+          "label": "Make the kitchen's own work faster",
+          "pros": [
+            "Helps when server time is the biggest slice",
+            "Often the cheapest code change"
+          ],
+          "cons": [
+            "Does nothing for trips that never reach it",
+            "With a 150 ms round trip, a few milliseconds are lost in the noise"
+          ]
+        }
+      ],
+      "bestOption": 0,
+      "explanation": "On a 150 ms path the page needs about four round trips before the first byte (DNS, TCP, TLS 1.3, HTTP), roughly 600 ms of waiting, while the kitchen may need 20 ms. Fix the biggest slice first: warm caches, connection reuse, TLS 1.3, HTTP/3, and serving from a nearby edge. Measure before deciding, though, because a slow query can still dominate."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "The journey is DNS, TCP, TLS, HTTP request, server work, response, render. Most of the wait is round trips.",
+        "On a cold start, expect about one round trip each for DNS, TCP, TLS 1.3 and HTTP, plus server time. Caches, reuse and HTTP/3 remove trips.",
+        "Each step fails in its own way: no address, no connection, a bad certificate, a 5xx. The error tells you how far the journey got."
+      ],
+      "interviewCard": {
+        "question": "What happens when you type a URL and press Enter?",
+        "answer": "The browser parses the URL and checks its caches, then resolves the host with DNS through the OS and a recursive resolver, down to the authoritative server if needed. It opens a TCP connection (one round trip), then a TLS 1.3 handshake (one more) that verifies the certificate chain and derives session keys. It sends an HTTP request, which usually reaches a CDN or reverse proxy, then an app server that may use a cache and database, and a response comes back with a status, headers and body. The browser parses the HTML, fetches sub-resources over the same connection with HTTP/2 or 3, and renders. With a 50 ms RTT a cold start is about 200 ms before the first byte plus server time. Warm DNS, connection reuse, 0-RTT resume, HTTP/3 and a CDN cut that. At each hop I can name a failure and how I would spot it."
+      },
+      "sayItLikeAPro": "I walk the journey hop by hop, count the round trips, and name a failure for each one.",
+      "cliffhanger": "Pip has finished the roads. Next, the stand gets busier and the kitchen needs a ready shelf..."
+    }
+  ]
+}

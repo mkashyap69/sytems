@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "fingerprint-stamp",
+  "plain": "Fingerprint stamp",
+  "real": "Hash",
+  "oneLiner": "A short fixed-size fingerprint of any data. One change makes a new fingerprint, and it cannot be reversed."
+}

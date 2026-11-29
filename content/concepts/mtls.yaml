@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "mtls",
+  "title": "Mutual TLS",
+  "plainTitle": "The two-way ID check",
+  "summary": "In mutual TLS both sides show certificates, so the server also knows exactly who the caller is. Common between internal services.",
+  "prerequisites": [
+    "tls-handshake",
+    "certificates"
+  ],
+  "interviewNotes": "Normal TLS authenticates only the server. mTLS adds a client certificate, which proves the caller's identity without a password. Use it for service-to-service traffic, zero trust networks and service meshes. Cost: issuing and rotating many certificates.",
+  "depth": {
+    "plain": "Normally only the shop shows an ID card. At a back door, the visitor must show an ID card too. The guard checks both and only then lets the conversation start.",
+    "builder": "In mutual TLS the server sends a certificate request during the handshake and the client answers with its own certificate and proof of its private key. The server validates it against a trusted CA. Services in a mesh such as Istio or Linkerd get short-lived certificates automatically, so every call is both encrypted and authenticated by identity instead of by network location.",
+    "interview": "I use mTLS for service-to-service auth inside the platform and for partner APIs, where it removes shared secrets and makes identity a property of the workload. It needs a private CA, automated short-lived certificates and good rotation tooling. It does not replace authorization: knowing who the caller is does not say what they may do. For end users I would still use tokens, since distributing client certificates to browsers is painful."
+  }
+}

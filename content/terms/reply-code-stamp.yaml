@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "reply-code-stamp",
+  "plain": "Reply code stamp",
+  "real": "HTTP status code",
+  "oneLiner": "A three-digit number on every reply that says whether it worked, moved, or failed, and whose fault."
+}

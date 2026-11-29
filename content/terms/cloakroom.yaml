@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "cloakroom",
+  "plain": "Cloakroom",
+  "real": "Session store",
+  "oneLiner": "A shared place that holds each visitor's details under a ticket number, where every kitchen can look."
+}

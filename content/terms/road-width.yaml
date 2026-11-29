@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "road-width",
+  "plain": "Road width",
+  "real": "Bandwidth",
+  "oneLiner": "How much can travel at once. A wide road does not shorten one trip."
+}

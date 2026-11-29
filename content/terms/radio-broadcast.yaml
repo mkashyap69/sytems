@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "radio-broadcast",
+  "plain": "Radio broadcast",
+  "real": "Server-Sent Events",
+  "oneLiner": "The server speaks continuously over one open response. Listeners cannot talk back."
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "two-way-id",
+  "plain": "Two-way ID check",
+  "real": "Mutual TLS (mTLS)",
+  "oneLiner": "Both sides show a notarized ID card, so each knows exactly who the other is."
+}

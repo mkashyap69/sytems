@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "proxies",
+  "title": "Forward and reverse proxies",
+  "plainTitle": "The personal assistant and the front-desk doorkeeper",
+  "summary": "A forward proxy sends requests for the client. A reverse proxy answers for the servers. Both sit in the middle and can filter, cache and hide.",
+  "prerequisites": [
+    "server",
+    "request-response"
+  ],
+  "interviewNotes": "Forward proxy: acts for clients, hides them, filters outbound traffic. Reverse proxy: acts for servers, hides them and provides TLS termination, load balancing, caching, compression and routing. A load balancer is a reverse proxy. Examples: Nginx, HAProxy, Envoy, CDNs.",
+  "depth": {
+    "plain": "A personal assistant carries your letters out and hides who you are. A doorkeeper stands at the shop. Customers only talk to the doorkeeper, who passes orders to whichever kitchen is free and never reveals the kitchens.",
+    "builder": "A forward proxy sits with the clients: browsers send requests to it, and it fetches from the internet on their behalf, for filtering, caching or anonymity. A reverse proxy sits with the servers: the internet talks to it, and it forwards requests to hidden backends. It can end TLS, spread load, cache responses, compress, rate-limit and route by path. Nginx, HAProxy and Envoy do this job.",
+    "interview": "I put a reverse proxy at the edge of nearly every service: it terminates TLS, balances across healthy backends, retries idempotent requests and gives one place for rate limits, access logs and request IDs. The risks are that it becomes a single point of failure, so I run at least two behind DNS or an anycast address, and that it adds a hop, so I keep connections to backends alive. Be able to say that a load balancer is one kind of reverse proxy."
+  }
+}

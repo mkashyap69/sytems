@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "claim-ticket",
+  "plain": "Claim ticket",
+  "real": "Cookie",
+  "oneLiner": "A small note the browser carries and shows on every visit so the kitchen can recognise it."
+}

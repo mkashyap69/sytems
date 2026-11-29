@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "relay-post-office",
+  "plain": "Relay post office",
+  "real": "TURN server",
+  "oneLiner": "When a direct line is blocked, a relay passes the encrypted words along."
+}

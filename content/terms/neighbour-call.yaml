@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "neighbour-call",
+  "plain": "Neighbour call",
+  "real": "WebRTC",
+  "oneLiner": "Two browsers talk straight to each other for live audio, video and data."
+}

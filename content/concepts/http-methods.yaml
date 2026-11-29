@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "http-methods",
+  "title": "HTTP methods",
+  "plainTitle": "The action stamp",
+  "summary": "The method says what to do: GET reads, POST creates or triggers, PUT replaces, PATCH changes part, DELETE removes. Safe and idempotent matter.",
+  "prerequisites": [
+    "http-message"
+  ],
+  "interviewNotes": "GET is safe and idempotent. PUT and DELETE are idempotent but not safe. POST is neither, so retries can duplicate. PATCH is not guaranteed idempotent. Connect idempotency to safe retries and idempotency keys.",
+  "depth": {
+    "plain": "Each slip has a stamp. READ means look but do not change anything. CREATE adds a new thing. REPLACE swaps a whole thing. CHANGE edits part of it. REMOVE throws it away.",
+    "builder": "GET reads and must not change state. POST creates a resource or triggers an action. PUT replaces a whole resource at a known URL. PATCH applies a partial update. DELETE removes. A method is idempotent when repeating it leaves the same final state: GET, PUT and DELETE are, POST is not. A method is safe when it does not change state at all: GET is.",
+    "interview": "Idempotency decides what a client can retry blindly. GET, PUT and DELETE can be retried after a timeout. POST cannot, so for payments I would add an Idempotency-Key header and have the server store the first result and replay it. PATCH depends on the semantics: set status=shipped is idempotent, increment counter is not."
+  }
+}

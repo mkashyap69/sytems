@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "polling",
+  "title": "Short and long polling",
+  "plainTitle": "Asking again and again",
+  "summary": "Short polling asks the server on a timer whether anything changed. Long polling holds the question open until there is news. Simple, but wasteful at scale.",
+  "prerequisites": [
+    "request-response",
+    "connection-cost"
+  ],
+  "interviewNotes": "Short polling: simple, works everywhere, but most responses are empty and updates are delayed by up to the interval. Long polling: the server holds the request until data arrives or a timeout, then the client immediately asks again. Both reuse plain HTTP, so they work through any proxy.",
+  "depth": {
+    "plain": "Short polling is a child asking every few seconds: are we there yet? Most answers are no. Long polling is the child asking once and the driver replying only when the answer changes.",
+    "builder": "With short polling the client sends a request every N seconds. With 10,000 clients polling every 2 seconds the server handles 5,000 requests a second, nearly all of them empty. Long polling has the server keep the request open for up to 30 seconds or until an event occurs, then the client reconnects at once. It lowers the empty responses and the delay, but each waiting client still holds a connection.",
+    "interview": "Polling is the right first answer for low-frequency updates, because it needs no special infrastructure and is trivially load-balanced and cacheable. I would add jitter to intervals so clients do not synchronise, use ETag and 304 to make empty polls cheap, and move to push when polls dominate load or latency requirements drop under a second or two. Long polling is the compatibility fallback for WebSocket libraries."
+  }
+}

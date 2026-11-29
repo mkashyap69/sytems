@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "doorkeeper",
+  "plain": "Doorkeeper",
+  "real": "Reverse proxy",
+  "oneLiner": "Stands at the shop door, takes every order and passes it to a hidden kitchen."
+}

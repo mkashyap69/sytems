@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "door-guest-list",
+  "plain": "Door guest list",
+  "real": "Security group",
+  "oneLiner": "A guest list on each door that says exactly who may knock."
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "address-mirror",
+  "plain": "Address mirror",
+  "real": "STUN server",
+  "oneLiner": "A helper that tells a device what its public address looks like from outside."
+}

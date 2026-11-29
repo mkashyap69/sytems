@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "push-channels",
+  "title": "Server-Sent Events and WebSockets",
+  "plainTitle": "The radio broadcast and the open phone line",
+  "summary": "Server-Sent Events let the server stream updates one way over HTTP. WebSockets keep a two-way channel open for fast back and forth.",
+  "prerequisites": [
+    "polling",
+    "tcp",
+    "http-versions"
+  ],
+  "interviewNotes": "SSE: one-way server to client over a long HTTP response, auto reconnect, text only, plain HTTP, works well for feeds and notifications. WebSocket: upgrade from HTTP to a persistent two-way TCP channel, binary or text, for chat, games and collaborative editing. Both hold connections open, so scaling means many long-lived connections and sticky routing or a pub/sub backplane.",
+  "depth": {
+    "plain": "A radio broadcast sends news to anyone tuned in, but listeners cannot talk back. An open phone line lets both sides speak at any time, with no redialling.",
+    "builder": "Server-Sent Events use one HTTP response that never ends. The server writes events as they happen, and the browser reconnects and resumes by itself. A WebSocket starts as an HTTP request with an Upgrade header, then becomes a persistent two-way connection with small frames and no per-message headers. Choose SSE for one-way updates such as scores and notifications, WebSockets for two-way, low-latency traffic such as chat and games.",
+    "interview": "The scaling problem is state: each connection lives on one gateway instance, so a message for user X must reach the right one. I use a pub/sub backplane such as Redis or Kafka between gateways, keep the gateway layer thin, and budget memory per connection (tens of KB, so one box can hold a few hundred thousand). I handle reconnect storms with jittered backoff, heartbeats to detect dead peers, and I prefer SSE when traffic is one-way because it needs no protocol upgrade."
+  }
+}

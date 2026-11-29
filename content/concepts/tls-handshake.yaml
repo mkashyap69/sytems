@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "tls-handshake",
+  "title": "The TLS handshake",
+  "plainTitle": "The wax-seal greeting",
+  "summary": "TLS opens a secure channel before any data moves. The two sides agree on settings, check identity and create a shared key. TLS 1.3 needs one round trip.",
+  "prerequisites": [
+    "certificates",
+    "connection-cost",
+    "tcp"
+  ],
+  "interviewNotes": "TLS 1.2 full handshake: 2 round trips after TCP. TLS 1.3 full handshake: 1 round trip. Walk through hello and key share, certificate and proof of key ownership, finished messages, then encrypted data. HTTPS is HTTP inside TLS. Note TLS adds latency and CPU on each new connection.",
+  "depth": {
+    "plain": "Before any real letters go out, the two sides greet in a set way. They agree on a seal style, one side shows the notarized ID, and together they make a secret key no eavesdropper can see. Then all letters are sealed.",
+    "builder": "The client says hello with the TLS versions and ciphers it supports and a key share. The server answers with its choice, its own key share, its certificate and a signature proving it holds the private key. Both derive the same symmetric session key and exchange finished messages. TLS 1.2 needs two round trips after the TCP handshake, TLS 1.3 needs one. Add the TCP round trip and a new HTTPS connection costs two round trips on TLS 1.3 and three on TLS 1.2 before the request is sent.",
+    "interview": "On a 100 ms path, TLS 1.2 costs 200 ms of handshake on top of 100 ms for TCP, and TLS 1.3 costs 100 ms. That is why I terminate TLS at an edge close to users, use TLS 1.3, and reuse connections. TLS 1.3 also removed weak ciphers and RSA key exchange, so every session has forward secrecy. Over QUIC the TLS 1.3 handshake is merged with transport setup, so a new HTTP/3 connection takes one round trip in total."
+  }
+}

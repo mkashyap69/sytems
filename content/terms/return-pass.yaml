@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "return-pass",
+  "plain": "Return-visitor pass",
+  "real": "TLS session resumption",
+  "oneLiner": "A ticket from the last visit that lets a returning client skip most of the greeting."
+}

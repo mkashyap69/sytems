@@ -1,0 +1,172 @@
+{
+  "kind": "level",
+  "id": "w1.live-lines",
+  "order": 23,
+  "world": "w1",
+  "chapter": "live-conversations",
+  "title": "Live lines",
+  "plainTitle": "Video calls and bad connections",
+  "concepts": [
+    "webrtc",
+    "bandwidth-latency-jitter"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Aunt Lila",
+          "text": "My video call with the supplier is choppy, and he sounds like a robot. But our internet is the fastest plan they sell!"
+        },
+        {
+          "speaker": "Wren",
+          "text": "Fast is not one thing. Let us look at what a live call needs, and how two people behind walls can talk at all."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Two neighbours behind thick walls each live in a building with a mailroom. Neither knows what their street address looks like from outside."
+        },
+        {
+          "plain": "A mirror service tells each neighbour how the outside sees them. With that, they try to speak directly."
+        },
+        {
+          "plain": "If the walls are too strict, a relay post office passes the sealed words back and forth. It works but costs the relay's time and effort."
+        },
+        {
+          "plain": "A wide road lets many cars through at once. It does not shorten any one trip."
+        },
+        {
+          "plain": "If trips sometimes take 5 minutes and sometimes 20, words arrive unevenly, and the call sounds choppy."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Two browsers speaking straight to each other is a neighbour call.",
+          "reveal": {
+            "term": "neighbour-call",
+            "definition": "WebRTC: encrypted audio, video and data between peers, over UDP. Your own server still helps them meet (signalling)."
+          }
+        },
+        {
+          "plain": "The mirror service is an address mirror.",
+          "reveal": {
+            "term": "address-mirror",
+            "definition": "A STUN server: tells a device its public IP and port as seen from the internet."
+          }
+        },
+        {
+          "plain": "The relay that passes words along is a relay post office.",
+          "reveal": {
+            "term": "relay-post-office",
+            "definition": "A TURN server: relays encrypted media when a direct path fails. It costs bandwidth, so it is the last resort."
+          }
+        },
+        {
+          "plain": "How much fits at once is road width.",
+          "reveal": {
+            "term": "road-width",
+            "definition": "Bandwidth: the capacity of the link, such as 100 Mbit/s. It does not tell you how long one packet takes."
+          }
+        },
+        {
+          "plain": "Trips that take a different time each time are uneven arrivals.",
+          "reveal": {
+            "term": "uneven-arrivals",
+            "definition": "Jitter: variation in packet delay. A jitter buffer smooths it at the cost of a little extra delay."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "sequenceIt",
+      "prompt": "Put the neighbour-call setup in order.",
+      "steps": [
+        "Both neighbours contact the shop's meeting desk (signalling) and swap descriptions of what they can send",
+        "Each asks the address mirror: what do I look like from outside?",
+        "Each shares its list of possible addresses with the other",
+        "They try the addresses, starting with the direct ones",
+        "If a direct path works, sealed audio and video flow straight between them",
+        "If every direct path is blocked, the relay post office carries the sealed words instead"
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "Aunt Lila's neighbour works in a bank whose walls block every direct line. The Gremlin makes the call fail to connect, though both sides are online and the mirror answered.",
+      "question": "What lets the call work anyway?",
+      "options": [
+        {
+          "text": "A relay post office (TURN), which both sides can reach, passes the encrypted media.",
+          "correct": true
+        },
+        {
+          "text": "A wider road (more bandwidth).",
+          "correct": false
+        },
+        {
+          "text": "Asking the mirror again every second.",
+          "correct": false
+        }
+      ],
+      "explanation": "A STUN answer only helps when the walls allow a direct path. Strict firewalls and some NATs refuse traffic from a peer they have not seen, so the call needs a relay. The relay sees only encrypted media, but every relayed call costs the stand real bandwidth, so TURN servers are sized and placed carefully. More bandwidth does nothing for a path that is closed."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "A group call has 8 people. How should the stand wire it?",
+      "options": [
+        {
+          "label": "Everyone sends video directly to every other person",
+          "pros": [
+            "No media server to run",
+            "Lowest possible delay for two people"
+          ],
+          "cons": [
+            "Each person uploads 7 copies of their video",
+            "Quickly breaks down as the group grows"
+          ]
+        },
+        {
+          "label": "Everyone sends one stream to a media server, which forwards it",
+          "pros": [
+            "Each person uploads one stream",
+            "Scales to larger groups"
+          ],
+          "cons": [
+            "Needs a media server and its bandwidth",
+            "One more hop adds a little delay"
+          ]
+        }
+      ],
+      "bestOption": 1,
+      "explanation": "Peer-to-peer fits two people. In a group, upload bandwidth is the limit, so real products use a selective forwarding unit (SFU) that takes one stream from each person and forwards what each viewer needs. An MCU that mixes streams is simpler for clients but far more costly for the server."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "WebRTC lets browsers talk directly. STUN finds your public address. TURN relays when direct fails.",
+        "Bandwidth is capacity, latency is delay, jitter is uneven delay. A wide road does not shorten a trip.",
+        "Calls want low latency and low jitter. A small jitter buffer trades a little delay for smooth sound."
+      ],
+      "interviewCard": {
+        "question": "What are bandwidth, latency and jitter, and why do video calls care?",
+        "answer": "Bandwidth is capacity, latency is delay, and jitter is variation in delay. A video call needs a modest, steady stream rather than a fat pipe: I target under about 150 ms one-way latency, jitter under 30 ms and under 1 percent loss. Receivers use a jitter buffer to smooth arrivals at the cost of delay, and senders adapt the bitrate to the available bandwidth. Calls run on UDP via WebRTC because a late packet is worse than a lost one. Peers meet through signalling, find paths with STUN, and fall back to TURN, which is billed bandwidth, so I plan TURN capacity."
+      },
+      "sayItLikeAPro": "Bandwidth is road width, latency is trip time, jitter is how uneven the trips are, and a live call cares most about the last two.",
+      "cliffhanger": "Pip has learned every piece of the road. Now it is time to put them all together and follow one trip from start to finish..."
+    }
+  ]
+}

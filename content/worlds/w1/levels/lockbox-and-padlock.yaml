@@ -1,0 +1,178 @@
+{
+  "kind": "level",
+  "id": "w1.lockbox-and-padlock",
+  "order": 18,
+  "world": "w1",
+  "chapter": "secret-letters",
+  "title": "Lockboxes and padlocks",
+  "plainTitle": "How to keep a letter secret",
+  "concepts": [
+    "encryption-keys",
+    "hashing",
+    "certificates"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Mayor Hale",
+          "text": "Wren, a stranger at the Wi-Fi café read my payment letter as it went by. Anyone on the road can read a plain letter!"
+        },
+        {
+          "speaker": "Wren",
+          "text": "Right. We must seal letters so only the shop can open them. And we must be sure the shop is really the shop."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "A lockbox with one key is fast. But the sender and receiver both need the same key, and passing a key down a public road is risky."
+        },
+        {
+          "plain": "A padlock pair fixes this. The shop hands out open padlocks to everyone. Anyone can snap one shut. Only the shop's private key opens it."
+        },
+        {
+          "plain": "In practice the pair is used once, to agree on a lockbox key in secret. Then the fast lockbox carries all the letters."
+        },
+        {
+          "plain": "Separately, you can press any pile of papers into a stamp that leaves a small fingerprint. Change one letter and the fingerprint changes. You cannot rebuild the papers from it."
+        },
+        {
+          "plain": "But anyone can claim to be the shop. A notarized ID card proves it. A notary checked the owner and stamped the card, and a higher notary vouches for that notary."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "One shared key that locks and unlocks is the lockbox key.",
+          "reveal": {
+            "term": "lockbox-key",
+            "definition": "Symmetric encryption, such as AES. Fast, so it carries the bulk of the data once both sides share a key."
+          }
+        },
+        {
+          "plain": "A public padlock with a private key is the padlock pair.",
+          "reveal": {
+            "term": "padlock-pair",
+            "definition": "Asymmetric encryption: a public key anyone can use and a private key only the owner holds. It also signs: sign with the private key, verify with the public one."
+          }
+        },
+        {
+          "plain": "The fingerprint of any pile of data is the fingerprint stamp.",
+          "reveal": {
+            "term": "fingerprint-stamp",
+            "definition": "A hash such as SHA-256. One-way, fixed size, changes completely if the input changes. Passwords are stored as slow, salted hashes."
+          }
+        },
+        {
+          "plain": "The card that ties a padlock to a shop's name is the notarized ID card.",
+          "reveal": {
+            "term": "notarized-id",
+            "definition": "A certificate: a domain name, a public key and dates, signed by a certificate authority."
+          }
+        },
+        {
+          "plain": "The line of notaries vouching for each other is the chain of notaries.",
+          "reveal": {
+            "term": "notary-chain",
+            "definition": "The chain of trust: site certificate, intermediate CA, root CA that your browser already trusts."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "sortIt",
+      "prompt": "Which tool does each job?",
+      "buckets": [
+        "Lockbox key (symmetric)",
+        "Padlock pair (asymmetric)",
+        "Fingerprint stamp (hash)"
+      ],
+      "items": [
+        {
+          "text": "Encrypt a large video stream quickly once both sides share a key",
+          "bucket": "Lockbox key (symmetric)"
+        },
+        {
+          "text": "Encrypt the files on a disk with one key held by the owner",
+          "bucket": "Lockbox key (symmetric)"
+        },
+        {
+          "text": "Agree on a secret with a stranger over a public road",
+          "bucket": "Padlock pair (asymmetric)"
+        },
+        {
+          "text": "Prove a message really came from the shop's private key",
+          "bucket": "Padlock pair (asymmetric)"
+        },
+        {
+          "text": "Check that a downloaded file was not altered",
+          "bucket": "Fingerprint stamp (hash)"
+        },
+        {
+          "text": "Store passwords so a stolen list cannot simply be read back",
+          "bucket": "Fingerprint stamp (hash)"
+        }
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin builds a fake shop at the café and shows customers a fancy ID card it printed itself. Its padlock is real, so the secret letters are sealed perfectly, but they are sealed to the Gremlin.",
+      "question": "What stops customers from trusting the fake shop?",
+      "options": [
+        {
+          "text": "Their phones check that the ID card is signed by a notary in a chain leading to one they already trust. A self-printed card fails.",
+          "correct": true
+        },
+        {
+          "text": "The padlock itself, because a real padlock is always honest.",
+          "correct": false
+        },
+        {
+          "text": "The fingerprint stamp, because it hides who the shop is.",
+          "correct": false
+        }
+      ],
+      "explanation": "Encryption alone only guarantees that nobody except the other end can read the letter. It says nothing about who the other end is. Certificates solve identity: the browser checks the signature chain up to a root it ships with, that the name matches, and that the dates are valid. This is why a self-signed or expired certificate triggers a full-page warning."
+    },
+    {
+      "beat": "choose",
+      "type": "quiz",
+      "question": "A teammate suggests encrypting stored passwords so the company can decrypt them when users forget. What is the better design?",
+      "choices": [
+        "Store a slow, salted hash of each password and let users reset instead of recover",
+        "Encrypt passwords with a strong lockbox key and keep the key in the same database",
+        "Store passwords in plain text but restrict who can see the table",
+        "Hash passwords with a fast function such as MD5 so logins stay quick"
+      ],
+      "answerIndex": 0,
+      "explanation": "If the company can read passwords back, so can anyone who steals the key. A hash lets you check a guess without keeping the original. A slow, salted function (bcrypt, scrypt, Argon2) makes every wrong guess cost real time and stops one stolen table from cracking everyone at once. Fast hashes help the attacker as much as your login page."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "Symmetric encryption is fast but needs a shared key. Asymmetric solves the sharing, so use it to agree a key, then use symmetric.",
+        "A hash is a one-way fingerprint. Use it for integrity and, slowly and salted, for passwords.",
+        "A certificate ties a name to a public key. A browser trusts it through a chain to a root authority."
+      ],
+      "interviewCard": {
+        "question": "Explain symmetric versus asymmetric encryption and where hashing fits.",
+        "answer": "Symmetric (AES-GCM) uses one shared key and is fast, so it encrypts the actual traffic. Asymmetric uses a key pair: it solves key exchange and authentication, but is slower, so TLS uses it (with ephemeral elliptic-curve Diffie-Hellman) only to agree a symmetric session key with forward secrecy. Hashing is a different tool: one-way and keyless, used for integrity checks, signatures over a digest and password storage with a slow salted function like Argon2id. Certificates bind a domain to a public key and are signed by a CA chain the client trusts."
+      },
+      "sayItLikeAPro": "I use asymmetric crypto to agree a key and authenticate, then symmetric crypto for the data, and I never store passwords reversibly.",
+      "cliffhanger": "Now Pip has the sealing tools. But how do two strangers agree on a key in front of a crowd, and how many trips does it cost?"
+    }
+  ]
+}

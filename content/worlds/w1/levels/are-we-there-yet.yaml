@@ -1,0 +1,167 @@
+{
+  "kind": "level",
+  "id": "w1.are-we-there-yet",
+  "order": 22,
+  "world": "w1",
+  "chapter": "live-conversations",
+  "title": "Are we there yet?",
+  "plainTitle": "Screens that update themselves",
+  "concepts": [
+    "polling",
+    "push-channels"
+  ],
+  "minutes": 7,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Aunt Lila",
+          "text": "I want a screen that shows when an order is ready. My helper just keeps pressing refresh all day."
+        },
+        {
+          "speaker": "Wren",
+          "text": "Refreshing is the simplest way. But there are smarter ways for the news to arrive."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "The first way: ask every few seconds. Most answers are no, and news can be several seconds late."
+        },
+        {
+          "plain": "The second way: ask once, and the kitchen answers only when there is news. Then ask again straight away."
+        },
+        {
+          "plain": "The third way: tune a radio. The kitchen keeps talking down one open line. You listen and cannot talk back."
+        },
+        {
+          "plain": "The fourth way: an open phone line. Both sides speak whenever they like, with no redialling."
+        },
+        {
+          "plain": "Each open line holds a phone socket in the kitchen. A thousand open lines is a thousand busy sockets."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Asking again every few seconds is asking every few seconds.",
+          "reveal": {
+            "term": "ask-every-second",
+            "definition": "Short polling: simple and works everywhere, but most responses are empty and updates arrive up to one interval late."
+          }
+        },
+        {
+          "plain": "Asking once and waiting for the answer is waiting at the counter.",
+          "reveal": {
+            "term": "wait-at-counter",
+            "definition": "Long polling: the server holds the request open until there is data or a timeout, then the client asks again."
+          }
+        },
+        {
+          "plain": "The one-way open line is a radio broadcast.",
+          "reveal": {
+            "term": "radio-broadcast",
+            "definition": "Server-Sent Events: one never-ending HTTP response of events, with automatic reconnect. One way only."
+          }
+        },
+        {
+          "plain": "The two-way open line is an open phone line.",
+          "reveal": {
+            "term": "open-phone-line",
+            "definition": "WebSocket: an HTTP request upgraded to a persistent two-way connection. Good for chat, games and collaboration."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "quiz",
+      "question": "10,000 customers each ask whether their order is ready every 2 seconds. Roughly how many questions per second does the stand receive, almost all of them answered no?",
+      "choices": [
+        "About 5,000 a second",
+        "About 20,000 a second",
+        "About 500 a second",
+        "About 10,000 a second"
+      ],
+      "answerIndex": 0,
+      "explanation": "Each customer asks 0.5 times a second, so 10,000 customers give 10,000 divided by 2. That is the real cost of refreshing: the load grows with how often people ask, not with how often anything changes. Cutting the interval to 1 second doubles it, and every one of those slips needs a connection, a lookup and a reply."
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin drops the kitchen's network for ten seconds. Every one of 50,000 open phone lines hangs up. When the network returns, all 50,000 customers redial at the same instant.",
+      "question": "What helps the kitchen survive the redial rush?",
+      "options": [
+        {
+          "text": "Customers wait a random, growing delay before redialling, and the line checks it is alive with regular pings.",
+          "correct": true
+        },
+        {
+          "text": "Customers redial as fast as possible so the problem ends sooner.",
+          "correct": false
+        },
+        {
+          "text": "Remove open lines and ask every second instead.",
+          "correct": false
+        }
+      ],
+      "explanation": "A reconnect storm is a retry storm with long-lived connections. Exponential backoff with random jitter spreads the redials over time, and heartbeats let each side notice a dead line instead of hanging forever. Hammering the server makes the outage longer. Switching to polling would also create a steady flood."
+    },
+    {
+      "beat": "choose",
+      "type": "sortIt",
+      "prompt": "Pick the best way to deliver each update.",
+      "buckets": [
+        "Ask every few seconds (short polling)",
+        "Wait at the counter (long polling)",
+        "Radio broadcast (SSE)",
+        "Open phone line (WebSocket)"
+      ],
+      "items": [
+        {
+          "text": "A weather widget that refreshes once a minute",
+          "bucket": "Ask every few seconds (short polling)"
+        },
+        {
+          "text": "An old browser behind a strict proxy that must get news within seconds",
+          "bucket": "Wait at the counter (long polling)"
+        },
+        {
+          "text": "A live score ticker or notification feed, server to client only",
+          "bucket": "Radio broadcast (SSE)"
+        },
+        {
+          "text": "A multiplayer game or chat, where both sides speak often",
+          "bucket": "Open phone line (WebSocket)"
+        },
+        {
+          "text": "A collaborative document where edits flow both ways",
+          "bucket": "Open phone line (WebSocket)"
+        }
+      ]
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "Short polling is simple but wasteful. Long polling holds the question open until there is news.",
+        "Server-Sent Events stream updates one way over HTTP. WebSockets are two-way and persistent.",
+        "Open connections cost memory and need a backplane and reconnect backoff to scale."
+      ],
+      "interviewCard": {
+        "question": "WebSockets versus SSE versus long polling: how do you choose?",
+        "answer": "I start from the direction and frequency of messages. Rare updates: plain polling, cheapened with ETag and 304. Server-to-client only, such as notifications and feeds: SSE, which is plain HTTP with automatic reconnect and works well through proxies. Two-way and frequent, such as chat, games and collaborative editing: WebSockets. Long polling is the fallback when the others are blocked. At scale the hard parts are state and fan-out: connections live on one gateway, so I use a pub/sub backplane, heartbeats, jittered reconnect backoff, and budget tens of kilobytes of memory per connection."
+      },
+      "sayItLikeAPro": "I pick the simplest channel that meets the direction and latency need, and plan for reconnect storms.",
+      "cliffhanger": "Aunt Lila wants a video call with the supplier overseas, and the picture keeps turning to jelly..."
+    }
+  ]
+}

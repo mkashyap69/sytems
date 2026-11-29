@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "open-phone-line",
+  "plain": "Open phone line",
+  "real": "WebSocket",
+  "oneLiner": "A two-way line that stays open so both sides can speak any time."
+}

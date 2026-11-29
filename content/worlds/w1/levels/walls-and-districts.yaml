@@ -1,0 +1,194 @@
+{
+  "kind": "level",
+  "id": "w1.walls-and-districts",
+  "order": 21,
+  "world": "w1",
+  "chapter": "gatekeepers",
+  "title": "Walls and districts",
+  "plainTitle": "Gates, tunnels and the city's layout",
+  "concepts": [
+    "firewall",
+    "vpn",
+    "cloud-regions-azs",
+    "vpc-subnets"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Wren",
+          "text": "Someone is knocking on the Storeroom's door from the street. And Aunt Lila's kitchen is in one building that lost power last week."
+        },
+        {
+          "speaker": "Mayor Hale",
+          "text": "Then we need walls, guest lists, and kitchens in more than one building."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "A gate guard holds a list. Visitors to the shop's front door may enter. Visitors to any other door are turned away by default."
+        },
+        {
+          "plain": "Staff working from home use a private tunnel. People on the road above see a tunnel, not the letters inside, and staff are treated as inside once through."
+        },
+        {
+          "plain": "The cloud provider owns whole city districts. Each district has several separate buildings with their own power and roads, a short walk apart."
+        },
+        {
+          "plain": "Rent a fenced compound in a district. Its front yard faces the street and holds the doorkeeper. Its back rooms have no street door and hold kitchens and the ledger."
+        },
+        {
+          "plain": "Every door in the compound has its own guest list. The ledger's door lists only the kitchen as a visitor."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "The guard with the list is the gate guard.",
+          "reveal": {
+            "term": "gate-guard",
+            "definition": "A firewall: allows or blocks traffic by address, port and protocol. Default deny inbound, and open only what a service needs."
+          }
+        },
+        {
+          "plain": "The underground road is the private tunnel.",
+          "reveal": {
+            "term": "private-tunnel",
+            "definition": "A VPN: encrypts traffic to a gateway and joins you to a private network. WireGuard and IPsec are common."
+          }
+        },
+        {
+          "plain": "A whole district of the provider is the city district you already know, and its separate buildings are separate buildings.",
+          "reveal": {
+            "term": "separate-building",
+            "definition": "Availability zones: independent data centers inside a region, with their own power and networking."
+          }
+        },
+        {
+          "plain": "The walled plot is the fenced compound, with a front yard and back rooms.",
+          "reveal": {
+            "term": "fenced-compound",
+            "definition": "A VPC: a private network in the cloud. A public subnet routes to the internet, a private subnet does not."
+          }
+        },
+        {
+          "plain": "The guest list on each door is the door guest list.",
+          "reveal": {
+            "term": "door-guest-list",
+            "definition": "A security group: a stateful allow-list on each resource, for example the database accepts the app tier on port 5432 only."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "sortIt",
+      "prompt": "Where should each part of the stand live?",
+      "buckets": [
+        "Front yard (public subnet)",
+        "Back rooms (private subnet)"
+      ],
+      "items": [
+        {
+          "text": "The doorkeeper that customers talk to",
+          "bucket": "Front yard (public subnet)"
+        },
+        {
+          "text": "The gateway that lets back rooms send letters out but nobody in",
+          "bucket": "Front yard (public subnet)"
+        },
+        {
+          "text": "The kitchens running the app",
+          "bucket": "Back rooms (private subnet)"
+        },
+        {
+          "text": "The ledger (database)",
+          "bucket": "Back rooms (private subnet)"
+        },
+        {
+          "text": "The queue of internal jobs",
+          "bucket": "Back rooms (private subnet)"
+        }
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin cuts the power to one building. The stand has two kitchens, but both were rented in that same building. The shop goes dark.",
+      "question": "What should have been done?",
+      "options": [
+        {
+          "text": "Spread the kitchens across separate buildings (availability zones) behind the doorkeeper.",
+          "correct": true
+        },
+        {
+          "text": "Rent a bigger kitchen in the same building.",
+          "correct": false
+        },
+        {
+          "text": "Add more guest lists to every door.",
+          "correct": false
+        }
+      ],
+      "explanation": "An availability zone is the unit that fails together. Two servers in one zone are one power cut away from an outage. Spread them across at least two zones, and size each zone so the survivor can carry the full load. More lists on doors protect against intruders, not blackouts."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "The stand is popular overseas too. Is it worth running a full copy of the stand in a second district?",
+      "options": [
+        {
+          "label": "Stay in one district, spread over several buildings",
+          "pros": [
+            "Simple and cheap",
+            "Fast copies between buildings",
+            "Covers a power cut in one building"
+          ],
+          "cons": [
+            "A district-wide disaster takes everything down",
+            "Far-away customers wait longer"
+          ]
+        },
+        {
+          "label": "Run in two districts",
+          "pros": [
+            "Survives a whole-district failure",
+            "Customers abroad get a nearby kitchen"
+          ],
+          "cons": [
+            "Copies between districts are slower and mostly not instant",
+            "Costs much more, plus data-transfer fees",
+            "Far harder to keep in step"
+          ]
+        }
+      ],
+      "bestOption": 0,
+      "explanation": "Multi-AZ is the sensible default: cheap, low latency, and it covers the common failure. Multi-region is justified by recovery targets, data residency or global latency, and the price is complexity and cross-region replication lag. Decide it from numbers (RTO and RPO), not from habit."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "A firewall allows or blocks by address and port. Start from deny and open only what is needed.",
+        "A region has several availability zones that fail independently. Run across at least two.",
+        "A VPC has public subnets for load balancers and private subnets for servers and databases. Security groups guard each door."
+      ],
+      "interviewCard": {
+        "question": "How would you lay out a web service in a cloud VPC?",
+        "answer": "One VPC per environment, spread across at least two availability zones. Public subnets hold only the load balancer and NAT gateways. Private app subnets hold the stateless servers. Private data subnets hold the database, with no route to the internet. Security groups chain: the load balancer accepts 443 from anywhere, the app accepts from the load balancer group, the database accepts from the app group. Admin access goes through a VPN or an identity-aware proxy rather than an open SSH port. Multi-region is added only if recovery targets or latency demand it."
+      },
+      "sayItLikeAPro": "I put only the load balancer in public subnets, run two zones, and let each tier accept traffic only from the tier above.",
+      "cliffhanger": "Some orders cannot wait for a customer to ask. Aunt Lila wants a screen that updates itself the moment an order is ready..."
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "many-lanes",
+  "plain": "Many lanes on one road",
+  "real": "HTTP/2 multiplexing",
+  "oneLiner": "Many requests share one connection at the same time instead of waiting in line."
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "wax-seal",
+  "plain": "Wax seal",
+  "real": "TLS and HTTPS",
+  "oneLiner": "A sealed envelope: only sender and receiver can read it, and tampering shows."
+}

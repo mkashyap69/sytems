@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "forgetful-kitchen",
+  "plain": "Forgetful kitchen",
+  "real": "Stateless server",
+  "oneLiner": "The kitchen keeps no memory of past orders, so any kitchen can serve any customer."
+}

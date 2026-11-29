@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "vpc-subnets",
+  "title": "VPCs, subnets and security groups",
+  "plainTitle": "The fenced compound, front yard and back rooms",
+  "summary": "A VPC is your own private network in the cloud. Public subnets face the internet. Private subnets do not. Security groups guard each resource.",
+  "prerequisites": [
+    "cloud-regions-azs",
+    "firewall",
+    "nat"
+  ],
+  "interviewNotes": "VPC: isolated virtual network with an address range. Public subnet: has a route to an internet gateway, holds load balancers and bastions. Private subnet: no direct internet route, holds app servers and databases, reaches out through NAT. Security group: stateful per-resource firewall, allow rules only, can reference other groups.",
+  "depth": {
+    "plain": "Your stand rents a fenced compound in the district. The front yard faces the street and holds the doorkeeper. The back rooms have no street door and hold the kitchen and the ledger. Each door has its own guest list.",
+    "builder": "A VPC is a private address range, for example 10.0.0.0/16, that you split into subnets, each inside one availability zone. A public subnet has a route to an internet gateway. A private subnet does not, and its instances call out through a NAT gateway. Security groups are stateful allow-lists on each instance: for example the database group accepts port 5432 only from the app group.",
+    "interview": "The standard layout is public subnets with only load balancers and NAT, private app subnets, and private data subnets with no outbound route at all, repeated across at least two zones. Security groups reference each other (db accepts from app) instead of IP ranges, so they survive scaling. Add network ACLs only as a coarse stateless backstop, and use private endpoints so traffic to managed services never crosses the public internet."
+  }
+}

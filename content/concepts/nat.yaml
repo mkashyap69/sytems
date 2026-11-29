@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "nat",
+  "title": "Network address translation",
+  "plainTitle": "The building mailroom",
+  "summary": "NAT lets many devices with private addresses share one public address. The router remembers which device asked for what.",
+  "prerequisites": [
+    "public-private-ip",
+    "port"
+  ],
+  "interviewNotes": "A NAT gateway rewrites source IP and port on outbound traffic and keeps a table to map replies back. It lets private subnets reach the internet but blocks unsolicited inbound traffic. It also explains why peer-to-peer needs STUN and TURN, and why IPv4 lasted so long.",
+  "depth": {
+    "plain": "A big building has one street address. Inside, every flat has a private room number. The mailroom stamps outgoing letters with the street address and a tracking number, so replies find the right flat.",
+    "builder": "Devices in a private network use private addresses such as 10.0.0.5. The NAT device rewrites the source address and port of each outgoing packet to its own public address and a unique port, and records the mapping in a table. Replies are matched against the table and sent to the right device. Unrequested incoming connections have no entry, so they are dropped.",
+    "interview": "In the cloud a NAT gateway lets private subnet workloads call out to the internet for updates and third-party APIs without being reachable from it. Gotchas: a NAT gateway is a per-zone resource and a cost line (hourly plus per GB), so I deploy one per availability zone, and port exhaustion can occur with many connections to one destination. NAT also complicates peer-to-peer, which is why WebRTC needs STUN and sometimes TURN."
+  }
+}

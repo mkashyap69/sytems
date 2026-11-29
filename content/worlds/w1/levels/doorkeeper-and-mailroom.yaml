@@ -1,0 +1,252 @@
+{
+  "kind": "level",
+  "id": "w1.doorkeeper-and-mailroom",
+  "order": 20,
+  "world": "w1",
+  "chapter": "gatekeepers",
+  "title": "Doorkeeper and mailroom",
+  "plainTitle": "Who talks for whom",
+  "concepts": [
+    "proxies",
+    "nat"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Baker",
+          "text": "Customers keep finding Kitchen A's back door and knocking on it directly. Then the festival crowd hits just one kitchen!"
+        },
+        {
+          "speaker": "Wren",
+          "text": "We should not let the world see our kitchens at all. Put someone at the front who speaks for them."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "A personal assistant sends letters for one customer. The outside world sees the assistant, not the customer."
+        },
+        {
+          "plain": "A doorkeeper does the opposite. The doorkeeper stands at the shop and speaks for the kitchens behind. Customers never learn which kitchen cooked."
+        },
+        {
+          "plain": "The doorkeeper can unseal letters at the door, hand orders to whichever kitchen is free, keep copies of popular answers and turn away troublemakers."
+        },
+        {
+          "plain": "Inside a big building, every flat has a private room number. The mailroom stamps outgoing letters with the building's address and a tracking number."
+        },
+        {
+          "plain": "Replies come back to the mailroom, which checks its tracking list and delivers to the right flat. Strangers who knock first have no tracking number, so they get nowhere."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "The assistant who sends letters for you is a personal assistant.",
+          "reveal": {
+            "term": "personal-assistant",
+            "definition": "A forward proxy: sits with the clients and fetches from the internet on their behalf, for filtering, caching or anonymity."
+          }
+        },
+        {
+          "plain": "The one who stands at the shop door for the kitchens is the doorkeeper.",
+          "reveal": {
+            "term": "doorkeeper",
+            "definition": "A reverse proxy: sits with the servers. It can end TLS, balance load, cache and route. A load balancer is one kind of reverse proxy."
+          }
+        },
+        {
+          "plain": "The host who seats guests at free tables is the host gate you already know. It is a doorkeeper whose main job is spreading load.",
+          "reveal": {
+            "term": "host-gate",
+            "definition": "A load balancer. Many reverse proxies also add TLS termination, caching and rate limits."
+          }
+        },
+        {
+          "plain": "The one street address shared by a whole building is the building mailroom.",
+          "reveal": {
+            "term": "building-mailroom",
+            "definition": "NAT: network address translation. Private addresses share one public address, tracked by a table of ports."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "build",
+      "prompt": "The festival brings 2,600 requests a second, more than one kitchen can take. Put a doorkeeper in front so customers never meet a kitchen directly. Add kitchens behind it so errors stay under 1 percent, even when Kitchen A closes unexpectedly.",
+      "starter": {
+        "nodes": [
+          {
+            "id": "customers",
+            "kind": "client",
+            "plainName": "Customers",
+            "realName": "Clients"
+          },
+          {
+            "id": "doorkeeper",
+            "kind": "loadBalancer",
+            "plainName": "Doorkeeper",
+            "realName": "Reverse proxy"
+          },
+          {
+            "id": "kitchen-a",
+            "kind": "server",
+            "plainName": "Kitchen A",
+            "realName": "App server"
+          }
+        ],
+        "edges": [
+          {
+            "from": "customers",
+            "to": "doorkeeper"
+          },
+          {
+            "from": "doorkeeper",
+            "to": "kitchen-a"
+          }
+        ]
+      },
+      "palette": [
+        "server"
+      ],
+      "goals": [
+        {
+          "errorRate": {
+            "max": 0.01
+          }
+        },
+        {
+          "p99LatencyMs": {
+            "max": 400
+          }
+        },
+        {
+          "survives": {
+            "eventType": "crash"
+          }
+        }
+      ],
+      "scenario": {
+        "readRps": 2500,
+        "writeRps": 100,
+        "curve": "steady",
+        "durationSec": 24,
+        "events": [
+          {
+            "atSec": 16,
+            "type": "crash",
+            "target": "kitchen-a"
+          }
+        ]
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "kitchen-b",
+            "kind": "server",
+            "plainName": "Kitchen B",
+            "realName": "App server"
+          },
+          {
+            "id": "kitchen-c",
+            "kind": "server",
+            "plainName": "Kitchen C",
+            "realName": "App server"
+          }
+        ],
+        "edges": [
+          {
+            "from": "doorkeeper",
+            "to": "kitchen-b"
+          },
+          {
+            "from": "doorkeeper",
+            "to": "kitchen-c"
+          }
+        ]
+      },
+      "hints": [
+        "One kitchen handles about 1,500 orders a second.",
+        "The doorkeeper can send orders to many kitchens. Give it more kitchens to choose from."
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin knocks the doorkeeper over. The kitchens behind are perfectly healthy, but nobody can reach any of them.",
+      "question": "What did the doorkeeper design cost the stand, and how do you reduce that risk?",
+      "options": [
+        {
+          "text": "The doorkeeper became a single point of failure. Run at least two, behind a shared address or DNS.",
+          "correct": true
+        },
+        {
+          "text": "Nothing. A doorkeeper can never fail because it holds no data.",
+          "correct": false
+        },
+        {
+          "text": "The kitchens must be exposed directly again so customers can bypass it.",
+          "correct": false
+        }
+      ],
+      "explanation": "Anything every request must pass through is a single point of failure. A reverse proxy is usually stateless, so running two or more behind DNS, anycast or a cloud load balancer is cheap. Letting customers bypass it would drop the very protections it exists for, such as TLS, rate limits and hiding the kitchens."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "The stand wants one place to end TLS, count requests and block abuse. Where should that live?",
+      "options": [
+        {
+          "label": "At the doorkeeper, once, for every kitchen",
+          "pros": [
+            "One place to renew certificates and set limits",
+            "Kitchens run simpler code"
+          ],
+          "cons": [
+            "Traffic from doorkeeper to kitchen may be unsealed unless you re-encrypt",
+            "The doorkeeper needs capacity and redundancy"
+          ]
+        },
+        {
+          "label": "In each kitchen separately",
+          "pros": [
+            "Traffic stays sealed all the way",
+            "No shared choke point"
+          ],
+          "cons": [
+            "Every kitchen needs certificates and rules kept in sync",
+            "Rate limits cannot see the whole picture"
+          ]
+        }
+      ],
+      "bestOption": 0,
+      "explanation": "Centralising edge concerns in a reverse proxy gives one place to rotate certificates, enforce limits and log requests. Where the internal network is not trusted, add TLS from proxy to backend, or mutual TLS, so the middle of the road is not plain text."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "A forward proxy speaks for clients. A reverse proxy speaks for servers. A load balancer is a kind of reverse proxy.",
+        "A reverse proxy can end TLS, balance load, cache, compress and rate-limit, but it needs redundancy of its own.",
+        "NAT lets many private addresses share one public address by tracking ports in a table."
+      ],
+      "interviewCard": {
+        "question": "What is a reverse proxy, and how is it different from a forward proxy?",
+        "answer": "A forward proxy sits in front of clients and makes outbound requests for them, used for filtering, caching and anonymity. A reverse proxy sits in front of servers: clients talk to it, and it forwards to hidden backends, typically doing TLS termination, load balancing, caching, compression, rate limiting and routing by path or host. Nginx, HAProxy, Envoy and cloud load balancers are examples. I would run it redundantly so it is not a single point of failure. NAT is related: it rewrites private source addresses and ports to a shared public address."
+      },
+      "sayItLikeAPro": "I would put a redundant reverse proxy at the edge to end TLS, balance load and hide the backends.",
+      "cliffhanger": "The doorkeeper guards the shop, but what guards the whole district? And how do the stand's kitchens avoid sharing one building?"
+    }
+  ]
+}

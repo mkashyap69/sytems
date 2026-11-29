@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "bandwidth-latency-jitter",
+  "title": "Bandwidth, latency and jitter",
+  "plainTitle": "The road width, trip time and uneven arrivals",
+  "summary": "Bandwidth is how much fits per second. Latency is how long one trip takes. Jitter is how much that trip time varies. Live calls need low latency and low jitter.",
+  "prerequisites": [
+    "latency",
+    "throughput",
+    "udp"
+  ],
+  "interviewNotes": "Bandwidth is capacity, latency is delay, jitter is variation in delay, and packet loss is the fourth. Bulk downloads need bandwidth. Calls and games need low latency and steady jitter. A jitter buffer smooths arrivals at the cost of added delay. Do not confuse bandwidth with speed.",
+  "depth": {
+    "plain": "A wide road lets many cars through at once. It does not make one car's trip shorter. Jitter is when cars on the same road sometimes take 20 minutes and sometimes 5. A call sounds broken when words arrive unevenly.",
+    "builder": "Bandwidth is the maximum data per second, for example 100 Mbit/s. Latency is the one-way or round-trip delay, for example 40 ms. Jitter is the variation in latency between packets. A video call is comfortable under about 150 ms one-way latency, and the receiver uses a small jitter buffer to even out arrivals, trading a little delay for smooth audio. Packet loss and congestion cause both jitter and glitches.",
+    "interview": "I keep the four numbers separate. A 1 Gbit/s link with 200 ms RTT still gives a slow first page, because round trips, not bandwidth, dominate small requests. For real-time media I target under 150 ms one-way, jitter under 30 ms and loss under 1 percent, use adaptive bitrate to match bandwidth, and use FEC or retransmits sparingly. Bandwidth-delay product tells me how much data must be in flight to fill a long, fat pipe."
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "cloud-regions-azs",
+  "title": "Regions and availability zones",
+  "plainTitle": "City districts and separate buildings",
+  "summary": "A region is a cluster of data centers in one area. It has several availability zones, which fail independently. Spread across zones to survive a building loss.",
+  "prerequisites": [
+    "cloud"
+  ],
+  "interviewNotes": "Regions give geography: latency, data residency, disaster recovery. Availability zones are separate facilities in a region with independent power and networking, linked by fast low-latency links. Multi-AZ protects against a building failure; multi-region protects against a whole-region failure and costs much more.",
+  "depth": {
+    "plain": "The provider owns whole city districts. Each district has several separate buildings with their own power and roads. Put kitchens in more than one building and the stand survives a blackout in one.",
+    "builder": "A region such as us-east-1 holds typically three or more availability zones. Each zone is one or more data centers with separate power, cooling and networking, a few milliseconds apart. Running copies of a service in at least two zones, behind a load balancer, keeps it up if a zone fails. Replicating to another region protects against a regional disaster but adds cross-region latency and cost.",
+    "interview": "Multi-AZ is the default for anything that matters: stateless tier across at least two zones, database with a synchronous standby in another zone. Multi-region is a deliberate decision driven by RTO and RPO targets, user latency or data residency, because cross-region replication is asynchronous and cross-region data transfer is billed. Also remember capacity: if you run two zones at 70 percent and one fails, the survivor needs to take the full load."
+  }
+}

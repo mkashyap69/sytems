@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "http-status-codes",
+  "title": "HTTP status codes",
+  "plainTitle": "The reply code stamp",
+  "summary": "A three-digit code on every response tells the client what happened. 2xx worked, 3xx look elsewhere, 4xx your fault, 5xx the server's fault.",
+  "prerequisites": [
+    "http-message"
+  ],
+  "interviewNotes": "Know 200, 201, 204, 301, 302, 304, 400, 401, 403, 404, 409, 429, 500, 502, 503, 504 and the families. 401 means not authenticated, 403 means not allowed. 502 is a bad reply from upstream, 503 is overloaded or down, 504 is upstream timed out. Say which are safe to retry.",
+  "depth": {
+    "plain": "Every delivered order has a stamped number. Twos mean all good. Threes mean look somewhere else. Fours mean the customer asked wrongly. Fives mean the kitchen itself had trouble.",
+    "builder": "200 OK. 201 Created. 204 No Content. 301 Moved Permanently, cacheable. 302 Found, a temporary redirect. 304 Not Modified, so use your cached copy. 400 Bad Request. 401 Unauthorized, meaning not logged in. 403 Forbidden, meaning logged in but not allowed. 404 Not Found. 409 Conflict. 429 Too Many Requests, usually with a Retry-After header. 500 Internal Server Error. 502 Bad Gateway: a proxy got an invalid reply from the server behind it. 503 Service Unavailable. 504 Gateway Timeout: the server behind the proxy was too slow.",
+    "interview": "Status codes drive client behaviour, so I choose them deliberately. 4xx means do not retry unchanged, except 429 which says back off. 5xx can be retried with exponential backoff and jitter if the method is idempotent. 502 versus 504 helps on-call: 502 points to a crashed or misbehaving upstream, 504 to a slow one. I alert on the 5xx rate and track 4xx separately, because a spike in 401s or 429s is a different incident."
+  }
+}

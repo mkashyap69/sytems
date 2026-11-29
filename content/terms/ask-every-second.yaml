@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ask-every-second",
+  "plain": "Ask every few seconds",
+  "real": "Short polling",
+  "oneLiner": "The client keeps asking whether anything is new. Most answers are no."
+}

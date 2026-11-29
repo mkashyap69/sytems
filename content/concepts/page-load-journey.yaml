@@ -1,0 +1,21 @@
+{
+  "kind": "concept",
+  "id": "page-load-journey",
+  "title": "What happens when you press Enter",
+  "plainTitle": "Pip's whole journey",
+  "summary": "A page load is a chain: DNS, TCP, TLS, HTTP request, server work, response and render. Every hop adds delay and each can fail in its own way.",
+  "prerequisites": [
+    "dns-lookup",
+    "tcp",
+    "tls-handshake",
+    "http-message",
+    "http-status-codes",
+    "proxies"
+  ],
+  "interviewNotes": "Walk the chain in order and say the round-trip cost of each: DNS lookup (cached or about one round trip to a resolver), TCP handshake (1 RTT), TLS 1.3 handshake (1 RTT), HTTP request and response (1 RTT plus server time), then parse and render, which fetches more resources. Mention caches, CDN, connection reuse and HTTP/3 as shortcuts, and name a failure per hop.",
+  "depth": {
+    "plain": "Pip is sent to the stand. Pip asks the city directory for the address, knocks and waits for the answer, shows the notarized ID and agrees a secret seal, hands in the order slip, waits for the kitchen and walks back with the order, which is then laid out on the table.",
+    "builder": "The browser checks its URL, looks up the name with DNS, opens a TCP connection with a three-way handshake, runs a TLS handshake to agree an encrypted channel, sends an HTTP request, waits while the server (often behind a reverse proxy and a cache) builds a response, receives status, headers and body, then parses HTML and fetches more resources for CSS, scripts and images before painting.",
+    "interview": "My answer is a latency budget. With a 50 ms RTT on a cold first visit: DNS about one RTT, TCP one, TLS 1.3 one, request and response one, plus server time, so around 200 ms before the first byte on a cold start, and much less with a warm DNS cache, connection reuse, HTTP/3, a CDN near the user and 0-RTT resume. Then I name a failure for each hop, such as bad DNS record, SYN timeout, expired certificate, 502 from the proxy, slow database, and how I would see it in monitoring."
+  }
+}

@@ -1,13 +1,16 @@
-"kind": "world"
-"id": "w1"
-"title": "Roads & Addresses"
-"order": 1
-"chapters":
-- "id": "addresses"
-  "title": "Addresses"
-- "id": "delivery-promises"
-  "title": "Delivery promises"
-- "id": "city-directory"
-  "title": "The City Directory"
-- "id": "c1"
-  "title": "Preview: Rush hour"
+{
+  "kind": "world",
+  "id": "w1",
+  "title": "Roads & Addresses",
+  "order": 1,
+  "chapters": [
+    { "id": "addresses", "title": "Addresses" },
+    { "id": "delivery-promises", "title": "Delivery promises" },
+    { "id": "city-directory", "title": "The City Directory" },
+    { "id": "speaking-http", "title": "Speaking HTTP" },
+    { "id": "secret-letters", "title": "Secret Letters" },
+    { "id": "gatekeepers", "title": "Gatekeepers" },
+    { "id": "live-conversations", "title": "Live Conversations" },
+    { "id": "c1", "title": "Preview: Rush hour" }
+  ]
+}

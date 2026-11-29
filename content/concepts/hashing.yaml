@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "hashing",
+  "title": "Hashing",
+  "plainTitle": "The fingerprint stamp",
+  "summary": "A hash turns any data into a short fixed-size fingerprint. It cannot be reversed. Same input, same fingerprint. It checks integrity and stores passwords.",
+  "prerequisites": [
+    "bits-bytes"
+  ],
+  "interviewNotes": "A cryptographic hash (SHA-256) is deterministic, one-way and collision resistant. Use it for integrity checks, signatures and content addressing. For passwords use a slow salted hash (bcrypt, scrypt, Argon2), never plain SHA-256. Hashing is not encryption: there is no key and no way back.",
+  "depth": {
+    "plain": "Press a thick stack of papers into a stamp and you get a small fingerprint. Change one letter in the stack and the fingerprint changes completely. You cannot rebuild the papers from the fingerprint.",
+    "builder": "A cryptographic hash function such as SHA-256 maps any input to a fixed 256-bit digest. It is deterministic, one-way, and a tiny change in the input changes the digest completely. It is used to verify downloads, build digital signatures (sign the hash, not the whole message) and detect tampering. Passwords are stored with a deliberately slow, salted hash such as bcrypt or Argon2, so stolen hashes are expensive to guess.",
+    "interview": "I separate three tools. Encryption is reversible with a key. Hashing is not reversible and has no key. A MAC or signature adds a key so the receiver knows who made it. For passwords: unique salt per user, a memory-hard function like Argon2id, and tuned cost. Never MD5 or SHA-1 for security, since collisions are practical. Hashing also shows up in system design as consistent hashing and checksums."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "http-message",
+  "title": "HTTP request and response",
+  "plainTitle": "The order slip form",
+  "summary": "An HTTP message has a start line, headers and an optional body. A request names a method and a URL. A response carries a status code.",
+  "prerequisites": [
+    "request-response",
+    "tcp"
+  ],
+  "interviewNotes": "Name the parts: method, URL (path and query), version, headers, body for the request; status line, headers, body for the response. Headers carry metadata such as Host, Content-Type, Authorization, Cache-Control and Set-Cookie.",
+  "depth": {
+    "plain": "Every order slip has the same boxes. One box says what to do. One says where. A few side notes say who is asking and what they can read. The last box holds the goods, if any.",
+    "builder": "A request is a start line (method, path, HTTP version), headers (key-value metadata such as Host, Accept, Authorization, Content-Type), a blank line, then an optional body. A response is a status line, headers and an optional body. The URL splits into scheme, host, port, path and query string. The Host header lets one IP address serve many sites.",
+    "interview": "I would describe a call precisely: GET /orders?status=open with an Accept header, answered by 200 and a JSON body with Cache-Control and ETag headers. Headers are where much of the real design lives: auth, caching, content negotiation, compression and tracing IDs. Bodies on GET are legal but avoided, because caches and proxies ignore them."
+  }
+}

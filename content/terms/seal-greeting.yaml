@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "seal-greeting",
+  "plain": "The sealing greeting",
+  "real": "TLS handshake",
+  "oneLiner": "A short opening exchange where both sides agree on a seal, check the ID and make a shared key."
+}

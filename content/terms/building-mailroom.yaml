@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "building-mailroom",
+  "plain": "Building mailroom",
+  "real": "NAT",
+  "oneLiner": "One street address for the whole building. The mailroom tracks which flat sent what."
+}

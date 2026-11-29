@@ -1,0 +1,256 @@
+{
+  "kind": "level",
+  "id": "w1.reading-the-slip",
+  "order": 16,
+  "world": "w1",
+  "chapter": "speaking-http",
+  "title": "Reading the order slip",
+  "plainTitle": "Every order slip has the same boxes",
+  "concepts": [
+    "http-message",
+    "http-methods",
+    "http-stateless"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Mayor Hale",
+          "text": "Every time I order, the kitchen asks who I am, as if we had never met. And last night my payment went through twice!"
+        },
+        {
+          "speaker": "Wren",
+          "text": "Both problems come from how orders are written and how the kitchen remembers. Let us read an order slip together."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Every order slip has the same boxes. The first says what to do and where. The second holds side notes. The third holds the goods."
+        },
+        {
+          "plain": "The first box starts with one word: read, create, replace, change or remove. Reading changes nothing. Removing something twice leaves it removed, just once."
+        },
+        {
+          "plain": "The kitchen forgets each customer the moment an order is handed over. It does not remember Pip from five minutes ago."
+        },
+        {
+          "plain": "So Pip carries a small claim ticket and shows it on every visit. The kitchen looks up the ticket number in a cloakroom that every kitchen can reach."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "The agreed set of boxes on every slip and every reply is the order slip form.",
+          "reveal": {
+            "term": "slip-form",
+            "definition": "An HTTP message: a request is method, URL, headers and an optional body. A response is status, headers and an optional body."
+          }
+        },
+        {
+          "plain": "The one word that says what to do is the action stamp.",
+          "reveal": {
+            "term": "action-stamp",
+            "definition": "HTTP methods. GET reads. POST creates or triggers. PUT replaces. PATCH changes part. DELETE removes."
+          }
+        },
+        {
+          "plain": "A kitchen that keeps no memory between orders is a forgetful kitchen.",
+          "reveal": {
+            "term": "forgetful-kitchen",
+            "definition": "A stateless server. Because it holds nothing, any server can handle any request and a lost server loses nothing."
+          }
+        },
+        {
+          "plain": "The small note Pip carries is a claim ticket.",
+          "reveal": {
+            "term": "claim-ticket",
+            "definition": "A cookie: the server sets it with Set-Cookie and the browser sends it back on every request."
+          }
+        },
+        {
+          "plain": "The shared place where tickets are looked up is the cloakroom.",
+          "reveal": {
+            "term": "cloakroom",
+            "definition": "A session store, such as a database or Redis, holding each session by its ID so any app server can read it."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "build",
+      "prompt": "The only kitchen reboots in the middle of rush hour and everyone is thrown out. Pip's details are in the shared cloakroom, so any kitchen can serve Pip. Add a second kitchen behind the host gate so the stand survives the reboot.",
+      "starter": {
+        "nodes": [
+          {
+            "id": "customers",
+            "kind": "client",
+            "plainName": "Customers",
+            "realName": "Clients"
+          },
+          {
+            "id": "hostgate",
+            "kind": "loadBalancer",
+            "plainName": "Host gate",
+            "realName": "Load balancer"
+          },
+          {
+            "id": "kitchen-a",
+            "kind": "server",
+            "plainName": "Kitchen A",
+            "realName": "App server"
+          },
+          {
+            "id": "cloakroom",
+            "kind": "database",
+            "plainName": "Cloakroom",
+            "realName": "Session store"
+          }
+        ],
+        "edges": [
+          {
+            "from": "customers",
+            "to": "hostgate"
+          },
+          {
+            "from": "hostgate",
+            "to": "kitchen-a"
+          },
+          {
+            "from": "kitchen-a",
+            "to": "cloakroom"
+          }
+        ]
+      },
+      "palette": [
+        "server"
+      ],
+      "goals": [
+        {
+          "errorRate": {
+            "max": 0.01
+          }
+        },
+        {
+          "survives": {
+            "eventType": "crash"
+          }
+        }
+      ],
+      "scenario": {
+        "readRps": 250,
+        "writeRps": 25,
+        "curve": "steady",
+        "durationSec": 24,
+        "events": [
+          {
+            "atSec": 14,
+            "type": "crash",
+            "target": "kitchen-a"
+          }
+        ]
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "kitchen-b",
+            "kind": "server",
+            "plainName": "Kitchen B",
+            "realName": "App server"
+          }
+        ],
+        "edges": [
+          {
+            "from": "hostgate",
+            "to": "kitchen-b"
+          },
+          {
+            "from": "kitchen-b",
+            "to": "cloakroom"
+          }
+        ]
+      },
+      "hints": [
+        "Kitchens forget everyone, so a second kitchen needs no copy of Pip's details.",
+        "Give the host gate a second kitchen to send people to, and let it use the same cloakroom."
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin makes the Mayor's phone lose signal right after tapping Pay. The phone sends the same create-payment slip again. The kitchen takes the money twice.",
+      "question": "Why did the kitchen charge twice, and what is the fix?",
+      "options": [
+        {
+          "text": "Creating a payment is not safe to repeat. Give each payment a unique key so a repeat is recognised and answered with the first result.",
+          "correct": true
+        },
+        {
+          "text": "The kitchen should always forget slips, so it should never take payments.",
+          "correct": false
+        },
+        {
+          "text": "Payments should use the read stamp (GET), because reads can be repeated.",
+          "correct": false
+        }
+      ],
+      "explanation": "POST creates something each time it arrives, so a blind retry can duplicate it. GET, PUT and DELETE end in the same state when repeated, which makes them safe to retry. A payment needs an idempotency key sent in a header: the server stores the first result under that key and replays it. Using GET for changes is worse, because caches, crawlers and prefetchers may fire it without asking."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "Pip's claim ticket can work in two ways. Which one should the stand use for logged-in customers who must be able to be signed out instantly?",
+      "options": [
+        {
+          "label": "The ticket is only a number, and the details live in the cloakroom",
+          "pros": [
+            "Easy to cancel: delete the entry and the ticket is dead",
+            "Details never leave the building"
+          ],
+          "cons": [
+            "Every request needs a trip to the cloakroom",
+            "The cloakroom must be fast and shared"
+          ]
+        },
+        {
+          "label": "The ticket carries all the details, signed so nobody can forge it",
+          "pros": [
+            "No cloakroom trip, so it scales easily",
+            "Any kitchen can read it on its own"
+          ],
+          "cons": [
+            "Hard to cancel before it expires",
+            "Big tickets are sent on every request"
+          ]
+        }
+      ],
+      "bestOption": 0,
+      "explanation": "A server-side session is easy to revoke, which matters for sign-out, stolen devices and bans. A signed token such as a JWT saves the lookup but lives until it expires, so teams add short lifetimes or a block list, which brings the lookup back. Either way, mark the cookie Secure, HttpOnly and SameSite."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "An HTTP message is a method, a URL, headers and a body. A reply has a status, headers and a body.",
+        "GET, PUT and DELETE are safe to repeat. POST is not, so payments need an idempotency key.",
+        "Keep servers stateless. A cookie carries a session ID and the real data lives in a shared store."
+      ],
+      "interviewCard": {
+        "question": "Why do we keep web servers stateless, and how do logins still work?",
+        "answer": "HTTP is stateless by design, so I keep app servers free of per-user memory. Login state is either a session ID in a Secure, HttpOnly, SameSite cookie that points to a record in a shared store like Redis, or a short-lived signed token the client sends back. Stateless servers sit behind a load balancer and can be added, replaced or lost without anyone being signed out. Sticky sessions are a workaround, not a design. For non-idempotent calls such as POST /payments I add an idempotency key so retries are safe."
+      },
+      "sayItLikeAPro": "I keep the servers forgetful and put session state in a shared store, so any server can answer any request.",
+      "cliffhanger": "Every reply carries a three-digit code. Some of them mean the kitchen itself is in trouble..."
+    }
+  ]
+}

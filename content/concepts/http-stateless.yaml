@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "http-stateless",
+  "title": "Statelessness, cookies and sessions",
+  "plainTitle": "The forgetful kitchen and the claim ticket",
+  "summary": "HTTP remembers nothing between requests. Cookies and sessions bolt memory on: the client carries an ID, and state lives in a shared store.",
+  "prerequisites": [
+    "http-message",
+    "server"
+  ],
+  "interviewNotes": "Each request must carry everything needed to serve it. Sessions keep state server-side behind a cookie ID; tokens keep it client-side. Stateless servers scale and fail over easily. Mention sticky sessions as the weaker alternative and name cookie flags HttpOnly, Secure and SameSite.",
+  "depth": {
+    "plain": "The kitchen forgets every customer the moment the order is handed over. To be recognised, Pip carries a claim ticket and shows it every visit. The kitchen then looks up Pip's details in a shared cloakroom.",
+    "builder": "HTTP is stateless: the server treats each request on its own. A server sets a cookie with Set-Cookie and the browser sends it back on every later request. A session keeps data on the server under a random session ID held in the cookie. Keep the session store outside the app servers (a database or cache) so any server can handle any request. Cookies should be Secure, HttpOnly and SameSite.",
+    "interview": "I keep app servers stateless so I can add or lose any of them. Session data goes in a shared store such as Redis with a TTL, or the client holds a signed token such as a JWT. Server-side sessions are revocable but need a lookup on each request. Signed tokens avoid the lookup but are hard to revoke before they expire. Sticky sessions are a workaround, not a design: they make load uneven and lose sessions when a server dies."
+  }
+}

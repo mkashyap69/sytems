@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "webrtc",
+  "title": "WebRTC, STUN and TURN",
+  "plainTitle": "The neighbour call and the relay post office",
+  "summary": "WebRTC lets two browsers talk directly. STUN tells each side its public address. TURN relays traffic when a direct path is blocked.",
+  "prerequisites": [
+    "nat",
+    "udp",
+    "encryption-keys"
+  ],
+  "interviewNotes": "WebRTC carries audio, video and data peer to peer over UDP, encrypted (DTLS-SRTP). Signalling, which exchanges session descriptions, goes through your own server. ICE tries candidates in order: direct, STUN-derived public address, then TURN relay. Roughly 10 to 20 percent of calls need TURN, which costs bandwidth.",
+  "depth": {
+    "plain": "Two neighbours want to speak directly, but each lives behind a mailroom. A mirror service tells each neighbour what their street address looks like from outside. If the walls are too thick, a relay post office passes words between them.",
+    "builder": "Both peers first meet through a signalling server, which passes on offers and answers. Each peer asks a STUN server for the public address and port its NAT shows to the world and tries to connect directly using those candidates. If NATs or firewalls block it, traffic goes through a TURN relay, which forwards the encrypted media. The process of trying candidates is called ICE.",
+    "interview": "For group calls, direct peer-to-peer does not scale: each participant would upload N-1 streams. I would use an SFU, a media server that receives one stream from each person and forwards selected streams, rather than an MCU that mixes. I budget TURN capacity because relayed calls cost real egress bandwidth, and I put TURN servers in many regions so the relay hop adds little latency."
+  }
+}

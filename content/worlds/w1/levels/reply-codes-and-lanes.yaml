@@ -1,0 +1,214 @@
+{
+  "kind": "level",
+  "id": "w1.reply-codes-and-lanes",
+  "order": 17,
+  "world": "w1",
+  "chapter": "speaking-http",
+  "title": "Reply codes and lanes",
+  "plainTitle": "What the kitchen shouts back",
+  "concepts": [
+    "http-status-codes",
+    "http-versions"
+  ],
+  "minutes": 8,
+  "beats": [
+    {
+      "beat": "hook",
+      "type": "story",
+      "lines": [
+        {
+          "speaker": "Aunt Lila",
+          "text": "Customers keep sending me screenshots that say 502, then 504, then 503. I thought they were all just broken!"
+        },
+        {
+          "speaker": "Wren",
+          "text": "Each number says something different, and it tells you who to blame. Also, our slow old road is making orders crawl."
+        }
+      ]
+    },
+    {
+      "beat": "picture",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "Every reply has a stamped number. Numbers starting with 2 mean it worked. Starting with 3 mean look somewhere else."
+        },
+        {
+          "plain": "Numbers starting with 4 mean the customer's slip was wrong. Numbers starting with 5 mean the kitchen had trouble."
+        },
+        {
+          "plain": "Some in the 5s are about the doorkeeper at the front: the kitchen behind it gave nonsense, or took too long, or is closed for now."
+        },
+        {
+          "plain": "Roads matter too. On the oldest road, one parcel travels each lane at a time. A newer road lets many share one lane in turns."
+        },
+        {
+          "plain": "The newest road gives every parcel its own lane. A stuck parcel blocks nobody, and the road keeps working if you change streets."
+        }
+      ]
+    },
+    {
+      "beat": "nameIt",
+      "type": "pictureCards",
+      "cards": [
+        {
+          "plain": "The stamped number on every reply is the reply code stamp.",
+          "reveal": {
+            "term": "reply-code-stamp",
+            "definition": "HTTP status codes. 2xx success, 3xx redirection, 4xx client error, 5xx server error."
+          }
+        },
+        {
+          "plain": "Many parcels sharing one lane in turns are many lanes on one road.",
+          "reveal": {
+            "term": "many-lanes",
+            "definition": "HTTP/2 multiplexing: many streams over one TCP connection, plus compressed headers. One lost TCP packet still pauses every stream."
+          }
+        },
+        {
+          "plain": "The newest road, where every parcel has its own lane, is the fresh road.",
+          "reveal": {
+            "term": "fresh-road",
+            "definition": "HTTP/3 over QUIC, which runs on UDP. Each stream recovers from loss on its own, setup takes 1 round trip, and connections survive a network change."
+          }
+        }
+      ]
+    },
+    {
+      "beat": "play",
+      "type": "sortIt",
+      "prompt": "Sort each reply code into the family it belongs to.",
+      "buckets": [
+        "Worked (2xx)",
+        "Look elsewhere (3xx)",
+        "Customer's mistake (4xx)",
+        "Kitchen's trouble (5xx)"
+      ],
+      "items": [
+        {
+          "text": "201: your new order was created",
+          "bucket": "Worked (2xx)"
+        },
+        {
+          "text": "204: done, nothing to send back",
+          "bucket": "Worked (2xx)"
+        },
+        {
+          "text": "301: we moved permanently, use the new address",
+          "bucket": "Look elsewhere (3xx)"
+        },
+        {
+          "text": "304: your saved copy is still fine",
+          "bucket": "Look elsewhere (3xx)"
+        },
+        {
+          "text": "400: the slip makes no sense",
+          "bucket": "Customer's mistake (4xx)"
+        },
+        {
+          "text": "401: we do not know who you are",
+          "bucket": "Customer's mistake (4xx)"
+        },
+        {
+          "text": "403: we know you, but you may not enter",
+          "bucket": "Customer's mistake (4xx)"
+        },
+        {
+          "text": "404: no such item",
+          "bucket": "Customer's mistake (4xx)"
+        },
+        {
+          "text": "409: this clashes with what is already there",
+          "bucket": "Customer's mistake (4xx)"
+        },
+        {
+          "text": "429: too many slips, slow down",
+          "bucket": "Customer's mistake (4xx)"
+        },
+        {
+          "text": "500: the kitchen hit an unexpected error",
+          "bucket": "Kitchen's trouble (5xx)"
+        },
+        {
+          "text": "502: the doorkeeper got nonsense from the kitchen",
+          "bucket": "Kitchen's trouble (5xx)"
+        },
+        {
+          "text": "503: closed or overloaded right now",
+          "bucket": "Kitchen's trouble (5xx)"
+        },
+        {
+          "text": "504: the kitchen took too long for the doorkeeper",
+          "bucket": "Kitchen's trouble (5xx)"
+        }
+      ]
+    },
+    {
+      "beat": "breakIt",
+      "type": "gremlinAttack",
+      "event": "The Gremlin makes the kitchen so slow that the doorkeeper stops waiting. Customers see a 504. Later the Gremlin makes the kitchen crash and send broken half replies. Customers see a 502.",
+      "question": "How would you read these two errors on call?",
+      "options": [
+        {
+          "text": "504 means the kitchen behind the doorkeeper was too slow. 502 means it answered with something invalid or was unreachable.",
+          "correct": true
+        },
+        {
+          "text": "Both are the customer's fault because the numbers are above 400.",
+          "correct": false
+        },
+        {
+          "text": "504 means the slip was wrong. 502 means the road is full.",
+          "correct": false
+        }
+      ],
+      "explanation": "Both numbers start with 5, so the problem is on the stand's side. A gateway or proxy reports 504 when its wait ran out and 502 when the thing behind it replied badly or refused the connection. That split tells you where to look: slow queries and timeouts for 504, crashes and deploys for 502. A 503 is a deliberate or load-driven refusal, and clients may retry after a delay."
+    },
+    {
+      "beat": "choose",
+      "type": "tradeoffDuel",
+      "prompt": "Aunt Lila's customers are often on patchy phone signal. Which road should the stand prefer, knowing some offices block postcard-style traffic?",
+      "options": [
+        {
+          "label": "Many lanes on one registered-mail road (HTTP/2)",
+          "pros": [
+            "Works everywhere, including strict office networks",
+            "Mature and well supported"
+          ],
+          "cons": [
+            "One lost parcel stalls every lane on that road",
+            "New connections need separate setup steps"
+          ]
+        },
+        {
+          "label": "The fresh road (HTTP/3), falling back to HTTP/2 if blocked",
+          "pros": [
+            "A loss in one lane does not stall the others",
+            "Setup takes one round trip and survives a change from Wi-Fi to mobile data"
+          ],
+          "cons": [
+            "Some networks block or slow UDP",
+            "Uses more server CPU"
+          ]
+        }
+      ],
+      "bestOption": 1,
+      "explanation": "On lossy mobile links, head-of-line blocking inside TCP makes HTTP/2 stutter, and QUIC avoids it. Clients learn about HTTP/3 from an Alt-Svc header and quietly fall back to HTTP/2 when UDP is blocked, so offering both costs little. HTTP/1.1 remains the lowest common denominator."
+    },
+    {
+      "beat": "pocketIt",
+      "type": "pocketIt",
+      "recap": [
+        "Reply codes: 2xx worked, 3xx look elsewhere, 4xx the client's fault, 5xx the server's fault.",
+        "401 means unknown caller. 403 means known but not allowed. 502 is a bad reply upstream. 504 is an upstream timeout.",
+        "HTTP/2 shares one TCP connection between many streams. HTTP/3 uses QUIC over UDP so a loss stalls only one stream."
+      ],
+      "interviewCard": {
+        "question": "What is the difference between HTTP/2 and HTTP/3?",
+        "answer": "HTTP/2 multiplexes many streams over one TCP connection with binary framing and HPACK header compression, which removes HTTP-level head-of-line blocking. But TCP still delivers bytes in order, so one lost packet stalls every stream. HTTP/3 runs over QUIC on UDP: each stream has independent loss recovery, TLS 1.3 is built in so setup takes one round trip (zero on resumption), and connection IDs let a phone change networks without reconnecting. I would offer HTTP/3 with HTTP/2 as a fallback, because some networks block UDP."
+      },
+      "sayItLikeAPro": "I would serve HTTP/3 where I can and fall back to HTTP/2, because loss on one stream should not stall the others.",
+      "cliffhanger": "Letters travel in plain view on every road. Anyone along the way could read the Mayor's payment..."
+    }
+  ]
+}
