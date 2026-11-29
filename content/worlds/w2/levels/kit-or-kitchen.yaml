@@ -1,0 +1,110 @@
+kind: level
+id: w2.kit-or-kitchen
+order: 3
+world: w2
+chapter: where-pages-are-made
+title: "Kit or kitchen"
+plainTitle: "Who builds the window, the customer or the kitchen?"
+concepts: [rendering-strategies]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "I looked at the stand's page source on my phone. It is nearly empty, just a note saying 'please wait'. Is that normal?"
+      - speaker: Wren
+        text: "The stand sends a flat-pack kit, and each phone builds the window itself. A weak phone takes ages. There are other ways to serve a window, so let us compare them."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Flat-pack kit. The kitchen sends an empty box and instructions. The customer's phone assembles the window at home. Cheap for the kitchen, slow for a weak phone."
+      - plain: "Cooked in the kitchen. The kitchen assembles a finished window for each customer. The customer sees it at once, but the kitchen does the work every time."
+      - plain: "Pre-printed pages. The kitchen builds every page once, overnight, and stacks them on shelves. Handing one over is instant, but a page is only as fresh as the last print run."
+      - plain: "Reprint when stale. Pages sit on the shelf, but when one gets old the kitchen quietly prints a fresh copy for the next customer."
+      - plain: "Another choice is how a customer moves around. Some shops send you to a new room for each page. Others keep you in one room and swap the display."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The flat-pack kit."
+        reveal:
+          term: flat-pack-kit
+          definition: "Client-side rendering: the server sends a nearly empty page and JavaScript builds it in the browser."
+      - plain: "The window cooked in the kitchen."
+        reveal:
+          term: cooked-in-kitchen
+          definition: "Server-side rendering: the server builds the finished HTML for each request."
+      - plain: "The pre-printed pages."
+        reveal:
+          term: pre-printed-pages
+          definition: "Static generation: pages are built once ahead of time and served as plain files."
+      - plain: "Reprint when stale."
+        reveal:
+          term: reprint-when-stale
+          definition: "Incremental regeneration: a static page is served at once and rebuilt in the background when it gets old."
+  - beat: play
+    type: build
+    title: "Print the pages ahead"
+    prompt: "Launch day. 700 visitors a second are asking the Kitchen to cook the same product pages from the Storeroom. Put a shelf of pre-printed pages between the Kitchen and the Storeroom so no one waits and nothing fails."
+    starter:
+      nodes:
+        - { id: client, kind: client, plainName: "Visitors", realName: "Browsers" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "Page server" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Product database" }
+      edges:
+        - { from: client, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [server, cache, database]
+    goals:
+      - p99LatencyMs: { max: 150 }
+      - errorRate: { max: 0.01 }
+      - readPathIncludes: { kind: cache }
+    scenario:
+      readRps: 700
+      writeRps: 5
+      curve: steady
+      durationSec: 24
+    solution:
+      nodes:
+        - { id: pages-shelf, kind: cache, plainName: "Shelf of pre-printed pages", realName: "Static page store" }
+      edges:
+        - { from: kitchen, to: pages-shelf }
+        - { from: pages-shelf, to: storeroom }
+    hints:
+      - "Every visitor asks for the same few pages. Why cook each one again?"
+      - "A shelf between the Kitchen and the Storeroom stands in for the stack of pre-printed pages."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The baker lowers the lemonade price at 9:00. The stand's pre-printed pages were last printed at 6:00. At noon the page still shows the old price."
+    question: "What is the right way to keep the pages fresh without cooking every page for every visitor?"
+    options:
+      - text: "Rebuild each page in the background when it is older than a few minutes, or when the price changes, while visitors keep getting the shelf copy."
+        correct: true
+      - text: "Switch the whole site to flat-pack kits so nothing is ever stale."
+        correct: false
+      - text: "Print everything again on every visit."
+        correct: false
+    explanation: "Reprint when stale gives static speed with bounded staleness. Flat-pack kits avoid stale HTML but move the work and the wait to every phone. Printing on every visit throws away the speed advantage."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand has two kinds of page. The public menu is the same for everyone and must be found by search engines. The My Orders page is private to each customer. How should each be built?"
+    options:
+      - label: "Menu pre-printed (with reprint when stale). My Orders as a flat-pack kit after login."
+        pros: ["The menu is instant and easy for search engines to read", "My Orders needs no server cooking and no search ranking"]
+        cons: ["Two approaches to maintain", "My Orders shows a loading state while it fetches"]
+      - label: "Cook both in the kitchen for every request"
+        pros: ["One approach, content visible at once"]
+        cons: ["The kitchen works hard for pages that never change", "Higher wait to the first byte at busy times"]
+    bestOption: 0
+    explanation: "Choose per page, not per site. Public, shared and searchable pages suit static output. Private pages gain little from being cooked ahead. Cooking in the kitchen shines when the page must be fresh and findable at once, like a search result."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Flat-pack kit (CSR), cooked in the kitchen (SSR), pre-printed (SSG) and reprint when stale (ISR) trade speed, freshness and server work differently."
+      - "Shared, public, searchable pages suit static or reprinted. Private or live pages suit kit or kitchen."
+      - "Choose per page. Every choice has a cost: server load, build time, staleness or slow phones."
+    interviewCard:
+      question: "SSR vs CSR vs SSG: how do you choose?"
+      answer: "I choose per route. SSG or ISR for content that is the same for everyone and needs SEO and a tiny TTFB, served from a CDN with staleness bounded by the revalidate time. SSR for pages that must be fresh and indexable, like search results, accepting more server CPU and TTFB. CSR for authenticated app screens where SEO does not matter, accepting a slower first render on weak devices. SPA vs MPA is the same trade: in-place updates against simpler, independent pages."
+    sayItLikeAPro: "I pick the rendering strategy per route by SEO, freshness and server cost."
+    cliffhanger: "The kitchen's window looks finished and appears at once. But Pip taps the Order button and nothing happens..."

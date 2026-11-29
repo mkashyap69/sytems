@@ -1,0 +1,11 @@
+kind: concept
+id: critical-rendering-path
+title: "The critical rendering path"
+plainTitle: "How the shop window gets dressed"
+summary: "The browser turns HTML into a DOM and CSS into a CSSOM, combines them into a render tree, then runs layout, paint and composite. Anything that blocks these steps delays the first pixels."
+prerequisites: [page-load-journey, frontend-backend]
+interviewNotes: "Name the stages in order: parse HTML to the DOM, parse CSS to the CSSOM, build the render tree, layout, paint, composite. CSS blocks rendering and synchronous scripts block parsing, so put critical CSS inline or early, and use defer or async for scripts. Layout is the expensive step to trigger repeatedly."
+depth:
+  plain: "Pip brings a box of parts. A blueprint says what goes in the window. A style guide says how each thing looks. Together they make a plan, then the crew measures, paints and lifts the finished layers into place."
+  builder: "The browser parses HTML into the DOM tree and CSS into the CSSOM. It merges them into a render tree of visible boxes. Layout works out each box's size and position. Paint draws pixels into layers. Composite stacks the layers on the GPU. CSS blocks rendering until it is parsed, and a plain script tag blocks the HTML parser while it downloads and runs."
+  interview: "I treat the critical rendering path as a budget of blocking resources. Render-blocking CSS and synchronous scripts delay first paint, so I inline the small critical CSS, defer the rest, and use defer or async on scripts. Changing geometry such as width or top forces layout again, while transform and opacity can often skip layout and paint and run on the compositor, which is why animations should use them. I would check it in the performance panel and in a Lighthouse trace rather than guess."

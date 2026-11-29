@@ -1,0 +1,5 @@
+kind: term
+id: filing-cabinet
+plain: "Filing cabinet"
+real: "IndexedDB"
+oneLiner: "A large, asynchronous database inside the browser for bulky structured data and offline copies."

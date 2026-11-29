@@ -1,0 +1,11 @@
+kind: concept
+id: client-state-kinds
+title: "Local, global and server state"
+plainTitle: "Pocket notepad, noticeboard, copy of the kitchen's book"
+summary: "Client data is of three kinds with different owners: local state in one component, global state shared across the screen, and server state that is only a cached copy of what the server owns."
+prerequisites: [client, frontend-backend, swr-client-cache]
+interviewNotes: "Start with the smallest scope: local state first, lift it only when needed. Treat server state as a cache with keys, staleness, refetching and invalidation, handled by a data-fetching layer, not copied into a global store. Reserve global state for true client concerns such as theme, auth session and cross-page UI. Mixing them causes stale copies and boilerplate."
+depth:
+  plain: "Some facts live in your pocket notepad, such as whether a menu is open. Some go on the town noticeboard for everybody. Some belong to the kitchen's book, and you only hold a copy that may be out of date."
+  builder: "Local state is owned by one component (an input's text, a dropdown being open). Global state is shared UI state kept in a store or context (theme, signed-in user, cart drawer). Server state is remote data: it has an owner elsewhere, it can change without you, and it needs loading, error, refetch and invalidation handling."
+  interview: "I split state by owner and lifetime. Local state stays in the component. Shared client-only state goes into a small store. Server data goes into a query cache that handles keys, dedup, staleness, retries and invalidation, and I do not copy it into the global store, which creates two sources of truth. URL state (filters, page, selected id) belongs in the URL so links and the back button work. This keeps stores small, makes the screen consistent after mutations, and keeps re-renders narrow because components subscribe only to the slice they use."

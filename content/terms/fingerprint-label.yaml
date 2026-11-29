@@ -1,0 +1,5 @@
+kind: term
+id: fingerprint-label
+plain: "Fingerprint label"
+real: "Content-hashed file name"
+oneLiner: "A file name that includes a hash of its contents, so a changed file gets a new name and a new cache entry."

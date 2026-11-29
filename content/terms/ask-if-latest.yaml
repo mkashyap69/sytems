@@ -1,0 +1,5 @@
+kind: term
+id: ask-if-latest
+plain: "Ask if it is the latest"
+real: "Revalidation (ETag, 304)"
+oneLiner: "The browser asks whether its stale copy is still current. The server replies 304 Not Modified with no body if so."

@@ -1,0 +1,5 @@
+kind: term
+id: vacuum-packing
+plain: "Vacuum packing"
+real: "Compression (gzip, Brotli)"
+oneLiner: "Shrinking text files such as HTML, CSS and JavaScript for the trip, and unpacking them in the browser."

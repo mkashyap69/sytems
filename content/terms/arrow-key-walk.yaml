@@ -1,0 +1,5 @@
+kind: term
+id: arrow-key-walk
+plain: "Arrow-key walk"
+real: "Combobox keyboard pattern"
+oneLiner: "Down and Up arrows move through suggestions while the cursor stays in the box. Enter picks one, Escape closes the list."

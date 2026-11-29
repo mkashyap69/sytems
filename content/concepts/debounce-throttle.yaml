@@ -1,0 +1,11 @@
+kind: concept
+id: debounce-throttle
+title: "Debounce and throttle"
+plainTitle: "Wait for a pause, or one slip per beat"
+summary: "Debounce runs work after events pause. Throttle runs work at most once per interval. Both cut needless requests from rapid events such as typing and scrolling."
+prerequisites: [client, latency]
+interviewNotes: "Debounce for 'act when the user stops' (search input, autosave, resize end). Throttle for 'act steadily while it continues' (scroll position, drag, analytics ticks). Typical typeahead debounce is 100 to 300 ms. Debounce adds that delay to every result, so keep it short and pair it with cancellation. Both are client-side politeness, not protection: the server still needs rate limits."
+depth:
+  plain: "A customer is dictating an order and keeps changing it. A good clerk waits for a pause before writing it down. That is one trick. Another clerk writes down one update every second no matter how fast the customer talks."
+  builder: "Debouncing restarts a timer on every event and runs the handler only when the timer finishes with no new event. Throttling runs the handler immediately or at the end of a time slot and ignores events inside it. A leading-edge debounce fires on the first event, a trailing one on the last."
+  interview: "I choose by intent. Debounce when only the final value matters: search input, form autosave. Throttle when intermediate values matter at a steady rate: scroll or pointer tracking, progress reporting. For typeahead I debounce around 150 ms, which is below the point where typing feels laggy and cuts requests from one per keystroke to one per burst, and I cancel in-flight requests. I also use requestAnimationFrame for visual updates. Neither is a security control, because a script can ignore them, so the server still rate limits."

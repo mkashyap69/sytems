@@ -1,0 +1,5 @@
+kind: term
+id: page-by-count
+plain: "Page by counting"
+real: "Offset pagination"
+oneLiner: "Ask for 'skip 40, give me 20'. Easy, but rows that arrive or leave meanwhile shift every page."

@@ -1,0 +1,85 @@
+kind: level
+id: w2.menus-and-orders
+world: w2
+chapter: talking-to-servers
+order: 20
+title: "Menus, order forms and endless lists"
+plainTitle: "How the window asks the kitchen for things"
+concepts: [api-styles-client, pagination-cursor, list-virtualization]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "The new news-board screen at the window makes five trips to the kitchen, and each trip brings back far more than the screen shows. On a bad connection it just spins." }
+      - { speaker: "Wren", text: "The window and the kitchen have to agree on how to ask. Let us look at three ways to ask, and then at how a long list should arrive." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A fixed menu has one address per dish. Ask for the 'order' dish and you get the whole plate, even if you only wanted the price."
+      - plain: "Too much on the plate wastes bytes. Missing a dish forces extra trips: first the order, then each item, then the shop. Both feel slow on a weak connection."
+      - plain: "A custom order form lets you tick the exact fields. One slip goes in, one tidy reply comes back. The kitchen must work harder to read it."
+      - plain: "A shorthand slip is a tiny coded note with a shared codebook. It is compact, but the street's front door needs a translator for it."
+      - plain: "A long list should not come all at once. You can ask 'skip the first 40' or you can ask 'carry on after this bookmark'."
+      - plain: "If new items arrive at the top while you read, counting from the top repeats items. The bookmark stays where it was."
+      - plain: "For thousands of items, the window does not dress thousands of mannequins. It dresses the few people can see, and reuses them as the belt moves."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The fixed menu with one address per dish is a fixed menu."
+        reveal: { term: fixed-menu, definition: "A REST API. Resources have URLs and plain GET replies can be cached by browsers and shared shelves." }
+      - plain: "The tick-the-fields form is a custom order form."
+        reveal: { term: custom-order-form, definition: "GraphQL. One endpoint, one query naming the exact fields, one reply in that shape." }
+      - plain: "The coded note is a shorthand slip."
+        reveal: { term: shorthand-slip, definition: "gRPC-web. Compact Protobuf messages from a shared schema, sent through a proxy that browsers need." }
+      - plain: "Getting more than the screen uses, or needing extra trips, has two names."
+        reveal: { term: too-much-on-the-plate, definition: "Over-fetching is unused fields in a reply. Under-fetching is needing several requests for one screen." }
+      - plain: "Skipping by count is page by counting. Continuing after a mark is the bookmark ribbon."
+        reveal: { term: bookmark-ribbon, definition: "Cursor pagination. The cursor marks a place in the list, so inserts above it do not shift later pages." }
+      - plain: "A list that loads itself as you reach the end is a conveyor belt, and dressing only visible mannequins keeps it light."
+        reveal: { term: visible-mannequins, definition: "List virtualization. Only visible rows plus a few spare exist as real elements, and they are reused as you scroll." }
+  - beat: play
+    type: sequenceIt
+    prompt: "Put one smooth scroll through a long news list in order."
+    steps:
+      - "The first page of 20 stories loads, with a bookmark pointing after the last one"
+      - "The window dresses only the rows in view, plus a few spare above and below"
+      - "The reader scrolls and rows that leave the screen are reused for rows coming in"
+      - "A marker near the end of the list comes into view and starts the next load"
+      - "The window asks for 'the 20 after this bookmark', sending the cursor it was given"
+      - "The reply adds 20 more stories and a new bookmark, and stories already shown are skipped by id"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin posts three new stories at the top while Pip is reading page 2 of a list that uses 'skip 20, give 20'. Pip then scrolls to page 3 and sees the last three stories of page 2 again."
+    question: "Why did the repeats appear, and what fixes it?"
+    options:
+      - text: "Counting from the top shifted every row down by three. Page by bookmark instead, so the next page starts after the last story already shown."
+        correct: true
+      - text: "The window dressed too many mannequins. Show fewer rows per screen."
+        correct: false
+      - text: "The kitchen sent the wrong shorthand slip. Switch to GraphQL."
+        correct: false
+    explanation: "Offset pagination names positions, and positions move when rows are inserted or deleted. A cursor names a row, so the page that follows it stays the same. The same position problem causes skipped rows when something is deleted. Changing the API style or the number of rows on screen does not touch that cause. Keep the ids of shown stories too, so a late arrival never displays twice."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "One news screen needs a story, its author, the three latest comments and a like count. Most customers are on slow phones, and many different screens use the same kitchen. Which way should the window ask?"
+    options:
+      - label: "Fixed menu: separate addresses for story, author, comments and likes"
+        pros: ["Plain GET replies are cached by the browser and by shared shelves", "Simple to build, test and debug"]
+        cons: ["Four trips or an oversized reply on a slow phone", "Each screen drags along fields it does not use"]
+      - label: "Custom order form: one query for exactly the fields this screen shows"
+        pros: ["One trip, no unused fields", "Each screen asks for its own shape without new kitchen endpoints"]
+        cons: ["Shared caching is harder because there is one address and the query varies", "The kitchen needs limits on query depth and cost, and batching to avoid one lookup per row"]
+    bestOption: 1
+    explanation: "On slow networks round trips and bytes dominate, so one tailored reply wins for varied screens. The price is real: caching moves from the browser and the shared shelf into the client library, and the server must defend against expensive queries and N+1 lookups. If the data is public and the same for everyone, the fixed menu with shared caching can win. Another route is one purpose-built endpoint per screen, owned by the front-end team."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "REST, GraphQL and gRPC-web differ in round trips, payload size and caching. Over-fetching and under-fetching are the symptoms to watch."
+      - "Cursor pagination names a row, offset pagination names a position. Cursors stay correct when the list changes."
+      - "Infinite scroll needs virtualization: only the visible rows are real elements, and rows are reused as you scroll."
+    interviewCard:
+      question: "How would you load a very long list into a screen, and which API style would you use?"
+      answer: "I fetch it with cursor (keyset) pagination: each page returns items and an opaque next cursor, backed by an index on the sort key plus id, so cost does not grow with depth and inserts do not cause duplicates. The client prefetches the next page when a sentinel nears the viewport, deduplicates by id and renders through a virtualized list, so about 30 rows exist in the DOM however long the list. For the API style I decide by the screens: REST with HTTP caching for cacheable public data, GraphQL when many screens need different shapes on slow networks (with persisted queries and cost limits), gRPC-web only when typed binary contracts matter and I accept the proxy. Offset stays fine for admin tables that need page numbers."
+    sayItLikeAPro: "I page with cursors, render with a virtualized list, and pick the API style by round trips and cacheability."
+    cliffhanger: "The list works, but the search box above it sends a request for every letter typed..."

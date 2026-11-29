@@ -1,0 +1,5 @@
+kind: term
+id: main-dish-time
+plain: "Main dish time"
+real: "LCP (Largest Contentful Paint)"
+oneLiner: "When the biggest visible element has rendered. Good is 2.5 seconds or less."

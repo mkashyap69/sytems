@@ -1,0 +1,5 @@
+kind: term
+id: wait-for-pause
+plain: "Wait for a pause"
+real: "Debounce"
+oneLiner: "Do the work only after events stop for a short while, such as a pause in typing."

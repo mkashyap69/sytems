@@ -1,0 +1,101 @@
+kind: level
+id: w2.scorecard
+order: 5
+world: w2
+chapter: fast-feels
+title: "The window scorecard"
+plainTitle: "Measuring fast, and shrinking the crate"
+concepts: [core-web-vitals, code-splitting]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Vex says his stand's site is blazing fast. He waved a score at me. How do I know who is right?"
+      - speaker: Wren
+        text: "Fast is a feeling, so we measure three feelings. Then we find what makes the stand's crate so heavy."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First feeling. How soon does the main dish appear? Customers do not care that a tiny sign showed up early. They care when the big picture is there."
+      - plain: "Second feeling. When I tap, does the shop answer quickly? A shop that takes a long time to react feels broken."
+      - plain: "Third feeling. Does anything jump? You reach for a button and an ad slides in and you buy the wrong thing."
+      - plain: "Customers are different. So the scorecard looks at the slowest quarter of visits, not the average."
+      - plain: "The stand's whole site travels in one giant crate. The phone must carry it in, unpack it and read every page of it before anything works. Cut it into parcels by room, throw out unused stock, and fetch the cellar parcel only when someone goes downstairs."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The scorecard."
+        reveal:
+          term: scorecard
+          definition: "Core Web Vitals are three real-user measures, judged at the 75th percentile of visits."
+      - plain: "Main dish time."
+        reveal:
+          term: main-dish-time
+          definition: "LCP is when the largest visible element has rendered. Good is 2.5 seconds or less."
+      - plain: "Tap reply time."
+        reveal:
+          term: tap-reply-time
+          definition: "INP is how long the screen takes to respond after a tap or key press. Good is 200 ms or less. It replaced FID in 2024."
+      - plain: "Steady window."
+        reveal:
+          term: steady-window
+          definition: "CLS adds up unexpected movement of content. Good is 0.1 or less."
+      - plain: "The giant crate, and the parcels."
+        reveal:
+          term: parcels-by-room
+          definition: "Code splitting cuts the JavaScript bundle into chunks per route or feature so each page loads only what it needs."
+  - beat: play
+    type: sortIt
+    title: "Which feeling failed?"
+    prompt: "Match each complaint to the vital it hurts."
+    buckets: ["Main dish time (LCP)", "Tap reply time (INP)", "Steady window (CLS)"]
+    items:
+      - text: "The big hero photo shows up after 5 seconds"
+        bucket: "Main dish time (LCP)"
+      - text: "Tapping Add to basket takes half a second to react"
+        bucket: "Tap reply time (INP)"
+      - text: "A banner loads late and pushes the Pay button down as I tap it"
+        bucket: "Steady window (CLS)"
+      - text: "The headline text appears only after a slow stylesheet"
+        bucket: "Main dish time (LCP)"
+      - text: "A long script keeps the main thread busy while I try to type"
+        bucket: "Tap reply time (INP)"
+      - text: "Photos with no set size make the text jump when they arrive"
+        bucket: "Steady window (CLS)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin adds a 1.8 MB crate of code for a feature almost no one uses: a fancy cake designer on the cellar page. Every visitor to every page carries it."
+    question: "Which fix helps the most, without removing the cake designer?"
+    options:
+      - text: "Split the cake designer into its own parcel and fetch it only when someone opens the cellar page, and drop any code nothing imports."
+        correct: true
+      - text: "Compress the crate more tightly and ship it on every page anyway."
+        correct: false
+      - text: "Fetch the crate after the page loads, but on every page, so it does not block."
+        correct: false
+    explanation: "Compression shrinks the download, but the phone still has to parse and run the code, and slow phones often spend more time on that than on the download. Splitting by route avoids the work entirely for people who never need it."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The cart page's Pay form is below the fold and needs a heavy card library. Should it be lazy loaded?"
+    options:
+      - label: "Lazy load the card library when the Pay form gets close to the screen"
+        pros: ["The first view carries much less code", "Faster main dish and tap reply time"]
+        cons: ["A short wait if the visitor scrolls fast", "One more request to manage"]
+      - label: "Ship it in the main bundle so it is ready"
+        pros: ["No wait at checkout", "Simpler build"]
+        cons: ["Every visitor pays for it, even those who never reach Pay", "Slower start on weak phones"]
+    bestOption: 0
+    explanation: "Lazy load things people may never reach, and prefetch them when they seem likely so the wait disappears. Do not lazy load the main dish itself, since delaying the hero hurts LCP."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less, judged on the slowest quarter of real visits."
+      - "Giant crates hurt twice: download, then parse and run. Split by route, tree shake and lazy load."
+      - "Measure first with real-user data, then fix what the numbers point at."
+    interviewCard:
+      question: "A page is slow on phones. How do you find and fix the problem?"
+      answer: "Start with field data for LCP, INP and CLS at the 75th percentile, split by device, then use Lighthouse and the performance panel to debug. For LCP I split time into TTFB, load delay, load time and render delay. For INP I look at long tasks and hydration cost. For CLS I reserve space. Then I analyse the bundle, tree shake, split per route, lazy load below the fold, and set a size budget in CI. Note INP replaced FID in March 2024."
+    sayItLikeAPro: "I measure real users with LCP, INP and CLS at p75, then cut JavaScript and reserve space."
+    cliffhanger: "The crate is lighter, but the photos are still enormous. Time to weigh every item."

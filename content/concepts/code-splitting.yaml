@@ -1,0 +1,11 @@
+kind: concept
+id: code-splitting
+title: "Bundling, code splitting and lazy loading"
+plainTitle: "Parcels by room, not one giant crate"
+summary: "A bundler joins many source files into few files. Tree shaking drops unused exports, code splitting cuts the bundle into pieces per route, and lazy loading fetches a piece only when it is needed."
+prerequisites: [core-web-vitals]
+interviewNotes: "Bundle size drives download, parse and execution time, and phones are CPU-bound. Tree shake (needs ES modules), split by route and by heavy feature with dynamic import(), lazy load below-the-fold images and components. Measure with a bundle analyzer and set a size budget in CI. Over-splitting creates request waterfalls."
+depth:
+  plain: "Instead of shipping one giant crate with everything in the shop, pack a small parcel for each room. Throw out stock nobody uses. Send the cellar parcel only when someone goes downstairs."
+  builder: "A bundler such as Vite, webpack or esbuild joins modules into bundles and minifies them. Tree shaking removes exports nothing imports. Code splitting uses dynamic import() so each route or heavy feature becomes its own chunk. Lazy loading delays a chunk, component or image until it is about to be used or scrolls into view. Smaller initial JavaScript means less to download, parse and run on a slow phone."
+  interview: "A 2 MB bundle is not only a download problem: on a mid-range phone, parse and execution can cost more than the transfer. I would run a bundle analyzer, drop or replace heavy libraries, tree shake, split per route, lazy load below the fold and keep a performance budget in CI. Trade-offs: too many chunks create request waterfalls and lose compression gains, and lazy loading something that is above the fold hurts LCP. I would preload the next likely chunk to hide the wait."

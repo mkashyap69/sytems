@@ -1,0 +1,5 @@
+kind: term
+id: long-customer
+plain: "Long customer at the till"
+real: "Long task"
+oneLiner: "A task that holds the main thread for more than 50 ms, so taps and repainting wait."

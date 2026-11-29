@@ -1,0 +1,11 @@
+kind: concept
+id: core-web-vitals
+title: "Core Web Vitals"
+plainTitle: "The shop window scorecard"
+summary: "Three user-centred measures: LCP (main content appears, good at 2.5 s or less), INP (taps get a response, good at 200 ms or less) and CLS (nothing jumps, good at 0.1 or less). TTFB and FCP help find the cause."
+prerequisites: [critical-rendering-path, event-loop, latency]
+interviewNotes: "LCP good is 2.5 s or less, INP good is 200 ms or less (INP replaced FID in March 2024), CLS good is 0.1 or less, judged at the 75th percentile of real users. TTFB and FCP are diagnostic. Lab tools such as Lighthouse give repeatable tests, field data (RUM, CrUX) shows real users and wins when they disagree."
+depth:
+  plain: "Three checks on the window. How soon does the main dish show? Does a tap get a quick reply? Does anything jump around while you reach for it?"
+  builder: "Largest Contentful Paint is when the biggest visible element has rendered, good at 2.5 s or less. Interaction to Next Paint is the delay from a tap, click or key press until the next frame, measured across the visit, good at 200 ms or less. It replaced First Input Delay in 2024. Cumulative Layout Shift sums unexpected movement of content, good at 0.1 or less. Time to First Byte and First Contentful Paint show where the time went before those."
+  interview: "Google judges each vital at the 75th percentile of real page loads, split by phone and desktop, so I optimise the slow tail, not the average. For a slow LCP I split the time: TTFB, resource load delay, resource load time, render delay. Fixes follow: faster server or CDN, preload the hero image, smaller image, no render-blocking CSS. For INP I cut long tasks and hydration cost. For CLS I reserve space with width and height or aspect-ratio and avoid inserting content above existing content. I would measure with field data (RUM or CrUX) and use Lighthouse only for repeatable debugging."

@@ -1,0 +1,11 @@
+kind: concept
+id: browser-storage
+title: "Browser storage"
+plainTitle: "What the customer carries"
+summary: "Browsers offer cookies, localStorage, sessionStorage and IndexedDB. They differ in size, lifetime, whether the server sees them, and whether they block the main thread."
+prerequisites: [http-stateless]
+interviewNotes: "Cookies: about 4 KB, sent with every matching request, can be HttpOnly, Secure and SameSite, good for session IDs. localStorage: about 5 MB, synchronous, same origin, readable by any script so never store secrets. sessionStorage: per tab. IndexedDB: large, asynchronous, structured data, good for offline data."
+depth:
+  plain: "Customers carry things. A claim ticket the kitchen sees on every visit, a small notebook that stays after they leave, a notebook that is thrown away when they leave, and a big filing cabinet for bulky records."
+  builder: "A cookie is tiny, is sent to the server on each request to its site and can be marked HttpOnly, Secure and SameSite. localStorage keeps about 5 MB of strings per site until cleared and is read synchronously. sessionStorage is the same but lasts for one tab. IndexedDB is an asynchronous database inside the browser for large structured data such as an offline copy of orders."
+  interview: "I store session identifiers in HttpOnly Secure SameSite cookies so scripts cannot read them. Preferences and small caches go in localStorage, remembering it is synchronous so big reads block the main thread, and any injected script can read it, so never tokens or personal data. Per-tab state belongs in sessionStorage. Anything large, structured or needed offline goes in IndexedDB, with a quota in mind and the fact that browsers may evict it under storage pressure unless persistence is requested."

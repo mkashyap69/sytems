@@ -1,0 +1,5 @@
+kind: term
+id: one-runner-for-twins
+plain: "One runner for twin orders"
+real: "Request deduplication"
+oneLiner: "Identical requests in flight at the same time share a single trip and a single answer."

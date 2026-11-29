@@ -1,0 +1,11 @@
+kind: concept
+id: asset-optimization
+title: "Images, fonts and compression"
+plainTitle: "Right-sized goods, vacuum-packed"
+summary: "Images are usually the heaviest bytes. Use modern formats, send the right size for each screen, load fonts carefully and compress text with gzip or Brotli."
+prerequisites: [core-web-vitals, data-sizes]
+interviewNotes: "Use AVIF or WebP with a JPEG fallback, srcset and sizes for responsive images, and width and height to prevent layout shift. Do not lazy load the LCP image. Fonts: WOFF2, subset, font-display swap or optional. Compress text responses with Brotli (about 15 to 25 percent smaller than gzip for text) and do not compress already compressed formats like JPEG."
+depth:
+  plain: "Do not hand every customer a poster-sized photo. Cut one in the right size for their window, vacuum-pack the paperwork, and choose signs that load fast."
+  builder: "Modern image formats such as WebP and AVIF are much smaller than JPEG for the same quality. Responsive images with srcset and sizes let a phone download a small file and a desktop a larger one. Width and height attributes reserve space. Web fonts should be WOFF2 and subset to needed characters, with font-display to avoid invisible text. Text files like HTML, CSS and JavaScript compress well with gzip or Brotli, which the server or CDN applies."
+  interview: "Images are typically the largest part of page weight and often the LCP element. I would serve AVIF or WebP with srcset sized to the layout, set width and height, mark the hero image as high priority and never lazy load it, and lazy load the rest. Fonts: self-host WOFF2, subset, preload the one critical font and use font-display swap or optional, with a size-matched fallback to limit layout shift. Compression: Brotli for static text at a high level at build time, a lower level for dynamic responses, and skip it for already compressed formats."

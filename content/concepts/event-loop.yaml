@@ -1,0 +1,11 @@
+kind: concept
+id: event-loop
+title: "The main thread and the event loop"
+plainTitle: "One cashier at the till"
+summary: "The browser runs your JavaScript, handles taps and paints the screen on one main thread. A long task blocks everything else until it finishes."
+prerequisites: [critical-rendering-path]
+interviewNotes: "JavaScript on the main thread runs to completion, one task at a time. The event loop takes the next task from a queue, then microtasks like promises run, then the browser may render. A task over 50 ms is a long task and delays input. Fix it by splitting work, yielding to the event loop, moving work to a Web Worker, or doing less."
+depth:
+  plain: "One cashier serves taps, runs the shop's scripts and repaints the window. If one customer takes forever at the till, everyone behind waits and the window freezes."
+  builder: "The main thread runs one task at a time from a queue: a click handler, a timer, a script. After each task and its promise callbacks, the browser can update the screen. A task longer than 50 ms is called a long task. While it runs, taps wait and nothing repaints. Break the work into chunks, yield between them, or move heavy computation to a Web Worker, which has its own thread but cannot touch the DOM."
+  interview: "The main thread is single-threaded and cooperative: nothing preempts a running task. The loop runs a task, drains the microtask queue, then may render. So a 300 ms task means about 300 ms of dead input and no frames, which hurts INP. I would find long tasks in a performance profile, cut the JavaScript shipped, chunk work and yield with scheduler.yield or setTimeout, and push real computation to a Web Worker. Cost: workers add message passing overhead and complexity."

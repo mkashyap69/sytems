@@ -1,0 +1,5 @@
+kind: term
+id: local-kitchen
+plain: "Local kitchen"
+real: "Edge rendering"
+oneLiner: "Page code runs in a data centre near the visitor instead of one far away."

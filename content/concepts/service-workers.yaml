@@ -1,0 +1,11 @@
+kind: concept
+id: service-workers
+title: "Service workers, offline-first and PWAs"
+plainTitle: "The night porter"
+summary: "A service worker is a script that sits between the page and the network. It can answer from its own cache, so a site can load offline. A PWA is a site with a manifest and a service worker that can be installed."
+prerequisites: [http-caching, browser-storage, event-loop]
+interviewNotes: "Service workers need HTTPS, run off the main thread, intercept fetch and use the Cache API. Strategies: cache-first for the app shell and hashed assets, network-first for fresh data, stale-while-revalidate for in-between. Lifecycle: install, waiting, activate. A new worker waits until old tabs close unless you skipWaiting, which risks mismatched code. Version caches and clean up old ones."
+depth:
+  plain: "A night porter stands between the window and the street. Even when the road is closed, the porter hands over saved copies, so the stand still opens. A stand like this can be pinned to the home screen."
+  builder: "A service worker is a background script registered by the page, running on HTTPS, that intercepts every network request from that site. In its fetch handler it can answer from the Cache API, go to the network, or combine them. Pre-caching the app shell makes offline loads work. A Progressive Web App adds a web manifest so the site can be installed, and often push notifications."
+  interview: "Strategy per request type: cache-first for the versioned app shell and hashed assets, network-first with a cache fallback for API data that should be fresh, stale-while-revalidate for content where a slightly old copy is fine. The risk is the service worker itself: if it caches the HTML shell forever, users are stuck on an old version, so I serve the worker script with no-cache, version the caches, delete old ones on activate, and decide deliberately between waiting for tabs to close and skipWaiting. Offline-first also needs a plan for writes made offline, such as a queue that syncs later."

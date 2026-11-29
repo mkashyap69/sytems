@@ -1,0 +1,5 @@
+kind: term
+id: cooked-in-kitchen
+plain: "Cooked in the kitchen"
+real: "Server-side rendering (SSR)"
+oneLiner: "The server builds the finished HTML for each request, so the visitor sees content before any script runs."

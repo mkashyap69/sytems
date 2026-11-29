@@ -1,0 +1,11 @@
+kind: concept
+id: request-races
+title: "Request deduplication and race conditions"
+plainTitle: "Twin orders and runners back out of order"
+summary: "Identical in-flight requests can share one trip. Responses can also arrive in a different order from the one they were sent, so the client must ignore or cancel stale answers."
+prerequisites: [request-response, latency]
+interviewNotes: "Dedup: key requests (method plus URL plus params), share the in-flight promise, and let the cache serve later calls. Races: network time varies, so response 1 can arrive after response 2. Fixes: AbortController to cancel the older fetch, a request counter or the current query compared on arrival, or a library that keeps only the latest. Aborting the client does not guarantee the server stops work, so mutations still need idempotency keys."
+depth:
+  plain: "Two customers ask for the same dish at once, so one runner brings it for both. Another time two runners leave one after the other, but the first is slow. The old answer lands last and covers the new one."
+  builder: "Deduplication keeps a map from a request key to its pending promise, so a second component asking for the same user profile reuses the first call. Out-of-order responses happen because each request takes a different network path and server time. If the handler writes whatever arrives last into the screen, a slow old response overwrites a newer one."
+  interview: "I protect against races three ways: cancel the previous request with an AbortController when a new one starts, tag each request with a sequence number and ignore responses that are not the latest, or compare the response's query with the current input before rendering. Reads are easy to cancel. For writes I rely on idempotency keys, because aborting the client does not undo server work. I deduplicate in a shared client cache keyed by request, so five components asking for the same data cause one call, and I keep errors from a cancelled request out of the UI."

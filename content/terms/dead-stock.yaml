@@ -1,0 +1,5 @@
+kind: term
+id: dead-stock
+plain: "Dead stock"
+real: "Tree shaking"
+oneLiner: "The build drops code that nothing imports, so unused stock never ships."

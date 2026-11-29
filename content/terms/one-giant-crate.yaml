@@ -1,0 +1,5 @@
+kind: term
+id: one-giant-crate
+plain: "One giant crate"
+real: "JavaScript bundle"
+oneLiner: "The joined and minified script file or files the browser must download, parse and run."

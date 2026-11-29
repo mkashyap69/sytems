@@ -1,0 +1,5 @@
+kind: term
+id: reprint-when-stale
+plain: "Reprint when stale"
+real: "Incremental static regeneration (ISR)"
+oneLiner: "A static page is served instantly and quietly rebuilt in the background after a set time or on demand."

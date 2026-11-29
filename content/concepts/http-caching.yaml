@@ -1,0 +1,11 @@
+kind: concept
+id: http-caching
+title: "HTTP caching"
+plainTitle: "Freshness labels on every parcel"
+summary: "Responses carry Cache-Control rules saying how long a copy stays fresh and who may keep it. After that, a validator (ETag or Last-Modified) lets the browser ask whether its copy is still good."
+prerequisites: [cache, http-message, dns-ttl]
+interviewNotes: "max-age=N means fresh for N seconds without asking. no-cache means store it but revalidate before each reuse. no-store means do not store it at all. private means only the browser may keep it, public lets shared caches too. ETag with If-None-Match gives a 304 Not Modified with no body. immutable says it will never change during its freshness lifetime."
+depth:
+  plain: "Every parcel leaves the kitchen with a label saying how long it stays fresh. When it goes stale, the customer can ask the kitchen 'is mine still the latest?' and get a quick yes without a new parcel."
+  builder: "The Cache-Control header sets the rules. max-age gives seconds of freshness. no-cache means keep a copy but check with the server first. no-store means never keep it. private keeps it to the user's browser, public allows shared caches like a CDN. When a copy is stale the browser sends its ETag in If-None-Match, and the server answers 304 Not Modified with no body if nothing changed, saving the transfer."
+  interview: "I set rules per resource type. Hashed static assets: Cache-Control public, max-age=31536000, immutable. HTML documents: no-cache, so every visit revalidates with an ETag and costs a round trip but no body. Personal or sensitive responses: private or no-store. A common mistake is thinking no-cache means do not cache, when it means must revalidate. Revalidation still costs a round trip, which is why long max-age plus changing the URL beats short max-age for assets. Add stale-while-revalidate to serve a stale copy while refreshing in the background."

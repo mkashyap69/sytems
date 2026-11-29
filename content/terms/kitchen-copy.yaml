@@ -1,0 +1,5 @@
+kind: term
+id: kitchen-copy
+plain: "Copy of the kitchen's book"
+real: "Server state"
+oneLiner: "Data the server owns, held in the client only as a cached copy that can go stale and must be refreshed."

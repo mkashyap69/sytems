@@ -1,0 +1,76 @@
+kind: level
+id: w2.a-box-everyone-can-use
+world: w2
+chapter: typeahead
+order: 23
+title: "Capstone: a box everyone can use"
+plainTitle: "Typeahead with keyboard and screen readers, then the interview"
+concepts: [combobox-a11y]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "I unplugged my mouse and closed my eyes. The suggestions appeared, but I could not reach them, and nobody told me they were there." }
+      - { speaker: "Wren", text: "A box that only works with a mouse and a pair of eyes shuts out many customers. Fixing that is part of the design, and interviewers listen for it." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Customers who cannot use a mouse need to walk through the guesses with arrow keys, while the cursor stays in the box so they can keep typing."
+      - plain: "Customers who cannot see the window need a voice to say what appeared: 'five suggestions available', then each guess as it is highlighted."
+      - plain: "The box must say what it is. A plain box is a box. This one is a box that opens a list, and the voice should say so."
+      - plain: "The voice should speak up politely, never in the middle of a word. It waits for a gap and does not repeat itself on every letter."
+      - plain: "The highlighted guess must be clear without relying on colour alone, and the list must close with one key press."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Walking the list with arrow keys while the cursor stays in the box is the arrow-key walk."
+        reveal: { term: arrow-key-walk, definition: "The combobox keyboard pattern: Down and Up move, Enter chooses, Escape closes, and focus stays in the input." }
+      - plain: "The labels a voice reads out, such as 'combobox', 'list' and 'five suggestions available', are spoken signposts."
+        reveal: { term: spoken-signposts, definition: "ARIA roles, states and live regions. The input is role=combobox, the list is role=listbox, and a polite live region announces counts." }
+  - beat: play
+    type: sequenceIt
+    prompt: "Put the interview walk-through for a typeahead in order, from first question to final stress test."
+    steps:
+      - "Clarify: what is suggested, how many, personal or global, and the latency target"
+      - "Estimate: users, searches, requests after debouncing, average and peak per second"
+      - "Contract: GET /suggest with a query and a limit, cacheable, rate limited, returning ranked text"
+      - "Data: top results per prefix built offline from query logs, stored in a prefix index"
+      - "Sketch: window with debounce, cancel and cache, then edge cache, suggest API and index"
+      - "Deep dive: races and cancelling, prefix caching, keyboard and screen-reader behaviour"
+      - "Stress test: cold cache, trending queries, abuse, a failed index, and how to see them"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A blind customer types 'ca'. Suggestions appear and the sighted view highlights 'cake' after one Down press. The screen reader says nothing at all, and the next Down press moves the cursor around inside the text instead."
+    question: "What is missing?"
+    options:
+      - text: "The box is not marked as a combobox and does not point at the highlighted option, and no polite announcement says suggestions appeared."
+        correct: true
+      - text: "The suggestions arrive too slowly. Make the server faster and the voice will work."
+        correct: false
+      - text: "The list should grab keyboard focus the moment it opens so the voice reads it."
+        correct: false
+    explanation: "Speed is not the issue. A screen reader only knows what the page tells it: roles, states and live regions. The input needs the combobox role, expanded and controls information, and a pointer to the highlighted option, plus a polite status message. Moving focus into the list would stop the customer typing, so the focus stays in the box. Arrow keys should be captured so they move the highlight rather than the text cursor."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How should the highlighted suggestion be exposed to a screen reader?"
+    options:
+      - label: "Keep focus in the box and point at the highlighted option"
+        pros: ["Typing and arrowing work together", "This is the standard combobox pattern"]
+        cons: ["Needs unique ids and careful state updates", "Some older assistive tools announce it unevenly"]
+      - label: "Move real focus into the list as soon as the arrow key is pressed"
+        pros: ["Each option is announced naturally by the browser", "Simple to build"]
+        cons: ["The customer cannot keep typing without moving focus back", "Focus jumps cause confusion and lost keystrokes"]
+    bestOption: 0
+    explanation: "The point of a typeahead is that typing and choosing mix freely. Keeping focus in the input and pointing at the active option preserves that, and it is the pattern assistive technology expects. Moving focus has its place in menus and dialogs, but not where the user is mid-text. Always test with a real screen reader, because automated checks cannot tell whether announcements make sense."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A suggestion box must work by keyboard: arrows move the highlight, Enter picks, Escape closes, and focus stays in the input."
+      - "Screen readers need roles and a pointer to the active option, plus a polite announcement of how many suggestions appeared."
+      - "In the interview, go through clarify, estimate, contract, data, sketch, deep dive and stress test, and mention accessibility without being asked."
+    interviewCard:
+      question: "How do you make an autocomplete accessible?"
+      answer: "I use the WAI-ARIA 1.2 combobox pattern. The input has role=combobox, aria-autocomplete=list, aria-expanded and aria-controls pointing to a role=listbox whose children are role=option with unique ids. DOM focus never leaves the input: Down and Up change aria-activedescendant, Enter chooses the active option, Escape closes and then clears, Home and End move the caret. A role=status or aria-live=polite region announces 'N suggestions available', throttled so it does not interrupt typing. The highlight needs a non-colour cue and enough contrast, the touch targets must be large, and mouse hover must not fight keyboard selection. I test with VoiceOver and NVDA, and the feature degrades to ordinary search if suggestions fail."
+    sayItLikeAPro: "I keep focus in the input, expose the highlight with aria-activedescendant, and announce results politely."
+    cliffhanger: "The window is fast and fair. But a stranger could slip a note into it and make it say anything..."

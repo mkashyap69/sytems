@@ -1,0 +1,101 @@
+kind: level
+id: w2.light-and-early
+order: 6
+world: w2
+chapter: fast-feels
+title: "Light and early"
+plainTitle: "Smaller goods, earlier orders, faster feelings"
+concepts: [asset-optimization, resource-hints, perceived-performance]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The crate is lighter, but the hero photo of the lemonade stand is the size of a billboard. My phone is carrying it up a hill."
+      - speaker: Wren
+        text: "Heavy goods, late orders and blank waiting. Three problems with three tricks. Let us pack smarter, call ahead, and make the wait feel shorter."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Do not give every customer the poster. Cut each photo in several sizes in a lighter material, and let each phone pick the size that fits its window."
+      - plain: "Vacuum-pack the paperwork. Text compresses well, so the kitchen packs it small and the phone unpacks it. Photos are already packed, so do not try again."
+      - plain: "Call ahead. If you know the shop will need a supplier's goods, phone the supplier early to open the line. If you know the hero photo is coming, pack it first. If you can guess the next order, quietly prepare it."
+      - plain: "Feel fast. While things load, draw grey outline boards where each item will be, so the window holds its shape. When someone taps Like, show the heart at once and fix it only if the kitchen says no."
+      - plain: "Always leave space for a photo before it arrives. Otherwise the text jumps when the photo pops in."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Right-sized photos and vacuum packing."
+        reveal:
+          term: right-sized-photos
+          definition: "Responsive images in efficient formats such as WebP or AVIF let each screen download only what it needs."
+      - plain: "Vacuum packing."
+        reveal:
+          term: vacuum-packing
+          definition: "Compression with gzip or Brotli shrinks text such as HTML, CSS and JavaScript for the trip."
+      - plain: "Calling ahead."
+        reveal:
+          term: call-ahead
+          definition: "Preconnect opens the connection to another site early. Preload fetches what this page needs soon. Prefetch fetches what the next page may need, when idle."
+      - plain: "Outline boards."
+        reveal:
+          term: outline-boards
+          definition: "A skeleton screen shows grey shapes in the layout of the content that is loading."
+      - plain: "Acting as if done."
+        reveal:
+          term: act-as-done
+          definition: "Optimistic UI shows the result of an action at once and undoes it only if the server refuses."
+  - beat: play
+    type: sortIt
+    title: "Pick the trick"
+    prompt: "Match each problem to the best fix."
+    buckets: ["Pack smaller (images, fonts, compression)", "Call ahead (preconnect, preload, prefetch)", "Feel fast (skeleton, optimistic UI)"]
+    items:
+      - text: "A 3 MB JPEG hero photo on a phone"
+        bucket: "Pack smaller (images, fonts, compression)"
+      - text: "A 400 KB JavaScript file sent as plain text"
+        bucket: "Pack smaller (images, fonts, compression)"
+      - text: "The page needs a font from another site, and the connection setup adds a long delay"
+        bucket: "Call ahead (preconnect, preload, prefetch)"
+      - text: "The hero photo is only discovered after the stylesheet loads"
+        bucket: "Call ahead (preconnect, preload, prefetch)"
+      - text: "The feed shows a blank screen for a second while loading"
+        bucket: "Feel fast (skeleton, optimistic UI)"
+      - text: "The Like button waits for the server before the heart turns red"
+        bucket: "Feel fast (skeleton, optimistic UI)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin removes the set size from the hero photo. The text loads first, the visitor starts reading, then the photo arrives and shoves the whole page down. The visitor taps the wrong link."
+    question: "What stops this layout shift?"
+    options:
+      - text: "Give the photo a width and height (or aspect ratio) so room is reserved before it arrives."
+        correct: true
+      - text: "Lazy load the hero photo so it arrives later and less often."
+        correct: false
+      - text: "Preload the photo, so it can never arrive after the text."
+        correct: false
+    explanation: "Space is reserved by size, not by speed. A faster photo can still arrive after text on a slow network. Reserve the room, and the page holds still no matter when the photo lands. Lazy loading the main photo would also delay the main dish."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A payment button sends the order to the kitchen, which sometimes refuses it because stock ran out. Should the screen show 'Order placed' at once, before the kitchen answers?"
+    options:
+      - label: "Show 'Payment pending' with a spinner until the kitchen confirms"
+        pros: ["Never claims something that is not true", "Safe for money"]
+        cons: ["Feels slower, a visible wait on every tap"]
+      - label: "Show 'Order placed' immediately and fix it later if refused"
+        pros: ["Feels instant"]
+        cons: ["A refused payment means a confusing reversal", "Customers may leave thinking they have paid"]
+    bestOption: 0
+    explanation: "Optimistic updates suit cheap, undoable actions such as a like or a note. Money and stock need the truth first. Perceived speed must never trade away trust."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Images are usually the heaviest goods: modern formats, right sizes, set width and height. Compress text with Brotli or gzip."
+      - "Preconnect, preload and prefetch move work earlier, but only help when the browser would find things late."
+      - "Skeletons and optimistic updates make waiting feel shorter. Use optimism only for reversible actions."
+    interviewCard:
+      question: "What would you do to improve LCP on an image-heavy page?"
+      answer: "Find the LCP element and split its time into TTFB, load delay, load time and render delay. Serve it as AVIF or WebP with srcset sized to the layout, mark it high priority and preload it if the browser would find it late, never lazy load it, and set width and height. Preconnect to the image origin or CDN. Text is served with Brotli. Remove render-blocking CSS. For feel, show a skeleton and reserve space so CLS stays at 0.1 or under."
+    sayItLikeAPro: "I shrink the LCP image, discover it early with preload, and reserve its space to avoid layout shift."
+    cliffhanger: "The window is light and early. But every visit still starts from scratch. Does the browser remember anything?"

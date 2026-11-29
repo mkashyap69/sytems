@@ -1,0 +1,5 @@
+kind: term
+id: shorthand-slip
+plain: "Shorthand slip"
+real: "gRPC-web"
+oneLiner: "A compact coded slip, defined in a shared schema, that browsers send through a translator in front of the kitchen."

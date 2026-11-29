@@ -1,0 +1,5 @@
+kind: term
+id: fixed-menu
+plain: "Fixed menu"
+real: "REST API"
+oneLiner: "One address per dish. Each address returns the same set of fields, and plain GET answers can be cached by the browser and by shared shelves."

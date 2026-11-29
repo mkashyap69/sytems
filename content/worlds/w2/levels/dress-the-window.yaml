@@ -1,0 +1,86 @@
+kind: level
+id: w2.dress-the-window
+order: 1
+world: w2
+chapter: how-browsers-paint
+title: "Dress the window"
+plainTitle: "How a browser turns parcels into a picture"
+concepts: [critical-rendering-path]
+minutes: 7
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The stand's website takes nine seconds to load on a phone. I watched a customer stare at a white screen, sigh, and walk away."
+      - speaker: Wren
+        text: "Pip delivers the parcels fast enough. The slow part is what happens after Pip arrives, when the shop window gets dressed. Let us watch the crew work."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Pip arrives with the page as a list of parts. A blueprint tree records every item: a sign, a photo, a button, and which holds which."
+      - plain: "A separate style guide says how each item looks: colors, sizes, fonts. The crew cannot start until the whole style guide has been read, or they might dress the window twice."
+      - plain: "Blueprint plus style guide gives the plan of what is actually visible. Hidden items are left out."
+      - plain: "Then three jobs in order. Measure where everything goes. Paint each item onto sheets. Lift the sheets into place, one over another."
+      - plain: "If a loud shouting script appears in the middle of the blueprint, the crew must stop reading, wait for it to finish, and only then carry on."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The blueprint tree has a real name."
+        reveal:
+          term: blueprint-tree
+          definition: "The DOM is the browser's tree of every element on the page, built from the HTML."
+      - plain: "So does the style guide."
+        reveal:
+          term: style-guide
+          definition: "The CSSOM is the browser's tree of style rules built from the CSS. Rendering waits for it."
+      - plain: "The whole chain, from parts to pixels, is the window dressing steps."
+        reveal:
+          term: window-dressing
+          definition: "The critical rendering path is DOM, CSSOM, render tree, layout, paint, composite, and anything that blocks it delays the first pixels."
+  - beat: play
+    type: sequenceIt
+    title: "Put the crew in order"
+    prompt: "Arrange the window dressing steps from first to last."
+    steps:
+      - "Read the HTML and build the blueprint tree (DOM)"
+      - "Read the CSS and build the style guide (CSSOM)"
+      - "Combine both into the plan of visible items (render tree)"
+      - "Measure the size and position of each item (layout)"
+      - "Paint each item onto sheets (paint)"
+      - "Lift the sheets into place in the right order (composite)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slips a giant script into the top of the page. It is a plain script tag that takes two seconds to download. The window stays blank."
+    question: "Why is the whole window blank while the script downloads?"
+    options:
+      - text: "A plain script tag stops the crew from reading further, because the script might change the blueprint. Nothing is painted until it has loaded and run."
+        correct: true
+      - text: "Scripts are always painted last, so the browser waits until every other item has been drawn."
+        correct: false
+      - text: "The style guide cannot be built until JavaScript has finished downloading."
+        correct: false
+    explanation: "A script without defer or async blocks the HTML parser, since it might rewrite the page. Marking it defer lets the crew keep reading and runs the script after the blueprint is done. CSS blocks painting too, so keep the first stylesheet small."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The page has one big stylesheet of 300 KB, and only about 10 KB of it dresses the top of the window. What should the first load do?"
+    options:
+      - label: "Put the 10 KB the top needs directly in the page and load the rest later"
+        pros: ["The first picture can appear after the first parcel arrives", "No waiting on a second trip for styles"]
+        cons: ["More work in the build to find the critical rules", "The inlined rules cannot be cached separately"]
+      - label: "Keep one big stylesheet linked in the page"
+        pros: ["Simple, and cached once for every later page", "Nothing to maintain"]
+        cons: ["The window stays blank until all 300 KB has arrived and been read", "A slow phone on a weak signal waits the longest"]
+    bestOption: 0
+    explanation: "For the very first visit, what blocks the first picture matters most. Inlining the small critical part shortens the blank wait. The cost is build complexity and a bigger page. Later visits still reuse the cached full sheet."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "HTML becomes the DOM, CSS becomes the CSSOM, and together they make the render tree."
+      - "Then layout, paint and composite turn that tree into pixels."
+      - "Plain scripts and big stylesheets block the first picture, so keep them small, deferred or inlined."
+    interviewCard:
+      question: "What happens in the browser between receiving HTML and seeing pixels?"
+      answer: "Parse HTML into the DOM and CSS into the CSSOM, build the render tree of visible boxes, run layout for sizes and positions, paint into layers, and composite them on the GPU. CSS is render-blocking and plain scripts are parser-blocking, so I inline critical CSS, defer scripts and keep the blocking set small. Animating transform and opacity avoids repeating layout and paint."
+    sayItLikeAPro: "The critical rendering path is DOM plus CSSOM, then layout, paint and composite. I minimise what blocks it."
+    cliffhanger: "The window is dressed in order now, but Pip taps a button and nothing happens. Is the cashier stuck?"

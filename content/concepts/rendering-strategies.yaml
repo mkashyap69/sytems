@@ -1,0 +1,11 @@
+kind: concept
+id: rendering-strategies
+title: "Rendering strategies"
+plainTitle: "Where the window gets built"
+summary: "A page can be assembled in the visitor's browser (CSR), on the server per request (SSR), ahead of time at build (SSG), or rebuilt in the background when stale (ISR). Multi-page sites reload per page, single-page apps swap content in place."
+prerequisites: [critical-rendering-path, cache]
+interviewNotes: "Compare on first content time, SEO, freshness, server cost and interactivity. CSR: small HTML, blank until JS runs, weaker for crawlers and slow phones. SSR: full HTML per request, higher TTFB and server load. SSG: built once, served from a CDN, fastest, stale until rebuilt. ISR: static with background regeneration per page after a time or on demand."
+depth:
+  plain: "You can send customers a flat-pack kit to assemble at home, cook the window display in the kitchen for each customer, print every page ahead of time, or reprint a page only when it gets old."
+  builder: "In client-side rendering the server sends a nearly empty HTML shell and JavaScript builds the page in the browser. In server-side rendering the server runs the page code per request and returns finished HTML. Static generation renders pages at build time and serves files from a CDN. Incremental regeneration serves a static page, then rebuilds it in the background after a time limit or when told to. A multi-page app loads a new document for each link. A single-page app loads once and swaps content with JavaScript."
+  interview: "I pick per route, not per site. A marketing or product page that is the same for everyone and needs SEO: static or ISR from a CDN, giving a tiny TTFB and almost no server load, with staleness bounded by the revalidate time. A personalised dashboard behind login: CSR or SSR, since SEO does not matter. A page that must be fresh and indexed, like a search result: SSR, with caching where safe. Costs: SSR adds server CPU and TTFB, SSG adds build time that grows with page count, and CSR ships a blank page that depends on the user's CPU."

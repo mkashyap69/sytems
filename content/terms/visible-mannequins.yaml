@@ -1,0 +1,5 @@
+kind: term
+id: visible-mannequins
+plain: "Dress only the visible mannequins"
+real: "List virtualization"
+oneLiner: "Only the rows on screen, plus a few spare, exist as real elements. Rows that scroll away are reused."

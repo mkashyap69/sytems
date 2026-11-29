@@ -1,0 +1,5 @@
+kind: term
+id: call-ahead
+plain: "Call ahead"
+real: "Preconnect"
+oneLiner: "Open the connection to another site early, so the later request skips DNS, TCP and TLS setup."

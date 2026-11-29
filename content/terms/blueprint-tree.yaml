@@ -1,0 +1,5 @@
+kind: term
+id: blueprint-tree
+plain: "Blueprint tree"
+real: "DOM (Document Object Model)"
+oneLiner: "The browser's tree of every element on the page, built from the HTML."

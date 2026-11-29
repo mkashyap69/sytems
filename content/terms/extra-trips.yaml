@@ -1,0 +1,5 @@
+kind: term
+id: extra-trips
+plain: "Extra trips for missing dishes"
+real: "Under-fetching"
+oneLiner: "One reply is not enough for the screen, so the client makes several more requests in a chain."

@@ -1,0 +1,5 @@
+kind: term
+id: lit-islands
+plain: "Lit islands"
+real: "Islands / partial hydration"
+oneLiner: "Only the interactive parts of a page get JavaScript. The rest stays plain HTML."

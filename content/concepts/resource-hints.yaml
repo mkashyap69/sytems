@@ -1,0 +1,11 @@
+kind: concept
+id: resource-hints
+title: "Preload, prefetch and preconnect"
+plainTitle: "Calling ahead"
+summary: "Resource hints tell the browser what it will need. Preconnect warms a connection, preload fetches something needed right now, and prefetch fetches something likely needed next at low priority."
+prerequisites: [core-web-vitals, connection-cost]
+interviewNotes: "Preconnect to a critical third-party origin (DNS, TCP, TLS). Preload a critical late-discovered resource such as the hero image or key font, with the right as attribute. Prefetch likely next-page resources at idle priority. Overuse competes with critical resources, so hint sparingly and verify in the network panel."
+depth:
+  plain: "Before the rush, Pip phones the supplier to open the line, fetches the main ingredient first, and quietly pre-orders what the next customer will probably want."
+  builder: "A preconnect hint opens the connection (DNS, TCP and TLS) to another origin early, so the later request skips that setup. Preload tells the browser to download a resource for this page now, useful when it would be discovered late, like a font used by CSS. Prefetch downloads a resource for a likely next page at low priority when the browser is idle."
+  interview: "Hints move work earlier, so they are only worth it when the browser would otherwise discover the resource late. I preconnect to the one or two origins that serve critical assets, preload the LCP image and critical font, and prefetch the next route's chunk on hover or when links enter the viewport. Misuse is the failure mode: preloading things that are not used wastes bandwidth and can delay the real critical resources, so I check for the unused preload warning."

@@ -1,0 +1,5 @@
+kind: term
+id: bookmark-ribbon
+plain: "Bookmark ribbon"
+real: "Cursor pagination"
+oneLiner: "Ask for 'the 20 after this bookmark'. The bookmark marks a place in the list, so new arrivals do not shift it."

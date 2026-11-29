@@ -1,0 +1,5 @@
+kind: term
+id: steady-window
+plain: "Steady window"
+real: "CLS (Cumulative Layout Shift)"
+oneLiner: "How much visible content jumps around unexpectedly while loading. Good is 0.1 or less."

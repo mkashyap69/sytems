@@ -1,0 +1,5 @@
+kind: term
+id: suggestion-shelf
+plain: "Suggestion shelf"
+real: "Prefix cache"
+oneLiner: "A ready shelf holding the best answers for popular starting letters such as 'ca', so most keystrokes never reach the index."

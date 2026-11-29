@@ -1,0 +1,85 @@
+kind: level
+id: w2.night-porter
+order: 8
+world: w2
+chapter: remembering-things
+title: "The night porter"
+plainTitle: "New labels for new boxes, and a shop that works offline"
+concepts: [cache-busting, service-workers]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "We fixed the checkout bug last night. Half the customers still hit it this morning. Their window is running yesterday's code."
+      - speaker: Wren
+        text: "The Gremlin loves this one. We told every phone to keep the code box for a year, and the box kept the same label, so no phone ever asked for the new one."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "If a box keeps its label, a customer who saved it will keep reusing it. The shop cannot reach into their house and swap it."
+      - plain: "So stamp a fingerprint of the contents on the label. New contents mean a new fingerprint, so the old box is simply never asked for again. Old boxes can stay saved for a year at no risk."
+      - plain: "The sign on the door that lists the label names must stay fresh, or no one learns about the new labels. Check the sign each visit, and save the boxes forever."
+      - plain: "Now picture a night porter stationed between the window and the street. They keep copies of the shop's essentials. When the road is closed, the porter still hands over the display, and the stand opens anyway."
+      - plain: "A porter can also keep a stale display for too long. They need clear instructions about when to fetch a fresh one."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The fingerprint label."
+        reveal:
+          term: fingerprint-label
+          definition: "A content-hashed file name, such as app.3f9a1c.js, changes whenever the file's contents change, so it can be cached for a year."
+      - plain: "The night porter."
+        reveal:
+          term: night-porter
+          definition: "A service worker is a script between the page and the network that can answer requests from its own cache."
+      - plain: "A shop that works without the road."
+        reveal:
+          term: works-without-road
+          definition: "Offline-first apps load from saved copies first and sync later. A PWA adds a manifest so it can be installed."
+  - beat: play
+    type: sequenceIt
+    title: "A safe release"
+    prompt: "Put these release steps in a safe order, so no visitor ever asks for a file that does not exist yet."
+    steps:
+      - "Build the code, and stamp a fingerprint into every file name"
+      - "Upload the new fingerprinted files next to the old ones"
+      - "Only then publish the new page (HTML) that points to the new file names"
+      - "Serve the page with no-cache, and the fingerprinted files with a one-year max-age and immutable"
+      - "Keep the previous release's files for a while, for visitors who still have the old page open"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The team adds a night porter that saves the whole page, including the HTML, and serves it from its shelf first. After a release, visitors keep seeing last week's version and even a reload does not help."
+    question: "What is the best fix?"
+    options:
+      - text: "Serve the porter's own script with no-cache, version the saved copies, remove old ones when a new porter takes over, and have the porter check the network for the page."
+        correct: true
+      - text: "Tell every visitor to clear their browser data."
+        correct: false
+      - text: "Remove fingerprints from file names, so the porter always asks for the same names."
+        correct: false
+    explanation: "A porter is itself a cache, with its own lifetime. It needs the same care as any other: a fresh copy of its own script, versioned shelves, and a rule for which things come from the shelf and which are checked first. Removing fingerprints would make staleness worse."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Offline, the stand's menu should still load. Which porter strategy fits the menu data, which changes with the day's specials but where a slightly old copy is better than nothing?"
+    options:
+      - label: "Stale-while-revalidate: show the saved copy now and refresh it in the background"
+        pros: ["Instant from the shelf, even offline", "The next visit gets fresh data"]
+        cons: ["This visit may show a slightly old menu"]
+      - label: "Cache-first forever for the menu"
+        pros: ["Always instant"]
+        cons: ["The menu may never update", "Visitors get stuck on old specials"]
+    bestOption: 0
+    explanation: "Use cache-first for versioned app files that never change under the same name. Use network-first when freshness matters. Stale-while-revalidate is the middle path when a slightly old copy is fine."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Hashed file names let assets be cached for a year with immutable, while the HTML is served with no-cache."
+      - "Release safely: upload new assets first, then the HTML, and keep old assets for a while."
+      - "A service worker enables offline use, but it is a cache too, so version it and keep its own script fresh."
+    interviewCard:
+      question: "Users report running old JavaScript after a deploy. What happened and how do you prevent it?"
+      answer: "A long-lived cached file kept the same name, so browsers never fetched the new one. I use content-hashed file names with Cache-Control public, max-age=31536000, immutable, and serve the HTML with no-cache so it always points at the current names. Deploy order matters: publish assets before HTML and keep old assets around so open tabs can still load lazy chunks. If there is a service worker, I serve its script with no-cache, version its caches, delete old ones on activate and choose carefully between waiting for tabs to close and skipWaiting."
+    sayItLikeAPro: "Immutable hashed assets, no-cache HTML, assets before HTML, and a versioned service worker."
+    cliffhanger: "The shop window is fast and remembers well. But the window now has to talk to the kitchen in the right way, and ask for exactly what it needs..."

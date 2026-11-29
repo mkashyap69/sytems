@@ -1,0 +1,11 @@
+kind: concept
+id: list-virtualization
+title: "List virtualization and infinite scroll"
+plainTitle: "Dress only the visible mannequins"
+summary: "A long scrolling list keeps only the rows near the viewport as real elements and reuses them as you scroll, so memory and layout cost stay flat however long the list grows."
+prerequisites: [client, pagination-cursor]
+interviewNotes: "Without virtualization, thousands of DOM nodes slow layout, paint and memory. Windowing renders visible rows plus an overscan buffer, using a spacer for total height. Fixed heights are simple; variable heights need measuring and caching. Mention native equivalents (RecyclerView, UICollectionView, FlatList), scroll-position restoration, and accessibility trade-offs such as find-in-page and screen-reader position (aria-setsize, aria-posinset)."
+depth:
+  plain: "A shop window has room for ten mannequins at a time. You do not dress ten thousand. You dress the ten people can see, and swap outfits as the belt moves."
+  builder: "Infinite scroll loads the next page when the user nears the end, often with an IntersectionObserver on a sentinel element. Virtualization keeps only rows in view plus a small overscan in the DOM, positions them with a transform or padding on a tall spacer, and recycles them as the scroll offset changes. Libraries such as react-window and TanStack Virtual, and native lists such as RecyclerView, do this."
+  interview: "I treat scroll as three problems. Data: cursor pagination, prefetching the next page before the user hits the end, and deduplicating by id. Rendering: windowing, so the DOM holds around 20 to 40 rows regardless of list length, with fixed or measured-and-cached row heights and stable keys. Memory and scroll restoration: keep fetched pages in a normalized cache, trim far-away pages if needed, and restore the offset when the user returns. The costs are broken browser find-in-page, trickier focus and screen-reader semantics (set aria-setsize and aria-posinset), and jumpy scrollbars when heights are estimated, so for a few hundred rows I would skip it."

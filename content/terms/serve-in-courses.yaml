@@ -1,0 +1,5 @@
+kind: term
+id: serve-in-courses
+plain: "Serve in courses"
+real: "Streaming SSR"
+oneLiner: "The server sends the page in pieces, fast parts first, instead of waiting for the slowest part."

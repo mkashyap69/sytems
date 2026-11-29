@@ -1,0 +1,5 @@
+kind: term
+id: parcels-by-room
+plain: "Parcels by room"
+real: "Code splitting"
+oneLiner: "Cutting the bundle into chunks per route or feature so each page loads only what it needs."

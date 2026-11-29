@@ -1,0 +1,5 @@
+kind: term
+id: pre-printed-pages
+plain: "Pre-printed pages"
+real: "Static site generation (SSG)"
+oneLiner: "Pages are built once ahead of time and served as plain files, which is fast and cheap but stale until rebuilt."

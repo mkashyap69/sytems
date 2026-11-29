@@ -1,0 +1,99 @@
+kind: level
+id: w2.pocket-notes-and-labels
+order: 7
+world: w2
+chapter: remembering-things
+title: "Pocket notes and freshness labels"
+plainTitle: "What the browser keeps, and for how long"
+concepts: [browser-storage, http-caching]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Every visit to the stand's site feels like the first. It forgets my basket, and it downloads the same logo each time."
+      - speaker: Wren
+        text: "There are two kinds of remembering. What the customer carries, and what the road remembers for them. Both have rules."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Customers can carry things. A claim ticket the kitchen sees every visit, a small notebook that stays after they leave, a notebook thrown away when they leave, and a filing cabinet for big records."
+      - plain: "The claim ticket is tiny and travels on every order, so keep it small. The notebooks stay on the customer's side and the kitchen never sees them, but any script in the window can read them."
+      - plain: "The filing cabinet takes big, organised records and does not block the cashier while you search it."
+      - plain: "Parcels also carry a freshness label. 'Good for a year', 'check with me each time', or 'do not keep this one'."
+      - plain: "When a parcel goes stale, the customer asks the kitchen, 'Is mine still the latest?' If so, the kitchen just says yes, without sending another parcel."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The claim ticket you met before."
+        reveal:
+          term: claim-ticket
+          definition: "A cookie is a small note the browser sends with each request to its site. It can be HttpOnly, Secure and SameSite."
+      - plain: "The pocket notebooks."
+        reveal:
+          term: pocket-notebook
+          definition: "localStorage keeps small notes until cleared, sessionStorage ends with the tab. Both are readable by any script on the page."
+      - plain: "The filing cabinet."
+        reveal:
+          term: filing-cabinet
+          definition: "IndexedDB is a large, asynchronous database inside the browser for structured and offline data."
+      - plain: "The freshness label."
+        reveal:
+          term: freshness-label
+          definition: "The Cache-Control header sets rules such as max-age, no-cache, no-store and immutable."
+      - plain: "Asking if it is the latest."
+        reveal:
+          term: ask-if-latest
+          definition: "Revalidation sends the saved ETag. The server replies 304 Not Modified with no body if the copy is still good."
+  - beat: play
+    type: sortIt
+    title: "Where does it go?"
+    prompt: "Decide where each piece of information belongs in the browser."
+    buckets: ["Cookie (HttpOnly, Secure)", "localStorage or sessionStorage", "IndexedDB"]
+    items:
+      - text: "The session ID that proves who is logged in"
+        bucket: "Cookie (HttpOnly, Secure)"
+      - text: "The chosen theme: light or dark"
+        bucket: "localStorage or sessionStorage"
+      - text: "A draft form that should vanish when the tab closes"
+        bucket: "localStorage or sessionStorage"
+      - text: "A saved copy of the last 2,000 orders for offline use"
+        bucket: "IndexedDB"
+      - text: "A large set of cached photos and records with search"
+        bucket: "IndexedDB"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes the dev team put the login token in localStorage. Later, a stranger's comment on the site contains a hidden script. It runs on the page and sends every stored note to the Gremlin."
+    question: "Why was the token exposed?"
+    options:
+      - text: "localStorage can be read by any script that runs on the page, so an injected script can steal what is stored there. A session cookie marked HttpOnly cannot be read by scripts."
+        correct: true
+      - text: "localStorage is sent to every website the visitor opens next."
+        correct: false
+      - text: "localStorage is cleared too slowly, so the token was still there."
+        correct: false
+    explanation: "Storage is fenced by site, not by who wrote the script. Anything running on the page can read localStorage. HttpOnly cookies are hidden from scripts, so they suit session identifiers. Preventing injected scripts in the first place is a separate job covered later."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Which freshness label fits the stand's menu page (HTML), which changes with the day's specials?"
+    options:
+      - label: "Cache-Control: no-cache, with an ETag"
+        pros: ["The browser keeps a copy but always asks if it is still the latest", "A quick 304 with no body when nothing has changed"]
+        cons: ["Still costs a round trip on every visit"]
+      - label: "Cache-Control: max-age=31536000"
+        pros: ["Zero requests for a year"]
+        cons: ["Visitors could see old specials for up to a year", "No way to push out a fix"]
+    bestOption: 0
+    explanation: "no-cache does not mean 'do not keep it'. It means 'check before reusing'. For HTML that changes, that is the safe default. no-store is the one that means never keep a copy, used for private or sensitive pages. The very long max-age belongs on files whose name changes when they do."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Cookies carry identity (HttpOnly, Secure, SameSite). localStorage is small and script-readable. IndexedDB is for big or offline data."
+      - "Cache-Control sets freshness: max-age is how long to trust, no-cache means check first, no-store means do not keep."
+      - "An ETag lets a stale copy be confirmed with a 304 and no body."
+    interviewCard:
+      question: "How does browser caching work?"
+      answer: "The server's Cache-Control header says how long a copy is fresh (max-age), who may store it (public or private), and whether to revalidate (no-cache) or not store at all (no-store). When a copy is stale the browser sends If-None-Match with its ETag, and the server returns 304 Not Modified if nothing changed. I use long max-age with immutable on hashed assets and no-cache on HTML. Common trap: no-cache does not mean no caching, it means must revalidate."
+    sayItLikeAPro: "no-cache means revalidate, no-store means never keep, and hashed assets get a year and immutable."
+    cliffhanger: "The labels work, but after the last release some visitors are still running the old code. The Gremlin was busy overnight..."

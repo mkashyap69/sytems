@@ -1,0 +1,5 @@
+kind: term
+id: spoken-signposts
+plain: "Spoken signposts"
+real: "ARIA roles and live regions"
+oneLiner: "Labels that screen readers announce: the box is a combobox, the list is a listbox, and a polite status line says how many suggestions appeared."

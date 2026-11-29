@@ -1,0 +1,5 @@
+kind: term
+id: night-porter
+plain: "Night porter"
+real: "Service worker"
+oneLiner: "A script between the page and the network that can answer requests from its own cache, even offline."

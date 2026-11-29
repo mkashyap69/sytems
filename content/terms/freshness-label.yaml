@@ -1,0 +1,5 @@
+kind: term
+id: freshness-label
+plain: "Freshness label"
+real: "Cache-Control header"
+oneLiner: "A response header with rules such as max-age, no-cache, no-store and immutable that say how a copy may be reused."

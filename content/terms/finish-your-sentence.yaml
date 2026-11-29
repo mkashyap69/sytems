@@ -1,0 +1,5 @@
+kind: term
+id: finish-your-sentence
+plain: "Finish-your-sentence box"
+real: "Typeahead (autocomplete)"
+oneLiner: "A search box that offers likely completions while you type, usually after a short pause."

@@ -1,0 +1,5 @@
+kind: term
+id: custom-order-form
+plain: "Custom order form"
+real: "GraphQL"
+oneLiner: "One order window where you tick exactly the fields you want and get back exactly that shape."

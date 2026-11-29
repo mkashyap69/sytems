@@ -1,0 +1,97 @@
+kind: level
+id: w2.wire-the-display
+order: 4
+world: w2
+chapter: where-pages-are-made
+title: "Wire the display"
+plainTitle: "A window that looks ready but does not respond"
+concepts: [hydration]
+minutes: 7
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The new window shows up fast now. But when I tap Order in the first second, nothing happens. Then, a moment later, it works."
+      - speaker: Wren
+        text: "The display is built, but the buttons are not wired yet. The electrician is still on the way."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The kitchen sends a finished display. It looks perfect, but it is just a picture. No button has power."
+      - plain: "An electrician follows with the shop's scripts. They walk through the display and connect each button to its wire. Until they finish, taps do nothing."
+      - plain: "The electrician repeats work the kitchen already did, since they must know the display to wire it. A bigger display means a longer wait."
+      - plain: "Speed-ups. Serve the display in courses, so the top shows before the slow part is cooked. Wire only the parts that need power, and leave signs and photos as plain paint."
+      - plain: "One more trick is to cook in a small kitchen near the customer, so the first parcel does not travel across the country."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Wiring up the display."
+        reveal:
+          term: wiring-up
+          definition: "Hydration runs the page code in the browser over server-made HTML to attach taps and state."
+      - plain: "Serving in courses."
+        reveal:
+          term: serve-in-courses
+          definition: "Streaming SSR sends the page in pieces, with fast parts first."
+      - plain: "Wiring only some parts, the lit islands."
+        reveal:
+          term: lit-islands
+          definition: "Islands, or partial hydration, give JavaScript only to the interactive parts of the page."
+      - plain: "The small kitchen near the customer."
+        reveal:
+          term: local-kitchen
+          definition: "Edge rendering runs page code in a data centre near the visitor."
+  - beat: play
+    type: sortIt
+    title: "Wire it or leave it painted"
+    prompt: "A product page has several parts. Which parts need wiring (need JavaScript to be interactive), and which can stay as plain painted HTML?"
+    buckets: ["Wire it (interactive island)", "Leave it painted (static HTML)"]
+    items:
+      - text: "The Add to basket button with a quantity picker"
+        bucket: "Wire it (interactive island)"
+      - text: "The product description text"
+        bucket: "Leave it painted (static HTML)"
+      - text: "The photo gallery with swipe and zoom"
+        bucket: "Wire it (interactive island)"
+      - text: "The footer with opening hours"
+        bucket: "Leave it painted (static HTML)"
+      - text: "A live stock counter that updates"
+        bucket: "Wire it (interactive island)"
+      - text: "The delivery policy paragraph"
+        bucket: "Leave it painted (static HTML)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes the review section slow: its data takes three seconds. The server waits for every part before sending anything, so the whole page is held back."
+    question: "What change lets the visitor see the rest of the page while the reviews are still being prepared?"
+    options:
+      - text: "Stream the page: send the header and product details first, mark a slot for reviews, and fill it when ready."
+        correct: true
+      - text: "Hydrate the whole page twice so the second pass finds the reviews."
+        correct: false
+      - text: "Remove server rendering entirely, since a slow section means the server cannot be used."
+        correct: false
+    explanation: "Streaming lets fast parts leave the kitchen in the first course while slow parts follow. The page is useful earlier. The cost is more complex code, and the layout must reserve room for the slot so that nothing jumps when reviews arrive."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand's customers are spread across five continents. The product data lives in one region. Is cooking at the local kitchen a clear win?"
+    options:
+      - label: "Render at the edge, and cache the product data nearby"
+        pros: ["The first byte comes from close by", "Cached data avoids the long trip to the database"]
+        cons: ["Edge runtimes are more limited", "Cached data may be a little stale"]
+      - label: "Render at the edge but read live data from the one far region"
+        pros: ["Always fresh data"]
+        cons: ["Every page still waits for the long trip, so most of the gain is lost", "Many round trips between edge and database can make it slower"]
+    bestOption: 0
+    explanation: "Edge rendering helps only if the data is near too. Otherwise the long trip just moves from the visitor to the kitchen. Pair it with cached or replicated data, and accept a bounded staleness."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Server HTML looks ready but needs hydration before taps work, and hydration costs JavaScript and main-thread time."
+      - "Streaming sends fast parts first. Islands wire only interactive parts."
+      - "Edge rendering cuts distance, but the data must be near too."
+    interviewCard:
+      question: "What is hydration, and what are its costs?"
+      answer: "Hydration attaches event handlers and state to server-rendered HTML by re-running the component code in the browser. The page is visible before it is interactive, so early taps are lost and INP suffers. Costs: JavaScript download and main-thread time, and duplicated render work. I reduce it with streaming and Suspense so the important content arrives first, selective or idle hydration, islands and server components that keep code off the client, and edge rendering only when the data is also close."
+    sayItLikeAPro: "SSR gives a fast first paint, but hydration is the price of interactivity, so I ship JavaScript only where it is needed."
+    cliffhanger: "The window shows quickly and responds. But a scorecard says it is still failing. What exactly is the scorecard measuring?"

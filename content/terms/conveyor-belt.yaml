@@ -1,0 +1,5 @@
+kind: term
+id: conveyor-belt
+plain: "Conveyor belt"
+real: "Infinite scroll"
+oneLiner: "The next page loads on its own as you near the end of the list."

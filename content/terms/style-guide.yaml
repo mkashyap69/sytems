@@ -1,0 +1,5 @@
+kind: term
+id: style-guide
+plain: "Style guide"
+real: "CSSOM (CSS Object Model)"
+oneLiner: "The browser's tree of style rules built from the CSS, saying how each element should look."

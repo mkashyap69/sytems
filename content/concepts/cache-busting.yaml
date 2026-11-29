@@ -1,0 +1,11 @@
+kind: concept
+id: cache-busting
+title: "Cache busting with hashed file names"
+plainTitle: "A new label for a new box"
+summary: "Put a fingerprint of the file's contents in its name (app.3f9a1c.js). A changed file gets a new name, so it can be cached for a year while the page that points to it stays fresh."
+prerequisites: [http-caching, hashing, deploy]
+interviewNotes: "Hashed names plus max-age one year and immutable for assets, and a short or revalidated HTML that references them. Deploy order matters: upload new assets before the HTML, and keep old assets for a while, or users with an old HTML get 404s. Without hashing, a long max-age strands users on stale JavaScript after a deploy."
+depth:
+  plain: "If the box keeps the same label, customers keep using the old one. Stamp a new fingerprint on the label whenever the contents change, and the old box is simply never asked for again."
+  builder: "The build step hashes each file's contents and writes it into the file name, so app.js becomes app.3f9a1c.js. The HTML references the exact name. Because a name always means the same bytes, the file can be cached with max-age of a year and immutable. When the code changes, the hash and the name change, so browsers fetch the new file. The HTML itself is cached briefly or revalidated so it picks up the new names."
+  interview: "The failure I design against is stale cached JavaScript after a deploy: a long-lived app.js that never changes name, so users run old code against a new API. The fix is content-hashed names with immutable caching and an HTML entry point served with no-cache. Deploy order is the second half: publish the new assets first, then the HTML, and keep the previous release's assets for a while, since a tab open on old HTML will still request old chunks and would otherwise get 404s on lazy loaded routes. A service worker adds a third layer to reason about, since it can also serve an old shell."

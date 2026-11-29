@@ -1,0 +1,87 @@
+kind: level
+id: w2.dont-ask-twice
+world: w2
+chapter: talking-to-servers
+order: 21
+title: "Do not ask twice"
+plainTitle: "Pauses, twin orders, late runners and the right notebook"
+concepts: [debounce-throttle, request-races, swr-client-cache, client-state-kinds]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "I typed 'lemonade' into the search box and the kitchen got eight orders. Then the screen showed results for 'lemona'. Worse, my profile photo was fetched four times." }
+      - { speaker: "Wren", text: "The window is being too eager. It needs manners: wait, share, and keep track of which answer is the latest." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A customer is dictating an order and keeps changing it. A good clerk waits for a pause before writing it down."
+      - plain: "A second clerk writes one update per second while the customer talks. That suits a moving pointer, where every beat matters a little."
+      - plain: "Two customers ask for the same dish at once. One runner brings it for both, so the kitchen only cooks once."
+      - plain: "Two runners leave one after the other. The first one is slow and arrives last. If the window trusts whoever arrives last, the old answer covers the new one."
+      - plain: "When you come back, the window shows yesterday's board at once while a runner fetches today's. Then it swaps the board."
+      - plain: "Some facts belong in your pocket notepad. Some go on the town noticeboard. Some are only a copy of the kitchen's book, and can go stale."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Waiting for a pause before acting is a wait for a pause."
+        reveal: { term: wait-for-pause, definition: "Debounce. Run the work after events stop for a short time, such as 150 ms after the last keystroke." }
+      - plain: "Acting at most once per time slot, however fast things happen, is one slip per beat."
+        reveal: { term: one-slip-per-beat, definition: "Throttle. Run the work at most once per interval, which suits scroll and drag events." }
+      - plain: "Sharing one trip between twin orders is one runner for twin orders."
+        reveal: { term: one-runner-for-twins, definition: "Request deduplication. Identical in-flight requests share one call and one answer." }
+      - plain: "Late runners overwriting fresh answers are runners back out of order."
+        reveal: { term: runners-out-of-order, definition: "A race condition in responses. Cancel the old request or ignore any answer that is not for the latest input." }
+      - plain: "Showing the saved board first and updating it later is yesterday's board, then today's."
+        reveal: { term: yesterday-board, definition: "Stale-while-revalidate. Serve the cached copy at once, refresh in the background, then swap." }
+      - plain: "A fact only one part of the screen cares about goes in the pocket notepad. A fact many parts share goes on the town noticeboard."
+        reveal: { term: pocket-notepad, definition: "Local state belongs to one component. Global state (the noticeboard) is client-owned data shared across the screen, such as the theme." }
+      - plain: "A fact the kitchen owns, which the window only copies, is the copy of the kitchen's book."
+        reveal: { term: kitchen-copy, definition: "Server state: data the server owns that the client only caches, so it can go stale and needs refresh rules." }
+  - beat: play
+    type: sortIt
+    prompt: "Match each problem at the window to the habit that fixes it."
+    buckets: ["Wait for a pause", "One slip per beat", "One runner for twins", "Ignore the late runner"]
+    items:
+      - { text: "A search box sends a request for every key pressed", bucket: "Wait for a pause" }
+      - { text: "A page reports the scroll position while the reader keeps scrolling", bucket: "One slip per beat" }
+      - { text: "Three parts of the screen each ask for the same profile at the same moment", bucket: "One runner for twins" }
+      - { text: "Results for an older search arrive after results for the newer one", bucket: "Ignore the late runner" }
+      - { text: "A note saves itself once the writer stops typing for a second", bucket: "Wait for a pause" }
+      - { text: "A dragged slider updates a preview a few times a second", bucket: "One slip per beat" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slows the first of two runners. Pip types 'car' and gets a quick answer, but an older slow answer for 'ca' arrives afterwards. The screen shows results for 'ca' beside a box that says 'car'."
+    question: "What should the window do to make this impossible?"
+    options:
+      - text: "Cancel the older request when a new one starts, or ignore any answer that is not for the current text."
+        correct: true
+      - text: "Make the box wait one second after every key before sending anything."
+        correct: false
+      - text: "Show whichever answer arrived first and throw the others away."
+        correct: false
+    explanation: "Network time varies, so the order of arrival is not the order of sending. The window must know which input an answer belongs to and drop answers that are no longer current, or cancel the old trip with an abort signal. A long wait only shrinks the window of risk and makes every result feel slow. The first to arrive is not necessarily the newest. Note that cancelling stops the window listening, but the kitchen may still do the work."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The screen shows a list of the customer's orders fetched from the kitchen. Where should that list live in the window's memory?"
+    options:
+      - label: "In the town noticeboard (a global store), copied in once it arrives"
+        pros: ["Every part of the screen reads it the same way", "Familiar to teams who already use a global store"]
+        cons: ["You must write the loading, error, refresh and stale-copy handling yourself", "A copy that is never refreshed shows old orders"]
+      - label: "In a server-state cache keyed by the request, with its own refresh rules"
+        pros: ["Twin requests are shared, and yesterday's board shows while it refreshes", "Refetching, retries and invalidation after a change come built in"]
+        cons: ["Another library and idea to learn", "Staleness must be tuned per kind of data"]
+    bestOption: 1
+    explanation: "Orders belong to the kitchen, so the window only holds a copy, and copies need rules for going stale. A server-state cache gives deduplication, background refresh and invalidation after a write, and avoids two sources of truth. Keep the global store for client-owned facts such as the theme or whether the cart drawer is open. For data that must be exact at the moment of decision, such as the price at checkout, fetch and wait instead of showing a stale copy."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Debounce waits for a pause, throttle allows one call per time slot. Pick by whether only the final value matters."
+      - "Share identical in-flight requests, and never let an old response overwrite a newer one: cancel it or check it."
+      - "Keep server data in a cache with refresh rules (stale-while-revalidate). Keep only client-owned facts in global state."
+    interviewCard:
+      question: "A search box fires a request per keystroke and sometimes shows the wrong results. How do you fix it?"
+      answer: "Two separate problems. For volume I debounce input around 150 ms so a burst of typing becomes one request, and I deduplicate identical in-flight requests in the shared client cache. For correctness I cancel the previous request with an AbortController or tag each request with a sequence number and ignore responses that are not the latest, because responses can arrive out of order. I cache results by query with stale-while-revalidate so repeat queries show instantly. Cancelling does not stop server work, so I keep the endpoint cheap and rate limited. Server data goes in a query cache, not in the global store."
+    sayItLikeAPro: "I debounce the input, cancel stale requests, and treat server data as a cache with refresh rules."
+    cliffhanger: "Time to put all of this together in one famous screen: the search box that finishes your sentences..."

@@ -1,0 +1,5 @@
+kind: term
+id: act-as-done
+plain: "Act as if done"
+real: "Optimistic UI"
+oneLiner: "Show the result of an action at once and undo it only if the server says no."

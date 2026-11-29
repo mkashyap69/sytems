@@ -1,0 +1,87 @@
+kind: level
+id: w2.one-cashier
+order: 2
+world: w2
+chapter: how-browsers-paint
+title: "One cashier"
+plainTitle: "Why one slow job freezes the whole window"
+concepts: [event-loop]
+minutes: 7
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I tapped the Order button on the stand's site and nothing happened for two whole seconds. Then three taps landed at once."
+      - speaker: Wren
+        text: "The window is dressed, so the picture is fine. But behind the counter there is only one cashier, and something is keeping them busy."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "One cashier does everything in the window: answers taps, runs the shop's scripts and repaints the display."
+      - plain: "Jobs wait in a single line. The cashier finishes one completely before starting the next. Nobody can interrupt."
+      - plain: "Most jobs take a blink. But if one customer arrives with a huge order and counts it out slowly, everyone behind waits, and the display cannot be repainted either."
+      - plain: "Past about a twentieth of a second, a person starts to feel the stall. A job that long is a bad one for the till."
+      - plain: "The fix is to split the big job into small pieces and let others slip in between, or to hand it to a back-room worker who has no counter."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The single cashier is the browser's main thread, and the line of jobs is run by the event loop."
+        reveal:
+          term: single-cashier
+          definition: "The main thread runs scripts, handles taps and repaints the screen, taking one task at a time from a queue."
+      - plain: "A job that holds the till too long has a name."
+        reveal:
+          term: long-customer
+          definition: "A long task holds the main thread for more than 50 ms, so taps and repainting wait."
+  - beat: play
+    type: sortIt
+    title: "Who may use the till?"
+    prompt: "Sort each job by where it belongs: the busy cashier's counter, or a back-room worker who has no counter."
+    buckets: ["Main thread (the cashier)", "Web Worker (back room)"]
+    items:
+      - text: "Reading a tap on the Order button and updating the screen"
+        bucket: "Main thread (the cashier)"
+      - text: "Changing the page's elements"
+        bucket: "Main thread (the cashier)"
+      - text: "Sorting a list of 50,000 products for a search"
+        bucket: "Web Worker (back room)"
+      - text: "Resizing a large photo before upload"
+        bucket: "Web Worker (back room)"
+      - text: "Repainting the display after a change"
+        bucket: "Main thread (the cashier)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin hides a loop in the checkout script. It adds up 40,000 prices one by one and takes 400 ms. A customer taps the button during it."
+    question: "What does the customer experience?"
+    options:
+      - text: "The tap waits in the line and nothing repaints until the loop ends, so the page feels frozen for about 400 ms."
+        correct: true
+      - text: "The tap is handled at once, because taps jump to the front of the line."
+        correct: false
+      - text: "The loop runs in the background, so the tap is unaffected but the total is shown late."
+        correct: false
+    explanation: "Running code is never interrupted on the main thread. The tap is queued behind the loop. Break the loop into chunks and yield between them, or move it to a Web Worker, so the cashier can serve the tap in between."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The product filter takes 300 ms of pure computation on a mid-range phone. How should we handle it?"
+    options:
+      - label: "Move the work to a Web Worker"
+        pros: ["The cashier stays free, so taps and animation stay smooth", "Uses another processor core"]
+        cons: ["Data must be copied to and from the worker", "More code and harder debugging"]
+      - label: "Leave it on the main thread and add a spinner"
+        pros: ["Simple, no new moving parts"]
+        cons: ["The spinner may freeze too, since repainting waits", "Every tap during the 300 ms is delayed"]
+    bestOption: 0
+    explanation: "A spinner cannot animate if the cashier is busy. A worker keeps the main thread free. If the job is small or needs the page's elements, chunking and yielding is the lighter fix."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "The main thread is one cashier: scripts, taps and painting share a single line."
+      - "A task over 50 ms is a long task, and it delays taps and frames."
+      - "Split work, yield between pieces, or move heavy computation to a Web Worker."
+    interviewCard:
+      question: "Why can JavaScript make a page feel frozen, and how do you fix it?"
+      answer: "The main thread runs one task at a time to completion, then drains microtasks, then the browser may render. A long task of over 50 ms blocks input handling and painting, which hurts INP. I find long tasks in a performance profile, ship less JavaScript, chunk work and yield between chunks, and move heavy computation to a Web Worker, which cannot touch the DOM."
+    sayItLikeAPro: "The main thread is single and cooperative, so I keep tasks under 50 ms and move heavy work to a worker."
+    cliffhanger: "The cashier is free now, but the window is slow to start. Who decides when the page counts as fast?"

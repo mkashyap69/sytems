@@ -1,0 +1,11 @@
+kind: concept
+id: perceived-performance
+title: "Perceived performance"
+plainTitle: "Feeling fast"
+summary: "How fast a page feels matters as much as how fast it is. Skeleton placeholders and optimistic updates give instant feedback while real work finishes."
+prerequisites: [core-web-vitals]
+interviewNotes: "Skeletons show the layout shape and reserve space, so they help CLS and feel faster than spinners. Optimistic UI applies the change locally at once and rolls back with a clear message if the server rejects it. Use for low-risk actions like likes, not payments. Always give feedback within about 100 ms."
+depth:
+  plain: "A shop that smiles and starts wrapping your order at once feels quicker than one that stares blankly. Show outlines of what is coming, and act as though the order already went through."
+  builder: "A skeleton screen draws grey boxes in the shape of the content that is loading, so the layout is stable and the wait feels shorter than a spinner. Optimistic UI updates the screen immediately when the user acts, sends the request in the background and reverts if it fails. Users perceive responses under about 100 ms as instant."
+  interview: "Perceived speed is a design lever on top of real speed. I use skeletons that match the final layout to avoid shift, stream or show content progressively, and optimistic updates for safe, reversible actions with an idempotent request, a retry and a visible rollback. I do not use optimistic UI for payments or anything the user cannot easily undo. Measure real vitals too, since a skeleton does not improve LCP if the real content is still slow."

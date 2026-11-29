@@ -1,0 +1,5 @@
+kind: term
+id: pocket-notepad
+plain: "Pocket notepad"
+real: "Local state"
+oneLiner: "State that one component owns and nobody else needs, such as whether a menu is open."

@@ -1,0 +1,5 @@
+kind: term
+id: window-memory
+plain: "The window's own memory"
+real: "Client-side query cache"
+oneLiner: "Answers the window already received, kept by query so typing back to an earlier prefix shows results at once."

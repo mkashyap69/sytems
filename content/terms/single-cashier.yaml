@@ -1,0 +1,5 @@
+kind: term
+id: single-cashier
+plain: "Single cashier"
+real: "Main thread and event loop"
+oneLiner: "The one thread that runs scripts, handles taps and repaints the screen, taking one task at a time from a queue."

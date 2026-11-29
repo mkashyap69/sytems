@@ -1,0 +1,5 @@
+kind: term
+id: flat-pack-kit
+plain: "Flat-pack kit"
+real: "Client-side rendering (CSR)"
+oneLiner: "The server sends an almost empty page and JavaScript builds it in the visitor's browser."

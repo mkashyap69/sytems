@@ -1,0 +1,101 @@
+kind: level
+id: w2.finish-your-sentence
+world: w2
+chapter: typeahead
+order: 22
+title: "Capstone: the finish-your-sentence box"
+plainTitle: "Design a typeahead that feels instant"
+concepts: [typeahead-design]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "Tourists type 'ca' into the stand's search box and want 'cake' to appear before they finish the word. Last time we tried, the box froze, then showed results for letters they had already deleted." }
+      - { speaker: "Wren", text: "This is the first capstone of the shop window. We use everything: waiting for a pause, sharing trips, remembering answers, and ignoring late runners." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Each keystroke could send a runner to the kitchen. A person types four letters a second, so that is far too many runners."
+      - plain: "So the window waits for a short pause, about a tenth of a second, then sends one runner. It also calls back any runner who is still out."
+      - plain: "The window remembers answers it already got. If the customer deletes a letter and types it again, the answer is on the table at once."
+      - plain: "Thousands of people start with the same few letters. A shelf of ready-made guesses for popular starts can answer most runners without bothering the storeroom."
+      - plain: "When a runner returns, the window checks whether the answer is for what is in the box now. If not, it drops the answer."
+      - plain: "If the box is empty, the window skips the trip and shows the customer's own recent searches instead."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The whole box that offers guesses while you type is a finish-your-sentence box."
+        reveal: { term: finish-your-sentence, definition: "Typeahead or autocomplete: debounced requests, cancellation, caches and careful rendering." }
+      - plain: "The window keeping earlier answers is the window's own memory."
+        reveal: { term: window-memory, definition: "A client-side query cache keyed by prefix, so typing back to a known prefix shows results instantly." }
+      - plain: "The kitchen's shelf of guesses for popular starting letters is the suggestion shelf."
+        reveal: { term: suggestion-shelf, definition: "A prefix cache, server-side or at a shared edge. Prefix traffic is skewed, so a few shelf entries serve most requests." }
+  - beat: play
+    type: build
+    prompt: "A cruise ship docks and suggestion requests jump from about 450 to 900 per second. Each one searches the storeroom's index, and the index cannot keep up. Put the suggestion shelf between the kitchen and the storeroom so popular starting letters never reach it."
+    starter:
+      nodes:
+        - { id: tourists, kind: client, plainName: "Tourists", realName: "Browsers" }
+        - { id: hostgate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "Suggest API" }
+        - { id: storeroom, kind: database, plainName: "Storeroom index", realName: "Search index" }
+      edges:
+        - { from: tourists, to: hostgate }
+        - { from: hostgate, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [loadBalancer, server, cache, database]
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.01 }
+      - readPathIncludes: { kind: cache }
+    scenario:
+      readRps: 450
+      writeRps: 5
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 10, durationSec: 8, multiplier: 2 }
+    solution:
+      nodes:
+        - { id: suggestion-shelf, kind: cache, plainName: "Suggestion shelf", realName: "Prefix cache" }
+      edges:
+        - { from: kitchen, to: suggestion-shelf }
+        - { from: suggestion-shelf, to: storeroom }
+    hints:
+      - "Most people type the same popular starts. Where could ready answers for them sit?"
+      - "Put the shelf on the read path between the Kitchen and the Storeroom index."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slows the first request of a burst. Pip types 'car' quickly. The answer for 'ca' arrives after the answer for 'car', and the box shows cake suggestions beside the text 'car'."
+    question: "Which pair of fixes belongs in the window?"
+    options:
+      - text: "Cancel the previous request when a new one starts, and render a response only if its query still equals the box text."
+        correct: true
+      - text: "Raise the pause to two seconds so overlap cannot happen."
+        correct: false
+      - text: "Cache each answer for a day so late answers are rare."
+        correct: false
+    explanation: "Latency varies per request, so arrival order is not send order. The window must tie every answer to the query that asked for it and drop the stale ones, and cancelling the older request saves bandwidth too. A two second pause makes every result feel slow and still leaves races. A long cache lifetime does nothing about order, and it would also hide trending queries. Suggestion text must also be escaped when rendered, because the gremlin may plant markup in a popular query."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How long should the window wait after the last keystroke before sending the request?"
+    options:
+      - label: "About 100 to 200 ms, with the old request cancelled"
+        pros: ["Feels instant, since the guess arrives while the customer is still looking at the box", "Cuts requests from one per key to about one per burst"]
+        cons: ["Fast typists still cause some extra requests", "Needs cancellation and a stale-answer check"]
+      - label: "About 500 ms or more, so almost nothing overlaps"
+        pros: ["Fewest requests to the kitchen", "Races are rare"]
+        cons: ["Every suggestion shows half a second late, which feels sluggish", "Customers finish typing before help appears"]
+    bestOption: 0
+    explanation: "Debounce delay is added to every result, so it is a user-experience budget as much as a load control. Around 100 to 200 ms keeps the box feeling live. The server load is handled by the shelf and by caching, not by making people wait, and correctness comes from cancelling and from checking the query, not from long pauses. Measure real typing speed and cache hit rate before tuning the number."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Window side: debounce about 150 ms, cancel the previous request, cache by prefix, and render only if the answer matches the box."
+      - "Kitchen side: serve popular prefixes from a shared cache, backed by an index with ready-ranked top results."
+      - "Cold starts, trending queries and abuse need a plan: short lifetimes for fresh data, rate limits, and no suggestions rather than a broken search."
+    interviewCard:
+      question: "Design a typeahead. Walk me through the client and the backend."
+      answer: "Clarify: global or personal suggestions, how many (say 5 to 8), latency target (p99 under 100 ms). Estimate: 10M daily users, 5 searches, about 4 requests each after debounce is 200M requests a day, around 2,300 per second on average, maybe 7,000 at peak. Client: debounce about 150 ms, skip empty or very short input, ignore IME composition, look up an LRU cache by prefix, abort the previous request, render only if the response matches the current input, escape all suggestion text. API: GET /suggest?q=ca&limit=8 with Cache-Control so a CDN and a Redis prefix cache absorb the skewed head of the traffic. Data: an offline job builds top-k suggestions per prefix from query logs (ranked by popularity and recency) into a trie or prefix index; I avoid walking a trie live for every request. Stress test: cold cache after deploy (pre-warm popular prefixes), trending queries (short TTL for fresh ones), abuse (rate limits), failure (degrade to plain search). Keyboard and screen-reader support follows the ARIA combobox pattern."
+    sayItLikeAPro: "I debounce, cancel stale requests, cache by prefix on both sides, and only render an answer that matches the box."
+    cliffhanger: "The box is fast. But Mayor Hale tries it with the keyboard only, and nothing is announced..."

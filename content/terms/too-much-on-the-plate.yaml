@@ -1,0 +1,5 @@
+kind: term
+id: too-much-on-the-plate
+plain: "Too much on the plate"
+real: "Over-fetching"
+oneLiner: "The reply carries more fields than the screen uses, so bytes and time are wasted."

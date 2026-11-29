@@ -1,0 +1,5 @@
+kind: term
+id: works-without-road
+plain: "Works without the road"
+real: "Offline-first / PWA"
+oneLiner: "An app that loads and works from saved copies first and syncs when the network returns. A PWA can also be installed."

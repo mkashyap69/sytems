@@ -1,0 +1,11 @@
+kind: concept
+id: combobox-a11y
+title: "Keyboard and screen-reader support for a combobox"
+plainTitle: "A box everyone can use"
+summary: "A suggestion list must work without a mouse and be announced by screen readers: the box is a combobox, the list a listbox, arrow keys move the highlight, focus stays in the box, and the number of results is announced politely."
+prerequisites: [client]
+interviewNotes: "ARIA 1.2 combobox pattern: input role=combobox with aria-expanded, aria-controls and aria-autocomplete=list; aria-activedescendant points to the highlighted option so DOM focus stays in the input; options use role=option in a role=listbox. Keys: Down and Up move, Enter chooses, Escape closes, Home and End stay in the text. A polite live region announces result counts. Never steal focus, and do not rely on colour alone for the highlight."
+depth:
+  plain: "Some customers cannot use a mouse and some cannot see the window. The box must work with arrow keys alone, and a voice must say what is on offer: how many guesses there are and which one is selected."
+  builder: "Mark the input as a combobox that controls a listbox, and give each suggestion the option role and a unique id. Keep keyboard focus in the input. When the user presses Down or Up, set aria-activedescendant to the id of the highlighted option so the screen reader reads it. Enter picks it, Escape closes the list. Add a visually hidden live region that says something like '5 suggestions available' when results change."
+  interview: "I follow the WAI-ARIA 1.2 combobox pattern. The input has role=combobox, aria-autocomplete=list, aria-expanded and aria-controls pointing to the listbox. Focus never leaves the input; arrow keys update aria-activedescendant, which is why typing and navigating work together. Enter selects the active option or submits the form if none is active, Escape closes and then clears, Home and End move the text caret. A role=status or aria-live=polite region announces counts, debounced so it does not chatter on every keystroke and does not interrupt typing. I make sure the highlight has a non-colour cue and sufficient contrast, touch targets are large enough, and I test with a real screen reader (VoiceOver, NVDA) because automated checks miss announcement quality."

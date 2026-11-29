@@ -1,0 +1,5 @@
+kind: term
+id: wiring-up
+plain: "Wiring up the display"
+real: "Hydration"
+oneLiner: "The browser runs the page code over server-made HTML to attach taps and state, making it interactive."

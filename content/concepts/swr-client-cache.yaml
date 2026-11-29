@@ -1,0 +1,11 @@
+kind: concept
+id: swr-client-cache
+title: "Stale-while-revalidate client caching"
+plainTitle: "Yesterday's board, then today's"
+summary: "Show the cached copy immediately and refresh it in the background, trading a moment of possible staleness for an instant screen."
+prerequisites: [cache, latency]
+interviewNotes: "Two meanings share the name: the HTTP Cache-Control stale-while-revalidate directive (RFC 5861) and the client-library pattern (SWR, TanStack Query). The pattern gives an instant paint, background refresh, dedup and refetch on focus or reconnect. Use short staleness for fast-changing data and never for money or stock levels at the point of purchase. Invalidate after mutations."
+depth:
+  plain: "When you come back to the shop, the window shows yesterday's board straight away. A runner fetches today's board. When it arrives, the board is swapped. You never stare at a blank wall."
+  builder: "The client keeps a cache keyed by request. On read it returns any cached value at once, then starts a revalidation fetch and replaces the value when it arrives. Libraries add a stale time, refetch on window focus or reconnect, deduplication of identical calls, and invalidation after a write."
+  interview: "I use it for data where a few seconds of staleness is harmless: feeds, profiles, product lists. The user sees content in one frame, then the screen quietly updates. I set stale time per data type, invalidate after mutations so a user's own writes show at once, and avoid it for values that must be fresh at the moment of decision, such as price at checkout, where I fetch and show a loading state. The same idea exists at the HTTP layer as the Cache-Control stale-while-revalidate directive, which lets a browser or CDN serve a stale copy while it refreshes."

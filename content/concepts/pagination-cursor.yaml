@@ -1,0 +1,11 @@
+kind: concept
+id: pagination-cursor
+title: "Pagination: offset vs cursor"
+plainTitle: "Page by counting or by bookmark"
+summary: "Long lists arrive in pages. Offset pagination counts rows from the top. Cursor pagination continues after a marked row, which stays correct when the list changes while you scroll."
+prerequisites: [request-response, database]
+interviewNotes: "Offset is simple and allows jumping to page N, but rows shift when items are inserted or deleted, giving duplicates or skips, and a large OFFSET makes the database scan and discard rows. Cursor (keyset) pagination filters with WHERE (sort_key, id) < cursor, uses an index, stays stable under inserts, and fits infinite scroll. Costs: no random page jump and no cheap total count. Make the cursor opaque and include a unique tie-breaker."
+depth:
+  plain: "A long list comes in pieces. You can say 'skip the first 40' or you can say 'carry on after this bookmark'. If new items arrive at the top while you read, the first way repeats items. The bookmark way does not."
+  builder: "Offset pagination sends page size and a skip count (?limit=20&offset=40). If a new post is inserted at the top while the reader is on page two, every later row shifts down one, so the last row of page one appears again. Cursor pagination returns an opaque cursor with each page (next_cursor) that encodes the last row's sort key and id. The next request asks for items after that key, so inserts above do not move it."
+  interview: "For a feed I use cursor (keyset) pagination: ORDER BY created_at DESC, id DESC and WHERE (created_at, id) < (:ts, :id) LIMIT 20, backed by a composite index, so each page costs about the same however deep you scroll. Offset gets slower as it grows, because the database still walks past the skipped rows, and it shows duplicates or gaps when rows are inserted or deleted between requests. Cursors give up random access and cheap exact totals, so for admin tables with page numbers I accept offset. I return the cursor as opaque base64 so I can change the encoding, and I include the id as a tie-breaker for equal timestamps. New items arriving at the top are fetched separately with a 'newer than' cursor."

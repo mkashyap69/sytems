@@ -1,0 +1,5 @@
+kind: term
+id: window-dressing
+plain: "Window dressing steps"
+real: "Critical rendering path"
+oneLiner: "The chain from HTML and CSS to pixels: DOM, CSSOM, render tree, layout, paint, composite."

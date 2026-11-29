@@ -1,0 +1,5 @@
+kind: term
+id: runners-out-of-order
+plain: "Runners back out of order"
+real: "Race condition (out-of-order responses)"
+oneLiner: "An older request answers after a newer one and overwrites the right result with a stale one."

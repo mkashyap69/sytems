@@ -1,0 +1,11 @@
+kind: concept
+id: hydration
+title: "Hydration, streaming and islands"
+plainTitle: "Wiring up the display"
+summary: "Server-rendered HTML looks ready but is not interactive until JavaScript attaches to it (hydration). Streaming SSR sends the page in pieces, islands hydrate only the interactive parts, and edge rendering runs the page code near the visitor."
+prerequisites: [rendering-strategies, event-loop]
+interviewNotes: "Hydration attaches event handlers and state to server HTML and costs JavaScript download and main-thread time. The gap between visible and interactive is the uncanny valley that hurts INP. Streaming sends the shell first and slow parts later. Islands and partial hydration ship JS only for interactive components. Edge rendering cuts latency but limits runtime and data access."
+depth:
+  plain: "The display is built and looks perfect, but the buttons are not wired yet. Tapping does nothing until the electrician arrives. You can serve the window in pieces and only wire the parts that need power."
+  builder: "After server rendering, the browser shows the HTML straight away. Hydration then runs the same component code in the browser to attach event handlers and state to the existing DOM. Until it finishes, taps may be ignored. Streaming SSR flushes HTML in chunks so fast parts appear before slow data arrives. Islands or partial hydration ship and run JavaScript only for components that need interaction, leaving static content as plain HTML. Edge rendering runs the render function in a data centre near the visitor."
+  interview: "Hydration re-executes the component tree on the client, so I pay twice: render on the server and again in the browser, plus a JavaScript payload. The visible-but-dead window hurts INP and trust. Mitigations: stream with Suspense boundaries so the shell and above-the-fold content arrive first, hydrate selectively or on idle or visible, use islands for mostly static content, and server components to keep code off the client. Edge rendering helps TTFB for global users but the data often still lives in one region, so a database call from the edge can erase the gain unless data is cached or replicated nearby."

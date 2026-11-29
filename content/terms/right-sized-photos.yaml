@@ -1,0 +1,5 @@
+kind: term
+id: right-sized-photos
+plain: "Right-sized photos"
+real: "Responsive images and modern formats"
+oneLiner: "Several sizes of each image in efficient formats like WebP or AVIF, so each screen downloads only what it needs."

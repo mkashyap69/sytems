@@ -1,0 +1,5 @@
+kind: term
+id: yesterday-board
+plain: "Yesterday's board, then today's"
+real: "Stale-while-revalidate"
+oneLiner: "Show the saved copy at once, fetch a fresh one in the background, then swap it in."

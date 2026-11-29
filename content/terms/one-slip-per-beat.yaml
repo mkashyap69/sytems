@@ -1,0 +1,5 @@
+kind: term
+id: one-slip-per-beat
+plain: "One slip per beat"
+real: "Throttle"
+oneLiner: "Allow the work at most once per time slot, however many events arrive."

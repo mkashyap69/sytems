@@ -1,0 +1,5 @@
+kind: term
+id: pocket-notebook
+plain: "Pocket notebook"
+real: "localStorage and sessionStorage"
+oneLiner: "Small key-value notes the browser keeps for a site. localStorage lasts, sessionStorage ends with the tab."

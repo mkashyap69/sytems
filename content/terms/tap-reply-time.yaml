@@ -1,0 +1,5 @@
+kind: term
+id: tap-reply-time
+plain: "Tap reply time"
+real: "INP (Interaction to Next Paint)"
+oneLiner: "How long the screen takes to respond after a tap, click or key press. Good is 200 ms or less. It replaced FID in 2024."
