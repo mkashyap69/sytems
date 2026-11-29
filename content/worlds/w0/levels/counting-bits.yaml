@@ -1,5 +1,6 @@
 "kind": "level"
 "id": "w0.counting-bits"
+"order": 5
 "world": "w0"
 "chapter": "counting-things"
 "title": "How big is it?"

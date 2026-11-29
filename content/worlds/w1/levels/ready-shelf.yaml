@@ -1,5 +1,6 @@
 kind: level
 id: w1.ready-shelf
+order: 16
 world: w1
 chapter: c1
 title: "The ready shelf"

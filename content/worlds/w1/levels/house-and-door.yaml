@@ -1,5 +1,6 @@
 "kind": "level"
 "id": "w1.house-and-door"
+"order": 10
 "world": "w1"
 "chapter": "addresses"
 "title": "House and door"

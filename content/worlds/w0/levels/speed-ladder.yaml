@@ -1,5 +1,6 @@
 "kind": "level"
 "id": "w0.speed-ladder"
+"order": 4
 "world": "w0"
 "chapter": "inside-the-machine"
 "title": "The speed ladder"

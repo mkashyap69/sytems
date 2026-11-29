@@ -1,6 +1,7 @@
 import type { Beat } from '@stackopolis/content-schema';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { gradeQuiz, gradeSequence, gradeSort, shuffledOrder } from '../scoring';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Btn, Card, Txt } from '../../ui/kit';
 import { C } from '../../ui/theme';
 
@@ -8,6 +9,8 @@ type Of<T extends Beat['type']> = Extract<Beat, { type: T }>;
 interface Props<T extends Beat['type']> {
   beat: Of<T>;
   onAdvance: () => void;
+  /** Reports each scored answer (quiz, sortIt, sequenceIt). */
+  onAnswer?: (correct: boolean) => void;
 }
 
 const Shell = ({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) => (
@@ -75,71 +78,252 @@ export function Tradeoff({ beat, onAdvance }: Props<'tradeoffDuel'>) {
   );
 }
 
-/** Simple fallback: multiple choice. */
-export function Quiz({ beat, onAdvance }: Props<'quiz'>) {
+const LETTERS = 'ABCDEFGH';
+
+/** Single choice. A wrong pick greys that choice out and offers a retry; the explanation shows after every answer. */
+export function Quiz({ beat, onAdvance, onAnswer }: Props<'quiz'>) {
   const [picked, setPicked] = useState<number | null>(null);
+  const [ruledOut, setRuledOut] = useState<number[]>([]);
+  const answered = picked !== null;
+  const ok = answered && gradeQuiz(picked, beat.answerIndex);
+  const pick = (i: number) => {
+    const correct = gradeQuiz(i, beat.answerIndex);
+    setPicked(i);
+    if (!correct) setRuledOut((r) => [...r, i]);
+    onAnswer?.(correct);
+  };
+  const footer = !answered ? null : ok ? (
+    <Btn testID="advance" label="Continue" onPress={onAdvance} />
+  ) : (
+    <Btn testID="retry" label="Try again" tone="dark" onPress={() => setPicked(null)} />
+  );
   return (
-    <Shell footer={picked !== null && <Btn testID="advance" label="Continue" onPress={onAdvance} />}>
-      <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.question}</Txt>
-      {beat.choices.map((c, i) => (
-        <Btn key={i} label={c} tone={picked === i ? (i === beat.answerIndex ? 'good' : 'dark') : 'sand'} disabled={picked !== null} onPress={() => setPicked(i)} />
-      ))}
-      {picked !== null && <Feedback ok={picked === beat.answerIndex} text={beat.explanation} />}
+    <Shell footer={footer}>
+      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>QUICK QUESTION</Txt>
+      <Txt testID="quiz-question" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.question}</Txt>
+      {beat.choices.map((c, i) => {
+        const isRight = ok && i === beat.answerIndex;
+        const isWrong = ruledOut.includes(i);
+        return (
+          <Btn
+            key={i}
+            testID={`quiz-choice-${i}`}
+            label={`${LETTERS[i] ?? i + 1}. ${c}${isRight ? '  (right)' : isWrong ? '  (not this one)' : ''}`}
+            tone={isRight ? 'good' : isWrong ? 'dark' : 'sand'}
+            disabled={answered || isWrong}
+            onPress={() => pick(i)}
+          />
+        );
+      })}
+      {answered && (
+        <View testID="quiz-feedback">
+          <Feedback ok={ok} text={ok ? beat.explanation : `That one is not it. ${beat.explanation}`} />
+        </View>
+      )}
     </Shell>
   );
 }
 
-/** Simple fallback: put each item in a bucket, then check. */
-export function SortIt({ beat, onAdvance }: Props<'sortIt'>) {
-  const [choice, setChoice] = useState<Record<number, string>>({});
-  const [checked, setChecked] = useState(false);
-  const done = beat.items.every((_, i) => choice[i] !== undefined);
-  const right = beat.items.filter((it, i) => choice[i] === it.bucket).length;
+const chip = (bg: string, border: string) => ({ backgroundColor: bg, borderColor: border, borderWidth: 2, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }) as const;
+
+/**
+ * Sort It: tap an item, then tap the bucket it belongs in (works the same on web and phones). Tap a placed item
+ * (with nothing picked) to take it back. Check grades every item; wrong ones return to the pool for another go.
+ */
+export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
+  const [placed, setPlaced] = useState<(string | undefined)[]>(() => beat.items.map(() => undefined));
+  const [selected, setSelected] = useState<number | null>(null);
+  const [result, setResult] = useState<boolean[] | null>(null);
+  const [locked, setLocked] = useState<boolean[]>(() => beat.items.map(() => false));
+  const done = placed.every((p) => p !== undefined);
+  const solved = result?.every(Boolean) ?? false;
+  const inPool = beat.items.map((_, i) => i).filter((i) => placed[i] === undefined);
+
+  const place = (bucket: string) => {
+    if (selected === null || result) return;
+    setPlaced((p) => p.map((b, i) => (i === selected ? bucket : b)));
+    setSelected(null);
+  };
+  const takeBack = (i: number) => {
+    if (result || locked[i]) return;
+    setPlaced((p) => p.map((b, j) => (j === i ? undefined : b)));
+  };
+  const check = () => {
+    const g = gradeSort(beat.items, placed);
+    setResult(g.right);
+    onAnswer?.(g.allRight);
+  };
+  const retry = () => {
+    if (!result) return;
+    setLocked(result);
+    setPlaced((p) => p.map((b, i) => (result[i] ? b : undefined)));
+    setResult(null);
+  };
+  const rightCount = result?.filter(Boolean).length ?? 0;
+  const footer = solved ? (
+    <Btn testID="advance" label="Continue" onPress={onAdvance} />
+  ) : result ? (
+    <Btn testID="retry" label="Try again" tone="dark" onPress={retry} />
+  ) : (
+    <Btn testID="check" label="Check" disabled={!done} onPress={check} />
+  );
+
   return (
-    <Shell footer={checked ? <Btn testID="advance" label="Continue" onPress={onAdvance} /> : <Btn label="Check" disabled={!done} onPress={() => setChecked(true)} />}>
-      <Txt style={{ fontSize: 20, fontWeight: '700' }}>{beat.prompt}</Txt>
-      {beat.items.map((it, i) => (
-        <Card key={i}>
-          <Txt style={{ fontWeight: '700' }}>{it.text}</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {beat.buckets.map((b) => (
-              <Btn key={b} small label={b} tone={choice[i] === b ? 'primary' : 'sand'} disabled={checked} onPress={() => setChoice((c) => ({ ...c, [i]: b }))} />
+    <Shell footer={footer}>
+      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>SORT IT</Txt>
+      <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.prompt}</Txt>
+      {!result && <Txt style={{ color: C.sub }}>{selected === null ? 'Tap an item, then tap the bucket it belongs in.' : 'Now tap a bucket.'}</Txt>}
+
+      {inPool.length > 0 && (
+        <View testID="sort-pool" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {inPool.map((i) => (
+            <Pressable
+              key={i}
+              testID={`sort-item-${i}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${beat.items[i]!.text}${selected === i ? ', picked' : ''}`}
+              accessibilityState={{ selected: selected === i }}
+              onPress={() => setSelected(selected === i ? null : i)}
+              style={selected === i ? chip('#DCE8FF', C.primary) : chip(C.card, C.line)}
+            >
+              <Txt style={{ fontWeight: '700' }}>{beat.items[i]!.text}</Txt>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      <View style={{ gap: 10 }}>
+        {beat.buckets.map((b, bi) => (
+          <Pressable
+            key={b}
+            testID={`sort-bucket-${bi}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Bucket ${b}`}
+            onPress={() => place(b)}
+            style={{
+              borderRadius: 16,
+              borderWidth: 2,
+              borderStyle: 'dashed',
+              borderColor: selected !== null && !result ? C.primary : C.sandDark,
+              backgroundColor: selected !== null && !result ? '#F0F5FF' : '#FBF8F2',
+              padding: 12,
+              gap: 8,
+              minHeight: 64,
+            }}
+          >
+            <Txt style={{ fontWeight: '800' }}>{b}</Txt>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {beat.items.map((it, i) => {
+                if (placed[i] !== b) return null;
+                const verdict = result ? (result[i] ? 'right' : 'wrong') : locked[i] ? 'right' : null;
+                return (
+                  <Pressable
+                    key={i}
+                    testID={`sort-placed-${i}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${it.text}, in ${b}${verdict === 'right' ? ', right' : verdict === 'wrong' ? ', not right' : ''}`}
+                    onPress={() => (selected !== null ? place(b) : takeBack(i))}
+                    style={verdict === 'right' ? chip('#E6F6EC', C.good) : verdict === 'wrong' ? chip('#FDE4E1', C.bad) : chip(C.card, C.line)}
+                  >
+                    <Txt style={{ fontWeight: '600' }}>{`${verdict === 'right' ? 'Right: ' : verdict === 'wrong' ? 'Not here: ' : ''}${it.text}`}</Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        ))}
+      </View>
+
+      {result && (
+        <View testID="sort-feedback">
+          <Feedback
+            ok={solved}
+            text={
+              solved
+                ? `Every item is in the right bucket. ${beat.items.map((it) => `${it.text}: ${it.bucket}`).join('. ')}.`
+                : `${rightCount} of ${beat.items.length} are right. The ones marked "Not here" go back to the pool so you can try them again.`
+            }
+          />
+        </View>
+      )}
+    </Shell>
+  );
+}
+
+/** Sequence It: tap the steps in order. Undo takes the last one back. Check grades; a wrong order keeps the correct start. */
+export function SequenceIt({ beat, onAdvance, onAnswer }: Props<'sequenceIt'>) {
+  const pool = useMemo(() => shuffledOrder(beat.steps.length), [beat.steps.length]);
+  const [order, setOrder] = useState<number[]>([]);
+  const [result, setResult] = useState<boolean[] | null>(null);
+  const full = order.length === beat.steps.length;
+  const solved = result?.every(Boolean) ?? false;
+
+  const take = (i: number) => {
+    if (result || order.includes(i)) return;
+    setOrder((o) => [...o, i]);
+  };
+  const check = () => {
+    const g = gradeSequence(order);
+    setResult(g.right);
+    onAnswer?.(g.allRight);
+  };
+  const retry = () => {
+    const firstWrong = result ? result.findIndex((r) => !r) : 0;
+    setOrder((o) => o.slice(0, Math.max(0, firstWrong)));
+    setResult(null);
+  };
+  const footer = solved ? (
+    <Btn testID="advance" label="Continue" onPress={onAdvance} />
+  ) : result ? (
+    <Btn testID="retry" label="Try again" tone="dark" onPress={retry} />
+  ) : (
+    <Btn testID="check" label="Check" disabled={!full} onPress={check} />
+  );
+
+  return (
+    <Shell footer={footer}>
+      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>SEQUENCE IT</Txt>
+      <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.prompt}</Txt>
+      {!result && <Txt style={{ color: C.sub }}>Tap the steps in the order they happen.</Txt>}
+
+      <Card testID="sequence-order" style={{ gap: 8, minHeight: 64 }}>
+        <Txt style={{ fontWeight: '800' }}>Your order</Txt>
+        {order.length === 0 && <Txt style={{ color: C.sub }}>Nothing yet.</Txt>}
+        {order.map((step, pos) => {
+          const verdict = result ? (result[pos] ? 'right' : 'wrong') : null;
+          return (
+            <View
+              key={step}
+              testID={`placed-${pos}`}
+              style={[chip(verdict === 'right' ? '#E6F6EC' : verdict === 'wrong' ? '#FDE4E1' : C.bg, verdict === 'right' ? C.good : verdict === 'wrong' ? C.bad : C.line), { flexDirection: 'row', gap: 8 }]}
+            >
+              <Txt style={{ fontWeight: '800' }}>{`${pos + 1}.`}</Txt>
+              <Txt style={{ flex: 1 }}>{beat.steps[step]}</Txt>
+              {verdict && <Txt style={{ fontWeight: '800', color: verdict === 'right' ? C.goodDark : C.badDark }}>{verdict === 'right' ? 'Right' : 'Not here'}</Txt>}
+            </View>
+          );
+        })}
+        {!result && order.length > 0 && <Btn testID="undo" small tone="sand" label="Undo" onPress={() => setOrder((o) => o.slice(0, -1))} />}
+      </Card>
+
+      {!solved && (
+        <View style={{ gap: 8 }}>
+          {pool
+            .filter((i) => !order.includes(i))
+            .map((i) => (
+              <Btn key={i} testID={`step-${i}`} label={beat.steps[i]!} tone="sand" disabled={!!result} onPress={() => take(i)} />
             ))}
-          </View>
-          {checked && <Txt style={{ color: choice[i] === it.bucket ? C.goodDark : C.badDark }}>{choice[i] === it.bucket ? 'Right' : `Not quite: it belongs in ${it.bucket}`}</Txt>}
-        </Card>
-      ))}
-      {checked && <Txt style={{ fontWeight: '700' }}>{`${right} of ${beat.items.length} right`}</Txt>}
-    </Shell>
-  );
-}
+        </View>
+      )}
 
-/** Simple fallback: tap the steps in order. */
-export function SequenceIt({ beat, onAdvance }: Props<'sequenceIt'>) {
-  const [taken, setTaken] = useState<number[]>([]);
-  const [miss, setMiss] = useState(false);
-  // Fixed shuffle: reverse the steps so the order is not given away.
-  const order = beat.steps.map((_, i) => i).reverse();
-  const done = taken.length === beat.steps.length;
-  return (
-    <Shell footer={done && <Btn testID="advance" label="Continue" onPress={onAdvance} />}>
-      <Txt style={{ fontSize: 20, fontWeight: '700' }}>{beat.prompt}</Txt>
-      {order.map((i) => (
-        <Btn
-          key={i}
-          testID={`step-${i}`}
-          label={taken.includes(i) ? `${taken.indexOf(i) + 1}. ${beat.steps[i]}` : beat.steps[i]!}
-          tone={taken.includes(i) ? 'good' : 'sand'}
-          disabled={taken.includes(i)}
-          onPress={() => {
-            if (i === taken.length) {
-              setTaken([...taken, i]);
-              setMiss(false);
-            } else setMiss(true);
-          }}
-        />
-      ))}
-      {miss && <Txt style={{ color: C.badDark, fontWeight: '700' }}>Not that one yet. Which step comes next?</Txt>}
+      {result && (
+        <View testID="sequence-feedback">
+          <Feedback
+            ok={solved}
+            text={solved ? 'Right. That is the order these steps happen in, start to finish.' : 'Some steps are in the wrong place. The first ones that are right stay, and you place the rest again.'}
+          />
+        </View>
+      )}
     </Shell>
   );
 }

@@ -13,36 +13,14 @@ export interface LevelLike {
   chapter: string;
   title: string;
   plainTitle?: string;
+  /** Teaching position inside the chapter. */
+  order?: number;
   concepts: readonly string[];
 }
 export interface BundleLike {
   world: Record<string, WorldLike>;
   level: Record<string, LevelLike>;
 }
-
-/**
- * Teaching order of levels inside a chapter. The content schema has no per-level order yet, so
- * this list is the source of truth; levels not listed come after, sorted by id.
- * TODO: move to an `order` field on levels (content-schema) and delete this list.
- */
-export const LEVEL_ORDER: readonly string[] = [
-  'w0.order-slip',
-  'w0.three-rooms',
-  'w0.chef-and-roads',
-  'w0.speed-ladder',
-  'w0.counting-bits',
-  'w0.rush-math',
-  'w0.grand-opening',
-  'w0.one-kitchen',
-  'w0.lemonade-online',
-  'w1.house-and-door',
-  'w1.postcards-and-offices',
-  'w1.registered-or-postcard',
-  'w1.dont-flood-the-road',
-  'w1.name-to-address',
-  'w1.moving-day',
-  'w1.ready-shelf',
-];
 
 export interface BuiltCurriculum {
   curriculum: Curriculum;
@@ -54,10 +32,13 @@ export interface BuiltCurriculum {
   levelsOfConcept: Record<string, string[]>;
 }
 
-export function buildCurriculum(bundle: BundleLike, order: readonly string[] = LEVEL_ORDER): BuiltCurriculum {
-  const rank = new Map(order.map((id, i) => [id, i] as const));
-  const byRank = (a: LevelLike, b: LevelLike) =>
-    (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Levels by their `order` (missing order last), then by id. */
+export function byLevelOrder(a: LevelLike, b: LevelLike): number {
+  return (a.order ?? Infinity) - (b.order ?? Infinity) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
+export function buildCurriculum(bundle: BundleLike): BuiltCurriculum {
+  const byRank = byLevelOrder;
 
   const levels = Object.values(bundle.level);
   const worlds = Object.values(bundle.world).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));

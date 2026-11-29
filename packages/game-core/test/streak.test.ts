@@ -169,7 +169,11 @@ describe('repair', () => {
   });
   it('repair window is the next calendar day only', () => {
     const s = replay([onboard(10), dayAt(0), dayAt(1), level(T0 + 4 * DAY, 50), level(T0 + 4 * DAY + 5, 50)]);
-    // day 3 is repaired, day 2 stays missed: streak is 2 (not 4)
-    expect(streakInfo(s, T0 + 4 * DAY + 100).current).toBe(2);
+    // day 2 stays missed, so there is no live streak for day 4's double goal to repair: streak is 1
+    expect(streakInfo(s, T0 + 4 * DAY + 100).current).toBe(1);
+  });
+  it("a new player's first double-goal day does not invent a repaired day", () => {
+    const s = replay([onboard(10), level(T0, 50), level(T0 + 5, 50)]);
+    expect(streakInfo(s, T0 + 100).current).toBe(1);
   });
 });

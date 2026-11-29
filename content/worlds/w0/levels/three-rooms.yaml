@@ -1,5 +1,6 @@
 "kind": "level"
 "id": "w0.three-rooms"
+"order": 2
 "world": "w0"
 "chapter": "what-is-a-system"
 "title": "Window, kitchen and storeroom"

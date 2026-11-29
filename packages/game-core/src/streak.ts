@@ -25,10 +25,13 @@ export function countedDays(state: PlayerState): Map<string, DayKind> {
   const out = new Map<string, DayKind>();
   for (const [d, a] of Object.entries(state.days)) if (a.met) out.set(d, 'active');
   for (const d of Object.keys(state.frozenDays)) if (!out.has(d)) out.set(d, 'frozen');
+  // A double-goal day repairs the missed day before it, but only if a streak was alive the day before
+  // that. Without this, a brand-new player's first big day would invent a streak day out of nothing.
+  const base = new Set(out.keys());
   for (const [d, a] of Object.entries(state.days)) {
     if (!a.doubleMet) continue;
     const prev = addDays(d, -1);
-    if (!out.has(prev)) out.set(prev, 'repaired');
+    if (!out.has(prev) && base.has(addDays(prev, -1))) out.set(prev, 'repaired');
   }
   return out;
 }

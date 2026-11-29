@@ -5,18 +5,42 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIRST_LEVEL_ID, getLevel } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
 import { xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
-import { initLevel, levelReducer, progressOf } from '../../features/level/reducer';
+import { initLevel, levelReducer, levelStars, progressOf } from '../../features/level/reducer';
+import { devOverride, levelAccess } from '../../features/progress/guard';
+import { conceptForScored } from '../../features/level/scoring';
 import { createId } from '../../features/progress/store';
-import { record, progress as progressStore } from '../../features/progress';
+import { curriculum, record, progress as progressStore, usePlayer } from '../../features/progress';
 import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';
-import { Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
+import { BlockFace, Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
 import { C } from '../../features/ui/theme';
 
 export default function LevelScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, dev } = useLocalSearchParams<{ id: string; dev?: string }>();
+  const { state, ready } = usePlayer();
   const level = getLevel(id ?? FIRST_LEVEL_ID);
   if (!level) return <Missing id={String(id)} />;
+  // Wait for saved progress before judging: a fresh state would make every level look locked.
+  if (!ready) return <SafeAreaView style={{ flex: 1 }} testID="level-loading" />;
+  const access = levelAccess(curriculum, state, level.id, devOverride(typeof __DEV__ !== 'undefined' && __DEV__, dev));
+  if (!access.allowed) return <NotYet previousId={access.previousId} nextId={access.nextUnlockedId} />;
   return <Player level={level} />;
+}
+
+function NotYet({ previousId, nextId }: { previousId: string | null; nextId: string | null }) {
+  const router = useRouter();
+  const prevTitle = previousId ? (getLevel(previousId)?.title ?? previousId) : null;
+  const nextTitle = nextId ? (getLevel(nextId)?.title ?? nextId) : null;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }} testID="level-locked">
+      <BlockFace name="Wren" size={72} />
+      <Txt style={{ fontSize: 26, fontWeight: '800' }}>Not yet</Txt>
+      <Txt style={{ fontSize: 18, textAlign: 'center', lineHeight: 26 }}>
+        {prevTitle ? `Finish "${prevTitle}" first, then this one opens.` : 'This level opens once the ones before it are done.'}
+      </Txt>
+      {nextId && <Btn testID="locked-go-next" label={`Go to: ${nextTitle}`} onPress={() => router.replace(`/level/${nextId}`)} />}
+      <Btn testID="locked-home" tone="sand" label="Back to town" onPress={() => router.dismissTo('/')} />
+    </SafeAreaView>
+  );
 }
 
 function Missing({ id }: { id: string }) {
@@ -37,7 +61,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const [attempt] = useState(() => createId(progressStore.now()));
   const startRemaining = useRef(getRemaining());
   const finished = useRef(false);
-  const finalStars = Math.max(1, state.stars) as 1 | 2 | 3;
+  const finalStars = levelStars(state);
+  const answerCount = useRef(0);
 
   useEffect(() => {
     record({ id: `ss:${attempt}`, type: 'SessionStarted' });
@@ -108,6 +133,16 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
             step={state.step}
             onAdvance={() => dispatch({ type: 'advance' })}
             onBuildResult={(passed, stars) => dispatch({ type: 'buildResult', passed, stars })}
+            onAnswer={(correct) => {
+              dispatch({ type: 'answered', correct });
+              const scoredIndex = Math.max(0, state.scoredBeats.indexOf(state.beatIndex));
+              record({
+                id: `ba:${attempt}:${answerCount.current++}`,
+                type: 'BeatAnswered',
+                conceptId: conceptForScored(level.concepts, scoredIndex),
+                correct,
+              });
+            }}
           />
         </View>
       )}

@@ -252,6 +252,8 @@ export const LevelSchema = z
     chapter: slug,
     title: text,
     plainTitle: text,
+    /** Teaching position inside the chapter (lower first). Unique per chapter; levels without one sort by id after. */
+    order: z.number().int().min(0).optional(),
     concepts: z.array(slug).min(1),
     minutes: z.number().int().min(1).max(20),
     beats: z.array(BeatSchema).length(7, "a level needs exactly 7 beats"),

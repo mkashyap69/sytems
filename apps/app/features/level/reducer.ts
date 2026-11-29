@@ -1,4 +1,6 @@
 // Pure beat sequencing for the level player.
+import { isScored, starsForRetries } from './scoring';
+
 export interface BeatLike {
   type: string;
   lines?: readonly unknown[];
@@ -17,11 +19,17 @@ export interface LevelState {
   buildPassed: boolean;
   stars: Stars;
   finished: boolean;
+  /** Indexes of the scored beats (quiz, sortIt, sequenceIt). */
+  scoredBeats: number[];
+  /** Wrong answers so far, by beat index. */
+  wrong: Record<number, number>;
 }
 
 export type LevelAction =
   | { type: 'advance' }
   | { type: 'buildResult'; passed: boolean; stars: Stars }
+  /** A scored answer on the current beat. */
+  | { type: 'answered'; correct: boolean }
   | { type: 'restart' };
 
 export function stepCount(beat: BeatLike): number {
@@ -39,6 +47,8 @@ export function initLevel(beats: readonly BeatLike[]): LevelState {
     buildPassed: false,
     stars: 0,
     finished: false,
+    scoredBeats: beats.flatMap((b, i) => (isScored(b.type) ? [i] : [])),
+    wrong: {},
   };
 }
 
@@ -55,8 +65,12 @@ export function levelReducer(state: LevelState, action: LevelAction): LevelState
       if (!action.passed) return state;
       return { ...state, buildPassed: true, stars: Math.max(state.stars, action.stars) as Stars };
     }
+    case 'answered': {
+      if (action.correct) return state;
+      return { ...state, wrong: { ...state.wrong, [state.beatIndex]: (state.wrong[state.beatIndex] ?? 0) + 1 } };
+    }
     case 'restart':
-      return { ...state, beatIndex: 0, step: 0, buildPassed: false, stars: 0, finished: false };
+      return { ...state, beatIndex: 0, step: 0, buildPassed: false, stars: 0, finished: false, wrong: {} };
   }
 }
 
@@ -67,4 +81,10 @@ export function progressOf(state: LevelState): number {
   if (total === 0) return 0;
   const within = state.step / (state.stepCounts[state.beatIndex] ?? 1);
   return (state.beatIndex + within) / total;
+}
+
+/** Stars for the finished level: from the build when there is one, else from first-try answers. */
+export function levelStars(state: LevelState): 1 | 2 | 3 {
+  if (state.buildIndex >= 0) return Math.max(1, state.stars) as 1 | 2 | 3;
+  return starsForRetries(state.scoredBeats.map((i) => state.wrong[i] ?? 0));
 }

@@ -115,12 +115,9 @@ export function createProgressStore(opts: {
 }
 
 /**
- * First launch, until onboarding exists: Regular goal (10 minutes) and the device's UTC offset.
- * Fixed ids make this safe to call on every start.
+ * Records the device's UTC offset on first launch. The daily goal is not defaulted here: onboarding records it
+ * (and a skipped goal step ends with Regular, 10 minutes). Fixed id makes this safe to call on every start.
  */
 export function ensureDefaults(store: ProgressStore, tzOffsetMinutes: number): void {
-  const { state, events } = store.getSnapshot();
-  if (state.settings.onboarded || events.some((e) => e.type === 'DailyGoalChanged' || e.type === 'OnboardingCompleted')) return;
   store.record({ id: 'default-timezone', type: 'TimezoneChanged', tz: tzOffsetMinutes });
-  store.record({ id: 'default-daily-goal', type: 'DailyGoalChanged', dailyGoalMinutes: 10 });
 }

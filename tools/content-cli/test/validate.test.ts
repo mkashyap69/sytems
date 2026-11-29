@@ -1,7 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkBuildBeat, compile, findRepoRoot, uncoveredConcepts, validateDir } from "../src/lib.ts";
+import { checkBuildBeat, checkLevelOrders, compile, findRepoRoot, uncoveredConcepts, validateDir } from "../src/lib.ts";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const fx = (n: string) => join(dir, "fixtures", n);
@@ -75,5 +75,24 @@ describe("validateDir", () => {
     const r = validateDir(fx("good"));
     expect(Object.keys(compile(r.files).concept).sort()).toEqual(["cache", "request"]);
     expect(uncoveredConcepts(r.files)).toEqual(["cache", "request"]);
+  });
+});
+
+describe("checkLevelOrders", () => {
+  const real = validateDir(join(findRepoRoot(dir), "content")).files.filter((f) => f.data.kind === "level");
+  const base = real[0]!;
+  const copy = (path: string, id: string, order: number | undefined, chapter?: string): (typeof real)[number] => ({
+    path,
+    data: { ...(base.data as object), id, order, ...(chapter ? { chapter } : {}) } as (typeof real)[number]["data"],
+  });
+  it("accepts the real content", () => {
+    expect(checkLevelOrders(real)).toEqual([]);
+  });
+  it("reports the same order twice in one chapter, but not across chapters", () => {
+    expect(checkLevelOrders([copy("a.yaml", "w0.a", 1), copy("b.yaml", "w0.b", 1)])).toEqual([
+      expect.stringContaining("b.yaml: order duplicate order 1"),
+    ]);
+    expect(checkLevelOrders([copy("a.yaml", "w0.a", 1), copy("b.yaml", "w0.b", 1, "other")])).toEqual([]);
+    expect(checkLevelOrders([copy("a.yaml", "w0.a", undefined), copy("b.yaml", "w0.b", undefined)])).toEqual([]);
   });
 });

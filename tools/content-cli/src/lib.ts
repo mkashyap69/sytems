@@ -71,6 +71,21 @@ export function checkBuildBeat(beat: BuildBeat): string[] {
   return errors;
 }
 
+/** Level `order` must be unique within a chapter. */
+export function checkLevelOrders(files: LoadedFile[]): string[] {
+  const errors: string[] = [];
+  const seen = new Map<string, LoadedFile>();
+  for (const f of files) {
+    const d = f.data;
+    if (d.kind !== "level" || d.order === undefined) continue;
+    const key = `${d.world}/${d.chapter}/${d.order}`;
+    const prev = seen.get(key);
+    if (prev) errors.push(`${f.path}: order duplicate order ${d.order} in chapter "${d.chapter}" (also in ${prev.path})`);
+    else seen.set(key, f);
+  }
+  return errors;
+}
+
 export function validateDir(contentDir: string): Report {
   const errors: string[] = [];
   const files: LoadedFile[] = [];
@@ -106,6 +121,8 @@ export function validateDir(contentDir: string): Report {
     if (prev) errors.push(`${f.path}: id duplicate ${f.data.kind} id "${f.data.id}" (also in ${prev.path})`);
     else m.set(f.data.id, f);
   }
+
+  errors.push(...checkLevelOrders(files));
 
   for (const f of files) {
     const d = f.data;

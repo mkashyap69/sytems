@@ -101,26 +101,35 @@ describe('progress store', () => {
 });
 
 describe('ensureDefaults', () => {
-  it('records the Regular goal once, even when called again or after a reload', async () => {
+  it('records the timezone once, even when called again or after a reload', async () => {
     const a = make();
     await a.store.load();
     ensureDefaults(a.store, 60);
     ensureDefaults(a.store, 60);
-    expect(a.store.getSnapshot().events.filter((e) => e.type === 'DailyGoalChanged')).toHaveLength(1);
-    expect(a.store.getSnapshot().state.settings).toMatchObject({ dailyGoalMinutes: 10, tz: 60 });
+    expect(a.store.getSnapshot().events.filter((e) => e.type === 'TimezoneChanged')).toHaveLength(1);
+    expect(a.store.getSnapshot().state.settings.tz).toBe(60);
     await a.store.flush();
     const b = make(a.data);
     await b.store.load();
     ensureDefaults(b.store, 60);
-    expect(b.store.getSnapshot().events).toHaveLength(2);
+    expect(b.store.getSnapshot().events).toHaveLength(1);
   });
 
-  it('does not override a goal the player picked', async () => {
+  it('does not set a goal or mark the player as onboarded', async () => {
     const { store } = make();
     await store.load();
-    store.record({ type: 'DailyGoalChanged', dailyGoalMinutes: 20 });
     ensureDefaults(store, 0);
-    expect(store.getSnapshot().state.settings.dailyGoalMinutes).toBe(20);
+    expect(store.getSnapshot().events.some((e) => e.type === 'DailyGoalChanged' || e.type === 'OnboardingCompleted')).toBe(false);
+    expect(store.getSnapshot().state.settings.onboarded).toBe(false);
+  });
+
+  it('onboarding records the goal the player picked', async () => {
+    const { store } = make();
+    await store.load();
+    ensureDefaults(store, 0);
+    store.record({ id: 'dg', type: 'DailyGoalChanged', dailyGoalMinutes: 20 });
+    store.record({ id: 'oc', type: 'OnboardingCompleted', dailyGoalMinutes: 20 });
+    expect(store.getSnapshot().state.settings).toMatchObject({ dailyGoalMinutes: 20, onboarded: true });
   });
 
   it('a level done today then a review due after a day', async () => {

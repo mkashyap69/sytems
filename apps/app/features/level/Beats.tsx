@@ -11,9 +11,10 @@ interface Props {
   step: number;
   onAdvance: () => void;
   onBuildResult: (passed: boolean, stars: Stars) => void;
+  onAnswer: (correct: boolean) => void;
 }
 
-export function BeatView({ beat, step, onAdvance, onBuildResult }: Props) {
+export function BeatView({ beat, step, onAdvance, onBuildResult, onAnswer }: Props) {
   switch (beat.type) {
     case 'story':
       return <Story beat={beat} step={step} onAdvance={onAdvance} />;
@@ -28,11 +29,11 @@ export function BeatView({ beat, step, onAdvance, onBuildResult }: Props) {
     case 'pocketIt':
       return <PocketIt beat={beat} onAdvance={onAdvance} />;
     case 'quiz':
-      return <Quiz beat={beat} onAdvance={onAdvance} />;
+      return <Quiz beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
     case 'sortIt':
-      return <SortIt beat={beat} onAdvance={onAdvance} />;
+      return <SortIt beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
     case 'sequenceIt':
-      return <SequenceIt beat={beat} onAdvance={onAdvance} />;
+      return <SequenceIt beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
   }
 }
 

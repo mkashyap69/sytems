@@ -8,11 +8,11 @@ const D0 = Date.UTC(2026, 0, 5, 12);
 const bundle: BundleLike = {
   world: { w0: { id: 'w0', title: 'W', order: 0, chapters: [{ id: 'a', title: 'A' }] } },
   level: {
-    'w0.one': { id: 'w0.one', world: 'w0', chapter: 'a', title: 'One', concepts: ['c1'] },
-    'w0.two': { id: 'w0.two', world: 'w0', chapter: 'a', title: 'Two', concepts: ['c2'] },
+    'w0.one': { id: 'w0.one', world: 'w0', chapter: 'a', title: 'One', order: 1, concepts: ['c1'] },
+    'w0.two': { id: 'w0.two', world: 'w0', chapter: 'a', title: 'Two', order: 2, concepts: ['c2'] },
   },
 };
-const { curriculum } = buildCurriculum(bundle, ['w0.one', 'w0.two']);
+const { curriculum } = buildCurriculum(bundle);
 
 let n = 0;
 const ev = (e: Record<string, unknown>): GameEvent => ({ id: `e${n++}`, ...e }) as GameEvent;

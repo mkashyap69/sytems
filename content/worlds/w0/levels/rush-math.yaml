@@ -1,5 +1,6 @@
 "kind": "level"
 "id": "w0.rush-math"
+"order": 6
 "world": "w0"
 "chapter": "counting-things"
 "title": "Orders per second"
