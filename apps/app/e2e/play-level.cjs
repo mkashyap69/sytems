@@ -45,6 +45,12 @@ async function main() {
   try {
     await page.goto(base + '/', { waitUntil: 'load' });
     await tid('start-session').waitFor();
+    assert.match(await tid('graphics-toggle').innerText(), /Graphics: Auto/);
+    await tid('graphics-toggle').click();
+    assert.match(await tid('graphics-toggle').innerText(), /Graphics: High/);
+    await tid('graphics-toggle').click();
+    await tid('graphics-toggle').click();
+    assert.match(await tid('graphics-toggle').innerText(), /Graphics: Auto/);
     assert.match(await tid('session-timer').innerText(), /12:00/);
     await shot('01-home');
     step('home shows Start session with 12:00');
@@ -76,6 +82,16 @@ async function main() {
     assert.match(await label(), /^4 of 7/);
     await tid('run').waitFor();
     await page.waitForTimeout(1500); // let the 3D scene render
+    // Headless Chromium uses software WebGL, so the tier benchmark finds the low tier and offers the Map.
+    try {
+      await tid('map-banner').waitFor({ timeout: 8000 });
+      await shot('04b-map-banner');
+      await tid('banner-keep').click();
+      await tid('map-banner').waitFor({ state: 'detached' });
+      step('low-tier banner shown and dismissed with Keep City');
+    } catch {
+      step('low-tier banner not shown (fast GPU)');
+    }
     await shot('05-build-empty');
 
     // First run without the cache must fail and mention the Storeroom.
@@ -170,4 +186,7 @@ async function main() {
   }
 }
 
-main();
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

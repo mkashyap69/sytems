@@ -46,7 +46,7 @@ The export uses `web.output: "single"` (one `index.html`), so any static host ne
 The native path has been typechecked and written, but never run. Treat it as untested.
 
 - Does `@react-three/fiber/native` plus expo-gl start on SDK 58 at all (iOS, Android)? Does `RoundedBoxGeometry` import cleanly in Metro on native?
-- Native camera control: `OrbitControls` needs DOM events, so native currently auto-orbits slowly. TODO: drive the camera with Gesture Handler pan and pinch.
+- Native camera control: now raw touch events driving a pure orbit model (`features/city/camera.ts`); needs a real-device check (see Testing on your phone). Gesture Handler was not used.
 - Shadows and `InstancedMesh` per-instance colour on expo-gl on a mid-range Android phone.
 - Real frame rate, memory and load time on a mid-range Android phone, an iPhone, and Safari and Chrome on a real GPU.
 - The FPS counter is measured in the render loop, so it only shows what the scene achieves, not dropped frames from the system.
@@ -58,7 +58,39 @@ Headless Chromium here uses software WebGL (no GPU). It showed about 8 to 10 FPS
 
 Screenshots are in `spike-screenshots/` (`home.png`, `play.png`, `map.png`).
 
+## Testing on your phone
+
+1. `pnpm install` at the repo root, then `pnpm --filter @stackopolis/app start`. Put the phone and computer on the same network, install Expo Go, scan the QR code. (Tunnel mode: `npx expo start --tunnel`.) If Expo Go lacks a native module, build a dev client with `npx expo run:ios` or `npx expo run:android`.
+2. Start the session and reach the build beat (beat 4 of 7). The City view appears.
+3. What to check:
+   - Frame counter in City: note it at 100, 150 and 200 Pips (the tier and Pip cap limit the count; set Graphics to High on the home screen to lift the cap and shadows).
+   - Tier chosen: after about 2 s the benchmark stores high, mid or low. Home screen shows Graphics: Auto, High or Low (tap to cycle). Record the tier your phone gets. To re-run it, clear app data (the stored tier is kept once measured).
+   - Low tier: the banner "This phone works best in Map view" appears once, with Switch and Keep City.
+   - Camera: one-finger drag orbits and never goes under the ground; two-finger pinch zooms (clamped); double tap resets; at the farthest zoom, pinching in again opens the Map.
+   - Tap the lot: pick the cache in the palette, tap the glowing lot, it places. A drag that ends over the lot must not place.
+   - Map fallback: the City/Map switch works, the Map is smooth and readable, run a level there start to finish.
+   - Reduced motion (system setting on): no camera easing, fewer Pips.
+
 ## Phase 0 go/no-go checklist
+
+Targets come from docs/04 section 12. Record results per device.
+
+| Check | Go if (docs/04 section 12) | Result |
+|---|---|---|
+| Scene renders (no blank screen, no crash) | Renders on Android, iPhone, Safari, Chrome | |
+| Cold start to interactive city, mid-range Android | Under 2.5 s | |
+| City frame rate, mid-range phone | 60 fps target, 30 fps floor (about 12 buildings, 160 Pips-equivalent) | |
+| Map view frame rate | 60 fps | |
+| Tier benchmark | Picks a sensible tier; low tier shows the Map banner | |
+| Touch camera | Orbit, pinch, double tap smooth; no scroll fighting | |
+| Tap the lot | Places on first tap; drags never place | |
+| Memory after 5 minutes | No growth, under about 400 MB | |
+| Battery or heat after 10 minutes | Not noticeably hot | |
+| Web initial JS | About 300 KB gzipped or less (excluding the lazy canvas) | |
+
+Go if the first rows pass on the mid-range Android with tier mid or better. No-go on 3D for a platform if tier low covers a large share of target phones: keep 3D on web and strong phones and make the Map the main mobile experience.
+
+## Phase 0 go/no-go checklist (original spike version)
 
 Run on: mid-range Android phone, iPhone, Safari, Chrome. Record the result in the table.
 

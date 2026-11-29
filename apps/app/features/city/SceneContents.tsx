@@ -250,7 +250,7 @@ function buildPath(layout: Layout, kind: 'read' | 'write'): Path {
 
 const COLOR_OBJ = { read: new THREE.Color(COLORS.read), write: new THREE.Color(COLORS.write) };
 
-function Pips({ layout, frameRef }: { layout: Layout; frameRef: FrameRef }) {
+function Pips({ layout, frameRef, maxPips, stress }: { layout: Layout; frameRef: FrameRef; maxPips: number; stress: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const geo = useBlock(0.42, 0.42, 0.42, 0.1);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -286,7 +286,7 @@ function Pips({ layout, frameRef }: { layout: Layout; frameRef: FrameRef }) {
     if (!m) return;
     const dt = Math.min(rawDt, 0.1);
     const frame = frameRef.current;
-    m.count = Math.min(frame.pipCount, MAX_PIPS);
+    m.count = stress ? Math.min(STRESS_PIPS, MAX_PIPS) : Math.min(frame.pipCount, maxPips, MAX_PIPS);
     const t = state.clock.elapsedTime;
     for (let i = 0; i < m.count; i++) {
       const p = pips[i]!;
@@ -390,15 +390,23 @@ function maxUtil(frame: Frame, path: Path): number {
   return m;
 }
 
+/** Pip count used while the tier benchmark runs, so it measures a busy town. */
+const STRESS_PIPS = 150;
+
 export interface SceneContentsProps {
   layout: Layout;
   frameRef: FrameRef;
   slot: Slot | null;
   slotActive: boolean;
   onPlace: () => void;
+  /** Device tier limits. Defaults are the high tier. */
+  shadows?: boolean;
+  maxPips?: number;
+  /** Render STRESS_PIPS Pips regardless of the frame (tier benchmark). */
+  stress?: boolean;
 }
 
-export function SceneContents({ layout, frameRef, slot, slotActive, onPlace }: SceneContentsProps) {
+export function SceneContents({ layout, frameRef, slot, slotActive, onPlace, shadows = true, maxPips = MAX_PIPS, stress = false }: SceneContentsProps) {
   const byId = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n])), [layout]);
   return (
     <>
@@ -407,7 +415,7 @@ export function SceneContents({ layout, frameRef, slot, slotActive, onPlace }: S
       <directionalLight
         position={[-12, 22, 14]}
         intensity={1.5}
-        castShadow
+        castShadow={shadows}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-left={-26}
@@ -428,7 +436,7 @@ export function SceneContents({ layout, frameRef, slot, slotActive, onPlace }: S
         <Building key={n.id} node={n} frameRef={frameRef} />
       ))}
       {slot && <EmptyLot slot={slot} active={slotActive} onPlace={onPlace} />}
-      <Pips layout={layout} frameRef={frameRef} />
+      <Pips layout={layout} frameRef={frameRef} maxPips={maxPips} stress={stress} />
     </>
   );
 }

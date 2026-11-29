@@ -17,3 +17,8 @@ export const PINCH_OUT_RATIO = 1.35;
 export function isPinchOut(startDistance: number | null, now: number | null, ratio = PINCH_OUT_RATIO): boolean {
   return startDistance !== null && startDistance > 10 && now !== null && now / startDistance >= ratio;
 }
+
+/** Fingers moved together by at least this ratio (the inverse of PINCH_OUT_RATIO). */
+export function isPinchIn(startDistance: number | null, now: number | null, ratio = PINCH_OUT_RATIO): boolean {
+  return startDistance !== null && startDistance > 10 && now !== null && now > 0 && startDistance / now >= ratio;
+}

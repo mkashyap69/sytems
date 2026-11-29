@@ -8,6 +8,7 @@ import { Platform, ScrollView, View } from 'react-native';
 import { CityScene } from '../../city/CityScene';
 import { findSlot, layoutGraph, placeInSlot, removeNode } from '../../city/layout';
 import { MapView } from '../../city/MapView';
+import { answerMapBanner, useMapBanner } from '../../city/graphics';
 import { isPinchOut, touchDistance } from '../../city/pinch';
 import { IDLE_FRAME } from '../../city/playback';
 import { usePlayback } from '../../city/usePlayback';
@@ -43,6 +44,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
   const [note, setNote] = useState('');
   const [box, setBox] = useState({ w: 360, h: 300 });
   const pinchStart = useRef<number | null>(null);
+  const showBanner = useMapBanner() && view === 'city';
 
   const runRef = useRef<Run | null>(null);
   const onResultRef = useRef(onResult);
@@ -109,10 +111,12 @@ export function Build({ beat, onResult, onAdvance }: Props) {
         style={{ flex: 1, backgroundColor: view === 'city' ? '#DDEBF2' : C.bg, overflow: 'hidden' }}
         onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         onTouchStart={(e) => {
+          if (Platform.OS !== 'web') return; // native: CityScene owns the touch camera and the pinch to Map
           pinchStart.current = touchDistance(e.nativeEvent.touches);
         }}
         onTouchMove={(e) => {
-          // Pinch out on the City to open the Map. Untested on a real device.
+          if (Platform.OS !== 'web') return;
+          // Web touch: spread fingers on the City to open the Map. OrbitControls handles the camera.
           if (view === 'city' && isPinchOut(pinchStart.current, touchDistance(e.nativeEvent.touches))) {
             pinchStart.current = null;
             setView('map');
@@ -123,7 +127,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
         }}
       >
         {view === 'city' ? (
-          <CityScene layout={layout} frameRef={frameRef} slot={slot} slotActive={selected === 'cache'} onPlace={place} />
+          <CityScene layout={layout} frameRef={frameRef} slot={slot} slotActive={selected === 'cache'} onPlace={place} onOpenMap={() => setView('map')} />
         ) : (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <MapView layout={layout} frame={f} slot={slot} slotActive={selected === 'cache'} onPlace={place} width={sceneW} />
@@ -137,6 +141,16 @@ export function Build({ beat, onResult, onAdvance }: Props) {
             ))}
           </View>
         </View>
+
+        {showBanner && (
+          <View testID="map-banner" style={{ position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: C.card, borderRadius: 14, padding: 10, gap: 8, borderWidth: 1, borderColor: C.line }}>
+            <Txt style={{ fontSize: 14, fontWeight: '700' }}>This phone works best in Map view</Txt>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Btn testID="banner-switch" small tone="primary" label="Switch" onPress={() => { answerMapBanner(); setView('map'); }} />
+              <Btn testID="banner-keep" small tone="sand" label="Keep City" onPress={answerMapBanner} />
+            </View>
+          </View>
+        )}
 
         <View style={{ position: 'absolute', top: 58, left: 10, gap: 6 }} pointerEvents="none">
           {showChips && (
