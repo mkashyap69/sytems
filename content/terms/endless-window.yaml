@@ -1,0 +1,5 @@
+kind: term
+id: endless-window
+plain: "The endless window"
+real: "Infinite feed client"
+oneLiner: "A scrolling feed that loads pages by cursor, shows only visible rows, updates likes instantly and keeps working offline."

@@ -1,0 +1,76 @@
+kind: level
+id: w2.feed-under-pressure
+world: w2
+chapter: infinite-feed
+order: 54
+title: "Capstone: the endless window under pressure"
+plainTitle: "Stress-testing the infinite feed, and telling it in an interview"
+concepts: [infinite-feed-client]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "A reader flicked her thumb hard and the board showed white gaps for a moment. Another reader came back from a phone call and found the board back at the top, with a story that had been deleted still sitting there." }
+      - { speaker: "Wren", text: "Every design looks good on a calm day. Interviewers push on the rough days, so we will too." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "When the thumb flicks fast, the window must dress the spots ahead before the reader gets there. It keeps a few spare spots above and below the view."
+      - plain: "Pictures that arrive late must not push the words around. Each picture's shape is known in advance, so its spot is reserved."
+      - plain: "A reader who leaves and comes back should land exactly where they were, with the old stories shown first while fresh ones are fetched."
+      - plain: "A story may be deleted after it was sent to the window. The next fetch tells the window to remove it, and the window never shows the same story twice."
+      - plain: "The measure of success is the reader's experience: how soon the first story shows, and how quickly the heart answers a tap."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Spare spots above and below the view, and reserved picture shapes, keep the window smooth under a fast thumb."
+        reveal: { term: visible-mannequins, definition: "List virtualization with an overscan buffer. Fixed or cached row heights and known image ratios stop layout shift." }
+      - plain: "Showing the old board at once on return, then updating it, is the same trick as yesterday's board."
+        reveal: { term: yesterday-board, definition: "Stale-while-revalidate: instant paint from the saved copy, background refresh, and deletions reconciled by id." }
+  - beat: play
+    type: sequenceIt
+    prompt: "Put the interview walk-through for the feed client in the order a strong candidate would take it."
+    steps:
+      - "Clarify: ranked or chronological, media-heavy, offline needed, how many readers"
+      - "Estimate: readers, pages per session, requests per second at breakfast peak, and bytes per page"
+      - "Contract: GET /feed with a cursor and limit, and an idempotent PUT for likes"
+      - "Data: a posts store by id, a feed list of ids with cursors, and a local copy on the device"
+      - "Sketch: window with a virtualized list and cache, host gate, feed API, shelf and database"
+      - "Deep dive: cursor against offset, virtualization and layout shift, optimistic likes and rollback, the offline outbox"
+      - "Stress test: duplicates and deletions, an expired cursor, a slow network, a hot first page, and what to measure"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin deletes a story the reader has already loaded, then expires the bookmark for the next page. The next request answers 'cursor expired', and the window shows an error box and stops loading."
+    question: "How should a strong design respond?"
+    options:
+      - text: "Treat an expired cursor as a signal to refetch from the top and merge by id, drop deleted posts, keep the reader's place when possible, and show a retry instead of a dead end."
+        correct: true
+      - text: "Never expire cursors, so this cannot occur."
+        correct: false
+      - text: "Reload the whole page and discard everything the reader loaded."
+        correct: false
+    explanation: "Cursors age, whether from a time limit, a changed ranking, or a deleted anchor row, so the window must expect failure and recover gracefully. Merging by id keeps what the reader loaded and removes what is gone. A cursor that never expires would pin old server state forever. Reloading everything loses the reader's place, which is the cost the cursor design was meant to avoid. Log the expiries, since a rise in them signals a server-side problem."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Stories have different heights because of text and pictures. How should the virtualized list size its rows?"
+    options:
+      - label: "Measure each row once it renders, cache the height, and reserve picture shapes in advance"
+        pros: ["Handles real, variable content", "Scrollbar and position become accurate as rows are measured"]
+        cons: ["More complex than fixed sizes", "Estimates can make the scrollbar jump until rows are measured"]
+      - label: "Force every row to the same fixed height"
+        pros: ["Very simple and fast", "Scroll position is always exact"]
+        cons: ["Cuts off long text or wastes space on short stories", "Poor fit for a mixed feed of text and media"]
+    bestOption: 0
+    explanation: "A news feed is full of variable content, so measuring and caching heights is the normal approach, with picture aspect ratios supplied by the server so layout does not shift when images load. Fixed heights are a good answer for uniform lists, such as a contacts list. If the feed ever has a few hundred rows, skipping virtualization is also a fair trade, because it avoids losing find-in-page and screen-reader position."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Keep spare rows around the view, reserve picture sizes, and measure variable row heights once."
+      - "Expect cursors to expire and posts to vanish: refetch from the top, merge by id, and never dead-end."
+      - "In the interview, walk the doors in order and spend your depth on pagination, virtualization, optimistic likes and offline."
+    interviewCard:
+      question: "What are the hardest parts of an infinite feed client, and how do you test them?"
+      answer: "Four: pagination correctness, rendering cost, write feedback and connectivity. Pagination: cursor-based, with dedup by id and handling of expired cursors and deleted items by refetching and merging. Rendering: virtualization with overscan, measured and cached row heights, server-supplied image aspect ratios and lazy-loaded responsive images, so layout shift stays near zero and memory is flat, and scroll position is restored on return. Writes: optimistic idempotent likes with snapshot and rollback, coalescing of repeated taps, reconciliation with the server's count. Connectivity: local database of recent pages, an outbox with idempotency keys and backoff with jitter, and a visible pending state. I would measure p75 LCP, INP and CLS with RUM, time to first story, scroll frame rate, error and rollback rates, and crash-free sessions, and test with throttled networks, airplane mode mid-action, huge lists, a screen reader and reduced-motion settings."
+    sayItLikeAPro: "I design the feed for the bad day: expired cursors, deleted posts, flaky networks, and I measure what readers feel."
+    cliffhanger: "The shop window is finished. But behind it, the kitchen is a mess of orders in every format..."

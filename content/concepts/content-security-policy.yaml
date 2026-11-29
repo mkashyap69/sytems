@@ -1,0 +1,11 @@
+kind: concept
+id: content-security-policy
+title: "Content Security Policy"
+plainTitle: "The window rulebook"
+summary: "CSP is a response header that tells the browser where scripts, styles, images, frames and connections may come from, so injected code is blocked even if it slips into the page."
+prerequisites: [xss]
+interviewNotes: "Prefer a strict policy: script-src with per-response nonces or hashes plus 'strict-dynamic', object-src 'none', base-uri 'none', and no 'unsafe-inline' or 'unsafe-eval'. Allowlists of domains are often bypassable. Roll out with Content-Security-Policy-Report-Only and a report endpoint. frame-ancestors also controls who may embed the page, replacing X-Frame-Options. CSP is defence in depth, not a replacement for escaping."
+depth:
+  plain: "The window has a rulebook pinned up: only take instructions from our own printed sheets, and only call these named helpers. A rogue note that says 'call this stranger' is ignored by the rulebook."
+  builder: "The server sends Content-Security-Policy with directives such as default-src, script-src, img-src, connect-src and frame-ancestors. A strict script policy gives each trusted script tag a random nonce for that response, so inline scripts without the nonce, including injected ones, do not run. Report-Only mode logs violations without blocking, so you can tune safely."
+  interview: "I treat CSP as a second line behind output escaping. A modern policy is nonce- or hash-based with 'strict-dynamic', object-src 'none' and base-uri 'none', and forbids 'unsafe-inline' and 'unsafe-eval'. Domain allowlists look safer than they are because any allowed host that serves a JSONP endpoint or a script gadget becomes a bypass. I roll out in Report-Only, collect violation reports, fix first-party and third-party scripts, then enforce. frame-ancestors 'none' or 'self' prevents clickjacking, and connect-src limits where injected code could send stolen data. Costs: nonces need server-rendered HTML per response, and third-party tags break and need review."

@@ -1,0 +1,11 @@
+kind: concept
+id: mobile-battery-flaky-networks
+title: "Battery and flaky networks"
+plainTitle: "The travelling shop's fuel"
+summary: "Phones lose signal, switch networks and run on batteries. Good mobile clients batch work, retry gently, avoid polling, and keep working with a weak connection."
+prerequisites: [polling, latency, offline-sync-conflicts]
+interviewNotes: "Each network wake-up keeps the radio powered. Batch and coalesce requests, prefetch on Wi-Fi, replace polling with push, use OS background schedulers, compress payloads, set timeouts, retry with exponential backoff and jitter, resume uploads, and treat the connection as something that can drop mid-request. Idempotency keys make retries safe. Respect low-power and data-saver modes."
+depth:
+  plain: "A travelling shop has a small fuel tank and bumpy roads. Each trip costs fuel and some trips get lost. So it makes fewer, bigger trips, waits a little longer each time it fails, and lets the courier call it instead of driving back every minute."
+  builder: "Waking the radio is costly, so grouping requests into one burst saves battery. Replace constant polling with push. Use timeouts and retry with a growing delay, plus random jitter so many phones do not retry together. Keep payloads small, and resume large uploads instead of restarting. Run background work through the OS scheduler, which batches it with other apps."
+  interview: "I design for a connection that is slow, intermittent and metered. Batch and coalesce requests, prefer push and server-sent changes over polling, compress and paginate, prefetch on Wi-Fi while charging, and use the OS background schedulers (WorkManager, BGTaskScheduler) so work is batched system-wide. Every call has a timeout and a retry policy with exponential backoff and jitter, safe because writes carry idempotency keys. Uploads are chunked and resumable. The UI is optimistic and offline-tolerant, with clear pending and failed states, and adapts to low-power mode or a slow connection by reducing image quality and prefetching. I measure it: battery impact, request counts per session, and success rate by network type."

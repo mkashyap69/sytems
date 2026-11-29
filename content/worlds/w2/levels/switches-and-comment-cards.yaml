@@ -1,0 +1,80 @@
+kind: level
+id: w2.switches-and-comment-cards
+world: w2
+chapter: big-frontends
+order: 51
+title: "Wall switches and comment cards"
+plainTitle: "Feature flags, A/B tests, real-user monitoring and error tracking"
+concepts: [feature-flags-experiments, frontend-observability]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "We launched the new checkout to everybody on Friday. The team's test phones said it was fast. By Monday, sales had dropped and nobody could tell why." }
+      - { speaker: "Wren", text: "We changed everything for everyone, at once, and could not see what customers felt. Today we add switches and sensors." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A wall switch turns a new display on for a few customers. If it goes wrong, one flick puts the old display back."
+      - plain: "The switch can start at a few customers, then more, then everyone. A customer should always see the same display, not flicker between two."
+      - plain: "Two window displays shown to random groups of passers-by tell you which one draws more customers. But the test must be fair and long enough."
+      - plain: "The shop cannot stand next to every customer. So it hands out comment cards that say how the window felt on their own phone."
+      - plain: "Averages hide the slow customers. One in four may wait far longer than the shop's own test phones suggest."
+      - plain: "An incident logbook records every crash with the date, the device, the shop version and the last few things the customer did."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The switch that turns a feature on for some people is a wall switch."
+        reveal: { term: wall-switch, definition: "A feature flag. Deploy code off, turn it on gradually, and turn it off instantly. Remove the flag when done." }
+      - plain: "Showing random groups different displays is two window displays."
+        reveal: { term: two-displays, definition: "An A/B test: random assignment, a primary metric, guardrail metrics and a sample size set in advance." }
+      - plain: "The cards from customers' own devices are visitor comment cards."
+        reveal: { term: visitor-comment-cards, definition: "Real-user monitoring (RUM): Core Web Vitals and timings from real devices, judged by percentiles and sliced by device and network." }
+      - plain: "The record of every crash is the incident logbook."
+        reveal: { term: incident-logbook, definition: "Frontend error tracking: errors grouped by fingerprint, tagged with release, mapped back to source code with source maps." }
+  - beat: play
+    type: sequenceIt
+    prompt: "Put the safe launch of the new checkout in order."
+    steps:
+      - "The new checkout is merged and deployed with its wall switch off"
+      - "The switch is turned on for the staff, who try it on real phones"
+      - "It is turned on for 5 percent of customers, chosen by a stable hash of their id"
+      - "The shop watches comment cards and the incident logbook, comparing the 5 percent against the rest"
+      - "If sales and speed hold up, the share is raised in steps up to everyone"
+      - "Once everyone has it and it is stable, the switch and the old code are removed"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The comment cards say the average load time of the new checkout is 1.8 seconds, which looks fine. Yet support is flooded with complaints, and the logbook shows a rising crash count only on older phones on slow mobile data."
+    question: "What is the best reading of this?"
+    options:
+      - text: "The average hides a slow group. Look at the 75th and 95th percentiles, slice by device and network, and use the flag to hold back the rollout for them while fixing."
+        correct: true
+      - text: "The numbers are fine overall, so the complaints must come from a few unreasonable customers."
+        correct: false
+      - text: "Ask the staff to test on their new phones, which load faster."
+        correct: false
+    explanation: "An average blends the fast majority with the slow minority, so a real problem can disappear into it. Percentiles show the tail, and Core Web Vitals are judged at the 75th percentile for that reason. Slicing by device class, connection, country and release finds where the pain sits, and the wall switch lets you stop the ramp or switch the feature off for that group without a new release. Dismissing complaints or testing only on fast phones repeats the original mistake."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The A/B test for the new checkout has run for two days. The new version is ahead by 4 percent on completed orders. The team wants to ship now. What should the shop do?"
+    options:
+      - label: "Stick to the plan made before the test: planned sample size and whole weeks, then decide"
+        pros: ["Avoids calling a random swing a win", "Covers weekday and weekend behaviour"]
+        cons: ["Slower to learn and ship", "Customers on the weaker version wait longer if it is truly worse"]
+      - label: "Ship now, because the new version is ahead and the team is confident"
+        pros: ["Fast, and the benefit reaches customers sooner", "Frees the team for the next job"]
+        cons: ["Stopping at the first good-looking result inflates false wins", "Two days misses weekly patterns, and guardrail metrics may not have moved yet"]
+    bestOption: 0
+    explanation: "Early results swing a lot, and peeking until the numbers look good makes false wins likely. Decide the primary metric, the guardrails and the sample size before starting, and run full weeks. If a guardrail such as errors or speed gets clearly worse, stopping early to protect customers is right, so the plan should say that too. Check also that the split really is even, since an uneven split points to a bug in assignment."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A feature flag separates deploy from release: ship dark, ramp gradually, switch off instantly, then delete the flag."
+      - "A fair A/B test fixes the metric, guardrails and sample size first, randomises by user and runs full weeks."
+      - "RUM and error tracking show real devices. Read percentiles and slices, and tag errors by release."
+    interviewCard:
+      question: "How do you roll out a risky frontend change safely, and how do you know it worked?"
+      answer: "I ship it behind a feature flag, enable it for staff, then ramp 1, 10, 50, 100 percent, assigning users deterministically by hashing user id with the flag key so they keep one experience. I evaluate the flag before first paint to avoid flicker. While ramping I watch guardrails: error rate by release from the error tracker (source maps for readable stacks, grouped by fingerprint, alerts on new errors), and RUM for LCP, INP and CLS by device, network and country at p75 and p95, not averages. A kill switch reverts without a deploy. If I need to prove a benefit I run an A/B test with a pre-registered hypothesis, primary and guardrail metrics, a power-based sample size and full weekly cycles, check sample-ratio mismatch, and avoid peeking. Afterwards I delete the flag to avoid flag debt."
+    sayItLikeAPro: "I ship behind a flag, ramp it, and judge it with real-user percentiles and error rates, never the average."
+    cliffhanger: "The window is watched and switchable. But some customers still cannot get in at all..."

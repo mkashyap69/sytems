@@ -1,0 +1,5 @@
+kind: term
+id: incident-logbook
+plain: "Incident logbook"
+real: "Frontend error tracking"
+oneLiner: "Every crash and failed action in the window is written down with where, when, which version and what led up to it."

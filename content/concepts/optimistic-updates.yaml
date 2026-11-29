@@ -1,0 +1,11 @@
+kind: concept
+id: optimistic-updates
+title: "Optimistic updates and rollback"
+plainTitle: "Stamp first, check later"
+summary: "An optimistic update shows the result of a user's action immediately, sends the request in the background, and rolls the screen back if the server rejects it."
+prerequisites: [swr-client-cache, request-races, http-methods]
+interviewNotes: "Steps: snapshot the old value, apply the change locally, send the mutation with an idempotency key, on failure restore the snapshot and tell the user, on success reconcile with the server's value. Make the mutation idempotent (set liked=true, not toggle or increment), handle rapid repeats by queueing or coalescing, and cancel in-flight refetches so they do not overwrite the optimistic value. Avoid for actions that must be confirmed, such as payments."
+depth:
+  plain: "When you tap the heart, the window fills it in at once and a runner tells the kitchen in the background. If the kitchen says no, the window quietly empties the heart again and says why. The tap feels instant."
+  builder: "The client saves the old state, updates the cache so the heart is filled and the count goes up, then sends the request. On success it keeps the change or swaps in the server's numbers. On failure it restores the saved state and shows a message. Data-fetching libraries offer hooks for this pattern."
+  interview: "I use optimistic updates for low-risk, high-frequency actions such as likes, bookmarks and reordering, where waiting 200 ms for a round trip feels broken. The steps: cancel in-flight refetches of that data so they cannot overwrite the guess, snapshot the previous value, write the new value to the cache, send the mutation, then on error restore the snapshot and surface a retry, and on settle revalidate from the server. The request must be idempotent: PUT liked=true with an idempotency key, not toggle or increment, so a retry or a double tap cannot drift the count. Rapid taps are coalesced to the final intended state. I avoid it where the outcome is consequential or the failure rate is high, such as payments, where a confirmed state matters more than speed."

@@ -1,0 +1,11 @@
+kind: concept
+id: offline-sync-conflicts
+title: "Offline sync and conflicts"
+plainTitle: "The pocket notebook and edit clashes"
+summary: "An offline-first app writes to a local database first and queues changes to send later. When two devices changed the same thing, a conflict rule decides what survives."
+prerequisites: [request-races, http-methods, persistence]
+interviewNotes: "Local store (SQLite, IndexedDB), an outbox of pending mutations with idempotency keys, replay with exponential backoff and jitter, and pull of server changes by cursor. Conflict strategies: last-write-wins (simple, loses edits, and clocks can skew), version checks with If-Match, field-level merge, CRDTs for collaborative data, or asking the user. Deletes need tombstones. Make UI show pending state."
+depth:
+  plain: "On a train with no signal, the shop keeps writing in a pocket notebook. When the signal returns, it sends the notebook's changes. If a customer changed the same order from their phone and their laptop, someone has to decide whose change wins."
+  builder: "The app reads and writes a local database so the screen never waits for the network. Each change is also placed in an outbox with a unique key. When a connection returns, the outbox is replayed in order, and the server's changes are pulled using a cursor. If two devices edited the same record, the server needs a conflict rule."
+  interview: "I make the local database the source for the UI and sync in the background: an outbox of mutations with idempotency keys so replays are safe, retried with exponential backoff and jitter, and a pull of server changes by cursor or version. For conflicts I pick by data type. Last-write-wins is simple but silently loses edits, and device clocks lie, so I use server-assigned versions rather than client timestamps. Field-level merge keeps both edits when they touch different fields. CRDTs or operational transforms suit collaborative text. Where intent matters, such as money, I reject on version mismatch with If-Match and show the user a resolution screen. Deletes need tombstones so a stale device does not resurrect a record, and the UI should show sending, sent and failed states."

@@ -1,0 +1,11 @@
+kind: concept
+id: app-release-ota
+title: "Store release cycles and over-the-air updates"
+plainTitle: "The inspector and the notice-board swap"
+summary: "Mobile apps ship through stores that review each version, and users update at their own pace, so old versions live on. Over-the-air updates can replace scripts and assets quickly but not native code."
+prerequisites: [deploy, client]
+interviewNotes: "Store review takes hours to days. Use staged rollouts, feature flags and a kill switch. OTA updates (for example EAS Update for React Native) can change JavaScript and assets only, must match the installed native runtime version, and must not change the app's main purpose under store rules. Users stay on old versions for months, so APIs must be backward compatible, with a minimum-version check for forced upgrades."
+depth:
+  plain: "A new shop version must pass the city inspector, which can take days. Customers also update when they feel like it. A swap of the notice board changes words and pictures at once, but cannot rebuild the walls."
+  builder: "You build a binary, upload it to the App Store or Play Console, wait for review, and release it, often in stages (a percentage of users per day). Customers receive it when their phone updates. If the app is built with a JavaScript layer, an OTA service can download a new JavaScript bundle at launch, so a JavaScript bug can be fixed in minutes. Native code changes still need a store release."
+  interview: "Releases on mobile are slower and less reversible than on the web, so I plan for it. Use staged rollouts with crash monitoring (halt at the first regression), feature flags so code can ship dark and be switched on server-side, and a remote kill switch for risky features. OTA updates cover JavaScript and assets, must target a compatible native runtime version, and must stay within store rules (no changing the app's main purpose). Native changes need a full store release. Because versions linger for months, the API has to stay backward compatible, with a minimum-supported-version check that shows a soft or hard upgrade prompt. Rollback is the weak point: you cannot recall a binary, you can only ship a fix or flip a flag."

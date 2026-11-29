@@ -1,0 +1,5 @@
+kind: term
+id: own-street-rule
+plain: "Own-street rule"
+real: "Same-origin policy"
+oneLiner: "A page's scripts may read replies only from their own street: the same scheme, host and port."

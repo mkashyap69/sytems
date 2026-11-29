@@ -1,0 +1,11 @@
+kind: concept
+id: token-storage
+title: "Where to keep tokens"
+plainTitle: "The locked drawer"
+summary: "Tokens that page scripts can read, such as in localStorage, can be stolen by XSS. An HttpOnly cookie cannot be read by scripts but needs CSRF protection. A common compromise keeps a short-lived token in memory and a refresh token in an HttpOnly cookie."
+prerequisites: [cookie-flags, xss, csrf]
+interviewNotes: "localStorage: readable by any script on the origin, so one XSS exfiltrates a long-lived token usable from anywhere. HttpOnly Secure SameSite cookie: not readable by JS, sent automatically (needs CSRF defences), but XSS can still make requests in the session. Common pattern: access token in memory (short life), refresh token in an HttpOnly cookie, or a backend-for-frontend holding tokens server-side and giving the browser only a session cookie. There is no storage that makes XSS harmless."
+depth:
+  plain: "Where do you keep the key to the till? On the counter, where any customer or any rogue note can grab it, or in a locked drawer only the shop itself can open. The drawer is safer, though a rogue note can still ask the clerk to open it."
+  builder: "localStorage and sessionStorage can be read by any JavaScript on the page, including injected code. An HttpOnly cookie cannot be read by JavaScript, but it is attached automatically, so you must defend against CSRF with SameSite and tokens. Keeping a short-lived access token only in a variable limits what is stolen, and a refresh token in an HttpOnly cookie renews it."
+  interview: "I compare on threats. localStorage: a single XSS lets the attacker copy the token and use it from their own machine for its whole lifetime, and persistence adds to the exposure. HttpOnly Secure SameSite cookie: script cannot copy it, so damage is limited to actions done while the victim's page is open, but cookies are auto-attached, so I need SameSite and CSRF defences. For single-page apps I like a backend-for-frontend: the browser holds only an HttpOnly session cookie, and access tokens stay on the server. Failing that, a short-lived in-memory access token with a rotating refresh token in an HttpOnly cookie. Whatever the choice, XSS prevention and a strict CSP remain the real work, because no storage choice makes XSS harmless."

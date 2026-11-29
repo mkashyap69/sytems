@@ -1,0 +1,82 @@
+kind: level
+id: w2.forged-orders-and-keys
+world: w2
+chapter: guarding-the-window
+order: 31
+title: "Forged orders and the locked drawer"
+plainTitle: "CSRF, clickjacking, cookie flags and where to keep tokens"
+concepts: [csrf, clickjacking, cookie-flags, token-storage]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "A customer swears she never ordered fifty lemonades. Another says a game on a different website made her tap the Pay button without her knowing." }
+      - { speaker: "Wren", text: "Both used the customer's own signed-in browser against her. Let us look at how the claim ticket travels, and where the keys should sleep." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A stranger's page quietly writes an order slip and hands it to the shop. The customer's helpful browser staples her claim ticket to it. The shop sees a valid ticket."
+      - plain: "A prankster lays a clear sheet over a game. The customer thinks she taps Play, but her tap goes through to the shop's Pay button below."
+      - plain: "The claim ticket can carry three small stamps. One keeps scripts from looking at it. One says it travels only in sealed envelopes. One says do not staple it to orders from other streets."
+      - plain: "The shop can also hide a secret number in its own order forms. A forged slip does not know the number, so the shop refuses it."
+      - plain: "The shop can tell the browser: never show my pages inside someone else's frame."
+      - plain: "The shop's keys can sit on the counter, where any script can pick them up, or in a locked drawer that scripts cannot open."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The order slip stapled with the customer's ticket by a stranger is a forged order."
+        reveal: { term: forged-order, definition: "CSRF. The browser attaches cookies to cross-site requests, so a hostile page can trigger actions. SameSite cookies and CSRF tokens stop it." }
+      - plain: "The clear sheet over the Pay button is an invisible sheet over the button."
+        reveal: { term: invisible-sheet, definition: "Clickjacking. Stopped by frame-ancestors in CSP or X-Frame-Options." }
+      - plain: "The three stamps on the ticket are flags on the claim ticket."
+        reveal: { term: ticket-flags, definition: "HttpOnly (no script access), Secure (HTTPS only), SameSite (limits cross-site sending: Strict, Lax or None)." }
+      - plain: "A place that scripts cannot open is a locked drawer for keys."
+        reveal: { term: locked-drawer, definition: "Token storage. localStorage is readable by any script on the page. An HttpOnly cookie is not." }
+  - beat: play
+    type: sortIt
+    prompt: "Sort each item by the attack it mainly defends against or describes."
+    buckets: ["Forged order (CSRF)", "Invisible sheet (clickjacking)", "Rogue note (XSS)"]
+    items:
+      - { text: "A hidden page makes the browser POST a transfer with the signed-in cookie", bucket: "Forged order (CSRF)" }
+      - { text: "SameSite=Lax on the session cookie", bucket: "Forged order (CSRF)" }
+      - { text: "A secret per-session number checked on every state-changing request", bucket: "Forged order (CSRF)" }
+      - { text: "frame-ancestors 'none' in the page's CSP", bucket: "Invisible sheet (clickjacking)" }
+      - { text: "A transparent iframe laid over a decoy Play button", bucket: "Invisible sheet (clickjacking)" }
+      - { text: "Escaping every comment before it is shown", bucket: "Rogue note (XSS)" }
+      - { text: "HttpOnly on the session cookie, so injected script cannot copy it", bucket: "Rogue note (XSS)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The shop kept its login token in localStorage so the window could attach it to each request. The Gremlin sneaks one rogue note into a comment. A week later, orders are placed in customers' names from a stranger's computer."
+    question: "What went wrong, and what should the shop change?"
+    options:
+      - text: "The rogue script read the long-lived token and used it from elsewhere. Keep long-lived tokens out of script reach (HttpOnly cookie, or a short-lived in-memory token), and fix the XSS."
+        correct: true
+      - text: "localStorage was too small, so tokens were cut off and guessed."
+        correct: false
+      - text: "The shop should have set SameSite=None so the token travelled more safely."
+        correct: false
+    explanation: "Anything in localStorage can be read by any script on the page, so one injection copies a token that stays valid for days and works from anywhere. An HttpOnly cookie cannot be copied that way, though an injected script can still send requests while the customer's page is open, so the XSS itself must also be fixed. SameSite=None does the opposite of tightening: it lets the cookie travel on cross-site requests. A cookie-based session then needs CSRF protection, which SameSite=Lax and a token provide."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Where should the signed-in customer's session key live in a single-page window?"
+    options:
+      - label: "An HttpOnly, Secure, SameSite=Lax cookie, with a secret number for sensitive actions"
+        pros: ["Scripts cannot copy the key, so one XSS cannot steal it for later", "The browser sends it by itself, so there is little code to get wrong"]
+        cons: ["Needs CSRF defences because the browser attaches it automatically", "Harder to use across several unrelated sites"]
+      - label: "A token in localStorage, added to each request by the window's code"
+        pros: ["Not sent automatically, so classic CSRF is not a worry", "Easy to send to any API on any street"]
+        cons: ["Any injected script can read and copy it", "A stolen token works from anywhere until it expires"]
+    bestOption: 0
+    explanation: "XSS is the likelier failure for most apps, and the cookie option keeps the key out of reach of injected scripts, while SameSite and a token deal with CSRF. Neither is a cure for XSS, since injected script can still act as the user while the page is open, so keep a strict CSP and escape output. Teams that need tokens in script usually keep them short-lived and in memory, with a refresh key in an HttpOnly cookie, or let a small server of their own hold the tokens."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "CSRF abuses automatic cookies. Use SameSite=Lax or Strict, CSRF tokens for sensitive actions, and never change state on GET."
+      - "Clickjacking is stopped by forbidding framing with CSP frame-ancestors."
+      - "Session cookies should be HttpOnly, Secure and SameSite. Keep long-lived tokens out of localStorage."
+    interviewCard:
+      question: "How do you prevent CSRF, and where do you store auth tokens in a web app?"
+      answer: "CSRF needs a credential that the browser attaches automatically, so I set the session cookie SameSite=Lax (the default when omitted in modern browsers, but I set it explicitly) or Strict, require a CSRF token (synchroniser or signed double-submit) on state-changing requests, check Origin or Sec-Fetch-Site, and never change state on GET. SameSite is about site, so sibling subdomains are same-site, which is why tokens still add value. For storage I prefer an HttpOnly, Secure, SameSite cookie, ideally with the __Host- prefix, because an XSS cannot read it. localStorage tokens can be copied and reused anywhere. HttpOnly is not a cure for XSS, since injected script can still send requests as the user, so I also escape output and use a strict CSP. For clickjacking I set CSP frame-ancestors. In a single-page app I may use a backend-for-frontend that keeps tokens server-side."
+    sayItLikeAPro: "I use SameSite cookies plus CSRF tokens, keep tokens away from scripts, and forbid framing."
+    cliffhanger: "The shop window is safe. Now the stand wants to put the whole window in customers' pockets..."

@@ -1,0 +1,5 @@
+kind: term
+id: pocket-window
+plain: "Window in the pocket"
+real: "Mobile web app or PWA"
+oneLiner: "The same website shown on a phone, with no store, installable as a shortcut, and limited access to phone features."

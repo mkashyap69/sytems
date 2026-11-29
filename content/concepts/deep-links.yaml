@@ -1,0 +1,11 @@
+kind: concept
+id: deep-links
+title: "Deep links"
+plainTitle: "The door-number link"
+summary: "A deep link is a URL that opens the app at a specific screen. Verified universal or app links use normal https addresses and fall back to the website if the app is not installed."
+prerequisites: [client, http-message]
+interviewNotes: "Custom URI schemes (myapp://order/42) can be claimed by any app and do not work without the app. Universal Links (iOS, apple-app-site-association file) and Android App Links (assetlinks.json, verified) use your https domain and fall back to the web. Treat the link's parameters as untrusted input. Deferred deep links carry intent through an install. Push notification taps should use the same route table."
+depth:
+  plain: "A front-door address takes you to the shop's entrance. A door-number link takes you straight to the room you wanted, such as one order, and if you have no key to the building it takes you to the website instead."
+  builder: "A custom scheme like myapp://orders/42 opens the app if it is installed. Universal Links on iOS and App Links on Android use ordinary https URLs that the operating system matches to your app by checking a file you host on your domain, so the same link works on the web when the app is missing. The app maps the path to a screen with a router."
+  interview: "I prefer verified https links (iOS Universal Links with an apple-app-site-association file, Android App Links with assetlinks.json) over custom schemes, because the OS verifies the domain owner, any app cannot hijack them, and they fall back to the website. One route table serves links from email, ads, QR codes and push notification taps. I treat every parameter as untrusted: validate ids, require sign-in where needed, and never let a link trigger a state change without confirmation. For installs from a link I use a deferred deep link so the user lands on the intended screen after the first launch. Edge cases to test: cold start vs warm start, logged-out users, and links the app cannot handle."

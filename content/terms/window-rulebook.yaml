@@ -1,0 +1,5 @@
+kind: term
+id: window-rulebook
+plain: "Window rulebook"
+real: "Content Security Policy (CSP)"
+oneLiner: "A header listing exactly where scripts, images and frames may come from, so a rogue note cannot call in outside helpers."

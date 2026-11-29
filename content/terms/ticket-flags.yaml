@@ -1,0 +1,5 @@
+kind: term
+id: ticket-flags
+plain: "Flags on the claim ticket"
+real: "Cookie flags (HttpOnly, Secure, SameSite)"
+oneLiner: "HttpOnly hides the ticket from scripts, Secure sends it only in sealed envelopes, SameSite limits when other streets can send it along."

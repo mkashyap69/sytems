@@ -1,0 +1,83 @@
+kind: level
+id: w2.one-shop-many-districts
+world: w2
+chapter: mobile-and-multi-platform
+order: 40
+title: "One shop, many districts"
+plainTitle: "Native, cross-platform or web, and how updates reach phones"
+concepts: [app-platform-choice, app-release-ota]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "Customers want the stand's shop in their pockets. Half use one kind of phone and half use another. And last week's update has a bug that crashes the checkout." }
+      - { speaker: "Wren", text: "There are three ways to build a pocket shop, and each changes how fast we can fix a mistake. Let us choose with our eyes open." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "You can build a custom shop in each district, using that district's own tools. It fits perfectly and costs two builds."
+      - plain: "You can draw one blueprint and build it into a shop in each district. Most of the work is shared, but a few special parts still need local builders."
+      - plain: "Or you can put the shop window itself in everyone's pocket. No inspector, instant changes, but the window cannot reach every feature of the phone."
+      - plain: "A new custom shop must pass the city inspector before it opens. That can take days, and customers update only when they choose."
+      - plain: "So old versions of the shop stay open for months, and the kitchen must keep serving them."
+      - plain: "A notice-board swap changes the instructions and pictures inside the shop at once. It cannot rebuild the walls."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The custom shop built separately in each district is a custom-built branch."
+        reveal: { term: custom-branch, definition: "A native app in Swift or Kotlin. Best fit and first access to new phone features, but two codebases." }
+      - plain: "The one blueprint built for each district is a shared blueprint."
+        reveal: { term: shared-blueprint, definition: "A cross-platform app (React Native, Flutter). Mostly one codebase, with native modules where needed." }
+      - plain: "The shop window in the pocket is a window in the pocket."
+        reveal: { term: pocket-window, definition: "A mobile web app or PWA. No store and instant updates, but limited device access and discovery." }
+      - plain: "The inspector who approves each version is the city inspector."
+        reveal: { term: store-inspector, definition: "App store review. Hours to days, so plan staged rollouts and kill switches." }
+      - plain: "Changing the instructions without a new building is a notice-board swap."
+        reveal: { term: notice-swap, definition: "An over-the-air update. It can change JavaScript and assets, not native code." }
+  - beat: play
+    type: sortIt
+    prompt: "Sort each statement by the way of building that it fits best."
+    buckets: ["Custom-built branch", "Shared blueprint", "Window in the pocket"]
+    items:
+      - { text: "Needs day-one access to a brand new phone feature and heavy graphics", bucket: "Custom-built branch" }
+      - { text: "Two codebases and two teams, with the best performance", bucket: "Custom-built branch" }
+      - { text: "A small team wants one codebase and a real app in both stores", bucket: "Shared blueprint" }
+      - { text: "Most screens are shared, with a few native modules for odd hardware", bucket: "Shared blueprint" }
+      - { text: "No store review, a link opens it, and a fix reaches everyone at once", bucket: "Window in the pocket" }
+      - { text: "Limited access to some phone features, especially on one platform", bucket: "Window in the pocket" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin ships a checkout crash in version 4.2 of the shop. Version 4.3 with the fix goes in for review. It will take a day or two. 60 percent of customers are already on 4.2, and the kitchen's reply format changed in 4.2."
+    question: "What should the team have done to limit this, and what can it do now?"
+    options:
+      - text: "Release in stages with crash monitoring and a remote switch for the new checkout. Now flip the switch, ship a notice-board swap if the bug is in scripts, and keep the kitchen compatible with old versions."
+        correct: true
+      - text: "Recall version 4.2 from every phone and wait for the inspector."
+        correct: false
+      - text: "Have the kitchen drop support for old versions so everyone is forced onto 4.3."
+        correct: false
+    explanation: "You cannot pull an app back from phones that have already installed it. The tools are prevention and fast levers: a staged rollout that halts at the first spike in crashes, a remote flag that turns the risky feature off, and an over-the-air swap when the fault is in scripts and assets. A fix in native code still waits for review. The kitchen must keep answering old versions, since users move slowly, and force-upgrading is a last resort for security problems."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A team of four builds a shopping app with photos, maps, a basket and push alerts. It needs both phone platforms within six months. Which way should it build?"
+    options:
+      - label: "Shared blueprint: one cross-platform codebase, with native modules for any gap"
+        pros: ["One team, one set of screens and one set of bugs", "Faster to ship to both platforms, and scripts can be updated over the air"]
+        cons: ["An extra layer to debug, and some native work for odd features", "Slightly less polish and a delay in new platform features"]
+      - label: "Custom-built branches: a separate native app for each platform"
+        pros: ["Best fit, performance and immediate access to new features", "No bridging layer to maintain"]
+        cons: ["Two codebases need two skill sets, and doubles the testing", "Features and bugs drift apart between platforms"]
+    bestOption: 0
+    explanation: "For ordinary product screens and a small team, sharing the work is worth more than the last bit of polish, so a cross-platform build fits. The answer flips when the product depends on heavy graphics, deep hardware access or the very newest OS features, or when the company can staff two native teams. Say what would change your mind, because interviewers listen for that."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Native gives the best fit, cross-platform shares most code, and a mobile web app or PWA avoids the store but reaches fewer device features."
+      - "Store review makes releases slow and hard to reverse, and old versions live for months. Use staged rollouts, flags and a kill switch."
+      - "Over-the-air updates swap scripts and assets only, and need a matching native runtime."
+    interviewCard:
+      question: "Native, cross-platform or web for a new mobile product, and how do you ship fixes?"
+      answer: "I decide by features, performance, team size and release speed. Deep hardware, graphics or day-one OS features push to native. A small team building ordinary product screens usually fits React Native or Flutter, which share most code, with native modules for gaps. A PWA is best when reach and instant updates beat device access, bearing in mind iOS limits. For shipping, store review takes hours to days and cannot be recalled, so I use staged rollouts with crash and ANR monitoring that halt at the first regression, server-side feature flags with a kill switch, and OTA updates for JavaScript and assets only, matched to the installed native runtime and within store rules. Old versions linger for months, so the API stays backward compatible, with a minimum-version check for forced upgrades."
+    sayItLikeAPro: "I pick the platform by features and team, and I ship with staged rollouts, flags and a kill switch because I cannot recall a binary."
+    cliffhanger: "The shop is in pockets now. But pockets go through tunnels, and nobody told the shop what to do without a signal..."

@@ -1,0 +1,11 @@
+kind: concept
+id: cookie-flags
+title: "Cookie flags: HttpOnly, Secure, SameSite"
+plainTitle: "Flags on the claim ticket"
+summary: "Three flags harden a cookie: HttpOnly hides it from scripts, Secure sends it only over HTTPS, and SameSite limits cross-site sending."
+prerequisites: [http-stateless, tls-handshake]
+interviewNotes: "Session cookie: Set-Cookie: sid=...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=... HttpOnly blocks document.cookie reads (XSS cannot steal it, though it can still act as the user). Secure blocks sending over plain HTTP. SameSite Strict, Lax (default when omitted in modern browsers) or None (requires Secure). The __Host- prefix forces Secure, Path=/ and no Domain. Scope with Domain and Path as narrowly as possible."
+depth:
+  plain: "Your claim ticket can carry three small stamps. One says scripts in the window may not look at it. One says it only travels in sealed envelopes. One says it should not be stapled to orders that start on other streets."
+  builder: "The server sets Set-Cookie with attributes. HttpOnly means JavaScript cannot read it with document.cookie. Secure means the browser only sends it over HTTPS. SameSite=Strict never sends it on cross-site requests, Lax sends it on top-level navigations like clicking a link but not on cross-site POSTs or embedded requests, and None sends it everywhere (and must be Secure)."
+  interview: "A session cookie should be HttpOnly, Secure and SameSite=Lax (Strict for the most sensitive apps, accepting that a user following a link from email arrives logged out). I use the __Host- prefix so it cannot be overwritten from a subdomain, give it a short Max-Age or a session lifetime, and rotate it on login. SameSite=None is only for deliberately cross-site use, such as an embedded widget, and needs Secure. Say precisely what each flag buys: HttpOnly stops theft by script but not use by script, Secure stops sniffing, and SameSite reduces CSRF but is defined by site (registrable domain), not origin, so it does not separate sibling subdomains."

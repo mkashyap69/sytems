@@ -1,0 +1,5 @@
+kind: term
+id: brick-box
+plain: "Box of ready bricks"
+real: "Component library"
+oneLiner: "The coded buttons, inputs and dialogs of a design system, packaged and versioned for every team to reuse."

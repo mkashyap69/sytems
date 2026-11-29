@@ -1,0 +1,5 @@
+kind: term
+id: store-inspector
+plain: "City inspector"
+real: "App store review"
+oneLiner: "A gatekeeper who must approve each new version before customers can get it, which takes hours to days."

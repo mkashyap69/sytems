@@ -1,0 +1,5 @@
+kind: term
+id: two-displays
+plain: "Two window displays"
+real: "A/B test"
+oneLiner: "Show different versions to random groups of visitors and compare a measured result to see which works better."

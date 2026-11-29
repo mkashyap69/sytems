@@ -1,0 +1,5 @@
+kind: term
+id: wall-switch
+plain: "Wall switch"
+real: "Feature flag"
+oneLiner: "A switch that turns a new feature on for some people without a new release, and off again at once."

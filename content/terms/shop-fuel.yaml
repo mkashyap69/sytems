@@ -1,0 +1,5 @@
+kind: term
+id: shop-fuel
+plain: "The travelling shop's fuel"
+real: "Battery and flaky-network budget"
+oneLiner: "Every trip wakes the radio and burns charge, so batch requests, back off on failure and prefer being pushed to asking."

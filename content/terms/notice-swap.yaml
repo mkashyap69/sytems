@@ -1,0 +1,5 @@
+kind: term
+id: notice-swap
+plain: "Notice-board swap"
+real: "Over-the-air (OTA) update"
+oneLiner: "Changing the shop's instructions and pictures without a new building. Only scripts and assets can change, not the native parts."

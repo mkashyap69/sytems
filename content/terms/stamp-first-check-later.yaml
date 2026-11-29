@@ -1,0 +1,5 @@
+kind: term
+id: stamp-first-check-later
+plain: "Stamp first, check later"
+real: "Optimistic update with rollback"
+oneLiner: "Show the result of a tap at once, send the request in the background, and undo the change if the kitchen says no."

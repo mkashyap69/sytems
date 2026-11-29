@@ -1,0 +1,5 @@
+kind: term
+id: invisible-sheet
+plain: "Invisible sheet over the button"
+real: "Clickjacking"
+oneLiner: "A hidden frame of the real shop is laid under a decoy, so the customer clicks the real button without knowing."

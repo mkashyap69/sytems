@@ -1,0 +1,5 @@
+kind: term
+id: locked-drawer
+plain: "Locked drawer for keys"
+real: "Where to keep tokens"
+oneLiner: "Keys that scripts can read can be stolen by a rogue note, so keep long-lived keys where page scripts cannot reach them."

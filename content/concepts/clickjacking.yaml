@@ -1,0 +1,11 @@
+kind: concept
+id: clickjacking
+title: "Clickjacking"
+plainTitle: "The invisible sheet over the button"
+summary: "An attacker embeds your page in a transparent frame over a decoy so the user's click lands on your real button. Forbid framing with frame-ancestors or X-Frame-Options."
+prerequisites: [same-origin-cors]
+interviewNotes: "Fix with Content-Security-Policy: frame-ancestors 'none' or 'self' (X-Frame-Options DENY or SAMEORIGIN for older browsers). SameSite cookies also help, since a cross-site frame will not send Lax or Strict cookies. JavaScript frame-busting is unreliable. Sensitive actions can also require a confirmation or re-authentication."
+depth:
+  plain: "A prankster lays a clear sheet over a game. The customer thinks they are tapping Play, but the tap goes through to the real shop's Pay button underneath."
+  builder: "The attacker's page loads yours in an invisible iframe, positions it so a sensitive button sits under a decoy, and waits for a click. Your server defends by telling the browser not to render your pages inside frames from other sites."
+  interview: "The robust fix is a response header: Content-Security-Policy frame-ancestors 'none' (or 'self' if I frame myself), with X-Frame-Options as a legacy fallback. Frame-busting scripts are bypassable and I avoid relying on them. Because cross-site frames do not send SameSite=Lax or Strict cookies, the framed page loads logged out, which blunts the attack, but I do not rely on that alone. For high-risk actions, such as deleting an account, I add re-authentication or a confirmation step."

@@ -1,0 +1,5 @@
+kind: term
+id: one-big-warehouse
+plain: "One big warehouse of blueprints"
+real: "Monorepo"
+oneLiner: "Many apps and packages live in one repository, so one change can update them all together."

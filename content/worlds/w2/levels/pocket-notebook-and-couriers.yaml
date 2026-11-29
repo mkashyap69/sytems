@@ -1,0 +1,82 @@
+kind: level
+id: w2.pocket-notebook-and-couriers
+world: w2
+chapter: mobile-and-multi-platform
+order: 41
+title: "The pocket notebook and the two couriers"
+plainTitle: "Offline sync, push notifications, flaky networks and deep links"
+concepts: [offline-sync-conflicts, push-notifications-path, deep-links, mobile-battery-flaky-networks]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "A customer edited her order on a train with no signal. When she got home and opened the laptop, her order had two different delivery times. Another says our alerts drain her battery." }
+      - { speaker: "Wren", text: "Phones live in tunnels and on battery. The shop must keep a notebook, send changes when it can, and let a courier do the calling." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The shop keeps a pocket notebook. Every change is written there first, so the screen never waits for a signal."
+      - plain: "Changes also go on a list of letters to send later. When the signal returns, the list is sent in order. Resending a letter by mistake must not make a double order."
+      - plain: "Sometimes two devices changed the same thing while apart. That is an edit clash, and someone must decide whose change wins."
+      - plain: "The shop cannot ring a phone itself. It hands a sealed note and the phone's number to one of two big courier companies, who keep a line open to every phone."
+      - plain: "The note says what happened and where to go. Tapping it opens a door-number link that lands on the exact room."
+      - plain: "Every trip uses fuel. So the shop bundles trips, waits longer after each failure, and lets couriers call instead of driving back every minute."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The local copy and the list of letters to send later is the app's pocket notebook."
+        reveal: { term: offline-notebook, definition: "An offline-first local database plus an outbox of changes, replayed when online with idempotency keys." }
+      - plain: "Two devices changing the same thing apart is an edit clash."
+        reveal: { term: edit-clash, definition: "A sync conflict. Resolve with server versions, field-level merge, CRDTs for collaborative data, or by asking the user. Last-write-wins loses edits." }
+      - plain: "The two companies that deliver notes to phones are the two courier companies."
+        reveal: { term: courier-companies, definition: "APNs for iOS and FCM for Android. Your server sends the payload and device token to them, and they deliver, best effort." }
+      - plain: "The link that opens the exact room is a door-number link."
+        reveal: { term: door-number-link, definition: "A deep link, best as a verified https link (Universal Links, Android App Links) that falls back to the website." }
+      - plain: "The care taken over trips, fuel and lost signal is the travelling shop's fuel."
+        reveal: { term: shop-fuel, definition: "Batch requests, replace polling with push, use timeouts and retry with exponential backoff and jitter, and resume uploads." }
+  - beat: play
+    type: sequenceIt
+    prompt: "Put the life of one push notification in order, from asking permission to the tap."
+    steps:
+      - "The customer allows notifications, and the app registers with the phone's operating system"
+      - "The operating system asks its courier company and returns a device token"
+      - "The app sends the token to the shop's kitchen, which stores it against the customer"
+      - "Later, the order is ready, and the kitchen sends a short note and the token to the courier company"
+      - "The courier company delivers the note over the line it keeps open to the phone"
+      - "The phone shows the notification, and a tap opens a door-number link to that order's screen"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes two devices edit the same order offline. The laptop sets delivery to 5 pm at 10:01 by its clock. The phone sets it to 6 pm at 10:03 by its own clock, which runs two minutes fast. The shop keeps whichever was written last by timestamp, and the customer is sure she changed it last on the laptop."
+    question: "What is the weakness, and what is a sounder rule?"
+    options:
+      - text: "Last-write-wins by device clock silently drops an edit, and clocks disagree. Use server-assigned versions, merge by field where possible, and ask the user when the intent clashes."
+        correct: true
+      - text: "Phones should never be allowed to edit offline, so there is nothing to sync."
+        correct: false
+      - text: "Keep both edits as two separate orders so nothing is lost."
+        correct: false
+    explanation: "Device clocks drift, so timestamps from clients are unreliable for ordering. A version number given by the server shows who had seen what, so a stale write can be detected and merged or sent back to the customer. Blocking offline edits removes the benefit that led customers to expect the app to work on a train. Duplicating the order replaces one problem with another. For collaborative text, CRDTs merge edits without choosing a loser."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The shop wants the phone to know when an order is ready. Which way should it learn?"
+    options:
+      - label: "The kitchen sends a push through the courier companies, and the app syncs on open"
+        pros: ["The phone keeps no timer, so almost no battery is spent waiting", "Works when the app is closed, and a tap can open the exact screen"]
+        cons: ["Delivery is best effort and can be delayed or dropped", "Needs token handling and the customer's permission"]
+      - label: "The app asks the kitchen every 15 seconds"
+        pros: ["Simple, and no courier or permission needed", "Predictable behaviour while the app is open"]
+        cons: ["Wakes the radio all day, which drains the battery", "Does nothing when the app is closed, and floods the kitchen with empty asks"]
+    bestOption: 0
+    explanation: "Let the courier hold the one open line instead of every app polling. Push is only a nudge, so the app must still fetch the real data when opened and tolerate a missing or late note. Keep polling for short moments when a screen is open and a fast answer matters. Never put secrets in the note, and delete tokens the courier says are no longer valid."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Write to a local database first and keep an outbox of changes with idempotency keys. Resolve clashes with server versions, merging or asking, not with device clocks."
+      - "Push goes app, operating system, token, your server, then APNs or FCM, then the device. Delivery is best effort, so sync on open."
+      - "Save battery by batching, backing off with jitter, and pushing instead of polling. Deep links should be verified https links."
+    interviewCard:
+      question: "How do push notifications work on iOS and Android, and how would you handle offline edits and conflicts?"
+      answer: "The app asks permission and registers; the OS returns an APNs device token on iOS or an FCM registration token on Android; the app sends it to my backend. To notify, the backend calls APNs (HTTP/2) or FCM (HTTP v1) with the token and payload, and the provider delivers over the single connection the OS keeps open. Delivery is best effort, so I set a TTL, priority and a collapse key, remove tokens the provider reports as invalid, keep the payload small with a deep link, and sync real data on open. For offline: the UI reads and writes a local database, mutations go to an outbox with idempotency keys, replayed with exponential backoff and jitter, and server changes come back by cursor. Conflicts: server-assigned versions detect them (If-Match), non-overlapping fields merge, collaborative text uses CRDTs, and money-like intent goes to the user, because last-write-wins by client clock silently loses edits."
+    sayItLikeAPro: "I write locally first, replay safely, and let APNs or FCM wake the app instead of polling."
+    cliffhanger: "The shop is on every street now, and thirty people are building it at once. They have started painting buttons in different shades of green..."

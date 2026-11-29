@@ -1,0 +1,11 @@
+kind: concept
+id: design-systems
+title: "Design systems and component libraries"
+plainTitle: "The shared shop-fitting kit and the box of bricks"
+summary: "A design system is the shared rules, tokens and parts that keep many teams' screens consistent. The component library is its coded, versioned implementation."
+prerequisites: [client, frontend-backend]
+interviewNotes: "Layers: design tokens (colour, spacing, type), components with documented behaviour and accessibility built in, patterns, and guidelines. Ship as a versioned package with semantic versioning, a changelog, documentation (Storybook) and visual regression tests. Trade-offs: consistency and speed against a central team's bottleneck and breaking changes; allow escape hatches. Theming via tokens makes rebranding and dark mode cheap."
+depth:
+  plain: "A big shop where each team paints its own buttons ends up with fifty greens. A shared fitting kit gives everyone the same paint, shelves and signs, and a box of ready bricks so nobody rebuilds a door."
+  builder: "Design tokens name values such as the brand colour, spacing steps and font sizes. Components such as Button, Input and Dialog use those tokens and bundle behaviour, states and accessibility, then ship as a package that apps install and upgrade. Documentation and examples live in a tool such as Storybook."
+  interview: "I treat a design system as a product with users: the other teams. Tokens give one source of truth that can be themed (dark mode, white-labelling). Components encode behaviour and accessibility once (focus handling, keyboard use, ARIA), so every team inherits it. I publish a versioned package with semantic versioning, a changelog and codemods for breaking changes, document in Storybook and guard visuals with regression tests. Risks: a central team becoming a bottleneck, which I reduce with contribution paths and escape hatches, and slow upgrades, so I measure adoption and keep deprecations gradual. It pays off when several teams or apps share a brand, not for one small team."

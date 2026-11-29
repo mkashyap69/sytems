@@ -1,5 +1,0 @@
-kind: term
-id: pack-first
-plain: "Pack it first"
-real: "Preload"
-oneLiner: "Tell the browser to fetch a resource this page needs soon, such as the hero image or a key font."

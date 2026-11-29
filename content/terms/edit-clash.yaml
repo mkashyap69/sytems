@@ -1,0 +1,5 @@
+kind: term
+id: edit-clash
+plain: "Edit clash"
+real: "Sync conflict"
+oneLiner: "Two devices changed the same thing while apart, and the system must decide whose change wins or how to combine them."

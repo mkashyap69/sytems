@@ -1,0 +1,11 @@
+kind: concept
+id: feature-flags-experiments
+title: "Feature flags and A/B tests"
+plainTitle: "Wall switches and two window displays"
+summary: "A flag separates deploying code from turning a feature on, allowing gradual rollout and instant off. An A/B test uses flags to compare versions on random groups and measures which does better."
+prerequisites: [deploy, hashing]
+interviewNotes: "Flag kinds: release, experiment, operational kill switch, permission. Bucket users deterministically (hash of user id plus flag key) so they keep the same experience. Ramp gradually, watch guardrail metrics, and remove dead flags. A/B discipline: one hypothesis, primary and guardrail metrics, sample size set up front, randomise by user, run full weekly cycles, avoid peeking, check sample-ratio mismatch. Avoid layout flicker by evaluating flags before render."
+depth:
+  plain: "A wall switch lets the shop turn a new display on for a few customers, then more, then everyone, and turn it off in a second if it goes wrong. Two window displays shown to random groups of passers-by tell you which draws more customers."
+  builder: "Code for the new feature ships turned off behind a flag. A flag service decides, per user, whether the flag is on, usually by hashing the user id into a bucket and comparing it with a rollout percentage. For an A/B test, users in each bucket see a variant, and the app records an exposure event and the outcomes you care about."
+  interview: "I separate deploy from release with flags: ship dark, enable for staff, then 1, 10, 50, 100 percent while watching error rate and web vitals, with a kill switch for anything risky. Assignment is deterministic, by hashing user id with the flag key, so users keep the same variant and can be analysed later. For experiments I set the hypothesis, primary metric, guardrail metrics (errors, latency, revenue), the sample size and duration before starting, run whole weeks to cover weekly patterns, and do not stop at the first good-looking result, which inflates false positives. I check for sample ratio mismatch as a sign of a broken split. Client concerns: evaluate flags before first paint to avoid flicker, keep the number of flags and their combinations testable, and delete flags once rolled out, since flag debt is real."

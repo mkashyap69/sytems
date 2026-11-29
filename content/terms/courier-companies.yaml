@@ -1,0 +1,5 @@
+kind: term
+id: courier-companies
+plain: "Two courier companies"
+real: "APNs and FCM"
+oneLiner: "Apple and Google run the only messengers that may wake a phone. Your server hands a note to them, and they deliver it."

@@ -1,0 +1,5 @@
+kind: term
+id: permission-note
+plain: "Permission note from a neighbour"
+real: "CORS"
+oneLiner: "A neighbour kitchen's header saying which other streets may read its replies. The browser enforces it. It is not a lock on the kitchen itself."

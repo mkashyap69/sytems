@@ -1,0 +1,80 @@
+kind: level
+id: w2.own-street-rule
+world: w2
+chapter: guarding-the-window
+order: 30
+title: "The own-street rule and the rogue note"
+plainTitle: "Same-origin policy, CORS, XSS and CSP"
+concepts: [same-origin-cors, xss, content-security-policy]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "The stand's window now talks to a separate kitchen on another street, and the browser refuses to show anything. Worse, a visitor's comment on the board made the window pop up a strange message." }
+      - { speaker: "Wren", text: "Two different guards are at work. One stops windows reading across streets. The other should have stopped the comment from being treated as an order." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Each shop window may only read notes from its own street, meaning the same road, the same building and the same door."
+      - plain: "If the window wants a note from the kitchen on the next street, the kitchen has to send a permission note naming the window's street."
+      - plain: "For anything that could change things, the window first sends a short knock: 'May I send this kind of order?' Only after a yes does it send the real one."
+      - plain: "The guard who checks the note is the browser. A delivery van, with no browser, ignores the note completely. So it is not a lock on the kitchen."
+      - plain: "A visitor writes a comment on the board. If the window reads it aloud as a trusted instruction, the visitor is giving orders in the shop."
+      - plain: "The fix is to always read comments as plain words. As a second layer, pin a rulebook up: only take instructions from our own printed sheets."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The rule that windows read only from their own street is the own-street rule."
+        reveal: { term: own-street-rule, definition: "The same-origin policy. An origin is scheme plus host plus port, and scripts may read replies only from their own origin." }
+      - plain: "The neighbour kitchen's note naming who may read is a permission note."
+        reveal: { term: permission-note, definition: "CORS. The server sends Access-Control-Allow-Origin, and the browser enforces it. It is not authentication." }
+      - plain: "A visitor's text that the window obeys is a rogue note."
+        reveal: { term: rogue-note, definition: "Cross-site scripting (XSS). Untrusted text is run as code with all the powers of the shop." }
+      - plain: "The pinned list of allowed instruction sources is the window rulebook."
+        reveal: { term: window-rulebook, definition: "Content Security Policy. A header that blocks scripts and connections that are not on the list." }
+  - beat: play
+    type: sequenceIt
+    prompt: "The window on shop.example wants to send a JSON order with a PUT to api.example, using the customer's cookie. Put the browser's steps in order."
+    steps:
+      - "The script calls fetch to another origin with a PUT, a JSON body and credentials included"
+      - "The browser sees a risky cross-origin request and first sends a preflight OPTIONS with the Origin and the method it wants to use"
+      - "The API answers with the allowed origin (exactly shop.example), allowed methods and headers, and allow-credentials"
+      - "The browser checks the answer against the request and decides it is allowed"
+      - "The browser sends the real PUT, with the cookie attached"
+      - "The API replies, again naming the allowed origin, and the browser hands the reply to the script"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin posts a comment on a story: an image tag with a broken address and a hidden script that sends the reader's session details to a stranger's address. The next reader opens the story and the script runs."
+    question: "What stops this, in order of importance?"
+    options:
+      - text: "Escape the comment when rendering so it shows as plain text, and add a strict CSP so inline or outside scripts cannot run. HttpOnly cookies limit the damage."
+        correct: true
+      - text: "Turn on CORS for the story's address so strangers cannot post there."
+        correct: false
+      - text: "Reject comments that are longer than 200 characters."
+        correct: false
+    explanation: "The comment is untrusted data being treated as code, so the main cure is escaping it for the place it appears, which most frameworks do unless you ask for raw HTML. A strict CSP is the second line, because it refuses scripts that were not issued by the page itself, and it can also limit where data can be sent. CORS controls which origins can read replies, not what runs inside your own page. A length limit is easy to slip under, since a short script is enough."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The kitchen's API at api.example will be read by the window on shop.example, with cookies. How should it answer the permission check?"
+    options:
+      - label: "Name the exact origin (shop.example) and allow credentials"
+        pros: ["Only the intended street can read signed-in replies", "Matches what the browser requires for cookies"]
+        cons: ["Needs a list of allowed origins to maintain", "Must send a Vary header so caches do not mix up replies"]
+      - label: "Say the wildcard (any origin) and allow credentials"
+        pros: ["One line of configuration", "Works for every new street instantly"]
+        cons: ["Browsers refuse a wildcard when credentials are included", "Copying any caller's origin back instead makes every site able to read signed-in replies"]
+    bestOption: 0
+    explanation: "A wildcard is fine for public data without cookies, but with credentials the browser requires an exact origin, and the tempting shortcut of echoing back whatever origin asked is a real vulnerability. Keep an allowlist and add Vary: Origin. Remember too that CORS only tells browsers what scripts may read. The kitchen must still check who is calling and what they may do on every request."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Scripts may read only from their own origin (scheme, host, port). CORS is the server's permission note, enforced by browsers, and it is not authentication."
+      - "XSS is untrusted text running as code. Escape output by default, avoid raw HTML, and sanitise any rich text."
+      - "A strict CSP with nonces is the second layer, and HttpOnly cookies limit what a rogue script can steal."
+    interviewCard:
+      question: "Explain CORS, and how do you prevent XSS?"
+      answer: "The same-origin policy stops a page's scripts reading responses from another origin (scheme, host, port). CORS is a controlled relaxation: the server returns Access-Control-Allow-Origin, and for non-simple requests answers a preflight OPTIONS with allowed methods and headers, cached with Max-Age. With cookies you need an exact origin, Allow-Credentials true and Vary: Origin. It is enforced by browsers only, so it is not an access-control mechanism and the API must still authenticate every request. For XSS, I escape output for its context (frameworks do this by default), avoid innerHTML and dangerouslySetInnerHTML, sanitise rich text with a vetted library, use Trusted Types where possible, add a strict nonce-based CSP rolled out via Report-Only, and set session cookies HttpOnly to limit theft. These reduce risk in layers, none is perfect alone."
+    sayItLikeAPro: "CORS is a browser rule, not a lock. I stop XSS by escaping output first and add a strict CSP behind it."
+    cliffhanger: "The window is guarded against strangers' notes. But a stranger's own web page can still send orders in the customer's name..."

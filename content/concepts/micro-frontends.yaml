@@ -1,0 +1,11 @@
+kind: concept
+id: micro-frontends
+title: "Micro-frontends"
+plainTitle: "Market-hall stalls"
+summary: "Micro-frontends split one large web app into parts that separate teams build and deploy independently, then compose into one page. They cost consistency and performance, so they pay off only for many teams."
+prerequisites: [monorepos, deploy]
+interviewNotes: "Composition: build-time packages, runtime (Module Federation, import maps), iframes, web components, or server or edge side includes. Benefits: independent deploys and ownership. Costs: duplicated dependencies and bigger bundles, inconsistent UX unless a design system is enforced, shared state and routing complexity, cross-app versioning (including stale cached assets after deploys), harder testing. Use for large organisations; a modular monolith with a monorepo is often enough."
+depth:
+  plain: "A market hall has many stalls. Each stall is run by its own team and can change its sign any day without asking the others. But if every stall brings its own huge shelving, the hall becomes crowded and slow."
+  builder: "A shell page loads parts such as Search, Cart and Account, each built and deployed by a different team. They can be joined at build time as packages, at runtime in the browser using Module Federation or import maps, or on the server. The team owns its part from code to production."
+  interview: "I reach for micro-frontends only when organisational scaling is the problem: many teams blocked on one release train. They give independent deploys and clear ownership, at real costs: each part may ship its own copy of a framework unless shared, which hurts load time and Core Web Vitals; look and feel drifts unless all parts consume one design system; shared state, routing and authentication need contracts; and version skew appears, because a shell and its parts deploy at different times. That skew is where stale cached JavaScript hurts: an old HTML page asks for a chunk the new deploy deleted. Content-hashed immutable assets, keeping old assets for a grace period, and a reload on chunk load failure all help. For a team under about thirty engineers a modular monolith in a monorepo is usually the better trade."

@@ -1,0 +1,5 @@
+kind: term
+id: shared-blueprint
+plain: "Shared blueprint"
+real: "Cross-platform app"
+oneLiner: "One plan and mostly one codebase that is built into a shop for each platform, such as React Native or Flutter."

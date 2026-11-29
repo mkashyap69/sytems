@@ -1,0 +1,79 @@
+kind: level
+id: w2.ramps-and-signs
+world: w2
+chapter: big-frontends
+order: 52
+title: "Ramps and signs in every language"
+plainTitle: "Accessibility and internationalization"
+concepts: [accessibility-basics, internationalization]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "A tourist from another country says our order button reads 'You have 1 items'. A customer who cannot use a mouse says she cannot find the Pay button at all." }
+      - { speaker: "Wren", text: "Both are about welcoming everyone through the door. One is how the shop is built, the other is how its words are written." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A shop with only stairs and tiny grey signs shuts people out. A ramp, big clear signs and a voice that reads the menu let everyone in."
+      - plain: "Real doors, real buttons and real labelled forms tell the voice and the keyboard what each thing is. A painted picture of a door does not."
+      - plain: "Colour must never be the only clue. A red line and a green line need a label or a shape too."
+      - plain: "A shop that welcomes travellers keeps its signs on separate boards, so any board can be swapped for another language."
+      - plain: "Sentences are not built by gluing pieces together. Languages count things differently, and some read from right to left."
+      - plain: "Dates, money and numbers are written the way each visitor expects, and words may be a third longer in some languages."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Making the shop usable by everyone, whatever they can see or do, is ramps and clear signs."
+        reveal: { term: ramps-and-signs, definition: "Accessibility (a11y): semantic HTML, keyboard operation with visible focus, text alternatives, contrast, and flexible text." }
+      - plain: "Building the shop so any language and region can be swapped in is signs in every language."
+        reveal: { term: signs-in-every-language, definition: "Internationalization (i18n): strings in catalogues, plural rules, locale-aware formatting, and layout that flips for right-to-left." }
+  - beat: play
+    type: sortIt
+    prompt: "Decide whether each item is mainly about ramps and clear signs (accessibility) or signs in every language (internationalization)."
+    buckets: ["Ramps and clear signs", "Signs in every language"]
+    items:
+      - { text: "Every action works with the keyboard, and the focus outline is visible", bucket: "Ramps and clear signs" }
+      - { text: "Text has at least 4.5 to 1 contrast against its background", bucket: "Ramps and clear signs" }
+      - { text: "Request lines carry a label as well as a colour", bucket: "Ramps and clear signs" }
+      - { text: "Plural forms such as one, few and many are chosen by the language's own rules", bucket: "Signs in every language" }
+      - { text: "Layout flips for Arabic and Hebrew using start and end instead of left and right", bucket: "Signs in every language" }
+      - { text: "Dates, numbers and money are formatted for the visitor's region", bucket: "Signs in every language" }
+      - { text: "A button is a real button element, so a screen reader can announce and activate it", bucket: "Ramps and clear signs" }
+      - { text: "Buttons have room for a German label that is a third longer", bucket: "Signs in every language" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The window builds its message from pieces: 'You have ' then the number, then ' items in your basket'. The Gremlin switches the shop to Polish, and the Mayor's Polish friend says it sounds wrong for 2, for 5 and for 22 items."
+    question: "What is the right fix?"
+    options:
+      - text: "Keep each full sentence as one translatable message with a plural rule, so each language supplies its own forms."
+        correct: true
+      - text: "Add an extra word 's' to the number for Polish."
+        correct: false
+      - text: "Show only the number and an icon, so no sentence is needed."
+        correct: false
+    explanation: "Plural rules differ: English has two forms, Polish has several depending on the number, and Arabic has six. A sentence glued from fragments cannot work in every language, because word order and grammar change too. A message format holds the whole sentence with its plural cases, so translators control every form. Adding a letter fixes one language by accident, and an icon alone drops information that screen reader users and others need."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The team needs a clickable 'Add to basket' control that looks custom. How should it be built?"
+    options:
+      - label: "Use a real button element and style it"
+        pros: ["Keyboard, focus, screen reader and touch behaviour come built in", "Less code and fewer bugs"]
+        cons: ["Browsers' default look needs resetting", "Very unusual widgets may need extra work"]
+      - label: "Use a styled div with a click handler, and add roles and key handling by hand"
+        pros: ["Complete freedom over the markup", "Easier to match a design exactly"]
+        cons: ["Each missing piece (focus, Enter and Space, roles, disabled state) is a bug for someone", "More code to keep correct"]
+    bestOption: 0
+    explanation: "The first rule of ARIA is to use a native element when one exists, because the browser already handles focus, keyboard and announcements. Styling a native button is easy. A custom widget with no native equivalent, such as a combobox, does need ARIA, and then it must follow the published pattern and be tested with a real screen reader. Automated checks catch only some problems, so try the keyboard yourself."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Accessibility: native elements first, full keyboard use with visible focus, text alternatives, contrast, and never colour alone."
+      - "Internationalization: strings in catalogues with plural rules, no concatenation, Intl formatting, layouts that flip and stretch."
+      - "Build both into the design system and test with keyboard, screen reader and pseudo-localization, not at the end."
+    interviewCard:
+      question: "How do you make a frontend accessible and ready for many languages?"
+      answer: "Accessibility: semantic HTML and native controls first (ARIA only to fill gaps), everything operable by keyboard with logical order and visible focus, focus managed after route changes and dialogs, labels and alt text, 4.5:1 contrast for normal text, no colour-only meaning, reflow and zoom, reduced motion. I put this in the design-system components so teams inherit it, run axe and lint in CI (they catch only part of the problems), and do keyboard and screen-reader passes (VoiceOver, NVDA). Internationalization: strings in catalogues with ICU MessageFormat for plurals and gender, never concatenation; Intl for dates, numbers, currency and sorting; UTC storage; CSS logical properties for right-to-left; room for text growth around 30 percent; locale from user setting then Accept-Language; hreflang for SEO; lazy-loaded locale bundles; and pseudo-localization to find hard-coded text early."
+    sayItLikeAPro: "I use native elements and keyboard-first design, and I keep every sentence a whole translatable message."
+    cliffhanger: "The window is now ready for everyone. Time for the final test: a feed that never ends..."

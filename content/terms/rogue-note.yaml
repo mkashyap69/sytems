@@ -1,0 +1,5 @@
+kind: term
+id: rogue-note
+plain: "Rogue note on the noticeboard"
+real: "Cross-site scripting (XSS)"
+oneLiner: "Attacker-written text that the window treats as its own instructions and runs inside the shop."

@@ -1,0 +1,5 @@
+kind: term
+id: door-number-link
+plain: "Door-number link"
+real: "Deep link"
+oneLiner: "A web address that opens the app at the exact screen, such as one order, instead of at the front door."

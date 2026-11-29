@@ -1,0 +1,106 @@
+kind: level
+id: w2.the-endless-window
+world: w2
+chapter: infinite-feed
+order: 53
+title: "Capstone: the endless window"
+plainTitle: "Design an infinite news feed client"
+concepts: [optimistic-updates, infinite-feed-client]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "The town's news board must scroll forever, show every story's heart count, and work on the tram where the signal comes and goes. Thousands of people will open it at breakfast." }
+      - { speaker: "Wren", text: "This is the shop window's final exam. Every habit we learned shows up: bookmarks, mannequins, optimistic taps, notebooks, and a kitchen that does not melt." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The window asks the kitchen for twenty stories and a bookmark. When the reader is a few screens from the end, it uses the bookmark to ask for twenty more."
+      - plain: "Only the stories in view are real. The rest are empty spots of the right size, so the page does not jump when pictures arrive."
+      - plain: "When the reader taps the heart, it fills in at once, and a runner tells the kitchen in the background. If the kitchen says no, the heart empties again with a short note."
+      - plain: "New stories that arrive while reading wait behind a small 'new stories' tag. They never push the story under the reader's thumb."
+      - plain: "The window keeps a notebook of the last stories and any hearts not yet delivered. On the tram it still works, and it catches up when the signal returns."
+      - plain: "At breakfast everyone asks for the same first page. A ready shelf in the kitchen answers most of them, and a second kitchen covers a bad morning."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Filling the heart first and checking with the kitchen later is stamp first, check later."
+        reveal: { term: stamp-first-check-later, definition: "An optimistic update: snapshot, apply, send an idempotent request, roll back on failure, then revalidate." }
+      - plain: "The whole design, bookmark paging, visible-only rows, quick hearts and a notebook, is the endless window."
+        reveal: { term: endless-window, definition: "An infinite feed client: cursor pagination, virtualization, a normalised cache, optimistic likes and an offline outbox." }
+  - beat: play
+    type: build
+    prompt: "Breakfast rush: reads jump from 450 to over 800 per second when everyone opens the board, and one kitchen crashes in the middle of it. Keep the board fast and error-free: put a ready shelf on the read path and add a second kitchen behind the host gate."
+    starter:
+      nodes:
+        - { id: readers, kind: client, plainName: "Readers", realName: "Feed clients" }
+        - { id: hostgate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen-a, kind: server, plainName: "Kitchen A", realName: "Feed API" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Posts database" }
+      edges:
+        - { from: readers, to: hostgate }
+        - { from: hostgate, to: kitchen-a }
+        - { from: kitchen-a, to: storeroom }
+    palette: [loadBalancer, server, cache, database]
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.01 }
+      - readPathIncludes: { kind: cache }
+      - survives: { eventType: crash }
+    scenario:
+      readRps: 450
+      writeRps: 40
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 8, durationSec: 10, multiplier: 1.8 }
+      events:
+        - { atSec: 14, type: crash, target: kitchen-a }
+    solution:
+      nodes:
+        - { id: kitchen-b, kind: server, plainName: "Kitchen B", realName: "Feed API" }
+        - { id: ready-shelf, kind: cache, plainName: "Ready shelf", realName: "Feed cache" }
+      edges:
+        - { from: hostgate, to: kitchen-b }
+        - { from: kitchen-a, to: ready-shelf }
+        - { from: kitchen-b, to: ready-shelf }
+        - { from: ready-shelf, to: storeroom }
+        - { from: kitchen-b, to: storeroom }
+    hints:
+      - "Most readers want the same newest pages. A shelf can answer them without the Storeroom."
+      - "One kitchen is a single point of failure. Give the host gate a second one, and let both use the shelf."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "On the tram, Pip taps the heart on a story just as the signal drops. The window fills the heart and raises the count to 41. Ten minutes later the signal returns, the request is sent again, and the count shows 42, then 43 after Pip taps again. The kitchen's real count is 41."
+    question: "Which design change fixes the drift?"
+    options:
+      - text: "Send the like as a set-to-liked request with an idempotency key, keep unsent likes in an outbox, and reconcile with the kitchen's count after each reply."
+        correct: true
+      - text: "Send a plus-one request every time the heart is tapped, so each tap counts."
+        correct: false
+      - text: "Disable the heart whenever the signal is weak, so no tap is ever lost."
+        correct: false
+    explanation: "A plus-one or toggle request changes the result each time it is repeated, so a retry after a dropped signal double counts. A request that says 'this post is liked by me', carrying a key, ends in the same state however many times it arrives. Keeping unsent likes in an outbox lets the tram trip work, and replacing the guessed count with the kitchen's number after each reply stops drift. Disabling the heart gives up the offline behaviour the Mayor asked for."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "While Pip is reading, 12 new stories arrive at the top of the feed. How should the window show them?"
+    options:
+      - label: "Hold them behind a 'new stories' tag, and load them when the reader taps it"
+        pros: ["The story under the reader's thumb never jumps", "Needs no scroll-position repair"]
+        cons: ["Readers must tap to see the newest", "One more control to design and test"]
+      - label: "Insert them at the top at once and shift everything down"
+        pros: ["The newest always shows straight away", "No extra control"]
+        cons: ["The page jumps, and the reader loses their place", "Scroll offset must be corrected, which is fragile in a virtualized list"]
+    bestOption: 0
+    explanation: "Content shifting under the thumb is the worst feed experience, and in a virtualized list it also breaks the measured heights. A tag lets the reader choose when to move. This is also why paging by bookmark works well: the bookmark for older stories does not change when newer ones arrive. If the reader is already at the top, inserting immediately is fine."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Page by cursor, prefetch before the end, store posts once by id, and show only the visible rows with sizes reserved."
+      - "Likes are optimistic: snapshot, apply, send an idempotent request with a key, roll back on failure, then reconcile."
+      - "Offline: a local copy of recent pages and an outbox of unsent actions, replayed safely. New posts wait behind a tag instead of shifting the list."
+    interviewCard:
+      question: "Design the client for an infinite news feed."
+      answer: "Clarify: ranked or chronological, media-heavy, offline needs, scale. Contract: GET /feed?cursor=&limit=20 returns items and an opaque next_cursor; PUT /posts/{id}/like with an idempotency key, idempotent, not a toggle. Data: cursor (keyset on time plus id) rather than offset, because inserts would shift offset pages and deep offsets are slow. Client: a normalised cache by post id so one like updates every view; a virtualized list rendering about 30 rows with measured heights and reserved image aspect ratios to avoid layout shift; prefetch when a few screens from the end; new posts behind a tag. Optimistic like: cancel in-flight refetches, snapshot, update cache, send, roll back with a message on failure, revalidate. Offline: persist recent pages and an outbox in IndexedDB or SQLite, replay with backoff and jitter, and use server versions for conflicts. Backend sketch: cached first page, a second feed server, a database behind a cache. Stress test: duplicate or deleted posts across pages, expired cursors, slow networks, and the breakfast thundering herd."
+    sayItLikeAPro: "I page by cursor, virtualize the list, make likes optimistic and idempotent, and persist an outbox for offline."
+    cliffhanger: "The feed scrolls forever. Now we should ask whether strangers can read what is hidden inside it, and whether it feels fast on every phone..."

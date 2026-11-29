@@ -1,0 +1,11 @@
+kind: concept
+id: xss
+title: "Cross-site scripting (XSS)"
+plainTitle: "The rogue note"
+summary: "XSS happens when attacker-controlled text is run as code inside your page. It is prevented mainly by escaping output for its context, and limited by CSP."
+prerequisites: [same-origin-cors]
+interviewNotes: "Types: stored, reflected, DOM-based. Cause: untrusted data reaches an HTML, attribute, JavaScript or URL context unescaped. Defences in order: context-aware output encoding and framework auto-escaping, avoiding innerHTML and dangerouslySetInnerHTML, sanitising rich text with a vetted library, Trusted Types, then CSP and HttpOnly cookies as damage limiters. Input validation helps but is not the primary defence."
+depth:
+  plain: "A visitor leaves a note on the noticeboard. The window reads notes aloud and treats a note that says 'also open the till' as an instruction. Anything written by a stranger must be read out as plain words, never obeyed."
+  builder: "If a comment containing a script tag or an event handler attribute is inserted into the page as HTML, the browser runs it with the full powers of your origin: it can read the page, call your API with the user's cookies and read localStorage. Frameworks escape text by default, which turns angle brackets into harmless characters. The risk returns whenever you use raw HTML insertion."
+  interview: "XSS comes in stored, reflected and DOM-based forms, but the root cause is always untrusted data interpreted as code. My defence is layered. First, context-aware output encoding, normally by letting the framework escape and by banning innerHTML and dangerouslySetInnerHTML except through a sanitiser such as DOMPurify. Second, Trusted Types where supported, which makes dangerous sinks require a vetted object. Third, a strict CSP with nonces so injected inline script does not run. Fourth, HttpOnly cookies so a successful injection cannot read the session cookie. Be honest about the last two: they limit damage but injected script can still act as the user while the page is open. Input validation is a useful extra, not the main defence."

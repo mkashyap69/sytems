@@ -1,0 +1,5 @@
+kind: term
+id: custom-branch
+plain: "Custom-built branch"
+real: "Native app"
+oneLiner: "A shop built separately for each phone platform in its own tools, with the best fit and full access to the phone."

@@ -1,0 +1,11 @@
+kind: concept
+id: internationalization
+title: "Internationalization (i18n)"
+plainTitle: "Signs in every language"
+summary: "Internationalization prepares an app for any language and region: text in resource files, plural rules, locale-aware dates, numbers and currency, and layouts that flip for right-to-left scripts."
+prerequisites: [client]
+interviewNotes: "i18n is designing for adaptation, localization (l10n) is the translations and regional settings. Keep strings out of code, use ICU MessageFormat for plurals and gender (languages differ in plural forms), never concatenate sentence parts, use the Intl APIs for dates, numbers, currency and sorting, store times in UTC, support RTL with CSS logical properties, allow for text expansion, lazy-load locale bundles, negotiate locale from user setting then Accept-Language, and test with pseudo-localization."
+depth:
+  plain: "A shop that wants to welcome travellers needs signs in many languages. Words, dates and money must look right for each visitor, and some languages read right to left. So the shop keeps its signs in separate boards that can be swapped."
+  builder: "Strings live in translation files keyed by id, and the app picks a locale from the user's choice or the browser's language header. Messages use placeholders and plural rules instead of gluing words together. Dates, numbers and currency are formatted with the built-in Intl tools, and layouts use start and end rather than left and right."
+  interview: "I separate i18n (engineering for adaptation) from l10n (content per locale). Strings live in catalogues with ICU MessageFormat, because plural rules differ (English has two forms, Polish and Arabic more) and concatenating fragments breaks grammar. Formatting uses Intl for dates, numbers, currency, relative times and collation, and times are stored in UTC and shown in the user's zone. Layout uses CSS logical properties so right-to-left works, with room for text 30 percent longer, and fonts that cover the scripts. Locale is negotiated from the user's saved choice, then Accept-Language, then default, and the URL carries it for sharing and SEO (hreflang). Locale bundles are lazy-loaded to protect the bundle size. I test with pseudo-localization to catch hard-coded strings and overflow before translators start."

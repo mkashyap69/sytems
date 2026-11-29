@@ -1,0 +1,11 @@
+kind: concept
+id: monorepos
+title: "Monorepos"
+plainTitle: "One big warehouse of blueprints"
+summary: "A monorepo keeps many apps and shared packages in one repository so a change across them is one reviewable commit, with tooling that builds and tests only what changed."
+prerequisites: [design-systems, deploy]
+interviewNotes: "Benefits: atomic cross-package changes, shared tooling and dependency versions, easy code reuse. Costs: tooling needed to keep CI fast (affected-only builds, remote caching, for example Nx, Turborepo or Bazel), ownership rules (CODEOWNERS), repository size, and a shared blast radius when the main branch breaks. Not the same as a monolith: apps still deploy independently."
+depth:
+  plain: "Instead of each team keeping its blueprints in a separate shed across town, everything is stored in one big warehouse. When the door design changes, every shop that uses the door can be updated in one trip."
+  builder: "Apps, the component library and shared utilities live in one repository, linked as local packages. A change to the Button and every app that uses it can go in one pull request. A build tool works out which packages are affected by a change and only builds and tests those, reusing cached results."
+  interview: "A monorepo gives atomic changes across the component library and its consumers, one version of each dependency, and shared lint, test and build setup. Without care CI gets slower as the repo grows, so I rely on a task-graph tool (Nx, Turborepo, Bazel) with affected-only runs and a remote cache, plus CODEOWNERS to keep ownership clear and trunk-based development with fast checks. A monorepo is a source-control choice, not a deployment one: each app still builds and deploys on its own pipeline. The alternative, many repos, gives stronger isolation but makes cross-cutting changes slow and invites version drift."

@@ -1,0 +1,5 @@
+kind: term
+id: visitor-comment-cards
+plain: "Visitor comment cards"
+real: "Real-user monitoring (RUM)"
+oneLiner: "Measurements sent from real customers' devices about how fast and smooth the shop felt to them."

@@ -1,0 +1,11 @@
+kind: concept
+id: app-platform-choice
+title: "Native vs cross-platform vs web"
+plainTitle: "Three ways to put the shop in a pocket"
+summary: "A mobile product can be built natively per platform, built once with a cross-platform toolkit, or delivered as a mobile web app or PWA. Each trades fit, reach, speed of delivery and access to device features."
+prerequisites: [client, frontend-backend]
+interviewNotes: "Native (Swift or Kotlin): best performance, newest platform features first, two codebases. Cross-platform (React Native, Flutter): mostly shared code and one team, native modules for gaps, some performance and parity cost. Web or PWA: no store, instant updates, URL-addressable, but limited device access (notably on iOS), weaker discovery and push history. Decide by team size, feature needs (camera, Bluetooth, background work), performance needs and distribution."
+depth:
+  plain: "You can build a separate custom shop in each district, draw one blueprint and build it in each district, or just put the shop window in everyone's pocket. Custom shops fit best, one blueprint is cheaper, and the pocket window needs no inspector."
+  builder: "Native apps use each platform's own language and UI toolkit (Swift and Kotlin), so they get best performance and immediate access to new APIs. Cross-platform frameworks such as React Native or Flutter share most code between iOS and Android, with native modules when the shared layer does not reach. A mobile web app or PWA runs in the browser, can be installed to the home screen and can work offline with a service worker, but has less access to device features."
+  interview: "I decide on four things: features needed, performance, team and release speed. If we need deep hardware access, heavy graphics or day-one support for new OS features, native. For a product app with a small team, cross-platform gives one codebase and a shared team, at the price of an extra layer, occasional native work, and slightly less polish. If reach and instant updates matter more than device features, a PWA avoids stores and installs, though iOS limits some capabilities. Often the answer is hybrid: web for acquisition and content, cross-platform app for the core experience, a few native modules where it hurts. I also count the hidden cost of two codebases: duplicated bugs, designs and testing."

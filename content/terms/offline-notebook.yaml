@@ -1,0 +1,5 @@
+kind: term
+id: offline-notebook
+plain: "Pocket notebook for the app"
+real: "Offline-first local database and outbox"
+oneLiner: "The phone keeps its own copy and a list of changes to send later, so the shop works without a signal."

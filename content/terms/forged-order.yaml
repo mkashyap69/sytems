@@ -1,0 +1,5 @@
+kind: term
+id: forged-order
+plain: "Forged order"
+real: "Cross-site request forgery (CSRF)"
+oneLiner: "Another site makes your browser send an order to the shop, and the browser helpfully attaches your claim ticket."

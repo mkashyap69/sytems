@@ -1,0 +1,5 @@
+kind: term
+id: signs-in-every-language
+plain: "Signs in every language"
+real: "Internationalization (i18n)"
+oneLiner: "Building the shop so words, dates, numbers and layout can adapt to any language and region without rewriting the code."

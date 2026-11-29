@@ -1,0 +1,11 @@
+kind: concept
+id: accessibility-basics
+title: "Accessibility (a11y)"
+plainTitle: "Ramps and clear signs"
+summary: "Accessibility makes a product usable by people with different abilities: semantic structure, keyboard operation, text alternatives, contrast and flexible text. Start with native HTML elements."
+prerequisites: [combobox-a11y]
+interviewNotes: "WCAG principles: perceivable, operable, understandable, robust. Practical checklist: semantic HTML and native controls first, full keyboard operation with visible focus, labels and alt text, contrast of at least 4.5:1 for normal text (3:1 for large text), do not use colour alone, support zoom and reflow, respect reduced-motion, manage focus on route changes and dialogs. ARIA only fills gaps. Automated tools catch only a fraction of issues, so test with keyboard and screen readers."
+depth:
+  plain: "A shop with only stairs and tiny grey signs shuts people out. Ramps, big clear signs, doors that open with a push and a voice that reads the menu let everyone in, and they help tired and busy people too."
+  builder: "Use real buttons, links, headings and form labels so browsers and screen readers understand the page. Make every action work by keyboard with a visible focus outline. Give images text descriptions, keep enough contrast, never rely on colour alone, let text grow, and respect users' reduced-motion settings. Add ARIA only when no native element does the job."
+  interview: "I follow WCAG's four principles and build accessibility in at the component level, in the design system, rather than auditing at the end. Native elements first: a div with a click handler is not a button, and the first rule of ARIA is not to use it when a native element will do. Keyboard: everything reachable and operable, logical order, visible focus, no traps, and focus moved deliberately after route changes and dialogs. Perception: text alternatives, 4.5:1 contrast for normal text, status shown with more than colour (important for the red, blue, green and amber request colours), reflow at 400 percent zoom, reduced motion. Testing: linting and axe in CI catch a minority of issues, so I add keyboard passes and screen reader checks. It is also a legal requirement in many places, and it improves SEO and usability for everyone."

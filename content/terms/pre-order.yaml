@@ -1,5 +1,0 @@
-kind: term
-id: pre-order
-plain: "Pre-order the next one"
-real: "Prefetch"
-oneLiner: "Quietly fetch something the visitor will probably need next, at low priority when the browser is idle."

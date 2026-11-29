@@ -1,5 +1,0 @@
-kind: term
-id: fetch-when-needed
-plain: "Fetch when needed"
-real: "Lazy loading"
-oneLiner: "Downloading a chunk, component or image only when it is about to be used or seen."

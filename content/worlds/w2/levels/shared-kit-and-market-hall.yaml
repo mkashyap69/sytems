@@ -1,0 +1,80 @@
+kind: level
+id: w2.shared-kit-and-market-hall
+world: w2
+chapter: big-frontends
+order: 50
+title: "The shared kit and the market hall"
+plainTitle: "Design systems, monorepos and micro-frontends"
+concepts: [design-systems, monorepos, micro-frontends]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - { speaker: "Mayor Hale", text: "The stand now has thirty people building the window. There are nine different shades of green and four kinds of Pay button. Releases wait in a long queue for everyone to be ready." }
+      - { speaker: "Wren", text: "Bigger teams need shared parts and clear lanes. But every shortcut has a price, so let us weigh them." }
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A shared fitting kit gives every team the same paint, spacing and sign styles. A box of ready bricks gives them the same door, button and dialog."
+      - plain: "Teams keep their blueprints in one big warehouse. When the door design changes, all the shops using it can be updated in one trip."
+      - plain: "Or the hall has many stalls. Each stall's team can change its own sign today, without waiting for anyone else."
+      - plain: "But if every stall brings its own giant shelving, the hall gets crowded, and the customer waits for all of it to be carried in."
+      - plain: "And if the hall's map is updated while a customer is holding yesterday's copy, they can walk toward a stall that has moved."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The shared paint, spacing and rules are the shared shop-fitting kit."
+        reveal: { term: shared-shop-kit, definition: "A design system: tokens, patterns and guidelines that keep many teams consistent." }
+      - plain: "The ready-made door, button and dialog are the box of ready bricks."
+        reveal: { term: brick-box, definition: "A component library: coded, accessible, versioned components installed by every app." }
+      - plain: "Storing every team's blueprints together is one big warehouse of blueprints."
+        reveal: { term: one-big-warehouse, definition: "A monorepo. Atomic cross-package changes, with a build tool that only rebuilds what changed." }
+      - plain: "Separate teams running separate stalls in one hall are market-hall stalls."
+        reveal: { term: market-hall-stalls, definition: "Micro-frontends: independently built and deployed parts composed into one page." }
+  - beat: play
+    type: sortIt
+    prompt: "Match each problem to the tool that addresses it most directly."
+    buckets: ["Shared kit and bricks", "One big warehouse", "Market-hall stalls"]
+    items:
+      - { text: "Nine shades of green and four different Pay buttons across the shop", bucket: "Shared kit and bricks" }
+      - { text: "Focus handling and keyboard support must be fixed in one place for everyone", bucket: "Shared kit and bricks" }
+      - { text: "Changing a shared button means opening ten separate repositories and ten pull requests", bucket: "One big warehouse" }
+      - { text: "Every app uses a different version of the same library and they drift apart", bucket: "One big warehouse" }
+      - { text: "Forty engineers on one release train, and Cart cannot ship without Search being ready", bucket: "Market-hall stalls" }
+      - { text: "Teams want to deploy their own part on their own schedule", bucket: "Market-hall stalls" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Cart stall deploys at noon and deletes its old script file, cart.8f3a.js, replacing it with cart.c41d.js. A customer who opened the hall at 11:50 is still holding the old page, which names cart.8f3a.js. When she taps Cart the window shows an error and a blank panel."
+    question: "What is the problem, and which fixes belong here?"
+    options:
+      - text: "A stale page asks for a file that the new deploy deleted. Name files by content hash and cache them for a long time, keep recent old files for a while, serve the page itself with short or no caching, and reload on a failed load."
+        correct: true
+      - text: "The Cart stall is too small. Merge it into the main shop so everything deploys together."
+        correct: false
+      - text: "Tell customers to clear their browser cache whenever the shop is updated."
+        correct: false
+    explanation: "Parts that deploy at different times create version skew: a page from before the deploy meets files from after it. Hashed file names make each file's content permanent, so they can be cached for a very long time, while the page that points to them is fetched fresh. Keeping the previous few versions of files for a grace period covers customers who are mid-visit, and a reload on a failed chunk is the safety net. Merging everything would not cure it, since any deployed single-page app has the same issue, and asking customers to clear caches is not a plan."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand has 30 engineers in four teams. Releases are slow and the code is tangled. Which should it try first?"
+    options:
+      - label: "Keep one app, move to a monorepo with a shared design system and clear module boundaries"
+        pros: ["Fast pages, because one set of shared libraries is loaded once", "Cross-team changes are one reviewable change"]
+        cons: ["Still one deploy unit, so teams share a release train unless pipelines are split", "Needs build tooling, ownership rules and discipline"]
+      - label: "Split into micro-frontends with a separate deploy for each team"
+        pros: ["Teams ship on their own schedule", "A broken part can be rolled back alone"]
+        cons: ["Duplicate libraries, bigger bundles and drifting looks unless strictly managed", "Version skew, shared state and routing contracts become new problems"]
+    bestOption: 0
+    explanation: "Micro-frontends solve an organisational problem, many teams blocked on one release, but they create technical ones. At thirty engineers, a monorepo with a design system and modular boundaries usually gets most of the gain with far fewer costs, and you can still ship parts on separate pipelines. Reach for micro-frontends when scale of teams, not code, is the limit, and enforce the shared kit so the hall still feels like one shop."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A design system (tokens, rules) and a component library (versioned code) keep many teams consistent, with accessibility built in once."
+      - "A monorepo makes cross-package changes atomic and keeps versions aligned, with affected-only builds and caching to stay fast."
+      - "Micro-frontends give independent deploys at the cost of bundle size, consistency and version skew. Use them for many teams, not by default."
+    interviewCard:
+      question: "How would you structure the frontend for a large organisation with many teams?"
+      answer: "I start from the bottleneck. For consistency I build a design system: tokens, a versioned component library with accessibility and keyboard behaviour built in, documented in Storybook and guarded by visual regression tests. For code sharing I use a monorepo with a task-graph tool (Nx, Turborepo or Bazel) for affected-only builds and remote caching, CODEOWNERS for ownership, and trunk-based development. Only if many teams are blocked on one release do I split into micro-frontends, composed with Module Federation, web components or server-side includes, and I accept the costs: duplicated dependencies, UX drift unless the design system is mandatory, contracts for routing, state and auth, and version skew. For skew I use content-hashed immutable assets, no-cache HTML, a grace period for old assets and a reload on chunk failure. Below roughly thirty engineers I prefer a modular monolith in a monorepo."
+    sayItLikeAPro: "I start with a design system and a monorepo, and I only split into micro-frontends when team scale, not code, is the problem."
+    cliffhanger: "With many hands on the window, any change can break it. The stand needs switches, sensors and a logbook..."

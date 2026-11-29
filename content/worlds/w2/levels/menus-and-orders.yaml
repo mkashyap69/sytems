@@ -32,11 +32,17 @@ beats:
         reveal: { term: custom-order-form, definition: "GraphQL. One endpoint, one query naming the exact fields, one reply in that shape." }
       - plain: "The coded note is a shorthand slip."
         reveal: { term: shorthand-slip, definition: "gRPC-web. Compact Protobuf messages from a shared schema, sent through a proxy that browsers need." }
-      - plain: "Getting more than the screen uses, or needing extra trips, has two names."
-        reveal: { term: too-much-on-the-plate, definition: "Over-fetching is unused fields in a reply. Under-fetching is needing several requests for one screen." }
-      - plain: "Skipping by count is page by counting. Continuing after a mark is the bookmark ribbon."
+      - plain: "Getting more fields than the screen uses is too much on the plate."
+        reveal: { term: too-much-on-the-plate, definition: "Over-fetching: unused fields in a reply waste bytes and time." }
+      - plain: "Needing several chained requests for one screen means extra trips for missing dishes."
+        reveal: { term: extra-trips, definition: "Under-fetching: one reply is not enough, so the client makes more requests, each costing a round trip." }
+      - plain: "Asking 'skip the first 40' is page by counting."
+        reveal: { term: page-by-count, definition: "Offset pagination: simple and allows jumping to a page, but rows shift when items are inserted or deleted, and deep offsets are slow." }
+      - plain: "Asking 'carry on after this mark' is the bookmark ribbon."
         reveal: { term: bookmark-ribbon, definition: "Cursor pagination. The cursor marks a place in the list, so inserts above it do not shift later pages." }
-      - plain: "A list that loads itself as you reach the end is a conveyor belt, and dressing only visible mannequins keeps it light."
+      - plain: "A list that loads the next batch by itself as you reach the end is a conveyor belt."
+        reveal: { term: conveyor-belt, definition: "Infinite scroll: a sentinel near the end triggers the next page, usually through an IntersectionObserver." }
+      - plain: "Keeping only the visible rows as real elements is dressing only the visible mannequins."
         reveal: { term: visible-mannequins, definition: "List virtualization. Only visible rows plus a few spare exist as real elements, and they are reused as you scroll." }
   - beat: play
     type: sequenceIt

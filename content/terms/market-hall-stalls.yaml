@@ -1,0 +1,5 @@
+kind: term
+id: market-hall-stalls
+plain: "Market-hall stalls"
+real: "Micro-frontends"
+oneLiner: "Separate teams build and release their own parts of one page, which are stitched together in the browser or on the server."
