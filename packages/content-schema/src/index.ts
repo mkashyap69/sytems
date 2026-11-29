@@ -79,6 +79,31 @@ export const GoalSchema = z.union([
 ]);
 export type Goal = z.infer<typeof GoalSchema>;
 
+/** Traffic for a build mission ("rush hour"). Engine defaults apply when a level omits it. */
+export const ScenarioSchema = z
+  .object({
+    readRps: z.number().nonnegative(),
+    writeRps: z.number().nonnegative(),
+    curve: z.enum(["steady", "spike", "ramp"]).default("steady"),
+    durationSec: z.number().positive().max(300).optional(),
+    spike: z
+      .object({ atSec: z.number().nonnegative(), durationSec: z.number().positive(), multiplier: z.number().positive() })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .superRefine((s, ctx) => {
+    if (s.curve === "spike" && !s.spike)
+      ctx.addIssue({ code: "custom", path: ["spike"], message: 'curve "spike" needs a spike block' });
+  });
+export type ScenarioSpec = z.infer<typeof ScenarioSchema>;
+
+/** Reference solution: nodes and edges to add to the starter. Edges may use starter nodes. */
+export const SolutionSchema = z
+  .object({ nodes: z.array(GraphNodeSchema).default([]), edges: z.array(GraphEdgeSchema).min(1) })
+  .strict();
+export type Solution = z.infer<typeof SolutionSchema>;
+
 // ---- Beat payloads ----
 export const BEAT_NAMES = ["hook", "picture", "nameIt", "play", "breakIt", "choose", "pocketIt"] as const;
 export type BeatName = (typeof BEAT_NAMES)[number];
@@ -118,6 +143,8 @@ export const BuildBeatSchema = z
     starter: StarterGraphSchema,
     palette: z.array(NodeKindSchema).min(1),
     goals: z.array(GoalSchema).min(1),
+    scenario: ScenarioSchema.optional(),
+    solution: SolutionSchema,
     hints: z.array(text).default([]),
   })
   .strict();
@@ -219,6 +246,20 @@ export const LevelSchema = z
       const at = (...p: (string | number)[]) => ["beats", i, ...p];
       if (b.type === "gremlinAttack" && !b.options.some((o) => o.correct))
         ctx.addIssue({ code: "custom", path: at("options"), message: "at least one option must be correct" });
+      if (b.type === "build") {
+        const ids = new Set(b.starter.nodes.map((n) => n.id));
+        b.solution.nodes.forEach((n, j) => {
+          if (ids.has(n.id)) ctx.addIssue({ code: "custom", path: at("solution", "nodes", j, "id"), message: `duplicate node id "${n.id}"` });
+          ids.add(n.id);
+          if (!b.palette.includes(n.kind))
+            ctx.addIssue({ code: "custom", path: at("solution", "nodes", j, "kind"), message: `kind "${n.kind}" is not in the palette` });
+        });
+        b.solution.edges.forEach((e, j) => {
+          for (const end of ["from", "to"] as const)
+            if (!ids.has(e[end]))
+              ctx.addIssue({ code: "custom", path: at("solution", "edges", j, end), message: `unknown node "${e[end]}"` });
+        });
+      }
       if (b.type === "quiz" && b.answerIndex >= b.choices.length)
         ctx.addIssue({ code: "custom", path: at("answerIndex"), message: "answerIndex is outside choices" });
       if (b.type === "sortIt")

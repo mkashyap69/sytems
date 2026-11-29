@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as THREE from 'three';
-import { SceneContents } from './SceneContents';
+import { SceneContents, type SceneContentsProps } from './SceneContents';
 import { Canvas, useFrame, useThree } from './r3f';
 
 function Orbit() {
@@ -30,13 +30,10 @@ function useThreeControls(camera: THREE.Camera, dom: HTMLElement) {
   return ref;
 }
 
-export interface CitySceneProps {
-  droneCount: number;
-  onFps: (fps: number) => void;
-}
+export type CitySceneProps = SceneContentsProps;
 
 /** Web: react-three-fiber on WebGL with mouse and touch orbit controls. */
-export function CityScene({ droneCount, onFps }: CitySceneProps) {
+export function CityScene(props: CitySceneProps) {
   return (
     <Canvas
       shadows
@@ -44,7 +41,7 @@ export function CityScene({ droneCount, onFps }: CitySceneProps) {
       camera={{ position: [-14, 15, 22], fov: 40, near: 0.1, far: 200 }}
       style={{ width: '100%', height: '100%' }}
     >
-      <SceneContents droneCount={droneCount} onFps={onFps} />
+      <SceneContents {...props} />
       <Orbit />
     </Canvas>
   );

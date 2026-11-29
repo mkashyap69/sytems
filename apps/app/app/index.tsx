@@ -1,31 +1,27 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { FIRST_LEVEL_ID } from '../features/level/content';
+import { SESSION_SECONDS, formatTimer, useSessionRemaining } from '../features/session/session';
+import { BlockFace, Btn, Chip, Txt } from '../features/ui/kit';
+import { C } from '../features/ui/theme';
 
 export default function Home() {
   const router = useRouter();
+  const remaining = useSessionRemaining();
   return (
     <View style={styles.root}>
-      <Text style={styles.title}>Stackopolis</Text>
-      <Text style={styles.sub}>Learn system design by running a city.</Text>
-      <View style={styles.row}>
-        <Pressable style={[styles.btn, styles.primary]} accessibilityRole="button" onPress={() => router.push('/play')}>
-          <Text style={styles.btnText}>Play</Text>
-        </Pressable>
-        <Pressable style={[styles.btn, styles.secondary]} accessibilityRole="button" onPress={() => router.push('/map')}>
-          <Text style={[styles.btnText, { color: '#2B2A33' }]}>Map</Text>
-        </Pressable>
-      </View>
+      <BlockFace name="Wren" size={72} />
+      <Txt style={styles.title}>Stackopolis</Txt>
+      <Txt style={styles.sub}>Learn system design by running a city.</Txt>
+      <Chip testID="session-timer" label={remaining < SESSION_SECONDS ? 'Session time left' : 'Tonight\'s session'} value={formatTimer(remaining)} />
+      <Btn testID="start-session" label="Start session" onPress={() => router.push(`/level/${FIRST_LEVEL_ID}`)} style={{ minWidth: 240 }} />
+      <Btn testID="open-map" label="Map" tone="sand" small onPress={() => router.push('/map')} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 48, fontWeight: '800', color: '#2B2A33' },
-  sub: { fontSize: 16, color: '#5B5963', marginBottom: 20 },
-  row: { flexDirection: 'row', gap: 12 },
-  btn: { paddingHorizontal: 32, paddingVertical: 14, borderRadius: 14 },
-  primary: { backgroundColor: '#2563EB' },
-  secondary: { backgroundColor: '#E3DCCD' },
-  btnText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14, backgroundColor: C.bg },
+  title: { fontSize: 44, fontWeight: '800' },
+  sub: { color: C.sub, marginBottom: 6 },
 });

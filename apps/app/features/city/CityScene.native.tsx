@@ -1,12 +1,9 @@
 import { useFrame } from './r3f';
-import { SceneContents } from './SceneContents';
+import { SceneContents, type SceneContentsProps } from './SceneContents';
 import { Canvas } from './r3f';
 import { useRef } from 'react';
 
-export interface CitySceneProps {
-  droneCount: number;
-  onFps: (fps: number) => void;
-}
+export type CitySceneProps = SceneContentsProps;
 
 // TODO(device spike): three's OrbitControls needs DOM pointer events, which do not exist on
 // native. Replace this slow auto-orbit with a Gesture Handler pan/pinch driving the camera.
@@ -22,14 +19,14 @@ function AutoOrbit() {
 }
 
 /** Native: react-three-fiber on expo-gl. Not verified on a device yet. See SPIKE.md. */
-export function CityScene({ droneCount, onFps }: CitySceneProps) {
+export function CityScene(props: CitySceneProps) {
   return (
     <Canvas
       shadows
       camera={{ position: [-14, 15, 22], fov: 40, near: 0.1, far: 200 }}
       style={{ flex: 1 }}
     >
-      <SceneContents droneCount={droneCount} onFps={onFps} />
+      <SceneContents {...props} />
       <AutoOrbit />
     </Canvas>
   );

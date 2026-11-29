@@ -49,6 +49,12 @@ beats:
       - p99LatencyMs: { max: 200 }
       - errorRate: { max: 0.01 }
       - readPathIncludes: { kind: cache }
+    solution:
+      nodes:
+        - { id: shelf, kind: cache, plainName: "Ready shelf", realName: "Cache" }
+      edges:
+        - { from: kitchen, to: shelf }
+        - { from: shelf, to: storeroom }
     hints:
       - "Most reads ask for the same few pastries. Where could copies live so they skip the Storeroom?"
       - "Put the ready shelf next to the Kitchen, on the read path."

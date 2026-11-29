@@ -1,0 +1,47 @@
+import type { Beat } from '@stackopolis/content-schema';
+import type { Stars } from './reducer';
+import { Build } from './beats/Build';
+import { PictureCards } from './beats/PictureCards';
+import { PocketIt } from './beats/PocketIt';
+import { Gremlin, Quiz, SequenceIt, SortIt, Tradeoff } from './beats/Quizzes';
+import { Story } from './beats/Story';
+
+interface Props {
+  beat: Beat;
+  step: number;
+  onAdvance: () => void;
+  onBuildResult: (passed: boolean, stars: Stars) => void;
+}
+
+export function BeatView({ beat, step, onAdvance, onBuildResult }: Props) {
+  switch (beat.type) {
+    case 'story':
+      return <Story beat={beat} step={step} onAdvance={onAdvance} />;
+    case 'pictureCards':
+      return <PictureCards beat={beat} step={step} onAdvance={onAdvance} />;
+    case 'build':
+      return <Build beat={beat} onResult={onBuildResult} onAdvance={onAdvance} />;
+    case 'gremlinAttack':
+      return <Gremlin beat={beat} onAdvance={onAdvance} />;
+    case 'tradeoffDuel':
+      return <Tradeoff beat={beat} onAdvance={onAdvance} />;
+    case 'pocketIt':
+      return <PocketIt beat={beat} onAdvance={onAdvance} />;
+    case 'quiz':
+      return <Quiz beat={beat} onAdvance={onAdvance} />;
+    case 'sortIt':
+      return <SortIt beat={beat} onAdvance={onAdvance} />;
+    case 'sequenceIt':
+      return <SequenceIt beat={beat} onAdvance={onAdvance} />;
+  }
+}
+
+export const BEAT_LABEL: Record<string, string> = {
+  hook: 'The story',
+  picture: 'Picture it',
+  nameIt: 'Name it',
+  play: 'Build it',
+  breakIt: 'Break it',
+  choose: 'Choose',
+  pocketIt: 'Pocket it',
+};

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { COLORS, LANE_Z, NODES, ROUTES } from './graph';
+import type { MutableRefObject } from 'react';
+import { COLORS, routeFor, type Layout, type LayoutEdge, type LayoutNode, type Slot } from './layout';
+import { MAX_PIPS, type Frame } from './playback';
 import { useFrame } from './r3f';
-
-export const MAX_DRONES = 200;
 
 /** Bevelled block: a rounded box. Shared by every building and every Pip. */
 function useBlock(w: number, h: number, d: number, radius = 0.12) {
@@ -51,25 +51,9 @@ function Ground() {
   );
 }
 
-function Road({ kind }: { kind: 'read' | 'write' }) {
-  const route = ROUTES[kind];
-  const first = NODES[route[0]!];
-  const last = NODES[route[route.length - 1]!];
-  const len = last.x - first.x;
-  return (
-    <Block
-      size={[len, 0.08, 1.1]}
-      position={[(first.x + last.x) / 2, GROUND_TOP + 0.04, LANE_Z[kind]]}
-      color={kind === 'read' ? COLORS.read : COLORS.write}
-      radius={0.03}
-    />
-  );
-}
-
 function HostGate() {
-  const { x } = NODES.gate;
   return (
-    <group position={[x, 0, 0]}>
+    <group>
       <Block size={[0.7, 2.6, 0.7]} position={[0, 1.3, -1.2]} color="#2BB5A8" />
       <Block size={[0.7, 2.6, 0.7]} position={[0, 1.3, 1.2]} color="#2BB5A8" />
       <Block size={[0.9, 0.6, 3.4]} position={[0, 2.7, 0]} color="#1F8F85" />
@@ -78,9 +62,8 @@ function HostGate() {
 }
 
 function Kitchen() {
-  const { x } = NODES.kitchen;
   return (
-    <group position={[x, 0, 0]}>
+    <group>
       <Block size={[3.2, 2, 2.4]} position={[0, 1, 0]} color="#5B8DEF" />
       <Block size={[3.5, 0.55, 2.7]} position={[0, 2.27, 0]} color="#F59E4B" />
       <Block size={[0.5, 0.9, 0.5]} position={[1.0, 3.0, 0.4]} color="#8A9BB8" />
@@ -88,31 +71,58 @@ function Kitchen() {
   );
 }
 
-function ReadyShelf() {
-  const { x } = NODES.shelf;
+const PASTRIES = 6;
+function ReadyShelf({ id, frameRef }: { id: string; frameRef: FrameRef }) {
   const stripes = [0, 1, 2, 3, 4];
+  const mats = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const lit = useRef(-1);
+  useFrame(() => {
+    // Pastries light up as the hit ratio rises (target 0.9 is fully lit).
+    const hit = frameRef.current.nodes[id]?.hitRatio ?? 0;
+    const n = Math.min(PASTRIES, Math.round((hit / 0.9) * PASTRIES));
+    if (n === lit.current) return;
+    lit.current = n;
+    mats.current.forEach((m, k) => {
+      if (!m) return;
+      const on = k < n;
+      m.color.set(on ? '#F2A33A' : '#CFC8BA');
+      m.emissive.set(on ? '#FFB347' : '#000000');
+      m.emissiveIntensity = on ? 0.7 : 0;
+    });
+  });
   return (
-    <group position={[x, 0, 0]}>
+    <group>
       <Block size={[2.8, 1.1, 1.6]} position={[0, 0.55, 0]} color="#F6E7C8" />
       {stripes.map((i) => (
         <Block
           key={i}
           size={[0.56, 0.2, 2.2]}
-          position={[-1.12 + i * 0.56, 1.75, 0]}
+          position={[-1.12 + i * 0.56, 1.95, 0]}
           color={i % 2 === 0 ? '#FFFFFF' : '#F2766B'}
           radius={0.05}
         />
       ))}
-      <Block size={[0.14, 1.2, 0.14]} position={[-1.3, 1.1, 1.0]} color="#8B6B4A" radius={0.04} />
-      <Block size={[0.14, 1.2, 0.14]} position={[1.3, 1.1, 1.0]} color="#8B6B4A" radius={0.04} />
+      <Block size={[0.14, 1.4, 0.14]} position={[-1.3, 1.2, 1.0]} color="#8B6B4A" radius={0.04} />
+      <Block size={[0.14, 1.4, 0.14]} position={[1.3, 1.2, 1.0]} color="#8B6B4A" radius={0.04} />
+      {Array.from({ length: PASTRIES }, (_, k) => (
+        <PastryBlock key={k} position={[-1.05 + k * 0.42, 1.3, 0]} matRef={(m) => (mats.current[k] = m)} />
+      ))}
     </group>
   );
 }
 
-function Storeroom() {
-  const { x } = NODES.store;
+function PastryBlock({ position, matRef }: { position: [number, number, number]; matRef: (m: THREE.MeshStandardMaterial | null) => void }) {
+  const geo = useBlock(0.34, 0.3, 0.34, 0.1);
   return (
-    <group position={[x, 0, 0]}>
+    <mesh geometry={geo} position={position} castShadow>
+      <meshStandardMaterial ref={matRef} color="#CFC8BA" roughness={0.6} />
+    </mesh>
+  );
+}
+
+function Storeroom() {
+  return (
+    <group>
       <Block size={[4, 2.6, 3]} position={[0, 1.3, 0]} color="#F4A9C4" />
       <Block size={[4.3, 0.6, 3.3]} position={[0, 2.9, 0]} color="#3B3550" />
       <Block size={[1.0, 1.5, 0.12]} position={[0, 0.75, 1.5]} color="#7A5C74" radius={0.04} />
@@ -121,9 +131,8 @@ function Storeroom() {
 }
 
 function UsersPlaza() {
-  const { x } = NODES.users;
   return (
-    <group position={[x, 0, 0]}>
+    <group>
       <Block size={[2.2, 0.15, 5.4]} position={[0, 0.075, 0]} color="#D9D4C7" radius={0.05} />
       {[-1.6, 0, 1.6].map((z) => (
         <Block key={z} size={[0.6, 0.9, 0.6]} position={[0, 0.6, z]} color="#9AA3B2" radius={0.2} />
@@ -132,7 +141,74 @@ function UsersPlaza() {
   );
 }
 
-// Small deterministic RNG so every run looks the same.
+
+type FrameRef = MutableRefObject<Frame>;
+
+const KIND_BUILDING = {
+  client: UsersPlaza,
+  loadBalancer: HostGate,
+  server: Kitchen,
+  database: Storeroom,
+} as const;
+
+function Building({ node, frameRef }: { node: LayoutNode; frameRef: FrameRef }) {
+  const plate = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    if (plate.current) plate.current.visible = !!frameRef.current.nodes[node.id]?.overloaded && node.kind !== 'client';
+  });
+  return (
+    <group position={[node.x, 0, node.z]}>
+      {node.kind === 'cache' ? <ReadyShelf id={node.id} frameRef={frameRef} /> : (() => {
+        const B = KIND_BUILDING[node.kind];
+        return <B />;
+      })()}
+      <mesh ref={plate} position={[0, 0.03, 0]} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[node.kind === 'database' ? 5.2 : 4.4, 4.2]} />
+        <meshBasicMaterial color={COLORS.alert} transparent opacity={0.75} />
+      </mesh>
+    </group>
+  );
+}
+
+const LANE = 0.75;
+
+function Road({ edge, a, b }: { edge: LayoutEdge; a: LayoutNode; b: LayoutNode }) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const len = Math.hypot(dx, dz);
+  const ang = -Math.atan2(dz, dx);
+  const px = -dz / len;
+  const pz = dx / len;
+  const lane = (off: number, color: string, key: string) => (
+    <group key={key} position={[(a.x + b.x) / 2 + px * off, 0.04, (a.z + b.z) / 2 + pz * off]} rotation={[0, ang, 0]}>
+      <Block size={[len, 0.08, 0.9]} position={[0, 0, 0]} color={color} radius={0.03} />
+    </group>
+  );
+  return (
+    <>
+      {edge.reads && lane(-LANE, COLORS.read, 'r')}
+      {edge.writes && lane(LANE, COLORS.write, 'w')}
+    </>
+  );
+}
+
+/** The empty lot where a building can go. Pulses when picked from the palette. */
+function EmptyLot({ slot, active, onPlace }: { slot: Slot; active: boolean; onPlace: () => void }) {
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  const geo = useBlock(3.4, 0.24, 2.6, 0.1);
+  useFrame((state) => {
+    if (!mat.current) return;
+    const pulse = active ? 0.55 + 0.35 * Math.sin(state.clock.elapsedTime * 5) : 0.15;
+    mat.current.emissiveIntensity = pulse;
+    mat.current.opacity = active ? 0.85 : 0.5;
+  });
+  return (
+    <mesh geometry={geo} position={[slot.x, 0.12, slot.z]} onClick={(e) => { e.stopPropagation(); onPlace(); }}>
+      <meshStandardMaterial ref={mat} color={active ? '#2BB5A8' : '#9FD9D3'} emissive="#2BB5A8" transparent opacity={0.6} />
+    </mesh>
+  );
+}
+
 function mulberry32(seed: number) {
   let a = seed;
   return () => {
@@ -143,73 +219,158 @@ function mulberry32(seed: number) {
   };
 }
 
-interface Drone {
+interface PipState {
   kind: 'read' | 'write';
-  progress: number; // 0..1 along the route
-  speed: number; // units per second
+  s: number; // distance travelled along the route
+  checked: number; // last node index passed
+  waiting: boolean;
+  r: number; // wait roll
+  e: number; // drop roll
+  dropT: number; // -1 when not dropping
   jitter: number;
   phase: number;
+  speedMul: number;
 }
 
 interface Path {
-  xs: number[];
+  nodes: LayoutNode[];
   cum: number[];
   total: number;
-  z: number;
+  lane: number;
 }
 
-function buildPath(kind: 'read' | 'write'): Path {
-  const xs = ROUTES[kind].map((id) => NODES[id].x);
+function buildPath(layout: Layout, kind: 'read' | 'write'): Path {
+  const nodes = routeFor(layout, kind);
   const cum = [0];
-  for (let i = 1; i < xs.length; i++) cum.push(cum[i - 1]! + Math.abs(xs[i]! - xs[i - 1]!));
-  return { xs, cum, total: cum[cum.length - 1]!, z: LANE_Z[kind] };
+  for (let i = 1; i < nodes.length; i++) {
+    cum.push(cum[i - 1]! + Math.hypot(nodes[i]!.x - nodes[i - 1]!.x, nodes[i]!.z - nodes[i - 1]!.z));
+  }
+  return { nodes, cum, total: Math.max(cum[cum.length - 1]!, 1e-6), lane: kind === 'read' ? -LANE : LANE };
 }
 
-const PATHS = { read: buildPath('read'), write: buildPath('write') };
 const COLOR_OBJ = { read: new THREE.Color(COLORS.read), write: new THREE.Color(COLORS.write) };
 
-function Pips({ count }: { count: number }) {
+function Pips({ layout, frameRef }: { layout: Layout; frameRef: FrameRef }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const geo = useBlock(0.42, 0.42, 0.42, 0.1);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const drones = useMemo<Drone[]>(() => {
-    const rnd = mulberry32(42);
-    return Array.from({ length: MAX_DRONES }, (_, i) => ({
-      kind: i % 5 < 3 ? 'read' : 'write',
-      progress: rnd(),
-      speed: 2.5 + rnd() * 2.5,
-      jitter: (rnd() - 0.5) * 0.7,
-      phase: rnd() * Math.PI * 2,
-    }));
-  }, []);
+  const paths = useMemo(() => ({ read: buildPath(layout, 'read'), write: buildPath(layout, 'write') }), [layout]);
+  const rnd = useMemo(() => mulberry32(42), []);
+  const pips = useMemo<PipState[]>(
+    () =>
+      Array.from({ length: MAX_PIPS }, (_, i) => ({
+        kind: i % 5 < 3 ? 'read' : 'write',
+        s: rnd() * 20,
+        checked: 0,
+        waiting: false,
+        r: rnd(),
+        e: rnd(),
+        dropT: -1,
+        jitter: (rnd() - 0.5) * 0.5,
+        phase: rnd() * Math.PI * 2,
+        speedMul: 0.8 + rnd() * 0.4,
+      })),
+    [rnd],
+  );
 
   // Colours are per instance and never change after this.
   useEffect(() => {
     const m = mesh.current;
     if (!m) return;
-    drones.forEach((d, i) => m.setColorAt(i, COLOR_OBJ[d.kind]));
+    pips.forEach((p, i) => m.setColorAt(i, COLOR_OBJ[p.kind]));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-  }, [drones]);
+  }, [pips]);
 
-  useFrame((state, dt) => {
+  useFrame((state, rawDt) => {
     const m = mesh.current;
     if (!m) return;
-    m.count = count;
+    const dt = Math.min(rawDt, 0.1);
+    const frame = frameRef.current;
+    m.count = Math.min(frame.pipCount, MAX_PIPS);
     const t = state.clock.elapsedTime;
-    for (let i = 0; i < count; i++) {
-      const d = drones[i]!;
-      const p = PATHS[d.kind];
-      d.progress += (d.speed * Math.min(dt, 0.1)) / p.total;
-      if (d.progress >= 1) d.progress -= 1;
-      const s = d.progress * p.total;
-      let seg = 1;
-      while (seg < p.cum.length - 1 && p.cum[seg]! < s) seg++;
-      const a = p.xs[seg - 1]!;
-      const b = p.xs[seg]!;
-      const f = (s - p.cum[seg - 1]!) / Math.max(1e-6, p.cum[seg]! - p.cum[seg - 1]!);
-      const x = a + (b - a) * f;
-      dummy.position.set(x, 0.55 + Math.sin(t * 4 + d.phase) * 0.06, p.z + d.jitter);
-      dummy.rotation.set(0, t * 0.8 + d.phase, 0);
+    for (let i = 0; i < m.count; i++) {
+      const p = pips[i]!;
+      const path = paths[p.kind];
+      const last = path.nodes.length - 1;
+      if (last < 1) continue;
+      let x = 0;
+      let y = 0.55 + Math.sin(t * 4 + p.phase) * 0.06;
+      let z = 0;
+      let scale = 1;
+
+      if (p.dropT >= 0) {
+        // Dropped on an error: tumbles off the road and shrinks away.
+        p.dropT += dt;
+        const n = path.nodes[p.checked]!;
+        const k = Math.min(p.dropT / 0.7, 1);
+        x = n.x;
+        z = n.z + path.lane + k * 1.6;
+        y = 0.55 - k * 0.5;
+        scale = 1 - k;
+        if (p.dropT > 0.7) {
+          p.dropT = -1;
+          p.s = 0;
+          p.checked = 0;
+          p.r = rnd();
+          p.e = rnd();
+        }
+      } else {
+        const nextK = Math.min(p.checked + 1, last);
+        const atNode = p.s >= path.cum[nextK]!;
+        if (!p.waiting) p.s += frame.speed * p.speedMul * dt;
+        if (p.s >= path.cum[nextK]! && p.checked < last) {
+          const node = path.nodes[nextK]!;
+          const nf = frame.nodes[node.id];
+          // Drop here when this is the busiest overloaded node and the Pip rolled an error.
+          if (nf && nf.utilization > 1 && p.e < frame.errorRate && nf.utilization >= maxUtil(frame, path)) {
+            p.dropT = 0;
+            p.checked = nextK;
+            p.s = path.cum[nextK]!;
+            p.waiting = false;
+          } else if (nf && p.r < nf.waitShare) {
+            p.waiting = true;
+            p.s = path.cum[nextK]!;
+          } else {
+            p.waiting = false;
+            p.checked = nextK;
+          }
+        } else if (p.waiting && atNode) {
+          const nf = frame.nodes[path.nodes[nextK]!.id];
+          if (!nf || p.r >= nf.waitShare) {
+            p.waiting = false;
+            p.checked = nextK;
+          }
+        }
+        if (p.s >= path.total && !p.waiting && p.dropT < 0) {
+          p.s = 0;
+          p.checked = 0;
+          p.r = rnd();
+          p.e = rnd();
+        }
+        if (p.waiting) {
+          // Circle above the building while it catches up.
+          const n = path.nodes[Math.min(p.checked + 1, last)]!;
+          const a = t * 1.8 + p.phase;
+          x = n.x + Math.cos(a) * 1.5;
+          z = n.z + Math.sin(a) * 1.5;
+          y = 3.9 + Math.sin(t * 3 + p.phase) * 0.1;
+        } else {
+          const s = Math.min(p.s, path.total);
+          let seg = 1;
+          while (seg < path.cum.length - 1 && path.cum[seg]! < s) seg++;
+          const a = path.nodes[seg - 1]!;
+          const b = path.nodes[seg]!;
+          const f = Math.max(0, Math.min(1, (s - path.cum[seg - 1]!) / Math.max(1e-6, path.cum[seg]! - path.cum[seg - 1]!)));
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const len = Math.max(Math.hypot(dx, dz), 1e-6);
+          x = a.x + dx * f - (dz / len) * path.lane + (-dz / len) * p.jitter * 0.3;
+          z = a.z + dz * f + (dx / len) * path.lane + (dx / len) * p.jitter * 0.3;
+        }
+      }
+      dummy.position.set(x, y, z);
+      dummy.scale.setScalar(Math.max(scale, 0.001));
+      dummy.rotation.set(0, t * 0.8 + p.phase, 0);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
     }
@@ -217,34 +378,28 @@ function Pips({ count }: { count: number }) {
   });
 
   return (
-    <instancedMesh ref={mesh} args={[geo, undefined, MAX_DRONES]} castShadow frustumCulled={false}>
+    <instancedMesh ref={mesh} args={[geo, undefined, MAX_PIPS]} castShadow frustumCulled={false}>
       <meshStandardMaterial roughness={0.5} />
     </instancedMesh>
   );
 }
 
-/** Reports frames per second about twice a second. */
-function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
-  const acc = useRef({ frames: 0, time: 0 });
-  useFrame((_, dt) => {
-    const a = acc.current;
-    a.frames += 1;
-    a.time += dt;
-    if (a.time >= 0.5) {
-      onFps(Math.round(a.frames / a.time));
-      a.frames = 0;
-      a.time = 0;
-    }
-  });
-  return null;
+function maxUtil(frame: Frame, path: Path): number {
+  let m = 0;
+  for (const n of path.nodes) m = Math.max(m, frame.nodes[n.id]?.utilization ?? 0);
+  return m;
 }
 
 export interface SceneContentsProps {
-  droneCount: number;
-  onFps: (fps: number) => void;
+  layout: Layout;
+  frameRef: FrameRef;
+  slot: Slot | null;
+  slotActive: boolean;
+  onPlace: () => void;
 }
 
-export function SceneContents({ droneCount, onFps }: SceneContentsProps) {
+export function SceneContents({ layout, frameRef, slot, slotActive, onPlace }: SceneContentsProps) {
+  const byId = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n])), [layout]);
   return (
     <>
       <color attach="background" args={['#DDEBF2']} />
@@ -264,15 +419,16 @@ export function SceneContents({ droneCount, onFps }: SceneContentsProps) {
         shadow-bias={-0.0005}
       />
       <Ground />
-      <Road kind="read" />
-      <Road kind="write" />
-      <UsersPlaza />
-      <HostGate />
-      <Kitchen />
-      <ReadyShelf />
-      <Storeroom />
-      <Pips count={droneCount} />
-      <FpsProbe onFps={onFps} />
+      {layout.edges.map((e) => {
+        const a = byId.get(e.from);
+        const b = byId.get(e.to);
+        return a && b ? <Road key={`${e.from}-${e.to}`} edge={e} a={a} b={b} /> : null;
+      })}
+      {layout.nodes.map((n) => (
+        <Building key={n.id} node={n} frameRef={frameRef} />
+      ))}
+      {slot && <EmptyLot slot={slot} active={slotActive} onPlace={onPlace} />}
+      <Pips layout={layout} frameRef={frameRef} />
     </>
   );
 }

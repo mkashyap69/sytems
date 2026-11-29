@@ -3,7 +3,12 @@ import type { Graph, SimResult } from './types';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export function explain(graph: Graph, result: SimResult): string[] {
+export interface ExplainOptions {
+  /** Mention single points of failure. Turn on for levels that teach reliability. */
+  reliability?: boolean;
+}
+
+export function explain(graph: Graph, result: SimResult, opts: ExplainOptions = {}): string[] {
   const out: string[] = [];
   const hasCache = graph.nodes.some((n) => n.kind === 'cache');
   const servers = graph.nodes.filter((n) => n.kind === 'server').length;
@@ -27,7 +32,7 @@ export function explain(graph: Graph, result: SimResult): string[] {
     }
   }
 
-  for (const n of singlePointsOfFailure(graph)) {
+  for (const n of opts.reliability ? singlePointsOfFailure(graph) : []) {
     out.push(`The ${n.plainName} (${n.realName.toLowerCase()}) is a single point of failure: if it goes down, nothing gets through.`);
   }
 

@@ -1,3 +1,5 @@
+> **Update:** the `/play` spike screen and the hard-coded graph are gone. The playable level lives at `/level/w1.ready-shelf` (`app/level/[id].tsx`), driven by `content/` and `packages/sim-engine`. Run the web play-through with `pnpm --filter @stackopolis/app e2e`. The device notes below still apply.
+
 # Phase 0 spike: app shell and 3D
 
 ## What works (verified on web, headless Chromium)

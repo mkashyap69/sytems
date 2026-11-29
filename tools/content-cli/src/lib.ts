@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { parse } from "yaml";
-import { ContentFileSchema, type ContentFile, type ContentKind } from "@stackopolis/content-schema";
+import { ContentFileSchema, type BuildBeat, type ContentFile, type ContentKind } from "@stackopolis/content-schema";
+import { buildGraph, buildScenario, evaluate, simulate, toSimGoal } from "@stackopolis/sim-engine";
+import type { Goal } from "@stackopolis/sim-engine";
 
 export interface LoadedFile {
   path: string; // relative to content dir
@@ -30,6 +32,38 @@ function walk(dir: string, out: string[] = []): string[] {
     else if (name.endsWith(".yaml")) out.push(full);
   }
   return out;
+}
+
+/**
+ * Scenario sanity (docs/04 section 5.2): the starter graph must fail at least one goal,
+ * and starter plus reference solution must pass every goal in the engine.
+ */
+export function checkBuildBeat(beat: BuildBeat): string[] {
+  const errors: string[] = [];
+  const goals: Goal[] = [];
+  beat.goals.forEach((g, i) => {
+    const sg = toSimGoal(g as Record<string, unknown>);
+    if (sg) goals.push(sg);
+    else errors.push(`goals.${i} is not a goal the engine can check`);
+  });
+  if (errors.length) return errors;
+
+  const scenario = buildScenario(beat.scenario);
+  const run = (spec: { nodes: BuildBeat["starter"]["nodes"]; edges: BuildBeat["starter"]["edges"] }) => {
+    const graph = buildGraph(spec);
+    return evaluate(graph, simulate(graph, scenario, { seed: 1 }), goals);
+  };
+  const starter = run(beat.starter);
+  if (starter.passed) errors.push("starter graph already passes every goal; the level is trivially solved");
+  const solved = run({
+    nodes: [...beat.starter.nodes, ...beat.solution.nodes],
+    edges: [...beat.starter.edges, ...beat.solution.edges],
+  });
+  if (!solved.passed) {
+    const failed = solved.results.filter((r) => !r.passed).map((r) => JSON.stringify(r.goal));
+    errors.push(`reference solution fails goals: ${failed.join(", ")}`);
+  }
+  return errors;
 }
 
 export function validateDir(contentDir: string): Report {
@@ -83,6 +117,7 @@ export function validateDir(contentDir: string): Report {
       else if (!world.chapters.some((c) => c.id === d.chapter))
         errors.push(`${f.path}: chapter unknown chapter "${d.chapter}" in world ${d.world}`);
       d.beats.forEach((b, i) => {
+        if (b.type === "build") for (const m of checkBuildBeat(b)) errors.push(`${f.path}: beats.${i}.${m}`);
         if (b.type !== "pictureCards") return;
         b.cards.forEach((c, j) => {
           if (c.reveal && !byKind.term.has(c.reveal.term))

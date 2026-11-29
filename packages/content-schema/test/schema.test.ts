@@ -62,6 +62,21 @@ describe("content schema", () => {
     expect(paths(LevelSchema.safeParse(lvl))[0]).toMatch(/^beats\.3\.palette\.0/);
   });
 
+  it("requires a solution and rejects solution edges to unknown nodes", () => {
+    const lvl = load("worlds/w1/levels/ready-shelf.yaml");
+    lvl.beats[3].solution.edges.push({ from: "shelf", to: "ghost" });
+    expect(paths(LevelSchema.safeParse(lvl)).some((x) => x.startsWith("beats.3.solution.edges.2.to: unknown node"))).toBe(true);
+    const lvl2 = load("worlds/w1/levels/ready-shelf.yaml");
+    delete lvl2.beats[3].solution;
+    expect(paths(LevelSchema.safeParse(lvl2))[0]).toMatch(/^beats\.3\.solution/);
+  });
+
+  it("requires a spike block for the spike curve", () => {
+    const lvl = load("worlds/w1/levels/ready-shelf.yaml");
+    delete lvl.beats[3].scenario.spike;
+    expect(paths(LevelSchema.safeParse(lvl)).some((x) => x.startsWith("beats.3.scenario.spike"))).toBe(true);
+  });
+
   it("requires exactly 3 recap bullets", () => {
     const lvl = load("worlds/w1/levels/ready-shelf.yaml");
     lvl.beats[6].recap.pop();

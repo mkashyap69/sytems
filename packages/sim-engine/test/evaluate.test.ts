@@ -62,10 +62,11 @@ describe('explain', () => {
     expect(lines.some((l) => l.includes('The Storeroom (database) is at 140%') && l.includes("Reads aren't cached yet."))).toBe(true);
   });
 
-  it('flags single points of failure and stays calm otherwise', () => {
+  it('flags single points of failure only when asked, and stays calm otherwise', () => {
     const g = build(2, { cache: true, dbCap: 5000 });
     const r = simulate(g, scenario(100), { seed: 1 });
-    const lines = explain(g, r);
+    expect(explain(g, r).some((l) => l.includes('single point of failure'))).toBe(false);
+    const lines = explain(g, r, { reliability: true });
     expect(lines.some((l) => l.includes('single point of failure'))).toBe(true);
     expect(lines.every((l) => !l.includes('can handle'))).toBe(true);
   });

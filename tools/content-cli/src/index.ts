@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile, findRepoRoot, uncoveredConcepts, validateDir } from "./lib.ts";
 
@@ -25,7 +25,8 @@ switch (cmd) {
   }
   case "compile": {
     const r = loadOrExit();
-    const outFile = join(here, "..", "dist", "content.json");
+    const outArg = process.argv.indexOf("--out");
+    const outFile = outArg > 0 && process.argv[outArg + 1] ? resolve(process.argv[outArg + 1]!) : join(here, "..", "dist", "content.json");
     mkdirSync(dirname(outFile), { recursive: true });
     writeFileSync(outFile, JSON.stringify(compile(r.files), null, 2) + "\n");
     console.log(`wrote ${outFile} (${r.fileCount} files)`);
@@ -42,6 +43,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.error("usage: content <validate|compile|coverage>");
+    console.error("usage: content <validate|compile [--out <path>]|coverage>");
     process.exit(2);
 }

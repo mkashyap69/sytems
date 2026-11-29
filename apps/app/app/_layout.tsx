@@ -1,16 +1,18 @@
 import { Stack } from 'expo-router';
+import { C, FONT } from '../features/ui/theme';
 
 export default function RootLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: '#F4EFE6' },
-        headerTintColor: '#2B2A33',
-        contentStyle: { backgroundColor: '#F4EFE6' },
+        headerStyle: { backgroundColor: C.bg },
+        headerTintColor: C.ink,
+        headerTitleStyle: { fontFamily: FONT },
+        contentStyle: { backgroundColor: C.bg },
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="play" options={{ title: 'Rush Hour' }} />
+      <Stack.Screen name="level/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="map" options={{ title: 'Map' }} />
     </Stack>
   );

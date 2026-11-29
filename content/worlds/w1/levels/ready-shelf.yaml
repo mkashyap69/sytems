@@ -49,6 +49,18 @@ beats:
       - p99LatencyMs: { max: 200 }
       - errorRate: { max: 0.01 }
       - readPathIncludes: { kind: cache }
+    scenario:
+      readRps: 450
+      writeRps: 30
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 10, durationSec: 8, multiplier: 1.6 }
+    solution:
+      nodes:
+        - { id: shelf, kind: cache, plainName: "Ready shelf", realName: "Cache" }
+      edges:
+        - { from: kitchen, to: shelf }
+        - { from: shelf, to: storeroom }
     hints:
       - "Most reads ask for the same few pastries. Where could copies live so they skip the Storeroom?"
       - "Put the ready shelf next to the Kitchen, on the read path."

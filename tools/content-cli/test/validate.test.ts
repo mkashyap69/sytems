@@ -1,7 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { compile, findRepoRoot, uncoveredConcepts, validateDir } from "../src/lib.ts";
+import { checkBuildBeat, compile, findRepoRoot, uncoveredConcepts, validateDir } from "../src/lib.ts";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const fx = (n: string) => join(dir, "fixtures", n);
@@ -26,6 +26,40 @@ describe("validateDir", () => {
   it("validates the real content folder", () => {
     const r = validateDir(join(findRepoRoot(dir), "content"));
     expect(r.errors).toEqual([]);
+  });
+
+  it("scenario sanity: the real level starter fails and its solution passes", () => {
+    const r = validateDir(join(findRepoRoot(dir), "content"));
+    const lvl = r.files.map((f) => f.data).find((d) => d.kind === "level" && d.id === "w1.ready-shelf");
+    const build = lvl && lvl.kind === "level" ? lvl.beats.find((b) => b.type === "build") : undefined;
+    expect(build?.type).toBe("build");
+    if (build?.type !== "build") return;
+    expect(checkBuildBeat(build)).toEqual([]);
+  });
+
+  it("scenario sanity: reports a solution that does not pass", () => {
+    const r = validateDir(join(findRepoRoot(dir), "content"));
+    const lvl = r.files.map((f) => f.data).find((d) => d.kind === "level");
+    const build = lvl && lvl.kind === "level" ? lvl.beats.find((b) => b.type === "build") : undefined;
+    if (build?.type !== "build") throw new Error("no build beat");
+    const broken = { ...build, solution: { nodes: [], edges: [{ from: "client", to: "hostgate" }] } };
+    const e = checkBuildBeat(broken);
+    expect(e.some((x) => x.startsWith("reference solution fails goals"))).toBe(true);
+  });
+
+  it("scenario sanity: reports a starter that already passes", () => {
+    const r = validateDir(join(findRepoRoot(dir), "content"));
+    const lvl = r.files.map((f) => f.data).find((d) => d.kind === "level");
+    const build = lvl && lvl.kind === "level" ? lvl.beats.find((b) => b.type === "build") : undefined;
+    if (build?.type !== "build") throw new Error("no build beat");
+    const easy = {
+      ...build,
+      starter: {
+        nodes: [...build.starter.nodes, ...build.solution.nodes],
+        edges: [...build.starter.edges, ...build.solution.edges],
+      },
+    };
+    expect(checkBuildBeat(easy).some((x) => x.includes("trivially solved"))).toBe(true);
   });
 
   it("compiles by kind and id and reports coverage", () => {
