@@ -10,7 +10,7 @@
     "typecheck": "pnpm content:build && tsc --noEmit",
     "test": "pnpm content:build && vitest run",
     "content:build": "node scripts/compile-content.mjs",
-    "e2e": "pnpm build:web && node e2e/play-level.cjs"
+    "e2e": "pnpm build:web && node e2e/play-level.cjs && node e2e/pip.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "^58.0.17",
@@ -19,6 +19,7 @@
     "@stackopolis/content-schema": "workspace:*",
     "@stackopolis/sim-engine": "workspace:*",
     "expo": "~58.1.0",
+    "expo-asset": "~58.0.21",
     "expo-constants": "^58.0.16",
     "expo-gl": "^58.0.4",
     "expo-linking": "^58.0.17",
