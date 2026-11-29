@@ -3,7 +3,7 @@
 > **Learn system design by building a city.**
 > A story-driven, daily-streak game where you design living systems on an interactive canvas, watch real traffic hit them, fix them when they break, and come out able to answer any system design interview question in plain words *and* precise terms.
 
-One React Native codebase (Expo + React Native Web) ships to **iOS, Android and the Web**, with a toon-shaded **3D city** (React Three Fiber) where every request is a delivery drone you can watch.
+One React Native codebase (Expo + React Native Web) ships to **iOS, Android and the Web**, with a **Block Town** 3D city (React Three Fiber) where you design systems by placing blocks and every request is a delivery drone you can watch. A flat **Map view** shows the same live system as a metro map, and interviews happen on a **whiteboard**.
 
 **Try it:** [`prototypes/rush-hour.html`](prototypes/rush-hour.html) is a playable 3D prototype of one mission. Open it in a browser.
 

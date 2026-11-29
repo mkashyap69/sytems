@@ -9,10 +9,11 @@ One TypeScript codebase that ships to **iOS, Android, and the Web**, with a dete
 | App framework | **Expo (React Native) + React Native Web** | One codebase for iOS, Android, and Web. Expo gives managed builds (EAS), over-the-air updates, and first-class web support. |
 | Routing | **Expo Router** | File-based routing that works the same on native and web, with deep links and URLs for free. |
 | Language | **TypeScript (strict)** everywhere | Shared types between app, engine, content, and backend. |
-| 3D world rendering | **React Three Fiber** (three.js) + **drei**, via **expo-gl** on iOS/Android and WebGL on web | One React scene graph for a real 3D city on all three platforms. Instanced meshes for drones and customers, toon materials with outlines, glTF models. **Validated in a Phase 0 spike** on a mid-range Android phone. |
-| 3D characters & assets | **Blender → glTF 2.0** (skeletal animation clips), **Meshopt/Draco** geometry, **KTX2** textures | Small, fast-loading, animated characters and buildings. Animation clips match each character sheet's state list. |
-| 2D views & UI effects | **React Native Skia** + **Reanimated** + **Gesture Handler** | The 2D Blueprint view (accessibility, low-end devices, small screens), HUD effects, and lesson illustrations. |
-| UI character moments | **Rive** | Lightweight 2D character animation in lessons and dialogs, where a full 3D scene isn't needed. |
+| 3D world rendering | **React Three Fiber** (three.js) via **expo-gl** on iOS/Android and WebGL on web | One React scene graph for the Block Town city on all three platforms. Buildings are procedural **bevelled blocks** (rounded-box geometry, shared materials), so most of the world needs no hand-made models. Instanced meshes for Pips and customers. **Validated in a Phase 0 spike** on a mid-range Android phone. |
+| 3D characters & assets | **Blender → glTF 2.0** (skeletal animation clips), **Meshopt** geometry, **KTX2** textures | Block-built characters with swappable face textures for expressions. Few, small assets; clips match each character sheet's state list. |
+| 2D views & UI effects | **React Native Skia** + **Reanimated** + **Gesture Handler** | The **Map view** (metro map of the live system; also the fallback for low-end devices, small screens and screen readers), the **Board view** (marker strokes that draw themselves, for the Interview Dojo), HUD effects and lesson illustrations. |
+| UI character moments | **Rive** | Lightweight 2D character moments (map badges, dialogs) where a full 3D scene isn't needed. |
+| Session audio | **expo-audio** | Optional rain and city ambience during the nightly session. |
 | Client state | **Zustand** (game/UI state) + **TanStack Query** (server state) | Simple, fast, minimal boilerplate. |
 | Local persistence | Storage adapter: **MMKV** on native, **IndexedDB** on web | Offline-first progress, content cache, and an outbox of unsynced events. |
 | Backend (recommended) | **Supabase**: Postgres, Auth, Row-Level Security, Storage, Edge Functions, scheduled jobs | Fastest route to a secure, scalable backend with few moving parts. A plain-Postgres design keeps migration to a custom backend possible later. |
@@ -73,11 +74,12 @@ sytems/
 
 ### 3.2 Canvas design
 - **Model** (pure data): `Graph { nodes: Node[], edges: Edge[] }` + per-node config. Lives in Zustand with undo/redo (command pattern).
-- **Two renderers, one model:**
-  - **3D District renderer** (React Three Fiber): each node type maps to a 3D building with slots on a district plaza. Requests are instanced Pip drones, users are an instanced customer queue, and load shows as rings, gauges, smoke and lights. Characters are glTF models with animation clips, driven by the mission script.
-  - **2D Blueprint renderer** (Skia): the flat node-and-wire view for accessibility, low-end devices and very small screens.
+- **Three renderers, one model:**
+  - **City renderer** (React Three Fiber, Block Town): each node type maps to a block building on grid slots. Roads are colored by request type. Requests are instanced Pips, users are an instanced customer queue, and load shows as rings, gauges, smoke and lights. Characters are glTF models with animation clips, driven by the mission script.
+  - **Map renderer** (Skia): the system as a metro map. Stations, colored lines per request type, trains for sampled Pips, load rings on stations. Also the full fallback for accessibility, low-end devices and very small screens.
+  - **Board renderer** (Skia): a marker-sketch view of the graph used in the Interview Dojo and boss interviews.
 - **Visual sampler:** the simulation engine stays the source of truth. A thin layer samples it into visual events (spawn drone, drone waits N ms at node X, drone dropped at Y, cache hit) at a rate that looks right (not one drone per real request).
-- **Device tiers:** high (shadows, 280 drones, full particles), mid (no soft shadows, 160 drones), low (falls back to the 2D Blueprint view). Chosen from a quick benchmark on first launch.
+- **Device tiers:** high (shadows, 280 drones, full particles), mid (no soft shadows, 160 drones), low (falls back to the Map view). Chosen from a quick benchmark on first launch.
 - **Reference implementation:** `prototypes/rush-hour.html` shows the scene layout, the sampler, camera controls, picking, Follow Pip, the Gremlin script and the HUD.
 - **Interaction:** pan/zoom, drag from tray, snap-to-grid, wire by dragging between ports, long-press for knobs. Mouse + keyboard shortcuts on web.
 - **Simulation playback:** the engine produces a timeline of frames. The renderer interpolates between frames, which decouples simulation speed from rendering speed.
@@ -288,7 +290,7 @@ AI makes practice richer, but **the app must work fully without it** (graceful d
 | Cold start to interactive city (mid-range Android) | < 2.5 s |
 | 3D district (mid-range phone) | 60 fps target, 30 fps floor, with ~12 buildings, 5 characters, 160 drones, 30 customers |
 | 3D assets per district | ≤ 4 MB compressed (glTF + KTX2), streamed per World |
-| Canvas (2D Blueprint view) | 60 fps with 30 nodes and ~500 particles |
+| Map view (2D) | 60 fps with 30 nodes and ~500 particles |
 | Simulation run (60 s scenario, 30 nodes) | < 200 ms compute |
 | Web initial JS (excluding lazy canvas/Skia) | ≈ 300 KB gzipped or less |
 | Step-to-step transition in lessons | < 100 ms |

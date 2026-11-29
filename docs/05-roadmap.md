@@ -9,11 +9,12 @@ Strategy: **prove the core loop with a small, polished slice first**, then scale
 ### Phase 0: Foundations & Spikes (~2–3 weeks)
 **Goal:** de-risk the hardest technical bets and set up the factory.
 - Monorepo (pnpm + Turborepo), Expo app running on **iOS, Android, and Web**, CI pipeline.
-- **3D spike:** port the `prototypes/rush-hour.html` scene to React Three Fiber in the Expo app. Measure frame rate, memory and load time on a mid-range Android phone, an iPhone, and Safari/Chrome on the web. **Go/no-go on the device tiers** (and when to fall back to the 2D Blueprint view).
-- **Art pipeline test:** one character (Pip) modeled, rigged and exported to glTF with 3 animation clips, loaded in the app.
+- **3D spike:** the Rush Hour district in Block Town style (bevelled blocks, colored roads, instanced Pips) in React Three Fiber inside the Expo app. Measure frame rate, memory and load time on a mid-range Android phone, an iPhone, and Safari/Chrome on the web. **Go/no-go on the device tiers** (and when to fall back to the Map view).
+- **Map view spike:** the same graph as a metro map, switching from the city with a pinch.
+- **Art pipeline test:** one block character (Pip) modeled, rigged and exported to glTF with 3 animation clips and swappable face textures, loaded in the app.
 - **Sim engine v0:** Client, Load Balancer, Server, Cache, Database, plus 10 golden scenarios.
 - **Content schema + `content-cli` v0** with one sample level running end to end from YAML.
-- Art direction explorations (city map + canvas), character sketches, metaphor dictionary sign-off.
+- Final Block Town style board (palette, block kit, color code, characters with expressions) and metaphor dictionary sign-off.
 
 **Exit:** one level, authored in YAML, playable on all three platforms.
 
@@ -130,8 +131,9 @@ Crash-free sessions ≥ 99.5% · canvas at 60 fps on target devices · API p95 <
 | Risk | Impact | Mitigation |
 |------|--------|-----------|
 | Content volume / accuracy | Very high | Concept graph + CI coverage linter, AI-assisted drafting with mandatory expert review, vertical-slice-first, analytics-driven rework |
-| 3D performance on low-end Android and older iPhones | High | Phase 0 spike on real devices. Device tiers, instancing, compressed assets, and the 2D Blueprint view as a full fallback. |
-| 3D art cost (5 characters, ~13 districts of buildings) | High | Modular building kit shared across districts, one toon shader, characters built once and reused. Budget a contract 3D artist from Phase 1. |
+| 3D performance on low-end Android and older iPhones | High | Phase 0 spike on real devices. Simple block geometry, device tiers, instancing, and the Map view as a full fallback. |
+| 3D art cost (5 characters, ~13 districts of buildings) | Medium | Block Town keeps it low: buildings are procedural bevelled blocks, characters are block-built with swappable face textures. Budget a part-time 3D artist from Phase 1 for the characters. |
+| Looking childish or derivative | Medium | Smooth bevels, calm palette, clean UI, expressive characters; no pixel textures or voxel terrain. Test with working engineers in Phase 1. |
 | App size from 3D assets | Medium | Stream each World's assets on demand. Only World 0–1 ship in the app. |
 | Simulator feels "fake" or misleading | High | Explicitly "pedagogical, not production" with real-world anchors. Golden scenarios. Expert sign-off per World. |
 | Boredom / drop-off mid-journey | High | Mission rotation rules, adaptive difficulty, story cliffhangers, events, step-level analytics ([Game Design §7](01-game-design.md#7-anti-boredom--anti-drift-playbook)) |
@@ -149,7 +151,7 @@ These are your calls. My recommendation is listed for each.
 | # | Decision | Options | Recommendation |
 |---|----------|---------|----------------|
 | 1 | **App name** | "Stackopolis" (working title) or another name | Decide before Phase 2 (store listing). Check trademark and domain availability. |
-| 2 | **Art style** | ~~Cozy isometric · blueprint + neon · pixel art~~ | **Decided:** 3D toon "Blueprint Night" city with a 2D Blueprint view as fallback. See [Game Design §10](01-game-design.md#10-feel--art-direction-a-living-3d-city) and `prototypes/rush-hour.html`. |
+| 2 | **Art style** | ~~Blueprint Night · Toy Town · Pixel · Comic · Paper · Mission Control · Watercolor · Lo-fi · Transit · Whiteboard~~ | **Decided:** Block Town 3D city, plus the Map view (from Transit Map), the nightly session (from Lo-fi Café) and the whiteboard look for interviews (from Whiteboard Doodles). See [Game Design §10](01-game-design.md#10-feel--art-direction-block-town). |
 | 3 | **Backend** | Supabase · custom Node + Postgres + Redis | Supabase for speed. Keep the domain logic in `game-core` so we can move later. |
 | 4 | **Monetization** | Free · freemium subscription · one-time purchase · B2B only | Freemium: core path free forever; subscription unlocks AI mock interviews, Expeditions, unlimited freezes, Sprint mode. B2B teams later. |
 | 5 | **AI timing** | In MVP · Phase 3 | Phase 3. Prove the core loop first, and build the golden-set eval before shipping AI grading. |
@@ -163,6 +165,6 @@ These are your calls. My recommendation is listed for each.
 
 1. Lock decisions 1–3 (name, art direction, backend).
 2. Set up the monorepo, the Expo app (iOS/Android/Web), and CI.
-3. Run the **canvas spike** and the **sim engine v0**. Make the Skia go/no-go call.
+3. Run the **Block Town 3D spike**, the **Map view spike** and the **sim engine v0**. Make the device-tier go/no-go call.
 4. Write the **concept graph for W0–W1** and the first 3 levels in YAML.
 5. Build the lesson player + 4 mission types and get one level playable end to end on all platforms.

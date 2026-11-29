@@ -202,39 +202,63 @@ If the user has an interview date, the path is compressed: high-yield concepts a
 | **Shop** | Freezes, skins (soft currency) |
 | **Settings** | Goal, reminders, depth mode, accessibility, account |
 
-## 10. Feel & art direction: a living 3D city
+## 10. Feel & art direction: Block Town
 
-**Decision:** Stackopolis is a real 3D game. Every system you build is a small 3D diorama of a city district, simulated live. A playable prototype of this direction exists: `prototypes/rush-hour.html` ("Rush Hour", Mission 5.3).
+**Decision (final):** Stackopolis is a 3D builder game in a **Block Town** style. Every system you build is a small district of bevelled blocks on a grid, simulated live. Three features are borrowed from the other directions we explored: the **Map view** (Transit Map), the **nightly session** (Lo-fi Study Café) and the **whiteboard look** for interviews (Whiteboard Doodles). The design canvas holds the final style board and the explored alternatives; `prototypes/rush-hour.html` is the original scene prototype.
 
-### The look: "Blueprint Night" in 3D
-- **Toon-shaded 3D** (stepped lighting, ink outlines) on a night-blue blueprint grid. Buildings carry glowing white edge lines, as if a blueprint came to life.
-- **Lit windows mean learned.** Districts you've completed glow warm. Locked ones stay dark outlines in the distance.
-- **Amber is motion:** traffic, Pip and the next action. **Mint and coral** are kept for pass and fail.
+### The look
+- **Bevelled blocks on a grid.** Buildings are stacks of soft-edged blocks you place and stack: a Kitchen is a blue block with an orange roof block, a Ready shelf is a striped stall, a Storeroom is a pink block with a dark roof. Designing *is* placing blocks, so building and learning are the same action.
+- **Grown-up, not childish.** Smooth bevels, a calm palette, soft daylight, clean UI, and characters with real faces and expressions. It must never read as a copy of a famous block-building game: no pixel textures, no voxel terrain, no first-person view.
+- **Lit windows mean learned.** Districts you've completed glow warm at dusk. Locked ones stay as faint outlines in the distance.
+- **Scales with the course.** One restaurant in World 1 grows into a whole city of services by World 9, and stays readable when you zoom out.
 
-### The world *is* the simulation (real-world metaphors you can watch)
-| System concept | What you see in 3D |
-|----------------|--------------------|
-| Request | A **Pip delivery drone** carrying an envelope, flying hop by hop: host gate → kitchen → ready shelf → storeroom → back to the customer |
-| Latency / queueing | Drones **circle and wait** above a busy building. The swarm grows as utilization approaches 100% |
-| Errors / timeouts | Drones **spark and fall** out of the sky |
-| User experience | A **queue of customers** outside the gate that grows, stomps impatiently, or cheers as performance changes |
-| Server load | Chimney **smoke** thickens, the building's ground ring turns mint → amber → pulsing coral |
-| Database load | A **gauge** on the storeroom wall fills. A coral light pulses when it's overloaded |
+### One color code for requests
+Used on the roads, the map lines and the marker pens, and always paired with a label or icon so it is color-blind safe:
+
+| Color | Meaning |
+|-------|---------|
+| Red `#E8473B` | Reads |
+| Blue `#2563EB` | Writes |
+| Green `#16A34A` | Queues and async work |
+| Purple `#7C3AED` | Copies (replication) |
+| Amber `#F5B700` | Alerts, the Gremlin, and "you are here" |
+
+### Three views of one system
+| View | Style | Used for |
+|------|-------|----------|
+| **City** (default) | 3D Block Town | Building, running and breaking systems; the story; rush hours and Gremlin attacks |
+| **Map** | Flat metro map: components are stations, request types are colored lines, each Pip is a train | Reading flow at a glance and spotting where trains bunch up; review cards; big systems in later worlds; the full fallback for older phones, small screens and screen readers |
+| **Board** | Whiteboard marker sketch | Only the Interview Dojo, boss interviews and explain-it-back moments, because real interviews happen on a whiteboard |
+
+Pinch out of the city and it flattens into the map. All three views read the same simulation and use the same grading.
+
+### The world *is* the simulation
+| System concept | What you see in Block Town |
+|----------------|----------------------------|
+| Request | A **Pip** drone flying hop by hop along a red (read) or blue (write) road: host gate, kitchen, ready shelf, storeroom, back to the customer |
+| Latency / queueing | Pips **circle and wait** above a busy block. The swarm grows as utilization nears 100% |
+| Errors / timeouts | Pips **spark and drop** onto the road |
+| User experience | A **queue of customers** at the gate that grows, stomps, or cheers |
+| Server load | The block's ground ring turns from calm to amber and pulses; chimney smoke thickens |
+| Database load | A **gauge** on the storeroom fills; an amber light pulses when overloaded |
 | Cache warm-up | Shelf **pastries light up** one by one as the hit ratio climbs |
-| Traffic volume | **Road dashes flow** faster as requests per second rise |
-| Failure injection | The **Gremlin runs in**, pulls a plug or empties the shelf, and the lights go out |
-| Replication | Ledger-copy warehouses linked to the storeroom, with replication lag shown on hover |
+| Failure injection | The **Gremlin runs in**, pulls a plug or knocks a block off, and the lights go out |
+| Scaling out | You **stack or clone blocks**: a second kitchen snaps in next to the first |
+| Replication | Purple-roofed ledger-copy blocks linked to the storeroom, with lag on hover |
 
-### 3D characters
-- Wren, Pip, Mayor Hale, the Gremlin and Vex as **toon 3D models** with ink outlines, matching the 2D character sheets (which become the model sheets for 3D artists).
-- They live **in the scene**: they face the camera, gesture while talking, and speak in speech bubbles anchored to their heads. The Gremlin physically runs to its target.
-- Production characters are modeled and rigged in Blender, exported as glTF with skeletal animation clips. The animation states in each character sheet (idle, talk, point, celebrate, worry, run, sabotage, flee) are the clip list.
+### Characters
+- Wren, Pip, Mayor Hale, the Gremlin and Vex are **block-built 3D characters** with expressive faces (eyes, brows and mouths swap per mood), so they carry personality without costly sculpting.
+- They live in the scene, gesture while talking, and speak in bubbles anchored to their heads. Animation clips: idle, talk, point, celebrate, worry, run, sabotage, flee.
+- Each character also has a **map badge** (flat icon for the Map view, avatars and notifications) and a **doodle** form for the Board view.
+
+### The nightly session (daily streak ritual)
+- The home screen's main button is **Start session**: a focus timer (default 10 to 15 minutes), optional rain or city ambience, and the day's lesson, review cards and one rush hour.
+- At dusk the district's windows light up as you finish. The streak counts sessions, not app opens.
+- Sound is optional and off by default in public places; the timer works silently.
 
 ### Game feel
-- **Camera:** drag to orbit, pinch or scroll to zoom, a smooth cinematic sweep on mission start, and **Follow Pip** to ride along with a single request while its hop-by-hop latency builds up on screen.
-- **Juice:** buildings pop in with an elastic bounce and a dust burst, stars burst on success, the toast confirms each action, and the Gremlin flickers with a cyan "glitch" double.
-- **Tap anything:** buildings open an inspector (load, latency, cost, Remove). Drones become followable.
-- **Plain vs. real names:** one toggle switches every label between "Kitchen / Ready shelf / Storeroom" and "App server / Cache / Database", the plain-words-first pillar in the UI itself.
-- **Clear view:** a **2D Blueprint view** of the same graph (the Design canvas look) for small screens, screen readers, low-end devices and anyone who prefers it. Same simulation, same grading.
-- **Sound** (optional): a city hum that thickens with traffic, drone whirs, a Gremlin cackle, a bell on each star.
-- **Reduced-motion mode** (fewer particles, no camera sweeps or bobbing) and a **color-blind-safe** palette from day one.
+- **Camera:** drag to orbit, pinch or scroll to zoom, a short sweep on mission start, and **Follow Pip** to ride along with one request while its hop-by-hop latency builds up.
+- **Juice:** blocks drop in with a soft bounce and a dust puff, stars burst on success, a toast confirms each action, and the Gremlin glitches when it appears.
+- **Tap anything:** blocks open an inspector (load, latency, cost, Remove). Pips become followable.
+- **Plain vs. real names:** one toggle switches every label between "Kitchen / Ready shelf / Storeroom" and "App server / Cache / Database".
+- **Reduced-motion mode** (no camera sweeps, fewer particles) and a color-blind-safe palette from day one.
