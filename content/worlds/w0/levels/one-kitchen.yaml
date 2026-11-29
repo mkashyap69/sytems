@@ -33,7 +33,7 @@
   - "plain": "A bigger kitchen can cook more. More kitchens can cook more and keep going if one closes. Later you will learn how to spread the work well."
 - "beat": "play"
   "type": "build"
-  "prompt": "Festival day sends up to 2,000 orders a second at the peak. Keep errors under 1 percent and make sure no single kitchen can close the stand."
+  "prompt": "Festival day sends up to 2,000 orders a second at the peak. Keep errors under 1 percent and make sure no single kitchen can close the stand. At second 18 a Gremlin pulls the plug on the first kitchen, and the stand must keep serving."
   "starter":
     "nodes":
     - "id": "customers"
@@ -55,6 +55,8 @@
   - "p99LatencyMs":
       "max": 150
   - "noSinglePointOfFailure": true
+  - "survives":
+      "eventType": "crash"
   "scenario":
     "readRps": 800
     "writeRps": 100
@@ -64,6 +66,10 @@
       "atSec": 8
       "durationSec": 8
       "multiplier": 2.2
+    "events":
+    - "atSec": 18
+      "type": "crash"
+      "target": "kitchen"
   "solution":
     "nodes":
     - "id": "kitchen2"

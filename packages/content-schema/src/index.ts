@@ -79,6 +79,16 @@ export const GoalSchema = z.union([
 ]);
 export type Goal = z.infer<typeof GoalSchema>;
 
+export const ScenarioEventSchema = z
+  .object({
+    atSec: z.number().nonnegative(),
+    type: z.enum(["crash", "recover", "latency"]),
+    target: slug,
+    extraLatencyMs: z.number().positive().optional(),
+  })
+  .strict();
+export type ScenarioEventSpec = z.infer<typeof ScenarioEventSchema>;
+
 /** Traffic for a build mission ("rush hour"). Engine defaults apply when a level omits it. */
 export const ScenarioSchema = z
   .object({
@@ -90,9 +100,15 @@ export const ScenarioSchema = z
       .object({ atSec: z.number().nonnegative(), durationSec: z.number().positive(), multiplier: z.number().positive() })
       .strict()
       .optional(),
+    events: z.array(ScenarioEventSchema).optional(),
   })
   .strict()
   .superRefine((s, ctx) => {
+    const dur = s.durationSec ?? 24;
+    s.events?.forEach((e, i) => {
+      if (e.atSec >= dur)
+        ctx.addIssue({ code: "custom", path: ["events", i, "atSec"], message: `atSec must be less than durationSec (${dur})` });
+    });
     if (s.curve === "spike" && !s.spike)
       ctx.addIssue({ code: "custom", path: ["spike"], message: 'curve "spike" needs a spike block' });
   });
@@ -258,6 +274,10 @@ export const LevelSchema = z
           for (const end of ["from", "to"] as const)
             if (!ids.has(e[end]))
               ctx.addIssue({ code: "custom", path: at("solution", "edges", j, end), message: `unknown node "${e[end]}"` });
+        });
+        b.scenario?.events?.forEach((e, j) => {
+          if (!ids.has(e.target))
+            ctx.addIssue({ code: "custom", path: at("scenario", "events", j, "target"), message: `unknown node "${e.target}"` });
         });
       }
       if (b.type === "quiz" && b.answerIndex >= b.choices.length)

@@ -34,4 +34,25 @@ describe('content adapters', () => {
     const r = simulate(g, buildScenario({ readRps: 100, writeRps: 5 }), { seed: 1 });
     expect(evaluate(g, r, [{ type: 'errorRate', max: 0.5 }]).passed).toBe(true);
   });
+
+  it('survives crash: fails with one server, passes with two', () => {
+    const mk = (servers: string[]) => ({
+      nodes: [
+        { id: 'client', kind: 'client', plainName: 'C', realName: 'Clients' },
+        ...servers.map((id) => ({ id, kind: 'server' as const, plainName: id, realName: 'App server' })),
+      ],
+      edges: servers.map((id) => ({ from: 'client', to: id })),
+    }) as const;
+    const scenario = buildScenario({
+      readRps: 300,
+      writeRps: 20,
+      events: [{ atSec: 8, type: 'crash', target: 's1' }],
+    });
+    expect(scenario.events).toEqual([{ atSec: 8, type: 'crash', target: 's1' }]);
+    const goals = [{ type: 'survives', eventType: 'crash' }] as const;
+    const one = buildGraph(mk(['s1']));
+    expect(evaluate(one, simulate(one, scenario, { seed: 1 }), [...goals]).passed).toBe(false);
+    const two = buildGraph(mk(['s1', 's2']));
+    expect(evaluate(two, simulate(two, scenario, { seed: 1 }), [...goals]).passed).toBe(true);
+  });
 });

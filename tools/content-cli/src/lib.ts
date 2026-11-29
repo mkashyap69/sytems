@@ -46,6 +46,11 @@ export function checkBuildBeat(beat: BuildBeat): string[] {
     if (sg) goals.push(sg);
     else errors.push(`goals.${i} is not a goal the engine can check`);
   });
+  beat.goals.forEach((g, i) => {
+    const sg = toSimGoal(g as Record<string, unknown>);
+    if (sg?.type === "survives" && !beat.scenario?.events?.some((e) => e.type === sg.eventType))
+      errors.push(`goals.${i} survives "${sg.eventType}" but scenario has no matching event`);
+  });
   if (errors.length) return errors;
 
   const scenario = buildScenario(beat.scenario);

@@ -62,6 +62,15 @@ describe("validateDir", () => {
     expect(checkBuildBeat(easy).some((x) => x.includes("trivially solved"))).toBe(true);
   });
 
+  it("scenario sanity: survives goal needs a matching scenario event", () => {
+    const r = validateDir(join(findRepoRoot(dir), "content"));
+    const lvl = r.files.map((f) => f.data).find((d) => d.kind === "level");
+    const build = lvl && lvl.kind === "level" ? lvl.beats.find((b) => b.type === "build") : undefined;
+    if (build?.type !== "build") throw new Error("no build beat");
+    const bad = { ...build, goals: [...build.goals, { survives: { eventType: "crash" } }] };
+    expect(checkBuildBeat(bad).some((x) => x.includes("no matching event"))).toBe(true);
+  });
+
   it("compiles by kind and id and reports coverage", () => {
     const r = validateDir(fx("good"));
     expect(Object.keys(compile(r.files).concept).sort()).toEqual(["cache", "request"]);

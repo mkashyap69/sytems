@@ -77,6 +77,17 @@ describe("content schema", () => {
     expect(paths(LevelSchema.safeParse(lvl)).some((x) => x.startsWith("beats.3.scenario.spike"))).toBe(true);
   });
 
+  it("validates scenario event targets and times", () => {
+    const lvl = load("worlds/w1/levels/ready-shelf.yaml");
+    lvl.beats[3].scenario.events = [
+      { atSec: 5, type: "crash", target: "ghost" },
+      { atSec: 999, type: "crash", target: "shelf" },
+    ];
+    const p = paths(LevelSchema.safeParse(lvl));
+    expect(p.some((x) => x.startsWith("beats.3.scenario.events.0.target: unknown node"))).toBe(true);
+    expect(p.some((x) => x.startsWith("beats.3.scenario.events.1.atSec"))).toBe(true);
+  });
+
   it("requires exactly 3 recap bullets", () => {
     const lvl = load("worlds/w1/levels/ready-shelf.yaml");
     lvl.beats[6].recap.pop();

@@ -39,6 +39,7 @@ export interface ScenarioSpec {
   curve?: TrafficCurve;
   durationSec?: number;
   spike?: { atSec: number; durationSec: number; multiplier: number };
+  events?: readonly { atSec: number; type: ScenarioEventType; target: string; extraLatencyMs?: number }[];
 }
 
 export const DEFAULT_SCENARIO_SPEC: ScenarioSpec = { readRps: 300, writeRps: 20, curve: 'steady' };
@@ -50,7 +51,7 @@ export function buildScenario(spec: ScenarioSpec = DEFAULT_SCENARIO_SPEC): Scena
     curve: spec.curve ?? 'steady',
   };
   if (spec.spike) traffic.spike = spec.spike;
-  return { durationSec: spec.durationSec ?? 24, traffic, events: [] };
+  return { durationSec: spec.durationSec ?? 24, traffic, events: (spec.events ?? []).map((e) => ({ ...e })) };
 }
 
 /** Authored goal shape: `{ p99LatencyMs: { max: 200 } }`, `{ noSinglePointOfFailure: true }`. */
