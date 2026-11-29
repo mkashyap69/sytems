@@ -1,0 +1,25 @@
+kind: world
+id: w2
+title: "The Shop Window"
+order: 2
+chapters:
+  - id: how-browsers-paint
+    title: "How browsers paint"
+  - id: where-pages-are-made
+    title: "Where pages are made"
+  - id: fast-feels
+    title: "Fast feels"
+  - id: remembering-things
+    title: "Remembering things"
+  - id: talking-to-servers
+    title: "Talking to servers"
+  - id: typeahead
+    title: "Capstone: the typeahead"
+  - id: guarding-the-window
+    title: "Guarding the window"
+  - id: mobile-and-multi-platform
+    title: "Mobile and many screens"
+  - id: big-frontends
+    title: "Big frontends"
+  - id: infinite-feed
+    title: "Capstone: the infinite feed"
