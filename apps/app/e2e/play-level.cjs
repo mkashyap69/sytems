@@ -468,6 +468,22 @@ async function main() {
     assert.match(await tid('goal-current').innerText(), /Serious: 15 minutes, 60 XP/, 'the goal survives a reload');
     step('profile shows XP, longest streak, mastery; the goal picker saves and persists');
 
+    // No env vars: sync is off, so the player is an offline guest, and the analytics toggle persists.
+    assert.equal((await tid('sync-status').innerText()).trim(), 'Offline guest');
+    assert.equal(await tid('save-progress').count(), 0, 'no account section without a backend');
+    assert.match(await tid('analytics-toggle').innerText(), /usage data: On/);
+    await tid('analytics-toggle').click();
+    assert.match(await tid('analytics-toggle').innerText(), /usage data: Off/);
+    await page.reload({ waitUntil: 'load' });
+    await tid('analytics-toggle').waitFor();
+    assert.match(await tid('analytics-toggle').innerText(), /usage data: Off/, 'the analytics choice survives a reload');
+    await tid('analytics-toggle').click();
+    assert.match(await tid('analytics-toggle').innerText(), /usage data: On/);
+    // Event ids written to the local log are UUIDs.
+    const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('stackopolis.progress.events.v1') ?? '[]').map((e) => e.id));
+    assert.ok(ids.length > 0 && ids.every((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)), 'every stored event id is a UUID');
+    step('profile shows Offline guest; the analytics toggle persists; event ids are UUIDs');
+
     await page.goto(base + '/map', { waitUntil: 'load' });
     await page.waitForSelector('svg');
     await page.waitForTimeout(500);

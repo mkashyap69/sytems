@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isUuid, toEventId } from '../ids/uuid';
 import { createProgressStore, ensureDefaults, EVENTS_KEY, type KeyValueStorage } from './store';
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -47,11 +48,66 @@ describe('progress store', () => {
     await store.load();
     const e = store.record({ type: 'SessionStarted' });
     expect(e.at).toBe(T0);
-    expect(e.id.length).toBeGreaterThan(0);
+    expect(isUuid(e.id)).toBe(true);
     store.record({ id: 'same', type: 'LevelCompleted', levelId: 'l', stars: 1, xp: 30 });
     store.record({ id: 'same', type: 'LevelCompleted', levelId: 'l', stars: 1, xp: 30 });
-    expect(store.getSnapshot().events.filter((x) => x.id === 'same')).toHaveLength(1);
+    expect(store.getSnapshot().events.filter((x) => x.id === toEventId('same'))).toHaveLength(1);
     expect(store.getSnapshot().state.xp).toBe(30);
+  });
+
+  it('gives every event a UUID: random v4 when no id, deterministic v5 for a name, the same UUID when given one', async () => {
+    let n = 0;
+    const store = createProgressStore({ storage: fakeStorage().storage, now: () => T0, rand: () => (n++ % 97) / 97 });
+    await store.load();
+    const a = store.record({ type: 'SessionStarted' });
+    const b = store.record({ type: 'SessionStarted' });
+    expect(a.id).not.toBe(b.id);
+    expect(a.id[14]).toBe('4');
+    const named = store.record({ id: 'lc:abc', type: 'LevelCompleted', levelId: 'l', stars: 1, xp: 30 });
+    expect(named.id).toBe(toEventId('lc:abc'));
+    expect(isUuid(named.id)).toBe(true);
+    const u = '11111111-1111-4111-8111-111111111111';
+    expect(store.record({ id: u, type: 'SessionStarted' }).id).toBe(u);
+  });
+
+  it('uses the injected id source and reports newly recorded events once', async () => {
+    const seen: string[] = [];
+    const store = createProgressStore({
+      storage: fakeStorage().storage,
+      now: () => T0,
+      newId: () => '22222222-2222-4222-8222-222222222222',
+      onRecord: (e) => seen.push(e.id),
+    });
+    await store.load();
+    store.record({ type: 'SessionStarted' });
+    store.record({ id: 'x', type: 'SessionStarted' });
+    store.record({ id: 'x', type: 'SessionStarted' });
+    expect(seen).toEqual(['22222222-2222-4222-8222-222222222222', toEventId('x')]);
+  });
+
+  it('migrates stored non-UUID ids to v5 UUIDs, keeping replays idempotent', async () => {
+    const legacy = [
+      { id: 'default-timezone', at: T0, type: 'TimezoneChanged', tz: 60 },
+      { id: 'lc:abc', at: T0, type: 'LevelCompleted', levelId: 'l', stars: 2, xp: 40 },
+      { id: '11111111-1111-4111-8111-111111111111', at: T0, type: 'SessionStarted' },
+    ];
+    const a = make({ [EVENTS_KEY]: JSON.stringify(legacy) });
+    await a.store.load();
+    const ids = a.store.getSnapshot().events.map((e) => e.id);
+    expect(ids).toEqual([toEventId('default-timezone'), toEventId('lc:abc'), '11111111-1111-4111-8111-111111111111']);
+    expect(ids.every(isUuid)).toBe(true);
+    expect(a.store.getSnapshot().state.xp).toBe(40);
+    await a.store.flush();
+    expect((JSON.parse(a.data[EVENTS_KEY]!) as { id: string }[]).every((e) => isUuid(e.id))).toBe(true);
+    // Replaying the old id after migration (e.g. the same level finished again with the old scheme) is a no-op.
+    a.store.record({ id: 'lc:abc', type: 'LevelCompleted', levelId: 'l', stars: 2, xp: 40 });
+    ensureDefaults(a.store, 60);
+    expect(a.store.getSnapshot().events).toHaveLength(3);
+    expect(a.store.getSnapshot().state.xp).toBe(40);
+    // Migrating twice gives the same ids.
+    const b = make(a.data);
+    await b.store.load();
+    expect(b.store.getSnapshot().events.map((e) => e.id)).toEqual(ids);
   });
 
   it('keeps events recorded before the load finished', async () => {

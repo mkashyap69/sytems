@@ -1,6 +1,7 @@
 // Append-only game-core event log, persisted through a key-value adapter. PlayerState = replay(events).
 // Pure of React and of platform code: storage, clock and id source are injected.
 import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { toEventId, uuidV4FromBytes } from '../ids/uuid';
 
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
@@ -52,11 +53,16 @@ export function createProgressStore(opts: {
   storage: KeyValueStorage;
   now?: () => number;
   rand?: () => number;
+  /** Source of fresh event ids (UUID v4). Defaults to Math.random based bytes; the app injects a secure one. */
+  newId?: () => string;
+  /** Called once for every event newly appended by record() (not for stored ones), e.g. to enqueue it for sync. */
+  onRecord?: (event: GameEvent) => void;
   key?: string;
 }): ProgressStore {
   const key = opts.key ?? EVENTS_KEY;
   const clock = opts.now ?? Date.now;
   const rand = opts.rand ?? Math.random;
+  const newId = opts.newId ?? (() => uuidV4FromBytes(Array.from({ length: 16 }, () => Math.floor(rand() * 256))));
   let events: GameEvent[] = [];
   let ready = false;
   let loading: Promise<void> | null = null;
@@ -85,6 +91,8 @@ export function createProgressStore(opts: {
         } catch {
           // Unreadable storage: play on with a log that lasts this session.
         }
+        // Older logs used readable ids; the sync server needs UUIDs. v5 of the old id keeps replays idempotent.
+        stored = stored.map((e) => (toEventId(e.id) === e.id ? e : ({ ...e, id: toEventId(e.id) } as GameEvent)));
         // Events recorded while loading are kept after the stored ones.
         events = dedupeEvents([...stored, ...events]);
         ready = true;
@@ -102,11 +110,12 @@ export function createProgressStore(opts: {
     },
     record(input) {
       const at = input.at ?? clock();
-      const event = { ...input, at, id: input.id ?? createId(at, rand) } as GameEvent;
+      const event = { ...input, at, id: input.id !== undefined ? toEventId(input.id) : newId() } as GameEvent;
       if (events.some((e) => e.id === event.id)) return event;
       events = [...events, event];
       persist();
       rebuild();
+      opts.onRecord?.(event);
       return event;
     },
     now: clock,
@@ -116,8 +125,9 @@ export function createProgressStore(opts: {
 
 /**
  * Records the device's UTC offset on first launch. The daily goal is not defaulted here: onboarding records it
- * (and a skipped goal step ends with Regular, 10 minutes). Fixed id makes this safe to call on every start.
+ * (and a skipped goal step ends with Regular, 10 minutes). A fixed name, turned into a deterministic UUID v5,
+ * makes this safe to call on every start.
  */
 export function ensureDefaults(store: ProgressStore, tzOffsetMinutes: number): void {
-  store.record({ id: 'default-timezone', type: 'TimezoneChanged', tz: tzOffsetMinutes });
+  store.record({ id: toEventId('default-timezone'), type: 'TimezoneChanged', tz: tzOffsetMinutes });
 }

@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
+import { AppServices } from '../features/telemetry/Bridge';
 import { C, FONT } from '../features/ui/theme';
 
 export default function RootLayout() {
   return (
+    <>
+    <AppServices />
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: C.bg },
@@ -20,5 +23,6 @@ export default function RootLayout() {
       <Stack.Screen name="map" options={{ title: 'Map' }} />
       <Stack.Screen name="dev/pip" options={{ title: 'Pip (dev)' }} />
     </Stack>
+    </>
   );
 }

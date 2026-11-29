@@ -19,6 +19,8 @@ export const COLUMN_MX: Record<NodeKind, number> = { client: 10, loadBalancer: 2
 export const COLUMN_MY: Record<NodeKind, number> = { client: 50, loadBalancer: 50, server: 50, cache: 25, database: 50 };
 
 const CITY_SPACING = 5;
+/** Wider gap for buildings of one kind that are shown side by side with nothing else to read (the onboarding hook). */
+export const WIDE_CITY_SPACING = 8;
 const MAP_SPACING = 18;
 
 export interface LayoutNode {
@@ -61,7 +63,7 @@ export interface Layout {
   edges: LayoutEdge[];
 }
 
-export function layoutGraph(graph: GraphSpec): Layout {
+export function layoutGraph(graph: GraphSpec, citySpacing: number = CITY_SPACING): Layout {
   const nodes: LayoutNode[] = [];
   for (const kind of COLUMNS) {
     const col = graph.nodes.filter((n) => n.kind === kind);
@@ -73,7 +75,7 @@ export function layoutGraph(graph: GraphSpec): Layout {
         plainName: n.plainName,
         realName: n.realName,
         x: COLUMN_X[kind],
-        z: off * CITY_SPACING,
+        z: off * citySpacing,
         mx: COLUMN_MX[kind],
         my: COLUMN_MY[kind] + off * MAP_SPACING,
       });

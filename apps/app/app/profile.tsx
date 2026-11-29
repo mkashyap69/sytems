@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core';
+import { AccountSection } from '../features/account/AccountSection';
 import { content } from '../features/level/content';
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
+import { setShareUsage, useShareUsage } from '../features/telemetry/consent';
 import { Btn, Card, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
@@ -20,6 +22,7 @@ const CONCEPTS = Object.values(content.concept).map((c) => ({ id: c.id, title: c
 
 export default function Profile() {
   const { state, now } = usePlayer();
+  const share = useShareUsage();
   const info = streakInfo(state, now);
   const lp = levelProgress(state.xp);
   const rows = masteryRows(state, CONCEPTS);
@@ -71,6 +74,22 @@ export default function Profile() {
             />
           ))}
         </View>
+      </Card>
+
+      <AccountSection />
+
+      <Card>
+        <Txt style={{ fontWeight: '800' }}>Privacy</Txt>
+        <Txt style={styles.sub}>Anonymous usage data tells us which steps are confusing. It never includes your email or anything you type.</Txt>
+        <Btn
+          testID="analytics-toggle"
+          small
+          tone={share ? 'good' : 'sand'}
+          label={`Share anonymous usage data: ${share ? 'On' : 'Off'}`}
+          selected={share}
+          onPress={() => setShareUsage(!share)}
+          accessibilityHint="Turns anonymous usage data on or off"
+        />
       </Card>
 
       <Card>

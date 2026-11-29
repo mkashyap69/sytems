@@ -14,3 +14,11 @@ export async function setItem(key: string, value: string): Promise<void> {
     // Storage can be blocked (private mode). Settings then last for this visit only.
   }
 }
+
+export async function removeItem(key: string): Promise<void> {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
+  } catch {
+    // Ignore.
+  }
+}

@@ -5,6 +5,8 @@ import { morningRounds, XP_PER_REVIEW, type CardState } from '@stackopolis/game-
 import { content, getConcept } from '../features/level/content';
 import { built, progress, record, usePlayer } from '../features/progress';
 import { buildQuestion, gradeAnswer, siblingsFor, type Question } from '../features/review/question';
+import { syncSoon } from '../features/sync/runtime';
+import { telemetry } from '../features/telemetry';
 import { Btn, Card, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
@@ -67,6 +69,14 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
   }, [index]);
 
   const done = index >= cards.length;
+  const reported = useRef(false);
+  useEffect(() => {
+    if (done && cards.length > 0 && !reported.current) {
+      reported.current = true;
+      telemetry.track('review_session_completed', { cards: cards.length });
+      void syncSoon('level');
+    }
+  }, [done, cards.length]);
   if (done) {
     return (
       <Card testID="review-done">

@@ -15,3 +15,11 @@ export async function setItem(key: string, value: string): Promise<void> {
     // Ignore: settings then last for this session only.
   }
 }
+
+export async function removeItem(key: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(key);
+  } catch {
+    // Ignore.
+  }
+}

@@ -8,7 +8,9 @@ import { xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-cor
 import { initLevel, levelReducer, levelStars, progressOf } from '../../features/level/reducer';
 import { devOverride, levelAccess } from '../../features/progress/guard';
 import { conceptForScored } from '../../features/level/scoring';
-import { createId } from '../../features/progress/store';
+import { randomUuid } from '../../platform/uuid';
+import { syncSoon } from '../../features/sync/runtime';
+import { telemetry } from '../../features/telemetry';
 import { curriculum, record, progress as progressStore, usePlayer } from '../../features/progress';
 import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';
 import { BlockFace, Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
@@ -58,7 +60,7 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const [state, dispatch] = useReducer(levelReducer, level.beats, initLevel);
   const remaining = useSessionRemaining();
   // One id per visit makes every event of this visit idempotent (double effects, double taps).
-  const [attempt] = useState(() => createId(progressStore.now()));
+  const [attempt] = useState(() => randomUuid());
   const startRemaining = useRef(getRemaining());
   const finished = useRef(false);
   const finalStars = levelStars(state);
@@ -66,9 +68,16 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
 
   useEffect(() => {
     record({ id: `ss:${attempt}`, type: 'SessionStarted' });
+    telemetry.track('level_started', { level_id: level.id });
+    telemetry.track('session_started');
     // Leaving mid-level still counts the minutes spent.
     return () => {
-      if (!finished.current) record({ id: `sx:${attempt}`, type: 'SessionFinished', minutes: elapsedSince(startRemaining.current) / 60 });
+      if (!finished.current) {
+        const minutes = elapsedSince(startRemaining.current) / 60;
+        record({ id: `sx:${attempt}`, type: 'SessionFinished', minutes });
+        telemetry.track('session_finished', { minutes, finished_level: false });
+        void syncSoon('level');
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -85,9 +94,21 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
       conceptIds: [...level.concepts],
     });
     finished.current = true;
-    record({ id: `sf:${attempt}`, type: 'SessionFinished', minutes: elapsedSince(startRemaining.current) / 60 });
+    const minutes = elapsedSince(startRemaining.current) / 60;
+    record({ id: `sf:${attempt}`, type: 'SessionFinished', minutes });
+    telemetry.track('level_completed', { level_id: level.id, stars: finalStars });
+    telemetry.track('session_finished', { minutes, finished_level: true });
+    void syncSoon('level');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.finished]);
+
+  // Moving on to the next beat means the previous one is done.
+  const lastBeat = useRef(state.beatIndex);
+  useEffect(() => {
+    if (state.beatIndex > lastBeat.current) telemetry.track('beat_completed', { level_id: level.id, beat_index: lastBeat.current, beat: level.beats[lastBeat.current]?.beat ?? 'unknown' });
+    lastBeat.current = state.beatIndex;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.beatIndex]);
 
   // The session timer only counts down while a level is open.
   useEffect(() => {

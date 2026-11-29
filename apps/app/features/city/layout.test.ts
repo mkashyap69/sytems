@@ -1,6 +1,6 @@
 import type { GraphSpec } from '@stackopolis/sim-engine';
 import { describe, expect, it } from 'vitest';
-import { COLUMN_X, findSlot, layoutGraph, placeInSlot, removeNode, routeFor } from './layout';
+import { COLUMN_X, WIDE_CITY_SPACING, findSlot, layoutGraph, placeInSlot, removeNode, routeFor } from './layout';
 
 const starter: GraphSpec = {
   nodes: [
@@ -16,6 +16,24 @@ const starter: GraphSpec = {
   ],
 };
 const shelf = { id: 'shelf', kind: 'cache', plainName: 'Ready shelf', realName: 'Cache' } as const;
+
+describe('layoutGraph spacing', () => {
+  const two: GraphSpec = {
+    nodes: [
+      { id: 'a', kind: 'server', plainName: 'Kitchen', realName: 'App server' },
+      { id: 'b', kind: 'server', plainName: 'Kitchen', realName: 'App server' },
+    ],
+    edges: [],
+  };
+  it('puts two kitchens side by side, further apart with a wider spacing, centred either way', () => {
+    const gap = (l: ReturnType<typeof layoutGraph>) => Math.abs(l.nodes[0]!.z - l.nodes[1]!.z);
+    expect(gap(layoutGraph(two, WIDE_CITY_SPACING))).toBe(WIDE_CITY_SPACING);
+    expect(gap(layoutGraph(two, WIDE_CITY_SPACING))).toBeGreaterThan(gap(layoutGraph(two)));
+    const l = layoutGraph(two, WIDE_CITY_SPACING);
+    expect(l.nodes[0]!.z + l.nodes[1]!.z).toBe(0);
+    expect(l.nodes[0]!.x).toBe(l.nodes[1]!.x);
+  });
+});
 
 describe('layoutGraph', () => {
   it('places nodes in columns by kind, left to right', () => {

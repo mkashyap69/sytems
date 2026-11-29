@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "@stackopolis/api": "../../../services/api/src/index.ts",
+    "@stackopolis/game-core": "../../../packages/game-core/src/index.ts",
+    "zod": "npm:zod@^3.25.76"
+  },
+  "unstable": ["sloppy-imports"]
+}

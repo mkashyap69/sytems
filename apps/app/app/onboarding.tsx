@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DailyGoalMinutes } from '@stackopolis/game-core';
 import { CityScene } from '../features/city/CityScene';
-import { layoutGraph } from '../features/city/layout';
+import { layoutGraph, WIDE_CITY_SPACING } from '../features/city/layout';
 import { MapView } from '../features/city/MapView';
 import { usePlayback } from '../features/city/usePlayback';
 import { content, getWorld } from '../features/level/content';
@@ -16,6 +16,8 @@ import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboardi
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES } from '../features/progress/viewModels';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
+import { syncSoon } from '../features/sync/runtime';
+import { telemetry } from '../features/telemetry';
 import { C } from '../features/ui/theme';
 
 const STEPS = ['hook', 'why', 'goal', 'placement', 'reminder'] as const;
@@ -44,12 +46,18 @@ export default function Onboarding() {
   const [goal, setGoal] = useState<DailyGoalMinutes | null>(null);
 
   useEffect(() => {
+    telemetry.track('onboarding_step', { step, step_number: at + 1 });
+  }, [step, at]);
+
+  useEffect(() => {
     void loadPrefs().then((p) => setPrefs((cur) => ({ why: p.why ?? cur.why, reminderTime: p.reminderTime ?? cur.reminderTime })));
   }, []);
 
   const finish = (nextPrefs: Prefs = prefs) => {
     void savePrefs(nextPrefs);
     record({ id: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: goal ?? state.settings.dailyGoalMinutes });
+    telemetry.track('onboarding_completed', { daily_goal: goal ?? state.settings.dailyGoalMinutes, why: nextPrefs.why ?? 'skipped', reminder: nextPrefs.reminderTime !== null });
+    void syncSoon('level');
     router.replace('/');
   };
   const next = () => (at + 1 >= STEPS.length ? finish() : setAt(at + 1));
@@ -111,7 +119,7 @@ function HookStep({ onNext }: { onNext: () => void }) {
   const [done, setDone] = useState(false);
   const [view, setView] = useState<'city' | 'map'>('city');
   const run = useMemo(() => runHook(second), [second]);
-  const layout = useMemo(() => layoutGraph(hookGraph(second)), [second]);
+  const layout = useMemo(() => layoutGraph(hookGraph(second), WIDE_CITY_SPACING), [second]);
   const { frameRef, frame, skip } = usePlayback(run.result, () => setDone(true));
   const f = frame;
   const mood = !done ? 'running' : second ? 'pass' : 'fail';

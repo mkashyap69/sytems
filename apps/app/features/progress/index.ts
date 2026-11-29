@@ -2,12 +2,14 @@
 import { useSyncExternalStore } from 'react';
 import { type GameEvent, type PlayerState } from '@stackopolis/game-core';
 import { getItem, setItem } from '../../platform/storage';
+import { randomUuid } from '../../platform/uuid';
+import { eventRecorded } from '../sync/bridge';
 import { content } from '../level/content';
 import { appNow } from './clock';
 import { buildCurriculum } from './curriculum';
 import { createProgressStore, ensureDefaults, type NewEvent } from './store';
 
-export const progress = createProgressStore({ storage: { getItem, setItem }, now: appNow });
+export const progress = createProgressStore({ storage: { getItem, setItem }, now: appNow, newId: randomUuid, onRecord: eventRecorded });
 export const built = buildCurriculum(content as never);
 export const curriculum = built.curriculum;
 
