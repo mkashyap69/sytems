@@ -1,0 +1,6 @@
+kind: concept
+id: request
+title: "Request"
+plainTitle: "Pip carries an order"
+summary: "A client asks, the system answers."
+interviewNotes: "Name the hops."

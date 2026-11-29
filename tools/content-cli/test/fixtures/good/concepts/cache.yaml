@@ -1,0 +1,7 @@
+kind: concept
+id: cache
+title: "Cache"
+plainTitle: "The ready shelf"
+summary: "Copies of popular data close by."
+prerequisites: [request]
+interviewNotes: "Cache-aside with TTL."

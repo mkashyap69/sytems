@@ -1,0 +1,5 @@
+kind: term
+id: rush-hour
+plain: "Rush hour"
+real: "Traffic spike"
+oneLiner: "A sudden jump in the number of requests arriving at once."

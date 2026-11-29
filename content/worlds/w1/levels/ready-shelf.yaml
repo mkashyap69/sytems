@@ -1,0 +1,89 @@
+kind: level
+id: w1.ready-shelf
+world: w1
+chapter: c1
+title: "The ready shelf"
+plainTitle: "Stop walking to the storeroom"
+concepts: [cache, cache-hit-ratio]
+minutes: 7
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Baker
+        text: "Rush hour again! Everyone wants the cinnamon roll, and the Kitchen keeps walking to the Storeroom for the very same pastries."
+      - speaker: Wren
+        text: "Look at the line. Each trip to the Storeroom is slow. What if the popular pastries were kept somewhere closer?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Imagine a shelf right by the counter with the most popular pastries on it."
+      - plain: "When a customer asks for a cinnamon roll, the Kitchen glances at the shelf first. If it is there, no trip to the Storeroom."
+      - plain: "If it is not on the shelf, the Kitchen fetches it from the Storeroom and puts a copy on the shelf for next time."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "That shelf has a real name."
+        reveal:
+          term: ready-shelf
+          definition: "A cache is a small, fast store that keeps copies of frequently used data."
+      - plain: "The share of orders the shelf can answer is the hit ratio. More hits means fewer trips to the Storeroom."
+        reveal:
+          term: cache-hit-ratio
+          definition: "The cache hit ratio is the fraction of reads served from the cache."
+  - beat: play
+    type: build
+    prompt: "Rush hour is coming. Add a ready shelf between the Kitchen and the Storeroom so p99 latency stays under 200 ms and errors stay under 1 percent."
+    starter:
+      nodes:
+        - { id: client, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: hostgate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: client, to: hostgate }
+        - { from: hostgate, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [loadBalancer, server, cache, database]
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.01 }
+      - readPathIncludes: { kind: cache }
+    hints:
+      - "Most reads ask for the same few pastries. Where could copies live so they skip the Storeroom?"
+      - "Put the ready shelf next to the Kitchen, on the read path."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The baker raised the cinnamon roll price at the Storeroom, but customers still see yesterday's price."
+    question: "Why are customers seeing the old price?"
+    options:
+      - text: "The ready shelf still holds an old copy of the price."
+        correct: true
+      - text: "The Storeroom lost the new price."
+        correct: false
+      - text: "The Host gate is sending orders to the wrong Kitchen."
+        correct: false
+    explanation: "A cache keeps copies. When the original changes, the copy goes stale until it expires or is cleared."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Prices change a few times a day, but the menu is read thousands of times a minute. How should the shelf stay fresh?"
+    options:
+      - label: "Throw away the shelf copy whenever the price changes"
+        pros: ["Readers never see a stale price for long"]
+        cons: ["The next reader pays a trip to the Storeroom"]
+      - label: "Let each copy expire after a few minutes"
+        pros: ["Simple, no extra work on writes"]
+        cons: ["Customers may see an old price until it expires"]
+    bestOption: 0
+    explanation: "When freshness matters and writes are rare, invalidating on write is cheap and keeps the shelf correct. A short expiry is a good backstop."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A cache is a ready shelf of copies of popular data."
+      - "A higher hit ratio means fewer trips to the Storeroom and lower latency."
+      - "Copies can go stale, so decide how they are refreshed."
+    interviewCard:
+      question: "How would you speed up a read-heavy service?"
+      answer: "Cache-aside with a TTL in front of the database, invalidating the key on writes. Watch hit ratio, stale reads and stampedes on hot keys."
+    sayItLikeAPro: "I would put a cache in front of the database using cache-aside, and invalidate on write."
+    cliffhanger: "The shelf works, but now it is running out of space..."

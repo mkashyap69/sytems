@@ -1,0 +1,5 @@
+kind: term
+id: host-gate
+plain: "Host gate"
+real: "Load balancer"
+oneLiner: "Spreads incoming requests across the available servers so no single one is swamped."

@@ -1,0 +1,5 @@
+kind: term
+id: ledger-copy
+plain: "Ledger copy"
+real: "Read replica"
+oneLiner: "A copy of the database that answers reads, taking load off the main one."

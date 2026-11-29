@@ -1,0 +1,5 @@
+kind: term
+id: kitchen
+plain: "Kitchen"
+real: "App server"
+oneLiner: "The program that does the work for each request: reads the order, prepares the answer, sends it back."

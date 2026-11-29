@@ -1,0 +1,5 @@
+kind: term
+id: storeroom
+plain: "Storeroom"
+real: "Database"
+oneLiner: "The durable place where the system keeps its data for the long term."

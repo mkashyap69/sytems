@@ -1,0 +1,7 @@
+kind: concept
+id: cache
+title: "Cache"
+plainTitle: "The ready shelf"
+summary: "Copies."
+prerequisites: [nothing-here]
+interviewNotes: "x"

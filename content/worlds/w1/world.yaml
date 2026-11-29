@@ -1,0 +1,7 @@
+kind: world
+id: w1
+title: "Bakery Street"
+order: 1
+chapters:
+  - id: c1
+    title: "Rush hour"

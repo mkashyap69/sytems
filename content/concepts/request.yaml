@@ -1,0 +1,7 @@
+kind: concept
+id: request
+title: "Request"
+plainTitle: "Pip carries an order slip"
+summary: "A client asks the system to do something and waits for a response."
+prerequisites: []
+interviewNotes: "Name the parts of a request: client, network hop, server, response. Say what is on the critical path."

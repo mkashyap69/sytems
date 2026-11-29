@@ -1,0 +1,7 @@
+kind: concept
+id: cache-hit-ratio
+title: "Cache hit ratio"
+plainTitle: "How often the shelf has what you want"
+summary: "The share of reads answered by the cache. A higher ratio means less load on the database."
+prerequisites: [cache]
+interviewNotes: "With 80/20 key popularity, caching about 20 percent of the working set can give a hit rate above 80 percent. At a 90 percent hit ratio the database sees about a tenth of reads."

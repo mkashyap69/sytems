@@ -1,0 +1,5 @@
+kind: term
+id: ticket-rail
+plain: "Ticket rail"
+real: "Queue"
+oneLiner: "A line of jobs waiting to be handled in order, so work can be done at its own pace."

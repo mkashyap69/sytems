@@ -1,0 +1,7 @@
+kind: concept
+id: cache
+title: "Cache"
+plainTitle: "The ready shelf"
+summary: "A small, fast copy of popular data placed in front of a slower store."
+prerequisites: [database,latency]
+interviewNotes: "Use cache-aside: check the cache, on a miss read the database and fill the cache with a TTL. Name the risks: stale reads, stampede, cold start."

@@ -1,0 +1,7 @@
+kind: concept
+id: database
+title: "Database"
+plainTitle: "The storeroom"
+summary: "The durable store where data lives. It is correct and safe, but slower to reach than memory."
+prerequisites: [server]
+interviewNotes: "Say what you store, how you read it, and why reads can bottleneck on one database."

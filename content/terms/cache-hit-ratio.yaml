@@ -1,0 +1,5 @@
+kind: term
+id: cache-hit-ratio
+plain: "Shelf hit rate"
+real: "Cache hit ratio"
+oneLiner: "The share of reads the cache answers without a trip to the database."

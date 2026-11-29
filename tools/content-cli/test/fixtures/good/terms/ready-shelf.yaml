@@ -1,0 +1,5 @@
+kind: term
+id: ready-shelf
+plain: "Ready shelf"
+real: "Cache"
+oneLiner: "A small, fast store of copies."

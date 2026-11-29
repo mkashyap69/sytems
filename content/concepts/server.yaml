@@ -1,0 +1,7 @@
+kind: concept
+id: server
+title: "Server"
+plainTitle: "The kitchen"
+summary: "A machine or process that receives requests, does the work and sends back responses."
+prerequisites: [request]
+interviewNotes: "A server has finite capacity. Say what happens past it: queueing, then timeouts and errors."

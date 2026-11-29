@@ -1,0 +1,5 @@
+kind: term
+id: pip
+plain: "Pip"
+real: "Request"
+oneLiner: "One message from a client asking the system to do something, carried hop by hop."

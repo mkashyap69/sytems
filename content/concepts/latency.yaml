@@ -1,0 +1,7 @@
+kind: concept
+id: latency
+title: "Latency"
+plainTitle: "How long the customer waits"
+summary: "The time between sending a request and getting the answer, usually reported as percentiles such as p99."
+prerequisites: [request]
+interviewNotes: "Prefer percentiles to averages. State a target such as p99 under 200 ms and say which hops dominate it."
