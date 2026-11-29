@@ -7,6 +7,6 @@
 - "throughput"
 "interviewNotes": "Memorise 86,400 seconds a day (round to 100,000 for speed). 1M a day is about 12 per second, 100M a day is about 1,200 per second, 1B a day is about 12,000 per second."
 "depth":
-  "plain": "A million orders in a day sounds huge. Spread over a day it is about 12 a second, like one busy coffee shop."
+  "plain": "A million orders in a day sounds huge. Spread over a day it is about 12 a second: more than any shop could serve, but easy for one computer."
   "builder": "Requests per second equals requests per day divided by 86,400. So 1M per day is 11.6, 10M per day is 116, 100M per day is 1,160, and 1B per day is 11,600 on average. Reads and writes are counted separately because they cost differently."
   "interview": "I would convert daily active users into QPS: 10M DAU at 10 requests each is 100M requests a day, about 1,200 QPS average. Then I would apply a peak factor and split into reads and writes before sizing anything."
