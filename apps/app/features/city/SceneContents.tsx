@@ -4,6 +4,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { MutableRefObject } from 'react';
 import { COLORS, routeFor, type Layout, type LayoutEdge, type LayoutNode, type Slot } from './layout';
 import { MAX_PIPS, type Frame } from './playback';
+import { Pip } from '../characters/Pip';
+import { moodToPose, type PipMood } from '../characters/pipFaces';
 import { useFrame } from './r3f';
 
 /** Bevelled block: a rounded box. Shared by every building and every Pip. */
@@ -396,9 +398,19 @@ export interface SceneContentsProps {
   slot: Slot | null;
   slotActive: boolean;
   onPlace: () => void;
+  /** How the last rush hour went; drives Pip's clip and face. */
+  mood?: PipMood;
 }
 
-export function SceneContents({ layout, frameRef, slot, slotActive, onPlace }: SceneContentsProps) {
+/** Pip waits beside the Host gate, turned toward the default camera. */
+function GatePip({ node, mood }: { node: LayoutNode; mood: PipMood }) {
+  const pose = moodToPose(mood);
+  const at: [number, number, number] = [node.x - 0.4, 0.15, node.z + 2.6];
+  const facing = Math.atan2(-14 - at[0], 22 - at[2]);
+  return <Pip position={at} rotationY={facing} scale={0.9} clip={pose.clip} face={pose.face} />;
+}
+
+export function SceneContents({ layout, frameRef, slot, slotActive, onPlace, mood = 'idle' }: SceneContentsProps) {
   const byId = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n])), [layout]);
   return (
     <>
@@ -429,6 +441,9 @@ export function SceneContents({ layout, frameRef, slot, slotActive, onPlace }: S
       ))}
       {slot && <EmptyLot slot={slot} active={slotActive} onPlace={onPlace} />}
       <Pips layout={layout} frameRef={frameRef} />
+      {layout.nodes.filter((n) => n.kind === 'loadBalancer').map((n) => (
+        <GatePip key={n.id} node={n} mood={mood} />
+      ))}
     </>
   );
 }

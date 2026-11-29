@@ -5,6 +5,7 @@ import {
 } from '@stackopolis/sim-engine';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
+import type { PipMood } from '../../characters/pipFaces';
 import { CityScene } from '../../city/CityScene';
 import { findSlot, layoutGraph, placeInSlot, removeNode } from '../../city/layout';
 import { MapView } from '../../city/MapView';
@@ -94,6 +95,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
     setNote('');
   };
 
+  const mood: PipMood = phase === 'running' ? 'running' : phase === 'result' && run ? (run.evaluation.passed ? 'pass' : 'fail') : 'idle';
   const f = run ? frame : IDLE_FRAME;
   const showChips = phase !== 'build';
   const sceneW = Math.max(200, Math.min(box.w, (box.h - 20) * (100 / 70)));
@@ -123,7 +125,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
         }}
       >
         {view === 'city' ? (
-          <CityScene layout={layout} frameRef={frameRef} slot={slot} slotActive={selected === 'cache'} onPlace={place} />
+          <CityScene layout={layout} frameRef={frameRef} slot={slot} slotActive={selected === 'cache'} onPlace={place} mood={mood} />
         ) : (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <MapView layout={layout} frame={f} slot={slot} slotActive={selected === 'cache'} onPlace={place} width={sceneW} />
