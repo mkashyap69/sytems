@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { getLevel, getWorld } from '../features/level/content';
+import { getLevelTitle, getWorld } from '../features/level/content';
 import { curriculum, usePlayer } from '../features/progress';
 import { pathView, type PathLevel } from '../features/progress/viewModels';
 import { Card, StarRow, Txt } from '../features/ui/kit';
@@ -15,7 +15,7 @@ export default function Path() {
   const worlds = pathView(curriculum, state, {
     world: (id) => getWorld(id)?.title ?? id,
     chapter: (w, id) => getWorld(w)?.chapters.find((c) => c.id === id)?.title ?? id,
-    level: (id) => getLevel(id)?.title ?? id,
+    level: (id) => getLevelTitle(id) ?? id,
   });
   return (
     <TabScreen active="path" testID="path">

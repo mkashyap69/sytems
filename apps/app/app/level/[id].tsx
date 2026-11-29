@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FIRST_LEVEL_ID, getLevel } from '../../features/level/content';
+import { FIRST_LEVEL_ID, getLevel, getLevelTitle, useContent } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
 import { xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
 import { initLevel, levelReducer, levelStars, progressOf } from '../../features/level/reducer';
@@ -19,6 +19,9 @@ import { C } from '../../features/ui/theme';
 export default function LevelScreen() {
   const { id, dev } = useLocalSearchParams<{ id: string; dev?: string }>();
   const { state, ready } = usePlayer();
+  const full = useContent();
+  // The level text loads on demand (its own chunk on web); show the same quiet screen as while progress loads.
+  if (!full) return <SafeAreaView style={{ flex: 1 }} testID="level-loading" />;
   const level = getLevel(id ?? FIRST_LEVEL_ID);
   if (!level) return <Missing id={String(id)} />;
   // Wait for saved progress before judging: a fresh state would make every level look locked.
@@ -30,8 +33,8 @@ export default function LevelScreen() {
 
 function NotYet({ previousId, nextId }: { previousId: string | null; nextId: string | null }) {
   const router = useRouter();
-  const prevTitle = previousId ? (getLevel(previousId)?.title ?? previousId) : null;
-  const nextTitle = nextId ? (getLevel(nextId)?.title ?? nextId) : null;
+  const prevTitle = previousId ? (getLevelTitle(previousId) ?? previousId) : null;
+  const nextTitle = nextId ? (getLevelTitle(nextId) ?? nextId) : null;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }} testID="level-locked">
       <BlockFace name="Wren" size={72} />

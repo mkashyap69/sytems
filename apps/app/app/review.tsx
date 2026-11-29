@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { morningRounds, XP_PER_REVIEW, type CardState } from '@stackopolis/game-core';
-import { content, getConcept } from '../features/level/content';
+import { contentIndex, getConcept, useContent } from '../features/level/content';
 import { built, progress, record, usePlayer } from '../features/progress';
 import { buildQuestion, gradeAnswer, siblingsFor, type Question } from '../features/review/question';
 import { syncSoon } from '../features/sync/runtime';
@@ -12,7 +12,7 @@ import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
 
-const ALL_CONCEPT_IDS = Object.keys(content.concept).sort();
+const ALL_CONCEPT_IDS = Object.keys(contentIndex.concept).sort();
 
 function makeQuestion(card: CardState, index: number): Question | null {
   const concept = getConcept(card.conceptId);
@@ -29,15 +29,16 @@ function makeQuestion(card: CardState, index: number): Question | null {
 
 export default function Review() {
   const { ready } = usePlayer();
+  const full = useContent();
   // The round is picked once, so grading a card does not reshuffle the cards still to come.
   const [round, setRound] = useState<{ id: string; cards: CardState[] } | null>(null);
   useEffect(() => {
-    if (!ready || round) return;
+    if (!ready || !full || round) return;
     const now = progress.now();
     const worldOf = (c: string) => built.worldOfConcept[c];
     const cards = morningRounds(progress.getSnapshot().state, now, { worldOf }).filter((c) => !!getConcept(c.conceptId));
     setRound({ id: now.toString(36), cards });
-  }, [ready, round]);
+  }, [ready, full, round]);
 
   return (
     <TabScreen active="review" testID="review">

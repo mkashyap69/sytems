@@ -6,9 +6,9 @@ import {
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import type { PipMood } from '../../characters/pipFaces';
-import { CityScene } from '../../city/CityScene';
+import { LazyCityScene as CityScene } from '../../city/LazyCityScene';
 import { findSlot, layoutGraph, placeInSlot, removeNode } from '../../city/layout';
-import { MapView } from '../../city/MapView';
+import { LazyMapView as MapView } from '../../city/LazyMapView';
 import { answerMapBanner, useMapBanner } from '../../city/graphics';
 import { isPinchOut, touchDistance } from '../../city/pinch';
 import { IDLE_FRAME } from '../../city/playback';

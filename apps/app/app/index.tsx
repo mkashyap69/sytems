@@ -1,7 +1,8 @@
 import { Redirect, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { cyclePref, useGraphicsState } from '../features/city/graphics';
-import { FIRST_LEVEL_ID, getLevel } from '../features/level/content';
+import { FIRST_LEVEL_ID, getLevelTitle, loadContent } from '../features/level/content';
 import { curriculum, usePlayer } from '../features/progress';
 import { homeSummary } from '../features/progress/viewModels';
 import { SESSION_SECONDS, formatTimer, useSessionRemaining } from '../features/session/session';
@@ -15,11 +16,15 @@ export default function Home() {
   const remaining = useSessionRemaining();
   const { pref } = useGraphicsState();
   const { state, now, ready } = usePlayer();
+  // After first paint, fetch the level content so Start session opens instantly.
+  useEffect(() => {
+    void loadContent();
+  }, []);
   // Wait for saved progress, then send first-time players to onboarding.
   if (ready && !state.settings.onboarded) return <Redirect href="/onboarding" />;
   const h = homeSummary(curriculum, state, now);
   const next = h.nextLevelId;
-  const nextTitle = next ? getLevel(next)?.title : undefined;
+  const nextTitle = next ? getLevelTitle(next) : undefined;
   return (
     <TabScreen active="home" testID="home">
       <View style={styles.hero}>

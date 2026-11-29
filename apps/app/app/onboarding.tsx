@@ -5,11 +5,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DailyGoalMinutes } from '@stackopolis/game-core';
-import { CityScene } from '../features/city/CityScene';
+import { LazyCityScene as CityScene } from '../features/city/LazyCityScene';
 import { layoutGraph, WIDE_CITY_SPACING } from '../features/city/layout';
-import { MapView } from '../features/city/MapView';
+import { LazyMapView as MapView } from '../features/city/LazyMapView';
 import { usePlayback } from '../features/city/usePlayback';
-import { content, getWorld } from '../features/level/content';
+import { getWorld, useContent } from '../features/level/content';
 import { hookGraph, runHook } from '../features/onboarding/hook';
 import { buildPlacementQuestions, recommendStart, type PlacementStart } from '../features/onboarding/placement';
 import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboarding/prefs';
@@ -215,10 +215,20 @@ function GoalStep({ value, onPick, onNext }: { value: DailyGoalMinutes; onPick: 
 // ---- (d) placement-lite ----
 
 function PlacementStep({ onNext }: { onNext: () => void }) {
-  const questions = useMemo(() => buildPlacementQuestions(curriculum, content.level, 5), []);
+  const full = useContent();
+  const questions = useMemo(() => (full ? buildPlacementQuestions(curriculum, full.level, 5) : []), [full]);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const i = answers.length;
   const result: PlacementStart | null = i >= questions.length ? recommendStart(questions, answers) : null;
+
+  if (!full) {
+    return (
+      <Page footer={<Btn testID="onb-next" label="Skip" tone="sand" onPress={onNext} />}>
+        <H>Where should you start?</H>
+        <Txt testID="placement-loading">Getting the questions ready...</Txt>
+      </Page>
+    );
+  }
 
   if (questions.length === 0) {
     return (

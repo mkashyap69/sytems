@@ -1,0 +1,23 @@
+// Writes generated/content.index.json: the small part of the content every screen needs at start (worlds, level
+// titles and order, concept titles). The full bundle (beats, questions, terms) loads on demand, so it stays out of
+// the initial web chunk as the content grows.
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const LEVEL_KEYS = ['id', 'world', 'chapter', 'title', 'plainTitle', 'order', 'concepts'];
+
+export function writeContentIndex(fullPath, indexPath) {
+  const full = JSON.parse(readFileSync(fullPath, 'utf8'));
+  const level = {};
+  for (const [id, l] of Object.entries(full.level ?? {})) {
+    level[id] = Object.fromEntries(LEVEL_KEYS.filter((k) => l[k] !== undefined).map((k) => [k, l[k]]));
+  }
+  const concept = {};
+  for (const [id, c] of Object.entries(full.concept ?? {})) concept[id] = { id: c.id, title: c.title };
+  writeFileSync(indexPath, `${JSON.stringify({ world: full.world, level, concept })}\n`);
+  console.log(`wrote ${indexPath}`);
+}
+
+// Run directly: node scripts/content-index.mjs
+if (import.meta.url === `file://${process.argv[1]}`) {
+  writeContentIndex(new URL('../generated/content.json', import.meta.url).pathname, new URL('../generated/content.index.json', import.meta.url).pathname);
+}

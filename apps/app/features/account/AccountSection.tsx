@@ -56,32 +56,48 @@ export function AccountSection() {
               {`Check your inbox for the link we sent to ${acc.email ?? 'your email'}, then open it on this device.`}
             </Txt>
           ) : null}
-          <Field testID="account-email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" />
-          <Field testID="account-password" label="Password (8 or more characters)" value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
-          {acc.error && <Txt testID="account-error" style={styles.err}>{acc.error}</Txt>}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Btn
-              testID="save-password"
-              small
-              label="Save with password"
-              disabled={busy}
-              onPress={() => {
-                telemetry.track('account_upgrade_started', { method: 'password' });
-                void account.saveWithPassword(email.trim(), password);
-              }}
-            />
-            <Btn
-              testID="save-link"
-              small
-              tone="sand"
-              label="Email me a link instead"
-              disabled={busy}
-              onPress={() => {
-                telemetry.track('account_upgrade_started', { method: 'link' });
-                void account.saveWithMagicLink(email.trim());
-              }}
-            />
-          </View>
+          {mode === 'signin' ? (
+            <>
+              <Txt style={styles.sub}>Signing in shows that account's progress. What you did as a guest stays on this device, and comes back if you sign out and continue as a guest.</Txt>
+              <Field testID="signin-email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" />
+              <Field testID="signin-password" label="Password (leave empty for an email link)" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" autoComplete="current-password" />
+              {acc.error && <Txt testID="account-error" style={styles.err}>{acc.error}</Txt>}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <Btn testID="signin-go" small label="Sign in" disabled={busy} onPress={() => void account.signIn(email.trim(), password || undefined)} />
+                <Btn testID="back-to-save" small tone="sand" label="Back" onPress={() => setMode('save')} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Field testID="account-email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" />
+              <Field testID="account-password" label="Password (8 or more characters)" value={password} onChangeText={setPassword} secureTextEntry textContentType="newPassword" autoComplete="new-password" />
+              {acc.error && <Txt testID="account-error" style={styles.err}>{acc.error}</Txt>}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <Btn
+                  testID="save-password"
+                  small
+                  label="Save with password"
+                  disabled={busy}
+                  onPress={() => {
+                    telemetry.track('account_upgrade_started', { method: 'password' });
+                    void account.saveWithPassword(email.trim(), password);
+                  }}
+                />
+                <Btn
+                  testID="save-link"
+                  small
+                  tone="sand"
+                  label="Email me a link instead"
+                  disabled={busy}
+                  onPress={() => {
+                    telemetry.track('account_upgrade_started', { method: 'link' });
+                    void account.saveWithMagicLink(email.trim());
+                  }}
+                />
+              </View>
+              <Btn testID="show-signin" small tone="sand" label="I already have an account" disabled={busy} onPress={() => setMode('signin')} />
+            </>
+          )}
         </Card>
       )}
 

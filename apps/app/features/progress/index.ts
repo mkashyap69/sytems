@@ -1,16 +1,27 @@
 // The app's progress singleton plus React hooks. Everything works offline: events live in local storage.
 import { useSyncExternalStore } from 'react';
 import { type GameEvent, type PlayerState } from '@stackopolis/game-core';
-import { getItem, setItem } from '../../platform/storage';
+import { getItem, removeItem, setItem } from '../../platform/storage';
 import { randomUuid } from '../../platform/uuid';
 import { eventRecorded } from '../sync/bridge';
-import { content } from '../level/content';
+import { contentIndex } from '../level/content';
 import { appNow } from './clock';
+import { createProfileSlots } from './namespace';
 import { buildCurriculum } from './curriculum';
 import { createProgressStore, ensureDefaults, type NewEvent } from './store';
 
-export const progress = createProgressStore({ storage: { getItem, setItem }, now: appNow, newId: randomUuid, onRecord: eventRecorded });
-export const built = buildCurriculum(content as never);
+// The log on screen is the signed-in player's own (see namespace.ts); a restart reopens the one used last.
+const slotStorage = { getItem, setItem, removeItem };
+const slots = createProfileSlots({ storage: slotStorage, store: { flush: () => progress.flush(), useKey: (k) => progress.useKey(k) } });
+export const progress = createProgressStore({
+  storage: { getItem, setItem },
+  now: appNow,
+  newId: randomUuid,
+  onRecord: eventRecorded,
+  resolveKey: () => slots.activeKey(),
+});
+export const profileSlots = slots;
+export const built = buildCurriculum(contentIndex as never);
 export const curriculum = built.curriculum;
 
 let started = false;

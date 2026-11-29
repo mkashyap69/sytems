@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Pip } from '../../features/characters/Pip';
-import { PIP_CLIPS, PIP_FACES, type PipClip, type PipFace } from '../../features/characters/pipFaces';
-import { Canvas } from '../../features/city/r3f';
-import { Btn, Txt } from '../../features/ui/kit';
-import { C } from '../../features/ui/theme';
+import { Pip } from './Pip';
+import { PIP_CLIPS, PIP_FACES, type PipClip, type PipFace } from './pipFaces';
+import { Canvas } from '../city/r3f';
+import { Btn, Txt } from '../ui/kit';
+import { C } from '../ui/theme';
 
 /** Dev route: Pip large, with a button per clip and per face. */
-export default function PipDev() {
+export default function PipDevScreen() {
   const [clip, setClip] = useState<PipClip>('idle');
   const [face, setFace] = useState<PipFace>('happy');
   const [ready, setReady] = useState(false);

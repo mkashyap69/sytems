@@ -29,6 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
         run: pnpm --filter @stackopolis/app exec playwright install --with-deps chromium
+      - name: Web bundle budget (Home initial JS, lazy packages)
+        run: pnpm --filter @stackopolis/app bundle:check
       - name: Web play-through
         run: pnpm --filter @stackopolis/app e2e
       - name: Upload e2e screenshots

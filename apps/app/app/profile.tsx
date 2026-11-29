@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core';
 import { AccountSection } from '../features/account/AccountSection';
-import { content } from '../features/level/content';
+import { contentIndex } from '../features/level/content';
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
 import { setShareUsage, useShareUsage } from '../features/telemetry/consent';
@@ -18,7 +18,7 @@ const MASTERY_COLOR: Record<MasteryState, string> = {
   'interview-ready': C.primary,
 };
 
-const CONCEPTS = Object.values(content.concept).map((c) => ({ id: c.id, title: c.title }));
+const CONCEPTS = Object.values(contentIndex.concept).map((c) => ({ id: c.id, title: c.title }));
 
 export default function Profile() {
   const { state, now } = usePlayer();

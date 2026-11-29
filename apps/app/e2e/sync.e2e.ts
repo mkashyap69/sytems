@@ -77,6 +77,25 @@ async function until<T>(what: string, fn: () => T | Promise<T>, ms = 20_000): Pr
   }
 }
 
+/** Plays the open level generically: tap through, answer whatever is asked, stop on the finish screen. */
+async function playToFinish(page: Page): Promise<void> {
+  const tid = (id: string) => page.locator(`[data-testid="${id}"]`);
+  await tid('beat-label').waitFor();
+  for (let guard = 0; guard < 300 && (await tid('finish').count()) === 0; guard++) {
+    if ((await tid('advance').count()) > 0) await tid('advance').first().click();
+    else if ((await tid('retry').count()) > 0) await tid('retry').click();
+    else if ((await tid('check').count()) > 0 && (await tid('check').getAttribute('aria-disabled')) !== 'true') await tid('check').click();
+    else if ((await page.locator('[data-testid^="step-"]').count()) > 0) {
+      const ids = await page.locator('[data-testid^="step-"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-testid')!.slice(5))));
+      await tid(`step-${Math.min(...ids)}`).click();
+    } else if ((await page.locator('[data-testid^="quiz-choice-"]:not([aria-disabled="true"])').count()) > 0) await page.locator('[data-testid^="quiz-choice-"]:not([aria-disabled="true"])').first().click();
+    else if ((await tid('option-0').count()) > 0) await tid('option-0').click();
+    else if ((await tid('duel-0').count()) > 0) await tid('duel-0').click();
+    await page.waitForTimeout(60);
+  }
+  await tid('finish').waitFor();
+}
+
 const allSentIds = () => posts.flatMap((p) => p.ids);
 
 describe('web app with sync configured (fake auth, local sync server)', () => {
@@ -129,20 +148,7 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
 
     // Play the first level generically: tap through, answer whatever is asked.
     await tid('start-session').click();
-    await tid('beat-label').waitFor();
-    for (let guard = 0; guard < 300 && (await tid('finish').count()) === 0; guard++) {
-      if ((await tid('advance').count()) > 0) await tid('advance').first().click();
-      else if ((await tid('retry').count()) > 0) await tid('retry').click();
-      else if ((await tid('check').count()) > 0 && (await tid('check').getAttribute('aria-disabled')) !== 'true') await tid('check').click();
-      else if ((await page.locator('[data-testid^="step-"]').count()) > 0) {
-        const ids = await page.locator('[data-testid^="step-"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-testid')!.slice(5))));
-        await tid(`step-${Math.min(...ids)}`).click();
-      } else if ((await page.locator('[data-testid^="quiz-choice-"]:not([aria-disabled="true"])').count()) > 0) await page.locator('[data-testid^="quiz-choice-"]:not([aria-disabled="true"])').first().click();
-      else if ((await tid('option-0').count()) > 0) await tid('option-0').click();
-      else if ((await tid('duel-0').count()) > 0) await tid('duel-0').click();
-      await page.waitForTimeout(60);
-    }
-    await tid('finish').waitFor();
+    await playToFinish(page);
     // Finishing a level flushes straight away.
     await until('level synced', () => types().includes('LevelCompleted'));
     await tid('back-to-town').click();
@@ -180,8 +186,81 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
     const sent = allSentIds();
     expect(new Set(sent).size).toBe(sent.length); // no duplicates across every request
     expect(sent.every((id) => UUID.test(id))).toBe(true);
-    const local = (await page.evaluate(() => JSON.parse(localStorage.getItem('stackopolis.progress.events.v1') ?? '[]'))) as { id: string }[];
+    // After the upgrade the log lives in the member's own slot, named by the (unchanged) user id.
+    const local = (await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), `stackopolis.progress.events.v1.u.${guestId}`)) as { id: string }[];
+    expect(local.length).toBeGreaterThan(0);
     for (const e of local) expect(repo.events.has(e.id)).toBe(true); // the server has the whole local log
     expect(problems).toEqual([]);
+  });
+
+  it('signing in to a different account swaps the local log and the outbox: nothing crosses between accounts', async () => {
+    // A fresh browser profile, because the fake auth keeps its accounts in memory and the first test reloads the page.
+    const ctx = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    const p = await ctx.newPage();
+    const t = (id: string) => p.locator(`[data-testid="${id}"]`);
+    const errors: string[] = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const profileXp = async () => {
+      await t('tab-profile').click();
+      await t('profile-xp').waitFor();
+      return Number(/^(\d+) XP/.exec(await t('profile-xp').innerText())![1]);
+    };
+    const skipOnboarding = async () => {
+      await t('onboarding').waitFor();
+      for (let i = 0; i < 5; i++) await t('onb-skip').click();
+      await t('start-session').waitFor();
+    };
+    const slotIds = (key: string) =>
+      p.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '[]') as { id: string; type: string }[]).filter((e) => e.type === 'LevelCompleted').map((e) => e.id), key);
+    const keys = () => p.evaluate(() => Object.keys(localStorage));
+
+    // Account B: made from a first guest who only finished onboarding (so B has no XP).
+    await p.goto(base + '/onboarding', { waitUntil: 'load' });
+    await skipOnboarding();
+    await t('tab-profile').click();
+    await t('account-email').fill('b@example.com');
+    await t('account-password').fill('password-for-b');
+    await t('save-password').click();
+    await t('account-card').waitFor();
+    const bUser = (await until('B user', () => posts.at(-1)?.userId))!;
+    const xpB = await profileXp();
+
+    // Sign out and continue as a new guest, who plays a level and earns XP.
+    await t('sign-out').click();
+    await t('continue-guest').click();
+    await t('tab-home').click();
+    await skipOnboarding();
+    await t('start-session').click();
+    await playToFinish(p);
+    await t('back-to-town').click();
+    const xpGuest = await profileXp();
+    expect(xpGuest).toBeGreaterThan(xpB);
+    const guestLevelIds = await slotIds('stackopolis.progress.events.v1');
+    expect(guestLevelIds).toHaveLength(1);
+    await until('guest level synced', () => allSentIds().includes(guestLevelIds[0]!));
+    const guestUser = posts.find((x) => x.ids.includes(guestLevelIds[0]!))!.userId;
+    expect(guestUser).not.toBe(bUser);
+
+    // Sign in to B on this device, straight from the guest's Profile.
+    await t('show-signin').click();
+    await t('signin-email').fill('b@example.com');
+    await t('signin-password').fill('password-for-b');
+    await t('signin-go').click();
+    await t('account-card').waitFor();
+    expect(await profileXp()).toBe(xpB); // B's own XP, not the guest's
+    await new Promise((r) => setTimeout(r, 1500)); // give any wrong flush time to happen
+    expect(posts.filter((x) => x.userId === bUser).flatMap((x) => x.ids)).not.toContain(guestLevelIds[0]);
+    expect(await slotIds(`stackopolis.progress.events.v1.u.${bUser}`)).toEqual([]);
+    expect(await keys()).toContain('stackopolis.progress.events.v1'); // the guest log is kept, only not shown
+
+    // Sign out and continue as a guest: the guest's progress is back.
+    await t('sign-out').click();
+    await t('continue-guest').click();
+    expect(await profileXp()).toBe(xpGuest);
+    expect(await slotIds('stackopolis.progress.events.v1')).toEqual(guestLevelIds);
+    await until('settled', async () => /^Synced/.test(await t('sync-status').innerText()));
+    expect(posts.filter((x) => x.userId === bUser).flatMap((x) => x.ids)).not.toContain(guestLevelIds[0]);
+    expect(errors).toEqual([]);
+    await ctx.close();
   });
 });

@@ -28,11 +28,19 @@ export interface AccountState {
 
 export const OFF: AccountState = { status: 'off', userId: null, email: null, busy: false, error: null };
 
+export interface SessionAccount {
+  userId: string;
+  /** False for a full (email) account. */
+  isAnonymous: boolean;
+  /** A token for THIS user only: it fails if the device has since signed in as someone else. */
+  getToken(): Promise<string>;
+}
+
 export interface SyncHooks {
-  /** Attach (or detach, with null) the signed-in user to the sync client. */
-  setAccount(account: { userId: string; getToken(): Promise<string> } | null): void;
+  /** The signed-in user changed: attach this user (or, with null, nobody) to local storage and sync. */
+  setAccount(account: SessionAccount | null): void | Promise<unknown>;
   /** Guest to account: push everything now. */
-  upgraded(account: { userId: string; getToken(): Promise<string> }): void | Promise<unknown>;
+  upgraded(account: SessionAccount): void | Promise<unknown>;
 }
 
 export interface Flag {
@@ -57,12 +65,25 @@ export function createAccountController(opts: { service: AuthService | null; hoo
     state = { ...state, ...patch };
     listeners.forEach((l) => l());
   };
-  const accountOf = (s: AuthSession) => ({ userId: s.userId, getToken: () => service!.getToken() });
+  const accountOf = (s: AuthSession): SessionAccount => ({
+    userId: s.userId,
+    isAnonymous: s.isAnonymous,
+    // An old client holding this account must never borrow a newer session's token.
+    getToken: async () => {
+      if ((await service!.getSession())?.userId !== s.userId) throw new Error('The signed-in account changed.');
+      return service!.getToken();
+    },
+  });
 
-  function adopt(s: AuthSession, upgraded: boolean) {
+  /** Shows the session and hands it to storage and sync. Resolves once the hook has switched over (not when the upgrade push ends). */
+  async function adopt(s: AuthSession, upgraded: boolean): Promise<void> {
     const acc = accountOf(s);
     set({ status: s.isAnonymous ? 'guest' : 'member', userId: s.userId, email: s.email, busy: false, error: null });
-    hooks.setAccount(acc);
+    try {
+      await hooks.setAccount(acc);
+    } catch {
+      // The local switch failed; the session stays and the next start tries again.
+    }
     if (upgraded && !s.isAnonymous) void hooks.upgraded(acc);
   }
 
@@ -94,9 +115,9 @@ export function createAccountController(opts: { service: AuthService | null; hoo
       });
       try {
         const existing = await service.getSession();
-        if (existing) return adopt(existing, false);
+        if (existing) return await adopt(existing, false);
         if (await signedOut.get()) return set({ status: 'signed-out' });
-        adopt(await service.signInAnonymously(), false);
+        await adopt(await service.signInAnonymously(), false);
       } catch {
         set({ status: 'unavailable' });
       }
@@ -122,7 +143,7 @@ export function createAccountController(opts: { service: AuthService | null; hoo
         if (r.status === 'link-sent') return set({ status: 'link-pending', email, busy: false });
         await signedOut.set(false);
         const s = await service!.getSession();
-        if (s) adopt(s, true);
+        if (s) await adopt(s, true);
       });
     },
 
@@ -131,8 +152,8 @@ export function createAccountController(opts: { service: AuthService | null; hoo
       return run(async () => {
         await service!.signOut();
         await signedOut.set(true);
-        hooks.setAccount(null);
         set({ status: 'signed-out', userId: null, email: null, busy: false });
+        await hooks.setAccount(null);
       });
     },
 
@@ -140,7 +161,7 @@ export function createAccountController(opts: { service: AuthService | null; hoo
     continueAsGuest() {
       return run(async () => {
         await signedOut.set(false);
-        adopt(await service!.signInAnonymously(), false);
+        await adopt(await service!.signInAnonymously(), false);
       });
     },
   };
@@ -150,7 +171,7 @@ export function createAccountController(opts: { service: AuthService | null; hoo
       const r = await service!.linkEmail(email, password);
       if (r.status === 'confirm-email') return set({ status: 'link-pending', email, busy: false });
       const s = await service!.getSession();
-      if (s) adopt(s, true);
+      if (s) await adopt(s, true);
     });
   }
 

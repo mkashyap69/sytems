@@ -11,7 +11,9 @@ import { createSupabaseAuth } from '../account/supabase';
 import type { AuthService } from '../account/types';
 import { config, syncSetup } from '../config/env';
 import { appNow } from '../progress/clock';
-import { progress } from '../progress';
+import { progress, profileSlots } from '../progress';
+import { createSessionSync } from './session';
+import { createClientSwitcher } from './switcher';
 import { serverDifferences } from './diff';
 import { onEventRecorded } from './bridge';
 import { createSyncScheduler, type SyncReason, type SyncScheduler, type SyncStatus } from './scheduler';
@@ -19,11 +21,20 @@ import { createSyncScheduler, type SyncReason, type SyncScheduler, type SyncStat
 const storage = { getItem, setItem, removeItem };
 const setup = syncSetup(config);
 
-const client = setup ? new ApiClient({ baseUrl: setup.baseUrl, storage, clock: { now: appNow, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) } }) : null;
+// One client (outbox, server state) per user, in its own storage namespace: nothing crosses between accounts.
+const switcher = createClientSwitcher(
+  (userId) =>
+    new ApiClient({
+      baseUrl: setup!.baseUrl,
+      storage,
+      namespace: `stackopolis.sync.${userId}`,
+      clock: { now: appNow, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) },
+    }),
+);
 
-export const scheduler: SyncScheduler | null = client
+export const scheduler: SyncScheduler | null = setup
   ? createSyncScheduler({
-      client,
+      client: switcher.client,
       now: appNow,
       timers: { setInterval: (f, ms) => setInterval(f, ms), clearInterval: (h) => clearInterval(h as ReturnType<typeof setInterval>) },
       // The device keeps showing its own event log; server-authoritative differences only go to a dev log for now.
@@ -33,6 +44,8 @@ export const scheduler: SyncScheduler | null = client
       },
     })
   : null;
+
+const session = createSessionSync({ slots: profileSlots, switcher, events: () => progress.getSnapshot().events, scheduler });
 
 const service: AuthService | null = !setup
   ? null
@@ -46,13 +59,15 @@ export const account: AccountController = createAccountController({
   service,
   signedOut: { get: async () => (await getItem(SIGNED_OUT_KEY)) === '1', set: (v) => (v ? setItem(SIGNED_OUT_KEY, '1') : removeItem(SIGNED_OUT_KEY)) },
   hooks: {
-    setAccount(acc) {
-      client?.setAccount(acc);
-      scheduler?.setSignedIn(acc !== null);
+    async setAccount(acc) {
+      if (!setup) return;
+      await session.select(acc); // log on screen + client switched; see features/sync/session.ts
       if (acc) void scheduler?.trigger('account');
     },
     async upgraded(acc) {
-      await client?.upgradeGuest(acc);
+      if (!setup) return;
+      await session.settled();
+      await switcher.upgradeGuest(acc);
       await scheduler?.trigger('account');
     },
   },
@@ -66,13 +81,11 @@ onEventRecorded((e) => {
 
 let started = false;
 export function startServices(): void {
-  if (started || !scheduler || !client) return;
+  if (started || !scheduler) return;
   started = true;
   void (async () => {
     await progress.load();
-    // Events from before sync existed (or recorded while signed out) join the outbox. Ids make this idempotent.
-    const refused = new Set((await client.rejected()).map((r) => r.id));
-    await scheduler.enqueue(...progress.getSnapshot().events.filter((e) => !refused.has(e.id)));
+    // account.start() reports the signed-in user, which puts that user's log on screen and queues it for sync.
     await account.start();
     scheduler.start();
     void scheduler.trigger('start');

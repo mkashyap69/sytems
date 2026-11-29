@@ -27,6 +27,13 @@ export interface ProgressStore {
   now(): number;
   /** Resolves when every pending write has finished. */
   flush(): Promise<void>;
+  /** The storage key of the log that is loaded (or loading). */
+  currentKey(): string;
+  /**
+   * Switches to another log (another player's on this device). Pending writes finish on the old key first, then the
+   * snapshot is not ready until the new log is loaded. Events recorded in between land in the new log.
+   */
+  useKey(key: string): Promise<void>;
 }
 
 export const EVENTS_KEY = 'stackopolis.progress.events.v1';
@@ -58,8 +65,11 @@ export function createProgressStore(opts: {
   /** Called once for every event newly appended by record() (not for stored ones), e.g. to enqueue it for sync. */
   onRecord?: (event: GameEvent) => void;
   key?: string;
+  /** Chooses the key at first load (the app restores the last active player's log). Wins over `key`. */
+  resolveKey?: () => Promise<string>;
 }): ProgressStore {
-  const key = opts.key ?? EVENTS_KEY;
+  let key = opts.key ?? EVENTS_KEY;
+  let resolveKey = opts.resolveKey;
   const clock = opts.now ?? Date.now;
   const rand = opts.rand ?? Math.random;
   const newId = opts.newId ?? (() => uuidV4FromBytes(Array.from({ length: 16 }, () => Math.floor(rand() * 256))));
@@ -75,14 +85,23 @@ export function createProgressStore(opts: {
     listeners.forEach((l) => l());
   };
   const persist = () => {
+    // Key and data are captured now, so a later switch to another log cannot redirect this write.
+    const k = key;
     const data = JSON.stringify(events);
-    writes = writes.then(() => opts.storage.setItem(key, data)).catch(() => {});
+    writes = writes.then(() => opts.storage.setItem(k, data)).catch(() => {});
   };
 
   return {
     load() {
       loading ??= (async () => {
         let stored: GameEvent[] = [];
+        if (resolveKey) {
+          try {
+            key = await resolveKey();
+          } catch {
+            // Keep the default key.
+          }
+        }
         try {
           const raw = await opts.storage.getItem(key);
           const parsed = parseLog(raw);
@@ -120,6 +139,19 @@ export function createProgressStore(opts: {
     },
     now: clock,
     flush: () => writes,
+    currentKey: () => key,
+    async useKey(next) {
+      await loading?.catch(() => {});
+      if (next === key && ready) return;
+      await writes;
+      resolveKey = undefined; // an explicit switch beats the restored key
+      key = next;
+      events = [];
+      ready = false;
+      loading = null;
+      rebuild();
+      await this.load();
+    },
   };
 }
 
