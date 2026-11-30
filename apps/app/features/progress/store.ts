@@ -34,6 +34,12 @@ export interface ProgressStore {
    * snapshot is not ready until the new log is loaded. Events recorded in between land in the new log.
    */
   useKey(key: string): Promise<void>;
+  /**
+   * Replaces the log on screen with a downloaded one (the server's events plus this device's, from hydrate). Events
+   * recorded meanwhile are kept. Does nothing and returns false unless `key` is still the log that is loaded, so a
+   * download for one player can never land in another's log. Not reported through onRecord: these are already synced.
+   */
+  replaceLog(key: string, events: readonly GameEvent[]): boolean;
 }
 
 export const EVENTS_KEY = 'stackopolis.progress.events.v1';
@@ -136,6 +142,14 @@ export function createProgressStore(opts: {
       rebuild();
       opts.onRecord?.(event);
       return event;
+    },
+    replaceLog(forKey, incoming) {
+      if (forKey !== key || !ready) return false;
+      const next = dedupeEvents([...incoming.map((e) => ({ ...e, id: toEventId(e.id) }) as GameEvent), ...events]);
+      events = next;
+      persist();
+      rebuild();
+      return true;
     },
     now: clock,
     flush: () => writes,

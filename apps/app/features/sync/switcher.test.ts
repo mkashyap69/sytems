@@ -1,4 +1,4 @@
-import type { Account, FlushResult, GameEvent } from '@stackopolis/api-client';
+import type { Account, FlushResult, GameEvent, HydrateResult } from '@stackopolis/api-client';
 import { initialState } from '@stackopolis/game-core';
 import { describe, expect, it } from 'vitest';
 import { createAccountController } from '../account/controller';
@@ -36,6 +36,11 @@ class FakeClient implements UserClient {
   async rejected() {
     return [];
   }
+  hydrated: string[][] = [];
+  async hydrate(local: readonly GameEvent[]): Promise<HydrateResult> {
+    this.hydrated.push(local.map((e) => e.id));
+    return { ok: true, events: [...local], toUpload: [], state: initialState() };
+  }
 }
 const ev = (id: string) => ({ id, at: 1, type: 'TimezoneChanged', tz: 0 }) as GameEvent;
 const acct = (userId: string): Account => ({ userId, getToken: async () => `tok.${userId}` });
@@ -69,6 +74,20 @@ describe('client switcher', () => {
     expect(await s.client.pending()).toEqual([]);
     expect(await s.client.flush()).toMatchObject({ ok: false, reason: 'guest' });
     expect(made.a!.outbox).toEqual([]);
+  });
+});
+
+describe('client switcher hydrate', () => {
+  it('downloads only for the active user: another user, or nobody, gets no request', async () => {
+    const made: Record<string, FakeClient> = {};
+    const s = createClientSwitcher((u) => (made[u] = new FakeClient(u)));
+    s.use(acct('a'));
+    expect(await s.hydrate('a', [ev('e1')])).toMatchObject({ ok: true });
+    expect(made.a!.hydrated).toEqual([['e1']]);
+    expect(await s.hydrate('b', [ev('e2')])).toMatchObject({ ok: false, reason: 'guest' });
+    s.use(null);
+    expect(await s.hydrate('a', [])).toMatchObject({ ok: false, reason: 'guest' });
+    expect(made.a!.hydrated).toHaveLength(1);
   });
 });
 

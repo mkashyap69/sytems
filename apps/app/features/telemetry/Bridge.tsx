@@ -3,6 +3,7 @@ import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { streakInfo } from '@stackopolis/game-core';
 import { usePlayer } from '../progress';
+import { useReminderScheduling } from '../reminders/runtime';
 import { startServices } from '../sync/runtime';
 import { telemetry } from './index';
 import { streakWasRepaired } from './streak';
@@ -10,6 +11,7 @@ import { streakWasRepaired } from './streak';
 export function AppServices() {
   const path = usePathname();
   const { state, now, ready } = usePlayer();
+  useReminderScheduling();
 
   useEffect(() => {
     startServices();

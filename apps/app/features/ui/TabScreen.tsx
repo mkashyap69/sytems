@@ -7,9 +7,10 @@ import { usePlayer } from '../progress';
 import { Txt } from './kit';
 import { C } from './theme';
 
-export type TabId = 'home' | 'path' | 'review' | 'profile';
+export type TabId = 'home' | 'town' | 'path' | 'review' | 'profile';
 const TABS: { id: TabId; label: string; href: Href }[] = [
   { id: 'home', label: 'Home', href: '/' },
+  { id: 'town', label: 'Town', href: '/town' },
   { id: 'path', label: 'Path', href: '/path' },
   { id: 'review', label: 'Review', href: '/review' },
   { id: 'profile', label: 'Profile', href: '/profile' },

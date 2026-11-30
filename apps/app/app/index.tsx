@@ -6,6 +6,8 @@ import { FIRST_LEVEL_ID, getLevelTitle, loadContent } from '../features/level/co
 import { curriculum, usePlayer } from '../features/progress';
 import { homeSummary } from '../features/progress/viewModels';
 import { SESSION_SECONDS, formatTimer, useSessionRemaining } from '../features/session/session';
+import { ReminderBanner } from '../features/reminders/ReminderBanner';
+import { RestoringBanner } from '../features/sync/RestoringBanner';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
@@ -32,6 +34,9 @@ export default function Home() {
         <Txt style={styles.title}>Stackopolis</Txt>
         <Txt style={styles.sub}>Learn system design by running a city.</Txt>
       </View>
+
+      <RestoringBanner />
+      <ReminderBanner />
 
       <View style={styles.stats}>
         <Card style={styles.stat}>
@@ -90,6 +95,7 @@ export default function Home() {
           onPress={cyclePref}
           accessibilityHint="Switches between Auto, High and Low graphics"
         />
+        <Btn testID="open-town" label="Town" tone="sand" small onPress={() => router.push('/town')} />
         <Btn testID="open-map" label="Map" tone="sand" small onPress={() => router.push('/map')} />
       </View>
     </TabScreen>

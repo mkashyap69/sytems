@@ -2,7 +2,7 @@
 // Every step has a Skip button. Nothing here needs an account.
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DailyGoalMinutes } from '@stackopolis/game-core';
 import { LazyCityScene as CityScene } from '../features/city/LazyCityScene';
@@ -15,6 +15,7 @@ import { hookGraph, runHook } from '../features/onboarding/hook';
 import { buildPlacementQuestions, recommendStart, type PlacementStart } from '../features/onboarding/placement';
 import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboarding/prefs';
 import { curriculum, record, usePlayer } from '../features/progress';
+import { enableReminders } from '../features/reminders/runtime';
 import { GOAL_CHOICES } from '../features/progress/viewModels';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
 import { syncSoon } from '../features/sync/runtime';
@@ -54,14 +55,18 @@ export default function Onboarding() {
     void loadPrefs().then((p) => setPrefs((cur) => ({ why: p.why ?? cur.why, reminderTime: p.reminderTime ?? cur.reminderTime })));
   }, []);
 
-  const finish = (nextPrefs: Prefs = prefs) => {
-    void savePrefs(nextPrefs);
+  const finish = async (nextPrefs: Prefs = prefs) => {
+    // Save the time, then ask the system for permission (native), so the first schedule already has the answer.
+    await savePrefs(nextPrefs);
+    const permission = await enableReminders(nextPrefs.reminderTime).catch(() => 'denied' as const);
     record({ id: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: goal ?? state.settings.dailyGoalMinutes });
-    telemetry.track('onboarding_completed', { daily_goal: goal ?? state.settings.dailyGoalMinutes, why: nextPrefs.why ?? 'skipped', reminder: nextPrefs.reminderTime !== null });
+    telemetry.track('onboarding_completed', { daily_goal: goal ?? state.settings.dailyGoalMinutes, why: nextPrefs.why ?? 'skipped', reminder: nextPrefs.reminderTime !== null, reminder_permission: permission });
     void syncSoon('level');
     router.replace('/');
   };
-  const next = () => (at + 1 >= STEPS.length ? finish() : setAt(at + 1));
+  const next = () => (at + 1 >= STEPS.length ? void finish() : setAt(at + 1));
+  // Skipping the reminder step means no reminder (and no permission prompt).
+  const skip = () => (at + 1 >= STEPS.length ? void finish({ ...prefs, reminderTime: null }) : setAt(at + 1));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} testID="onboarding">
@@ -71,7 +76,7 @@ export default function Onboarding() {
             <View key={s} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i <= at ? C.primary : C.sand }} />
           ))}
         </View>
-        <Btn testID="onb-skip" small tone="sand" label="Skip" onPress={next} accessibilityHint="Skips this step" />
+        <Btn testID="onb-skip" small tone="sand" label="Skip" onPress={skip} accessibilityHint="Skips this step" />
       </View>
       <Txt testID="onb-step" style={{ paddingHorizontal: 16, fontSize: 13, fontWeight: '700', color: C.sub }}>{`Step ${at + 1} of ${STEPS.length}`}</Txt>
 
@@ -98,7 +103,7 @@ export default function Onboarding() {
         <ReminderStep
           value={prefs.reminderTime}
           onPick={(reminderTime) => setPrefs((p) => ({ ...p, reminderTime }))}
-          onFinish={() => finish()}
+          onFinish={() => void finish()}
         />
       )}
     </SafeAreaView>
@@ -293,7 +298,7 @@ function ReminderStep({ value, onPick, onFinish }: { value: string | null; onPic
   return (
     <Page footer={<Btn testID="onb-finish" label="Finish" tone="good" onPress={onFinish} />}>
       <H>When should we nudge you?</H>
-      <Txt style={{ color: C.sub }}>We save your choice on this device. Reminders themselves are coming in a later update.</Txt>
+      <Txt testID="onb-remind-note" style={{ color: C.sub }}>{Platform.OS === 'web' ? 'On the web, the reminder shows on the Home screen. On the phone app it is a notification, and we never send one between 22:00 and 08:00.' : 'We will ask permission to send one reminder a day. We never send one between 22:00 and 08:00, and we stop if you keep ignoring them.'}</Txt>
       {REMINDERS.map((r) => (
         <Btn
           key={r.label}

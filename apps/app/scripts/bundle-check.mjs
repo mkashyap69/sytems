@@ -8,7 +8,7 @@ if (!process.argv.includes('--skip-export')) exportWeb();
 
 const chunks = analyze();
 let failed = false;
-for (const route of ['index.tsx', 'onboarding.tsx', 'path.tsx', 'review.tsx', 'profile.tsx']) {
+for (const route of ['index.tsx', 'town.tsx', 'onboarding.tsx', 'path.tsx', 'review.tsx', 'profile.tsx']) {
   const set = routeChunks(chunks, route);
   const gzip = set.reduce((s, c) => s + c.gzip, 0);
   const bad = LAZY.filter((h) => set.some((c) => c.modules.some((m) => m.group === h)));

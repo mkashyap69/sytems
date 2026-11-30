@@ -1,7 +1,7 @@
 // One sync client (outbox plus last server state) per signed-in user, so one account's events can never be sent as
 // another's. The scheduler talks to the switcher as if it were a single client; it forwards to the active user's client
 // and does nothing while nobody is signed in. Pure: the client factory is injected.
-import type { Account, FlushResult, GameEvent, PlayerState } from '@stackopolis/api-client';
+import type { Account, FlushResult, GameEvent, HydrateResult, PlayerState } from '@stackopolis/api-client';
 import { initialState } from '@stackopolis/game-core';
 import type { SyncClientLike } from './scheduler';
 
@@ -9,6 +9,7 @@ export interface UserClient extends SyncClientLike {
   setAccount(account: Account | null): void;
   upgradeGuest(account: Account): Promise<FlushResult>;
   rejected(): Promise<{ id: string }[]>;
+  hydrate(localEvents: readonly GameEvent[]): Promise<HydrateResult>;
 }
 
 const NOT_SIGNED_IN: FlushResult = { ok: false, reason: 'guest', sent: 0, rejected: [] };
@@ -50,6 +51,14 @@ export function createClientSwitcher(create: (userId: string) => UserClient) {
     /** Events the active user's server already refused for good. */
     async rejectedIds(): Promise<Set<string>> {
       return new Set((await (active?.client.rejected() ?? Promise.resolve([]))).map((r) => r.id));
+    },
+    /**
+     * Downloads this user's server log and merges it with `local`. Only for the user who is active right now: after a
+     * switch to someone else the answer is 'guest' (no download), so a slow request can never feed another account.
+     */
+    hydrate(userId: string, local: readonly GameEvent[]): Promise<HydrateResult> {
+      if (!active || active.userId !== userId) return Promise.resolve({ ok: false, reason: 'guest' });
+      return active.client.hydrate(local);
     },
     upgradeGuest(account: Account): Promise<FlushResult> {
       const c = active && active.userId === account.userId ? active.client : this.use(account);

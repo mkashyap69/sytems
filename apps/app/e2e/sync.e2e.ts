@@ -263,4 +263,75 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
     expect(errors).toEqual([]);
     await ctx.close();
   });
+  it('restores progress on a new device: a fresh browser signs into the same account and sees the same XP and levels', async () => {
+    const readXp = async (p: Page) => {
+      await p.locator('[data-testid="tab-profile"]').last().click();
+      await p.locator('[data-testid="profile-xp"]').waitFor();
+      return Number(/^(\d+) XP/.exec(await p.locator('[data-testid="profile-xp"]').innerText())![1]);
+    };
+    const skipOnboarding = async (p: Page) => {
+      await p.locator('[data-testid="onboarding"]').waitFor();
+      for (let i = 0; i < 5; i++) await p.locator('[data-testid="onb-skip"]').click();
+      await p.locator('[data-testid="start-session"]').waitFor();
+    };
+
+    // Device A: play a level, then save the progress under an email account.
+    const ctxA = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    const a = await ctxA.newPage();
+    const errors: string[] = [];
+    a.on('pageerror', (e) => errors.push(`A: ${e.message}`));
+    await a.goto(base + '/onboarding', { waitUntil: 'load' });
+    await skipOnboarding(a);
+    await a.locator('[data-testid="start-session"]').click();
+    await playToFinish(a);
+    await a.locator('[data-testid="back-to-town"]').click();
+    await a.locator('[data-testid="tab-profile"]').last().click();
+    await until('A synced before saving', async () => /^Synced/.test(await a.locator('[data-testid="sync-status"]').innerText()));
+    await a.locator('[data-testid="account-email"]').fill('device@example.com');
+    await a.locator('[data-testid="account-password"]').fill('password-for-device');
+    await a.locator('[data-testid="save-password"]').click();
+    await a.locator('[data-testid="account-card"]').waitFor();
+    const level = await until('level on the server', () => [...repo.events.values()].map((r) => r.event).find((e) => e.type === 'LevelCompleted') as { levelId: string } | undefined);
+    await until('A synced', async () => /^Synced/.test(await a.locator('[data-testid="sync-status"]').innerText()));
+    const xpA = await readXp(a);
+    expect(xpA).toBeGreaterThan(0);
+    const levelsA = await a.locator('[data-testid="profile-levels"]').innerText();
+    const directory = await a.evaluate(() => localStorage.getItem('stackopolis.fakeauth.accounts.v1'));
+    expect(directory).toContain('device@example.com');
+    const aUser = posts.at(-1)!.userId;
+
+    await until('A settled', async () => /^Synced/.test(await a.locator('[data-testid="sync-status"]').innerText()));
+    await new Promise((r) => setTimeout(r, 800));
+    const sentBefore = posts.filter((x) => x.userId === aUser).length;
+
+    // Device B: a brand new browser profile (no local progress). The account directory stands in for the auth server.
+    const ctxB = await browser.newContext({ viewport: { width: 1100, height: 800 } });
+    await ctxB.addInitScript((dir: string) => localStorage.setItem('stackopolis.fakeauth.accounts.v1', dir), directory!);
+    const b = await ctxB.newPage();
+    b.on('pageerror', (e) => errors.push(`B: ${e.message}`));
+    await b.goto(base + '/onboarding', { waitUntil: 'load' });
+    await skipOnboarding(b);
+    expect(await readXp(b)).toBe(0); // a new device starts empty as a guest
+    await b.locator('[data-testid="show-signin"]').click();
+    await b.locator('[data-testid="signin-email"]').fill('device@example.com');
+    await b.locator('[data-testid="signin-password"]').fill('password-for-device');
+    await b.locator('[data-testid="signin-go"]').click();
+    await b.locator('[data-testid="account-card"]').waitFor();
+    await until('B shows the restored XP', async () => (await b.locator('[data-testid="profile-xp"]').innerText()).startsWith(`${xpA} XP`));
+    expect(await b.locator('[data-testid="profile-levels"]').innerText()).toBe(levelsA);
+    await until('restoring finished', async () => (await b.locator('[data-testid="restoring"]').count()) === 0);
+
+    // The same level shows as completed on the Path, and it is saved in B's own member slot.
+    await b.locator('[data-testid="tab-path"]').last().click();
+    await until('level completed on B', async () => /Completed|Tested out/.test(await b.locator(`[data-testid="status-${level.levelId}"]`).innerText()));
+    const slot = (await b.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), `stackopolis.progress.events.v1.u.${aUser}`)) as { type: string }[];
+    expect(slot.some((e) => e.type === 'LevelCompleted')).toBe(true);
+    // Restoring sends nothing that the server already has.
+    await new Promise((r) => setTimeout(r, 1000));
+    // The restore only reads: the account's own sends are the same count as before device B signed in.
+    expect(posts.filter((x) => x.userId === aUser).length).toBe(sentBefore);
+    expect(errors).toEqual([]);
+    await ctxA.close();
+    await ctxB.close();
+  });
 });

@@ -3,3 +3,4 @@
 // initial __common chunk. Do not import three, @react-three/fiber, CityScene or Pip statically from a route.
 export { CityScene } from './CityScene';
 export { default as PipDevScreen } from '../characters/PipDevScreen';
+export { TownScene } from '../town/TownScene';

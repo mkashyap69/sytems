@@ -4,6 +4,7 @@ import { AccountSection } from '../features/account/AccountSection';
 import { contentIndex } from '../features/level/content';
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
+import { RestoringBanner } from '../features/sync/RestoringBanner';
 import { setShareUsage, useShareUsage } from '../features/telemetry/consent';
 import { Btn, Card, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
@@ -32,6 +33,7 @@ export default function Profile() {
   return (
     <TabScreen active="profile" testID="profile">
       <Txt style={styles.h1}>Profile</Txt>
+      <RestoringBanner />
       <Card>
         <Txt testID="profile-level" style={styles.big}>{`Level ${lp.level}`}</Txt>
         <Txt testID="profile-xp" style={styles.sub}>{`${state.xp} XP in total`}</Txt>

@@ -8,6 +8,8 @@ interface Store {
 }
 
 const KEY = 'stackopolis.fakeauth.v1';
+/** The account directory (email, user id, password): stands in for the auth server, so a second device can sign in. */
+export const FAKE_ACCOUNTS_KEY = 'stackopolis.fakeauth.accounts.v1';
 
 export const fakeToken = (userId: string) => `fake.${userId}`;
 export const userIdFromFakeToken = (token: string | null): string | null => {
@@ -39,6 +41,12 @@ export class FakeAuth implements AuthService {
       } catch {
         this.session = null;
       }
+    }
+    try {
+      const raw2 = await this.store?.getItem(FAKE_ACCOUNTS_KEY);
+      for (const [email, acc] of Object.entries(raw2 ? (JSON.parse(raw2) as Record<string, { userId: string; password: string | null }>) : {})) this.accounts.set(email, acc);
+    } catch {
+      // A damaged directory is ignored; accounts made from now on still work.
     }
   }
   private async set(s: AuthSession | null, notify = false) {
@@ -77,6 +85,7 @@ export class FakeAuth implements AuthService {
     if (!this.session) throw new Error('no session');
     if (this.accounts.has(email)) throw new Error('That email already has an account.');
     this.accounts.set(email, { userId: this.session.userId, password: password ?? null });
+    await this.store?.setItem(FAKE_ACCOUNTS_KEY, JSON.stringify(Object.fromEntries(this.accounts)));
     if (password) {
       await this.set({ ...this.session, email, isAnonymous: false });
       return { status: 'linked' };

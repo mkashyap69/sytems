@@ -12,6 +12,8 @@ import type { AuthService } from '../account/types';
 import { config, syncSetup } from '../config/env';
 import { appNow } from '../progress/clock';
 import { progress, profileSlots } from '../progress';
+import { slotKeyForUser } from '../progress/namespace';
+import { createHydrator, type HydrationState } from './hydrate';
 import { createSessionSync } from './session';
 import { createClientSwitcher } from './switcher';
 import { serverDifferences } from './diff';
@@ -47,6 +49,16 @@ export const scheduler: SyncScheduler | null = setup
 
 const session = createSessionSync({ slots: profileSlots, switcher, events: () => progress.getSnapshot().events, scheduler });
 
+// Progress download for members (new device, empty or old local log). Never touches a guest log; see hydrate.ts.
+export const hydrator = createHydrator({
+  switcher,
+  store: progress,
+  storage,
+  slotKeyForUser,
+  now: appNow,
+  timers: { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) },
+});
+
 const service: AuthService | null = !setup
   ? null
   : setup.auth === 'fake'
@@ -61,8 +73,16 @@ export const account: AccountController = createAccountController({
   hooks: {
     async setAccount(acc) {
       if (!setup) return;
-      await session.select(acc); // log on screen + client switched; see features/sync/session.ts
-      if (acc) void scheduler?.trigger('account');
+      const change = await session.select(acc); // log on screen + client switched; see features/sync/session.ts
+      if (!acc) hydrator.stop();
+      // A guest and a guest that just became a member already hold their whole log: nothing to download.
+      else if (acc.isAnonymous || change === 'upgraded') void scheduler?.trigger('account');
+      else
+        // Download first, then send: the pull marks what the server already has, so only new events go up.
+        void hydrator.run(acc).then(
+          () => scheduler?.trigger('account'),
+          () => scheduler?.trigger('account'),
+        );
     },
     async upgraded(acc) {
       if (!setup) return;
@@ -91,7 +111,10 @@ export function startServices(): void {
     void scheduler.trigger('start');
   })();
   AppState.addEventListener('change', (s) => {
-    if (s === 'active') void scheduler.trigger('foreground');
+    if (s === 'active') {
+      const again = hydrator.retryNow();
+      void (again ? again.then(() => scheduler.trigger('foreground')) : scheduler.trigger('foreground'));
+    }
   });
 }
 
@@ -107,6 +130,11 @@ const never = () => () => {};
 
 export function useSyncStatus(): SyncStatus {
   return useSyncExternalStore(scheduler ? (l) => scheduler.subscribe(l) : never, () => scheduler?.getStatus() ?? NO_SYNC, () => NO_SYNC);
+}
+const IDLE_HYDRATION: HydrationState = { status: 'idle', userId: null };
+/** "Restoring your progress..." while a member's download runs (or waits to retry). */
+export function useHydration(): HydrationState {
+  return useSyncExternalStore((l) => hydrator.subscribe(l), hydrator.getState, () => IDLE_HYDRATION);
 }
 export function useAccount(): AccountState {
   return useSyncExternalStore((l) => account.subscribe(l), account.getState, () => OFF);
