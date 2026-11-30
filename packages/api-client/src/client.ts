@@ -3,7 +3,13 @@ import type { GameEvent, PlayerState } from '@stackopolis/game-core';
 import type {
   Account,
   ApiClientOptions,
+  CallResult,
   Clock,
+  DailyIncidentLeaderboard,
+  DailyIncidentPuzzle,
+  DailyIncidentSubmission,
+  DailyIncidentSubmitResponse,
+  LeagueResponse,
   FlushResult,
   HydrateResult,
   PullOptions,
@@ -11,6 +17,7 @@ import type {
   PullResult,
   Rejection,
   SyncResponse,
+  VerifiedIncidentResult,
 } from './types';
 
 const realClock: Clock = { now: () => Date.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
@@ -140,7 +147,9 @@ export class ApiClient {
   /** Optimistic state: last server state plus every unacknowledged event. */
   async getState(): Promise<PlayerState> {
     await this.load();
-    return replay(this.data.outbox, this.data.server ?? initialState());
+    // An older cached server state may lack newer fields (inventory, achievements...): fill them from defaults.
+    const server = this.data.server ? { ...initialState(), ...this.data.server } : initialState();
+    return replay(this.data.outbox, server);
   }
 
   /** Send everything pending. Concurrent calls share one run. */
@@ -226,7 +235,7 @@ export class ApiClient {
   private async requestWithRetry<T>(
     path: string,
     init: { method?: string; body?: string } = {},
-  ): Promise<T | { failure: 'offline' | 'unauthorized' | 'server-error' }> {
+  ): Promise<T | { failure: 'offline' | 'unauthorized' | 'server-error'; status?: number; error?: string; body?: unknown }> {
     const { maxRetries, baseDelayMs, maxDelayMs, clock, random } = this.opts;
     let failure: 'offline' | 'server-error' = 'offline';
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -244,7 +253,9 @@ export class ApiClient {
         if (r.status === 401 || r.status === 403) return { failure: 'unauthorized' };
         if (r.status === 200) return (await r.json()) as T;
         if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
-          return { failure: 'server-error' };
+          const body: unknown = await r.json().catch(() => undefined);
+          const error = (body as { error?: unknown } | undefined)?.error;
+          return { failure: 'server-error', status: r.status, body, ...(typeof error === 'string' ? { error } : {}) };
         }
         failure = 'server-error';
       } catch {
@@ -252,5 +263,48 @@ export class ApiClient {
       }
     }
     return { failure };
+  }
+
+  // League and Daily Incident. Same auth, retry and backoff as sync; they never touch the outbox.
+
+  /** My cohort standings for the current week. */
+  getLeague(): Promise<CallResult<LeagueResponse>> {
+    return this.call<LeagueResponse>('/league');
+  }
+
+  /** Join or leave leagues. */
+  setLeagueOptIn(optIn: boolean): Promise<CallResult<{ optedIn: boolean }>> {
+    return this.call('/league/opt', { method: 'POST', body: JSON.stringify({ optIn }) });
+  }
+
+  /** The day's puzzle and seed (today in UTC when `date` is omitted). */
+  getDailyIncident(date?: string): Promise<CallResult<DailyIncidentPuzzle>> {
+    return this.call(`/daily-incident/today${date ? `?date=${encodeURIComponent(date)}` : ''}`);
+  }
+
+  /**
+   * Submit a design. The server re-simulates it; a claim that does not match comes back as
+   * { ok: false, reason: 'rejected', verified } so the app can show the real numbers.
+   */
+  submitDailyIncident(submission: DailyIncidentSubmission): Promise<CallResult<DailyIncidentSubmitResponse>> {
+    return this.call('/daily-incident/submit', { method: 'POST', body: JSON.stringify(submission) });
+  }
+
+  getDailyIncidentLeaderboard(date?: string): Promise<CallResult<DailyIncidentLeaderboard>> {
+    return this.call(`/daily-incident/leaderboard${date ? `?date=${encodeURIComponent(date)}` : ''}`);
+  }
+
+  private async call<T>(path: string, init: { method?: string; body?: string } = {}): Promise<CallResult<T>> {
+    await this.load();
+    if (!this.account) return { ok: false, reason: 'guest' };
+    const res = await this.requestWithRetry<T>(path, init);
+    if (typeof res === 'object' && res !== null && 'failure' in res) {
+      const f = res as { failure: 'offline' | 'unauthorized' | 'server-error'; status?: number; error?: string; body?: unknown };
+      if (f.failure !== 'server-error') return { ok: false, reason: f.failure };
+      const reason = f.status === 404 ? 'not-found' : f.status !== undefined ? 'rejected' : 'server-error';
+      const v = (f.body as { verified?: VerifiedIncidentResult } | undefined)?.verified;
+      return { ok: false, reason, ...(f.error ? { error: f.error } : {}), ...(v ? { verified: v } : {}) };
+    }
+    return { ok: true, data: res as T };
   }
 }

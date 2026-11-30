@@ -1,24 +1,17 @@
+import { NODE_KINDS, nodeCost } from './registry';
 import type { Graph, GraphNode, NodeKind } from './types';
 
-export const KIND_RANK: Record<NodeKind, number> = {
-  client: 0,
-  loadBalancer: 1,
-  server: 2,
-  cache: 3,
-  database: 4,
-};
+export const KIND_RANK = Object.fromEntries(
+  Object.values(NODE_KINDS).map((i) => [i.kind, i.rank]),
+) as Record<NodeKind, number>;
 
-export const DEFAULT_COST: Record<NodeKind, number> = {
-  client: 0,
-  loadBalancer: 40,
-  server: 120,
-  cache: 60,
-  database: 200,
-};
+export const DEFAULT_COST = Object.fromEntries(
+  Object.values(NODE_KINDS).map((i) => [i.kind, i.costPerMonth]),
+) as Record<NodeKind, number>;
 
-export function nodeCost(n: GraphNode): number {
-  return n.costPerMonth ?? DEFAULT_COST[n.kind];
-}
+export { nodeCost };
+
+export const isDataKind = (k: NodeKind) => k === 'database' || k === 'shard';
 
 function adjacency(graph: Graph): Map<string, string[]> {
   const adj = new Map<string, string[]>();
@@ -57,15 +50,15 @@ export function readPathIncludes(graph: Graph, kind: NodeKind): boolean {
 
 /** Non-client nodes whose loss cuts every client off from the data tier. */
 export function singlePointsOfFailure(graph: Graph): GraphNode[] {
-  const sinkKind: NodeKind | null = graph.nodes.some((n) => n.kind === 'database')
-    ? 'database'
+  const isSink: ((k: NodeKind) => boolean) | null = graph.nodes.some((n) => isDataKind(n.kind))
+    ? isDataKind
     : graph.nodes.some((n) => n.kind === 'server')
-      ? 'server'
+      ? (k) => k === 'server'
       : null;
-  if (!sinkKind) return [];
+  if (!isSink) return [];
   const reachesSink = (removed: string | null) => {
     const seen = reachable(graph, removed);
-    return graph.nodes.some((n) => n.kind === sinkKind && n.id !== removed && seen.has(n.id));
+    return graph.nodes.some((n) => isSink(n.kind) && n.id !== removed && seen.has(n.id));
   };
   if (!reachesSink(null)) return graph.nodes.filter((n) => n.kind !== 'client');
   return graph.nodes.filter((n) => n.kind !== 'client' && !reachesSink(n.id));

@@ -94,3 +94,48 @@ describe("content schema", () => {
     expect(paths(LevelSchema.safeParse(lvl))[0]).toMatch(/^beats\.6\.recap/);
   });
 });
+
+describe("build beat: new kinds, zones, edge options, events", () => {
+  const withBuild = (mut: (b: any) => void) => {
+    const lvl = load("worlds/w1/levels/ready-shelf.yaml");
+    const b = lvl.beats[3];
+    mut(b);
+    return paths(LevelSchema.safeParse(lvl));
+  };
+  it("accepts new kinds, config, zones, edge options and event types", () => {
+    const p = withBuild((b) => {
+      b.palette.push("cdn", "rateLimiter", "queue", "worker", "readReplica", "shard", "objectStore", "searchIndex");
+      b.solution.nodes.push(
+        { id: "edge-cache", kind: "cdn", plainName: "Kiosk", realName: "CDN", zone: "a", config: { hitRatioTarget: 0.8, cacheableShare: 0.5 } },
+        { id: "wing", kind: "shard", plainName: "Wing", realName: "Shard", zone: "b", config: { skew: 0.3 } },
+      );
+      b.solution.edges.push({ from: "client", to: "edge-cache", latencyMs: 20, timeoutMs: 300, retries: 2, circuitBreaker: { openSec: 3 } });
+      b.scenario = { readRps: 100, writeRps: 10, events: [
+        { atSec: 5, type: "zoneOutage", zone: "a", durationSec: 5 },
+        { atSec: 5, type: "partition", zone: "a", zoneB: "b" },
+        { atSec: 5, type: "trafficSpike", multiplier: 3, durationSec: 2 },
+        { atSec: 5, type: "hotKey", target: "wing", share: 0.6 },
+        { atSec: 5, type: "badDeploy", target: "edge-cache", errorRate: 0.3, durationSec: 4 },
+        { atSec: 5, type: "regionOutage" },
+      ] };
+      b.goals.push({ queueLagSec: { max: 5 } }, { staleReadRate: { max: 0.1 } }, { monthlyCost: { max: 900 } }, { availability: { min: 0.99 } });
+    });
+    expect(p).toEqual([]);
+  });
+  it("rejects config that does not fit the kind, bad events and unknown zones", () => {
+    const p = withBuild((b) => {
+      b.starter.nodes[0].config = { limitRps: 5 };
+      b.scenario = { readRps: 1, writeRps: 0, events: [
+        { atSec: 1, type: "zoneOutage" },
+        { atSec: 1, type: "trafficSpike", multiplier: 2 },
+        { atSec: 1, type: "partition", zone: "q", zoneB: "r" },
+        { atSec: 1, type: "crash", target: "client", zone: "a" },
+      ] };
+    });
+    expect(p.some((x) => x.includes('"limitRps" does not apply to kind "client"'))).toBe(true);
+    expect(p.some((x) => x.startsWith("beats.3.scenario.events.0.zone: zoneOutage needs zone"))).toBe(true);
+    expect(p.some((x) => x.startsWith("beats.3.scenario.events.1.durationSec"))).toBe(true);
+    expect(p.some((x) => x.includes('no node is in zone "q"'))).toBe(true);
+    expect(p.some((x) => x.includes("zone does not apply to crash"))).toBe(true);
+  });
+});

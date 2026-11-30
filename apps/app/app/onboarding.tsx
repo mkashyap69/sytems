@@ -133,10 +133,10 @@ function HookStep({ onNext }: { onNext: () => void }) {
       </Txt>
       <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: view === 'city' ? '#DDEBF2' : C.bg }} testID="hook-scene">
         {view === 'city' ? (
-          <CityScene layout={layout} frameRef={frameRef} slot={null} slotActive={false} onPlace={() => {}} mood={mood} />
+          <CityScene layout={layout} frameRef={frameRef} mood={mood} />
         ) : (
           <View style={{ flex: 1, justifyContent: 'center' }}>
-            <MapView layout={layout} frame={f} slot={null} slotActive={false} onPlace={() => {}} width={340} />
+            <MapView layout={layout} frame={f} width={340} />
           </View>
         )}
         <View style={{ position: 'absolute', top: 8, left: 8, gap: 6 }} pointerEvents="none">

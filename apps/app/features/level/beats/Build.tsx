@@ -1,13 +1,20 @@
 import type { BuildBeat } from '@stackopolis/content-schema';
 import {
   buildGraph, buildScenario, evaluate, explain, simulate, toSimGoal,
-  type Evaluation, type Goal, type GraphSpec, type NodeKind, type SimResult,
+  type Evaluation, type Goal, type SimResult,
 } from '@stackopolis/sim-engine';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import type { PipMood } from '../../characters/pipFaces';
 import { LazyCityScene as CityScene } from '../../city/LazyCityScene';
-import { findSlot, layoutGraph, placeInSlot, removeNode } from '../../city/layout';
+import { kindDef } from '../../canvas/kinds';
+import { ListBuilder } from '../../canvas/ListBuilder';
+import { missingForGoals } from '../../canvas/missing';
+import {
+  MAX_PER_KIND, addNode, canRedo, canUndo, connect, createCanvas, disconnect, graphOf, isAddedEdge, isAddedNode, nodeById, redo, removeNode, undo,
+  type CanvasState, type EditResult,
+} from '../../canvas/model';
+import { layoutGraph, mapViewBox } from '../../city/layout';
 import { LazyMapView as MapView } from '../../city/LazyMapView';
 import { answerMapBanner, useMapBanner } from '../../city/graphics';
 import { isPinchOut, touchDistance } from '../../city/pinch';
@@ -16,7 +23,6 @@ import { usePlayback } from '../../city/usePlayback';
 import { Btn, Card, Chip, StarRow, Txt } from '../../ui/kit';
 import { C } from '../../ui/theme';
 import { describeGoal } from '../goals';
-import { KIND_INFO, newNodeSpec } from '../kinds';
 import type { Stars } from '../reducer';
 
 interface Run {
@@ -35,10 +41,19 @@ interface Props {
 
 const SEED = 7;
 
+const whyOk = (c: CanvasState, a: string, b: string) => connect(c, a, b).ok;
+
+type ViewKind = 'city' | 'map' | 'list';
+
 export function Build({ beat, onResult, onAdvance }: Props) {
-  const [spec, setSpec] = useState<GraphSpec>(beat.starter);
-  const [view, setView] = useState<'city' | 'map'>('city');
-  const [selected, setSelected] = useState<NodeKind | null>(null);
+  const [canvas, setCanvas] = useState<CanvasState>(() => createCanvas(beat.starter, beat.palette));
+  const [view, setView] = useState<ViewKind>('city');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [from, setFrom] = useState<string | null>(null);
+  const [pickedNode, setPickedNode] = useState<string | null>(null);
+  const [hard, setHard] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   const [phase, setPhase] = useState<Phase>('build');
   const [run, setRun] = useState<Run | null>(null);
   const [hint, setHint] = useState(-1);
@@ -57,25 +72,114 @@ export function Build({ beat, onResult, onAdvance }: Props) {
   }, []);
   const { frameRef, frame, skip } = usePlayback(run?.result ?? null, finish);
 
-  const layout = useMemo(() => layoutGraph(spec), [spec]);
-  const slot = useMemo(() => (beat.palette.includes('cache') ? findSlot(spec, 'cache') : null), [spec, beat.palette]);
-  const hasCache = spec.nodes.some((n) => n.kind === 'cache');
   const editable = phase === 'build';
+  const spec = useMemo(() => graphOf(canvas), [canvas]);
+  const lotKinds = useMemo(
+    () => (editable ? beat.palette.filter((k) => spec.nodes.filter((n) => n.kind === k).length < MAX_PER_KIND) : []),
+    [editable, beat.palette, spec],
+  );
+  const layout = useMemo(() => layoutGraph(spec, { lotKinds }), [spec, lotKinds]);
+  const missing = useMemo(
+    () => missingForGoals(spec, beat.goals as Record<string, unknown>[], beat.scenario),
+    [spec, beat.goals, beat.scenario],
+  );
+  const lockedNodes = useMemo(() => new Set(canvas.starter.nodes.map((n) => n.id)), [canvas.starter]);
+  const lockedEdges = useMemo(() => new Set(canvas.starter.edges.map((e) => `${e.from}>${e.to}`)), [canvas.starter]);
+  const marks = useMemo(() => {
+    const m: Record<string, 'selected' | 'source'> = {};
+    if (pickedNode) m[pickedNode] = 'selected';
+    if (from) m[from] = 'source';
+    return m;
+  }, [pickedNode, from]);
 
-  const place = () => {
-    if (!editable || !slot) return;
-    if (selected !== 'cache') {
-      setNote(`Pick the ${KIND_INFO.cache.plain} from the palette first, then tap the empty lot.`);
-      return;
+  // Every edit goes through here: apply the result, or say in plain words why not.
+  const apply = (r: EditResult, ok: string): boolean => {
+    if (!r.ok) {
+      setNote(r.reason);
+      return false;
     }
-    setSpec((s) => placeInSlot(s, slot, newNodeSpec('cache', 'shelf')));
-    setSelected(null);
-    setNote(`${KIND_INFO.cache.plain} placed between the Kitchen and the Storeroom.`);
+    setCanvas(r.state);
+    setNote(ok);
+    return true;
   };
 
-  const undo = () => {
-    setSpec((s) => removeNode(s, 'shelf'));
-    setNote('Ready shelf removed.');
+  const doAdd = (kind: string) => {
+    if (!editable) return;
+    const r = addNode(canvas, kind);
+    const d = kindDef(kind);
+    if (apply(r, hard ? `${d.plain} placed.` : `${d.plain} placed. Now build roads to and from it with Connect.`) && r.ok && r.id) setPickedNode(r.id);
+  };
+  const doRemove = (id: string) => {
+    if (!editable) return;
+    const name = nodeById(canvas, id)?.plainName ?? 'Building';
+    if (apply(removeNode(canvas, id), `${name} removed, with its roads.`)) {
+      setPickedNode(null);
+      setFrom((f) => (f === id ? null : f));
+    }
+  };
+  const doConnect = (a: string, b: string) => {
+    if (!editable) return;
+    const na = nodeById(canvas, a)?.plainName ?? a;
+    const nb = nodeById(canvas, b)?.plainName ?? b;
+    apply(connect(canvas, a, b), `Road built from ${na} to ${nb}.`);
+  };
+  const doCut = (a: string, b: string) => {
+    if (!editable) return;
+    const na = nodeById(canvas, a)?.plainName ?? a;
+    const nb = nodeById(canvas, b)?.plainName ?? b;
+    apply(disconnect(canvas, a, b), `Road from ${na} to ${nb} cut.`);
+  };
+  const doUndo = () => {
+    setCanvas((c) => undo(c));
+    setNote('Undone.');
+    setPickedNode(null);
+    setFrom(null);
+  };
+  const doRedo = () => {
+    setCanvas((c) => redo(c));
+    setNote('Redone.');
+  };
+
+  const place = () => {
+    if (!editable) return;
+    if (!selected) {
+      setNote('Pick a block from the palette first, then tap its free lot.');
+      return;
+    }
+    doAdd(selected);
+  };
+  const onLot = (kind: string) => {
+    if (!editable) return;
+    if (selected === kind) doAdd(kind);
+    else {
+      setSelected(kind);
+      setConnecting(false);
+      setNote(hard ? '' : `${kindDef(kind).plain} picked. Tap the lot again, or press Place.`);
+    }
+  };
+  const onNode = (id: string) => {
+    if (!editable) return;
+    if (connecting) {
+      if (!from) {
+        setFrom(id);
+        setNote(`Road starts at the ${nodeById(canvas, id)?.plainName}. Now tap the building it should deliver to.`);
+      } else if (from === id) {
+        setFrom(null);
+        setNote('Road cancelled.');
+      } else if (isAddedEdge(canvas, { from, to: id })) {
+        doCut(from, id);
+        setFrom(null);
+      } else {
+        doConnect(from, id);
+        // A refused road keeps the start, so the next tap can try another target.
+        if (whyOk(canvas, from, id)) setFrom(null);
+      }
+      return;
+    }
+    setSelected(null);
+    setPickedNode((p) => (p === id ? null : id));
+    const n = nodeById(canvas, id);
+    setNote(n && !isAddedNode(canvas, id) ? `The ${n.plainName} came with the level, so it stays.` : '');
   };
 
   const runIt = () => {
@@ -88,6 +192,9 @@ export function Build({ beat, onResult, onAdvance }: Props) {
     setRun(next);
     setPhase('running');
     setNote('');
+    setConnecting(false);
+    setFrom(null);
+    setSelected(null);
   };
 
   const tryAgain = () => {
@@ -99,14 +206,17 @@ export function Build({ beat, onResult, onAdvance }: Props) {
 
   const mood: PipMood = phase === 'running' ? 'running' : phase === 'result' && run ? (run.evaluation.passed ? 'pass' : 'fail') : 'idle';
   const f = run ? frame : IDLE_FRAME;
-  const showChips = phase !== 'build';
-  const sceneW = Math.max(200, Math.min(box.w, (box.h - 20) * (100 / 70)));
+  const showChips = phase !== 'build' && view !== 'list';
+  const mapBox = mapViewBox(layout);
+  const sceneW = Math.max(200, Math.min(box.w, (box.h - 20) * (100 / mapBox.h)));
+  const activeKind = editable ? selected : null;
+  const pickedIsMine = pickedNode !== null && isAddedNode(canvas, pickedNode);
 
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 6 }}>
         <Txt style={{ fontSize: 15, lineHeight: 21 }} testID="build-prompt">{beat.prompt}</Txt>
-        {hint >= 0 && beat.hints[hint] !== undefined && <Txt style={{ fontSize: 14, color: C.sub }} testID="hint">{`Hint: ${beat.hints[hint]}`}</Txt>}
+        {!hard && hint >= 0 && beat.hints[hint] !== undefined && <Txt style={{ fontSize: 14, color: C.sub }} testID="hint">{`Hint: ${beat.hints[hint]}`}</Txt>}
       </View>
 
       <View
@@ -129,17 +239,30 @@ export function Build({ beat, onResult, onAdvance }: Props) {
         }}
       >
         {view === 'city' ? (
-          <CityScene layout={layout} frameRef={frameRef} slot={slot} slotActive={selected === 'cache'} onPlace={place} onOpenMap={() => setView('map')} mood={mood} />
-        ) : (
+          <CityScene layout={layout} frameRef={frameRef} activeKind={activeKind} onLot={onLot} onNode={onNode} marks={marks} onOpenMap={() => setView('map')} mood={mood} />
+        ) : view === 'map' ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>
-            <MapView layout={layout} frame={f} slot={slot} slotActive={selected === 'cache'} onPlace={place} width={sceneW} />
+            <MapView layout={layout} frame={f} activeKind={activeKind} onLot={onLot} onNode={onNode} marks={marks} width={sceneW} />
           </View>
+        ) : (
+          <ListBuilder
+            nodes={spec.nodes}
+            edges={spec.edges}
+            palette={beat.palette}
+            lockedNodes={lockedNodes}
+            lockedEdges={lockedEdges}
+            editable={editable}
+            onAdd={doAdd}
+            onRemove={doRemove}
+            onConnect={doConnect}
+            onCut={doCut}
+          />
         )}
 
         <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
           <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
-            {(['city', 'map'] as const).map((v) => (
-              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? 'City' : 'Map'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
+            {(['city', 'map', 'list'] as const).map((v) => (
+              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? 'City' : v === 'map' ? 'Map' : 'List'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
             ))}
           </View>
         </View>
@@ -164,42 +287,82 @@ export function Build({ beat, onResult, onAdvance }: Props) {
           )}
         </View>
 
+        {view !== 'list' && (
         <View style={{ position: 'absolute', top: 58, right: 10, gap: 4, alignItems: 'flex-end' }} pointerEvents="none">
           <Legend color="#E8473B" label="Reads (red)" />
           <Legend color="#2563EB" label="Writes (blue)" />
         </View>
+        )}
       </View>
 
       {phase === 'build' && (
         <View style={{ padding: 12, gap: 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>
-          <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub }}>PALETTE</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {beat.palette.map((k) => {
-              const built = spec.nodes.some((n) => n.kind === k);
-              const canPlace = k === 'cache' && !!slot;
-              return (
+          {view !== 'list' && (
+            <>
+              <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub }}>PALETTE</Txt>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {beat.palette.map((k) => {
+                  const d = kindDef(k);
+                  const full = spec.nodes.filter((n) => n.kind === k).length >= MAX_PER_KIND;
+                  return (
+                    <Btn
+                      key={k}
+                      testID={`palette-${k}`}
+                      small
+                      tone={selected === k ? 'primary' : 'sand'}
+                      selected={selected === k}
+                      disabled={full}
+                      label={`${d.plain} (${d.real.toLowerCase()})`}
+                      onPress={() => {
+                        setSelected((cur) => (cur === k ? null : k));
+                        setConnecting(false);
+                        setFrom(null);
+                        setNote(hard || selected === k ? '' : `${d.plain} picked. Tap its glowing free lot, or press Place.`);
+                      }}
+                    />
+                  );
+                })}
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                {selected && <Btn testID="place-here" small tone="good" label={`Place ${kindDef(selected).plain}`} onPress={place} />}
                 <Btn
-                  key={k}
-                  testID={`palette-${k}`}
+                  testID="connect-toggle"
                   small
-                  tone={selected === k ? 'primary' : 'sand'}
-                  selected={selected === k}
-                  disabled={!canPlace}
-                  label={`${KIND_INFO[k].plain} (${KIND_INFO[k].real.toLowerCase()})${built && !canPlace ? ' - in town' : ''}`}
+                  tone={connecting ? 'primary' : 'sand'}
+                  selected={connecting}
+                  label={connecting ? 'Done connecting' : 'Connect'}
+                  accessibilityHint="Tap the building a road starts from, then the building it ends at"
                   onPress={() => {
-                    setSelected(k);
-                    setNote(`Now tap the glowing empty lot between the Kitchen and the Storeroom.`);
+                    setConnecting((c) => !c);
+                    setSelected(null);
+                    setFrom(null);
+                    setPickedNode(null);
+                    setNote(!connecting && !hard ? 'Tap the building the road starts from, then the one it ends at. Tap a road you built again to cut it.' : '');
                   }}
                 />
-              );
-            })}
-          </View>
-          {selected === 'cache' && slot && <Btn testID="place-here" small tone="good" label="Place on the empty lot" onPress={place} />}
+                {pickedNode && pickedIsMine && <Btn testID="remove-selected" small tone="sand" label={`Remove ${nodeById(canvas, pickedNode)?.plainName ?? 'building'}`} onPress={() => doRemove(pickedNode)} />}
+              </View>
+            </>
+          )}
           {note !== '' && <Txt style={{ fontSize: 14, color: C.sub }} testID="note" accessibilityLiveRegion="polite">{note}</Txt>}
+          {!hard && showMissing && (
+            <View testID="missing-list" style={{ gap: 2 }}>
+              {missing.length === 0 ? (
+                <Txt style={{ fontSize: 14, color: C.sub }}>Nothing obvious is missing. Run rush hour to find out.</Txt>
+              ) : (
+                missing.map((m, i) => (
+                  <Txt key={i} style={{ fontSize: 14, color: C.sub }}>{`- ${m}`}</Txt>
+                ))
+              )}
+            </View>
+          )}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <Btn testID="run" label="Run rush hour" tone="good" onPress={runIt} style={{ flex: 1, minWidth: 160 }} />
-            {hasCache && <Btn testID="undo" small tone="sand" label="Take the shelf away" onPress={undo} />}
-            {beat.hints.length > 0 && <Btn testID="hint-btn" small tone="sand" label="Hint" onPress={() => setHint((h) => (h + 1) % beat.hints.length)} />}
+            <Btn testID="undo" small tone="sand" disabled={!canUndo(canvas)} label="Undo" onPress={doUndo} />
+            <Btn testID="redo" small tone="sand" disabled={!canRedo(canvas)} label="Redo" onPress={doRedo} />
+            {!hard && <Btn testID="missing-btn" small tone="sand" selected={showMissing} label={showMissing ? 'Hide what is missing' : 'What is missing?'} onPress={() => setShowMissing((v) => !v)} />}
+            {!hard && beat.hints.length > 0 && <Btn testID="hint-btn" small tone="sand" label="Hint" onPress={() => setHint((h) => (h + 1) % beat.hints.length)} />}
+            <Btn testID="hard-toggle" small tone={hard ? 'dark' : 'sand'} selected={hard} label={hard ? 'Hard Mode: On' : 'Hard Mode: Off'} accessibilityHint="Hides hints and the missing list for a Hard Mode badge" onPress={() => setHard((h) => !h)} />
           </View>
         </View>
       )}
@@ -225,6 +388,8 @@ export function Build({ beat, onResult, onAdvance }: Props) {
               </Txt>
               <StarRow stars={run.evaluation.stars} size={26} testID="stars" />
             </View>
+            {/* TODO(game-core): LevelCompleted has no field for Hard Mode yet. Until it does, the badge is UI state only. */}
+            {hard && run.evaluation.passed && <Txt testID="hard-badge" style={{ fontSize: 14, fontWeight: '800', color: C.goodDark }}>Hard Mode badge earned: no hints, no missing list.</Txt>}
             {run.evaluation.results.map((r, i) => {
               const g = describeGoal(r);
               return (

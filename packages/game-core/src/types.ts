@@ -20,7 +20,7 @@ export type GameEvent =
   | (Base & { type: 'WeekendShieldToggled'; enabled: boolean })
   | (Base & { type: 'PlacementCompleted'; worldId: string; chapterId: string })
   | (Base & { type: 'ChapterTestedOut'; chapterId: string; conceptIds: string[] })
-  | (Base & { type: 'LevelCompleted'; levelId: string; stars: 1 | 2 | 3; xp: number; conceptIds?: string[] })
+  | (Base & { type: 'LevelCompleted'; levelId: string; stars: 1 | 2 | 3; xp: number; conceptIds?: string[]; capstone?: boolean; hard?: boolean })
   | (Base & { type: 'BeatAnswered'; conceptId: string; correct: boolean })
   | (Base & { type: 'ReviewGraded'; cardId: string; conceptId: string; grade: Grade })
   | (Base & { type: 'ConceptApplied'; conceptId: string; context: 'build' | 'incident'; correct: boolean })
@@ -29,6 +29,7 @@ export type GameEvent =
   | (Base & { type: 'SessionFinished'; minutes: number })
   | (Base & { type: 'FreezeUsed'; day: string })
   | (Base & { type: 'FreezePurchased' })
+  | (Base & { type: 'ShopPurchased'; itemId: string })
   | (Base & { type: 'FreezeEarned'; reason: string });
 
 export type EventType = GameEvent['type'];
@@ -77,6 +78,10 @@ export interface LevelProgress {
   xpAwarded: number;
   attempts: number;
   completedAt: number;
+  /** Capstone (boss) level. Sticky once seen. */
+  capstone?: boolean;
+  /** Cleared on Hard Mode at least once. */
+  hard?: boolean;
 }
 
 export interface PlayerSettings {
@@ -102,6 +107,12 @@ export interface PlayerState {
   placement: { worldId: string; chapterId: string } | null;
   concepts: Record<string, ConceptState>;
   cards: Record<string, CardState>;
+  /** Owned cosmetic shop items (itemId). Freezes are counted in `freezes`, not here. */
+  inventory: Record<string, true>;
+  /** Unlocked achievements: id to the event time (epoch ms) that unlocked it. Derived on replay, never client-minted. */
+  achievements: Record<string, number>;
+  /** Correct applications by context (feeds achievements). */
+  counters: { builds: number; incidents: number };
 }
 
 export type MasteryState = 'new' | 'learning' | 'practiced' | 'mastered' | 'interview-ready';

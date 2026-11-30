@@ -1,5 +1,7 @@
 import type { ConceptState, DayActivity, GameEvent, PlayerState, CardState } from './types';
 import { DAY_MS, localDate, diffDays } from './time';
+import { awardAchievements } from './achievements';
+import { applyPurchase } from './shop';
 import { fsrsReview } from './fsrs';
 import { XP_PER_REVIEW, goalMinutes, goalXp, weekendShieldApplies } from './xp';
 import {
@@ -29,6 +31,9 @@ export function initialState(): PlayerState {
     placement: null,
     concepts: {},
     cards: {},
+    inventory: {},
+    achievements: {},
+    counters: { builds: 0, incidents: 0 },
   };
 }
 
@@ -99,8 +104,16 @@ function awardMilestones(state: PlayerState, date: string): PlayerState {
   return changed ? { ...state, bytes, freezes, milestones } : state;
 }
 
-/** Apply one event. Events whose id was already applied are ignored (idempotent). */
+/**
+ * Apply one event. Events whose id was already applied are ignored (idempotent).
+ * Achievements are awarded here, from state, so clients cannot mint them.
+ */
 export function reduce(state: PlayerState, event: GameEvent): PlayerState {
+  const next = reduceEvent(state, event);
+  return next === state ? state : awardAchievements(next, event.at);
+}
+
+function reduceEvent(state: PlayerState, event: GameEvent): PlayerState {
   if (state.seen[event.id]) return state;
   const base: PlayerState = { ...state, seen: { ...state.seen, [event.id]: true } };
   const s = base.settings;
@@ -155,6 +168,8 @@ export function reduce(state: PlayerState, event: GameEvent): PlayerState {
             xpAwarded: Math.max(prev?.xpAwarded ?? 0, event.xp),
             attempts: (prev?.attempts ?? 0) + 1,
             completedAt: prev?.completedAt ?? event.at,
+            ...(prev?.capstone || event.capstone ? { capstone: true } : {}),
+            ...(prev?.hard || event.hard ? { hard: true } : {}),
           },
         },
         concepts,
@@ -215,6 +230,10 @@ export function reduce(state: PlayerState, event: GameEvent): PlayerState {
           ...base.concepts,
           [event.conceptId]: { ...c, appliedCorrectly: c.appliedCorrectly || event.correct },
         },
+        counters: {
+          builds: base.counters.builds + (event.correct && event.context === 'build' ? 1 : 0),
+          incidents: base.counters.incidents + (event.correct && event.context === 'incident' ? 1 : 0),
+        },
       };
     }
     case 'InterviewScored': {
@@ -239,6 +258,8 @@ export function reduce(state: PlayerState, event: GameEvent): PlayerState {
       if (base.bytes < FREEZE_COST_BYTES || base.freezes >= MAX_FREEZES) return base;
       return { ...base, bytes: base.bytes - FREEZE_COST_BYTES, freezes: base.freezes + 1 };
     }
+    case 'ShopPurchased':
+      return applyPurchase(base, event.itemId);
     case 'FreezeEarned':
       return { ...base, freezes: Math.min(MAX_FREEZES, base.freezes + 1) };
   }

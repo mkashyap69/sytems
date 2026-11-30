@@ -7,3 +7,8 @@ export * from './reducer';
 export * from './mastery';
 export * from './review';
 export * from './curriculum';
+export * from './achievements';
+export * from './shop';
+export * from './weekly';
+export * from './notifications';
+export * from './share';

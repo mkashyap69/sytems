@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { parse } from "yaml";
 import { ContentFileSchema, type BuildBeat, type ContentFile, type ContentKind } from "@stackopolis/content-schema";
-import { buildGraph, buildScenario, evaluate, simulate, toSimGoal } from "@stackopolis/sim-engine";
+import { buildGraph, buildScenario, evaluate, simulate, toSimGoal, validateEdges } from "@stackopolis/sim-engine";
 import type { Goal } from "@stackopolis/sim-engine";
 
 export interface LoadedFile {
@@ -52,6 +52,18 @@ export function checkBuildBeat(beat: BuildBeat): string[] {
       errors.push(`goals.${i} survives "${sg.eventType}" but scenario has no matching event`);
   });
   if (errors.length) return errors;
+
+  // Connections the engine would ignore are authoring mistakes: say so in plain words.
+  const allNodes = [...beat.starter.nodes, ...beat.solution.nodes];
+  const allEdges = [...beat.starter.edges, ...beat.solution.edges];
+  for (const issue of validateEdges(buildGraph({ nodes: allNodes, edges: allEdges })))
+    errors.push(`edge ${issue.from} -> ${issue.to}: ${issue.message}`);
+  // Events must point at things that exist in the finished design.
+  const kinds = new Map(allNodes.map((n) => [n.id, n.kind]));
+  beat.scenario?.events?.forEach((ev, i) => {
+    if (ev.type === "hotKey" && ev.target !== undefined && kinds.get(ev.target) !== "shard")
+      errors.push(`scenario.events.${i} hotKey needs a shard target, "${ev.target}" is a ${kinds.get(ev.target)}`);
+  });
 
   const scenario = buildScenario(beat.scenario);
   const run = (spec: { nodes: BuildBeat["starter"]["nodes"]; edges: BuildBeat["starter"]["edges"] }) => {

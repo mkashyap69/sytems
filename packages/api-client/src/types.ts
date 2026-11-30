@@ -83,4 +83,85 @@ export type FlushResult =
   | { ok: true; sent: number; rejected: Rejection[] }
   | { ok: false; reason: 'guest' | 'offline' | 'unauthorized' | 'server-error'; sent: number; rejected: Rejection[] };
 
+/** Contract of GET {baseUrl}/league. */
+export interface LeagueStanding {
+  rank: number;
+  displayName: string;
+  weeklyXp: number;
+  isMe: boolean;
+  zone: 'promote' | 'safe' | 'demote';
+}
+
+export interface LeagueResponse {
+  optedIn: boolean;
+  /** Monday label of the league week (YYYY-MM-DD). */
+  weekStart: string;
+  tier: number | null;
+  tierName: string | null;
+  standings: LeagueStanding[];
+  me: { rank: number; weeklyXp: number } | null;
+  promoteCount: number;
+  demoteCount: number;
+}
+
+/** Contract of GET {baseUrl}/daily-incident/today. sim and goals are sim-engine's Scenario and Goal[]. */
+export interface DailyIncidentPuzzle {
+  date: string;
+  number: number;
+  title: string;
+  brief: string;
+  sim: unknown;
+  goals: unknown[];
+  seed: number;
+}
+
+export interface DailyIncidentClaim {
+  stars: number;
+  costPerMonth: number;
+  p99Ms: number;
+}
+
+export interface DailyIncidentSubmission {
+  date: string;
+  /** sim-engine Graph. */
+  graph: unknown;
+  claimed: DailyIncidentClaim;
+}
+
+export interface VerifiedIncidentResult {
+  passed: boolean;
+  stars: 0 | 1 | 2 | 3;
+  costPerMonth: number;
+  p99Ms: number;
+  errorRate: number;
+}
+
+export interface DailyIncidentSubmitResponse {
+  verified: VerifiedIncidentResult;
+  stored: boolean;
+  rank: number | null;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  displayName: string;
+  stars: number;
+  costPerMonth: number;
+  p99Ms: number;
+  isMe: boolean;
+}
+
+export interface DailyIncidentLeaderboard {
+  date: string;
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+}
+
+export type CallFailure = 'guest' | 'offline' | 'unauthorized' | 'server-error' | 'not-found' | 'rejected';
+
+/** Result of the read and submit calls. `rejected` carries the server's message (and verified result, if any). */
+export type CallResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; reason: CallFailure; error?: string; verified?: VerifiedIncidentResult };
+
 export type { GameEvent, PlayerState };

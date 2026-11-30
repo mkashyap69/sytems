@@ -255,6 +255,17 @@ async function main() {
     await shot('10-cache-placed');
     assert.match(await tid('note').innerText(), /placed/i);
 
+    // The new shelf has no roads yet: running now still fails. Wire it into the path in List mode (kitchen to shelf to storeroom).
+    await tid('view-list').click();
+    await tid('list-from-kitchen').click();
+    await tid('list-to-shelf').click();
+    await tid('list-connect').click();
+    await tid('list-from-shelf').click();
+    await tid('list-to-storeroom').click();
+    await tid('list-connect').click();
+    await tid('list-edge-shelf-storeroom').waitFor();
+    await tid('view-city').click();
+
     await tid('view-map').click();
     await tid('run').click();
     await page.waitForTimeout(2800);

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { MutableRefObject } from 'react';
-import { COLORS, routeFor, type Layout, type LayoutEdge, type LayoutNode, type Slot } from './layout';
+import type { MutableRefObject, ReactElement } from 'react';
+import { kindDef, type ModelKey } from '../canvas/kinds';
+import { COLORS, routeFor, type Layout, type LayoutEdge, type LayoutNode, type Lot } from './layout';
 import { MAX_PIPS, type Frame } from './playback';
 import { Pip } from '../characters/Pip';
 import { moodToPose, type PipMood } from '../characters/pipFaces';
@@ -144,30 +145,72 @@ function UsersPlaza() {
 }
 
 
+/** A plain bevelled block for kinds the registry has no model for yet. On web it carries its name on a label. */
+function GenericBlock({ label }: { label: string }) {
+  const tex = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#2B2A33';
+    g.font = 'bold 30px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(label.slice(0, 16), 128, 34);
+    return new THREE.CanvasTexture(c);
+  }, [label]);
+  useEffect(() => () => tex?.dispose(), [tex]);
+  return (
+    <group>
+      <Block size={[2.6, 1.8, 2.2]} position={[0, 0.9, 0]} color="#B9B2C9" />
+      <Block size={[2.9, 0.4, 2.5]} position={[0, 2.0, 0]} color="#7C7794" />
+      {tex && (
+        <sprite position={[0, 3.2, 0]} scale={[3.2, 0.8, 1]}>
+          <spriteMaterial map={tex} />
+        </sprite>
+      )}
+    </group>
+  );
+}
+
 type FrameRef = MutableRefObject<Frame>;
 
-const KIND_BUILDING = {
-  client: UsersPlaza,
-  loadBalancer: HostGate,
-  server: Kitchen,
-  database: Storeroom,
-} as const;
+const MODELS: Record<Exclude<ModelKey, 'shelf' | 'generic'>, () => ReactElement> = {
+  plaza: UsersPlaza,
+  gate: HostGate,
+  kitchen: Kitchen,
+  storeroom: Storeroom,
+};
 
-function Building({ node, frameRef }: { node: LayoutNode; frameRef: FrameRef }) {
+export type Mark = 'selected' | 'source';
+const MARK_COLOR: Record<Mark, string> = { selected: '#2BB5A8', source: '#5B8DEF' };
+
+function Building({ node, frameRef, mark, onNode }: { node: LayoutNode; frameRef: FrameRef; mark?: Mark; onNode?: (id: string) => void }) {
   const plate = useRef<THREE.Mesh>(null);
   useFrame(() => {
     if (plate.current) plate.current.visible = !!frameRef.current.nodes[node.id]?.overloaded && node.kind !== 'client';
   });
+  const model = kindDef(node.kind).model;
   return (
-    <group position={[node.x, 0, node.z]}>
-      {node.kind === 'cache' ? <ReadyShelf id={node.id} frameRef={frameRef} /> : (() => {
-        const B = KIND_BUILDING[node.kind];
+    <group position={[node.x, 0, node.z]} onClick={onNode ? (e) => { e.stopPropagation(); onNode(node.id); } : undefined}>
+      {model === 'shelf' ? <ReadyShelf id={node.id} frameRef={frameRef} /> : model === 'generic' ? <GenericBlock label={node.plainName} /> : (() => {
+        const B = MODELS[model];
         return <B />;
       })()}
       <mesh ref={plate} position={[0, 0.03, 0]} visible={false} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[node.kind === 'database' ? 5.2 : 4.4, 4.2]} />
         <meshBasicMaterial color={COLORS.alert} transparent opacity={0.75} />
       </mesh>
+      {mark && (
+        <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[node.kind === 'database' ? 5.6 : 4.8, 4.6]} />
+          <meshBasicMaterial color={MARK_COLOR[mark]} transparent opacity={0.55} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -194,10 +237,10 @@ function Road({ edge, a, b }: { edge: LayoutEdge; a: LayoutNode; b: LayoutNode }
   );
 }
 
-/** The empty lot where a building can go. Pulses when picked from the palette. */
-function EmptyLot({ slot, active, onPlace }: { slot: Slot; active: boolean; onPlace: () => void }) {
+/** A free lot: where the next building of its kind can go. Pulses when its kind is picked from the palette. */
+function FreeLot({ lot, active, onLot }: { lot: Lot; active: boolean; onLot?: (kind: string) => void }) {
   const mat = useRef<THREE.MeshStandardMaterial>(null);
-  const geo = useBlock(3.4, 0.24, 2.6, 0.1);
+  const geo = useBlock(3.4, 0.24, 2.2, 0.1);
   useFrame((state) => {
     if (!mat.current) return;
     const pulse = active ? 0.55 + 0.35 * Math.sin(state.clock.elapsedTime * 5) : 0.15;
@@ -205,7 +248,7 @@ function EmptyLot({ slot, active, onPlace }: { slot: Slot; active: boolean; onPl
     mat.current.opacity = active ? 0.85 : 0.5;
   });
   return (
-    <mesh geometry={geo} position={[slot.x, 0.12, slot.z]} onClick={(e) => { e.stopPropagation(); onPlace(); }}>
+    <mesh geometry={geo} position={[lot.x, 0.12, lot.z]} onClick={onLot ? (e) => { e.stopPropagation(); onLot(lot.kind); } : undefined}>
       <meshStandardMaterial ref={mat} color={active ? '#2BB5A8' : '#9FD9D3'} emissive="#2BB5A8" transparent opacity={0.6} />
     </mesh>
   );
@@ -398,9 +441,14 @@ const STRESS_PIPS = 150;
 export interface SceneContentsProps {
   layout: Layout;
   frameRef: FrameRef;
-  slot: Slot | null;
-  slotActive: boolean;
-  onPlace: () => void;
+  /** Kind picked in the palette: its free lot pulses. */
+  activeKind?: string | null;
+  /** A free lot was tapped. */
+  onLot?: (kind: string) => void;
+  /** A building was tapped. */
+  onNode?: (id: string) => void;
+  /** Buildings to highlight (selected, or the source of a road being drawn). */
+  marks?: Record<string, Mark>;
   /** Device tier limits. Defaults are the high tier. */
   shadows?: boolean;
   maxPips?: number;
@@ -413,13 +461,14 @@ export interface SceneContentsProps {
 /** Pip waits beside the Host gate, turned toward the default camera. */
 function GatePip({ node, mood }: { node: LayoutNode; mood: PipMood }) {
   const pose = moodToPose(mood);
-  const at: [number, number, number] = [node.x - 0.4, 0.15, node.z + 2.6];
+  const at: [number, number, number] = [node.x - 0.4, 0.15, node.z - 2.8];
   const facing = Math.atan2(-14 - at[0], 22 - at[2]);
   return <Pip position={at} rotationY={facing} scale={0.9} clip={pose.clip} face={pose.face} />;
 }
 
-export function SceneContents({ layout, frameRef, slot, slotActive, onPlace, shadows = true, maxPips = MAX_PIPS, stress = false, mood = 'idle' }: SceneContentsProps) {
+export function SceneContents({ layout, frameRef, activeKind = null, onLot, onNode, marks, shadows = true, maxPips = MAX_PIPS, stress = false, mood = 'idle' }: SceneContentsProps) {
   const byId = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n])), [layout]);
+  const firstGate = layout.nodes.find((n) => n.kind === 'loadBalancer');
   return (
     <>
       <color attach="background" args={['#DDEBF2']} />
@@ -445,13 +494,13 @@ export function SceneContents({ layout, frameRef, slot, slotActive, onPlace, sha
         return a && b ? <Road key={`${e.from}-${e.to}`} edge={e} a={a} b={b} /> : null;
       })}
       {layout.nodes.map((n) => (
-        <Building key={n.id} node={n} frameRef={frameRef} />
+        <Building key={n.id} node={n} frameRef={frameRef} mark={marks?.[n.id]} onNode={onNode} />
       ))}
-      {slot && <EmptyLot slot={slot} active={slotActive} onPlace={onPlace} />}
+      {layout.lots.map((l) => (
+        <FreeLot key={l.id} lot={l} active={activeKind === l.kind} onLot={onLot} />
+      ))}
       <Pips layout={layout} frameRef={frameRef} maxPips={maxPips} stress={stress} />
-      {layout.nodes.filter((n) => n.kind === 'loadBalancer').map((n) => (
-        <GatePip key={n.id} node={n} mood={mood} />
-      ))}
+      {firstGate && <GatePip node={firstGate} mood={mood} />}
     </>
   );
 }

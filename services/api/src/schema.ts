@@ -32,6 +32,8 @@ export const gameEventSchema = z.discriminatedUnion('type', [
     stars: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     xp: z.number().int().min(0).max(10_000),
     conceptIds: ids.optional(),
+    capstone: z.boolean().optional(),
+    hard: z.boolean().optional(),
   }),
   z.object({ ...base, type: z.literal('BeatAnswered'), conceptId: str, correct: z.boolean() }),
   z.object({
@@ -53,6 +55,7 @@ export const gameEventSchema = z.discriminatedUnion('type', [
   z.object({ ...base, type: z.literal('SessionFinished'), minutes: z.number().min(0).max(600) }),
   z.object({ ...base, type: z.literal('FreezeUsed'), day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
   z.object({ ...base, type: z.literal('FreezePurchased') }),
+  z.object({ ...base, type: z.literal('ShopPurchased'), itemId: str }),
   z.object({ ...base, type: z.literal('FreezeEarned'), reason: str }),
 ]);
 

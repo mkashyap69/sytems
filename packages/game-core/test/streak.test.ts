@@ -129,11 +129,13 @@ describe('freezes', () => {
     const buy = (at: number): GameEvent => ({ id: uid(), at, type: 'FreezePurchased' });
     expect(replay([buy(1)]).freezes).toBe(0);
     const levels = Array.from({ length: 10 }, (_, i) => level(T0 + i * 10, 5, 'b' + i)); // 10 * 5 bytes
-    expect(replay([...levels, buy(T0 + 1000)])).toMatchObject({ freezes: 1, bytes: 0 });
+    // 50 from levels + 60 from achievements (first-level 5, perfect-1 10, levels-10 15, perfect-10 30) - 50 price
+    expect(replay([...levels, buy(T0 + 1000)])).toMatchObject({ freezes: 1, bytes: 60 });
     const many = Array.from({ length: 30 }, (_, i) => level(T0 + i * 10, 5, 'c' + i));
     const s = replay([...many, buy(T0 + 1000), buy(T0 + 1001), buy(T0 + 1002)]);
     expect(s.freezes).toBe(2);
-    expect(s.bytes).toBe(150 - 100);
+    // 150 level Bytes + 90 achievements (first-level 5, perfect-1 10, levels-10 15, levels-25 30, perfect-10 30) - 100
+    expect(s.bytes).toBe(140);
   });
   it('planner covers exactly the gap when affordable, else nothing', () => {
     const base = [onboard(10), earn(T0 - 500), earn(T0 - 400), dayAt(0), dayAt(1)];
@@ -147,7 +149,8 @@ describe('freezes', () => {
     const s = replay([onboard(10), ...days]);
     expect(s.milestones).toEqual({ '7': true });
     expect(s.freezes).toBe(1);
-    expect(s.bytes).toBe(8 * 5 + 25);
+    // 40 level Bytes + 25 milestone + achievements (first-level 5, perfect-1 10, streak-7 10)
+    expect(s.bytes).toBe(8 * 5 + 25 + 25);
   });
 });
 

@@ -23,7 +23,7 @@ export default function MapScreen() {
   }, [full]);
   return (
     <View style={styles.root}>
-      <MapView layout={layout} frame={IDLE_FRAME} slot={null} slotActive={false} onPlace={() => {}} width={Math.min(width, 900)} />
+      <MapView layout={layout} frame={IDLE_FRAME} width={Math.min(width, 900)} />
       <View style={styles.legend}>
         <Row color={COLORS.read} label="Reads: look something up (solid red)" />
         <Row color={COLORS.write} label="Writes: save something (solid blue)" />

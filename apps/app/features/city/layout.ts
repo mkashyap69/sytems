@@ -1,5 +1,6 @@
 // Pure: turns a sim-engine Graph (or authored graph spec) into positions for the City and the Map.
-import type { GraphSpec, NodeKind, NodeSpec } from '@stackopolis/sim-engine';
+import type { GraphSpec } from '@stackopolis/sim-engine';
+import { KIND_REGISTRY, KNOWN_KINDS, kindDef } from '../canvas/kinds';
 
 export const COLORS = {
   read: '#E8473B',
@@ -9,23 +10,26 @@ export const COLORS = {
   alert: '#F5B700',
 } as const;
 
-/** Columns left to right, as in the request path. */
-export const COLUMNS: NodeKind[] = ['client', 'loadBalancer', 'server', 'cache', 'database'];
+/** Known columns left to right, as in the request path. Unknown kinds share the cache column. */
+export const COLUMNS: string[] = KNOWN_KINDS;
 /** City x per kind (ground plane). */
-export const COLUMN_X: Record<NodeKind, number> = { client: -14, loadBalancer: -9, server: -2.5, cache: 4.2, database: 12 };
+export const COLUMN_X: Record<string, number> = Object.fromEntries(Object.values(KIND_REGISTRY).map((d) => [d.kind, d.cityX]));
 /** Map x per kind (0..100). */
-export const COLUMN_MX: Record<NodeKind, number> = { client: 10, loadBalancer: 29, server: 50, cache: 71, database: 90 };
+export const COLUMN_MX: Record<string, number> = Object.fromEntries(Object.values(KIND_REGISTRY).map((d) => [d.kind, d.mapX]));
 /** Map y of a column's centre. The cache sits above the main line so misses read as a detour. */
-export const COLUMN_MY: Record<NodeKind, number> = { client: 50, loadBalancer: 50, server: 50, cache: 25, database: 50 };
+export const COLUMN_MY: Record<string, number> = Object.fromEntries(Object.values(KIND_REGISTRY).map((d) => [d.kind, d.mapY]));
 
 const CITY_SPACING = 5;
 /** Wider gap for buildings of one kind that are shown side by side with nothing else to read (the onboarding hook). */
 export const WIDE_CITY_SPACING = 8;
 const MAP_SPACING = 18;
+const MAP_SPACING_TALL = 14;
+/** The ground slab is 20 deep: keep buildings and lots within this half depth of the centre line. */
+const CITY_HALF_DEPTH = 8.5;
 
 export interface LayoutNode {
   id: string;
-  kind: NodeKind;
+  kind: string;
   plainName: string;
   realName: string;
   /** City ground position. */
@@ -47,11 +51,12 @@ export interface LayoutEdge {
   miss: boolean;
 }
 
-export interface Slot {
-  kind: NodeKind;
-  /** The node that will feed the new building, and the one behind it. */
-  afterId: string;
-  beforeId: string;
+/** A free lot: where the next building of this kind would go. One per palette kind, at the end of its column. */
+export interface Lot {
+  id: string;
+  kind: string;
+  plainName: string;
+  realName: string;
   x: number;
   z: number;
   mx: number;
@@ -61,24 +66,47 @@ export interface Slot {
 export interface Layout {
   nodes: LayoutNode[];
   edges: LayoutEdge[];
+  lots: Lot[];
 }
 
-export function layoutGraph(graph: GraphSpec, citySpacing: number = CITY_SPACING): Layout {
+export interface LayoutOptions {
+  citySpacing?: number;
+  /** Kinds that get a free lot (the level's palette). */
+  lotKinds?: readonly string[];
+}
+
+export function layoutGraph(graph: GraphSpec, spacingOrOptions: number | LayoutOptions = CITY_SPACING): Layout {
+  const opts: LayoutOptions = typeof spacingOrOptions === 'number' ? { citySpacing: spacingOrOptions } : spacingOrOptions;
+  const requested = opts.citySpacing ?? CITY_SPACING;
+  const lotKinds = opts.lotKinds ?? [];
+
+  // Column of a kind: kinds can share one (unknown kinds stack in the cache column). Order by tier, then first seen.
+  const columnOf = (kind: string) => kindDef(kind).column;
+  const columnIds = [...new Set([...KNOWN_KINDS, ...graph.nodes.map((n) => n.kind)].map(columnOf))];
+  const members = (col: string) => graph.nodes.filter((n) => columnOf(n.kind) === col);
+  const lotCount = (col: string) => lotKinds.filter((k) => columnOf(k) === col).length;
+  // Row offset of the j-th lot of a column: one row past the last building (the middle of an empty column).
+  const lotOff = (c: string, j: number) => (members(c).length === 0 ? 0 : (members(c).length + 1) / 2) + j;
+  // The farthest a building or lot sits from its column centre, in rows: (n+1)/2 with a lot after n buildings, (n-1)/2 without.
+  const maxOff = Math.max(0, ...columnIds.map((c) => (lotCount(c) > 0 ? lotOff(c, lotCount(c) - 1) : (members(c).length - 1) / 2)));
+  const citySpacing = Math.min(requested, maxOff > 0 ? CITY_HALF_DEPTH / maxOff : requested);
+  const tallest = Math.max(1, ...columnIds.map((c) => members(c).length + lotCount(c)));
+  const mapSpacing = tallest > 3 ? MAP_SPACING_TALL : MAP_SPACING;
+
   const nodes: LayoutNode[] = [];
-  for (const kind of COLUMNS) {
-    const col = graph.nodes.filter((n) => n.kind === kind);
-    col.forEach((n, i) => {
-      const off = i - (col.length - 1) / 2;
-      nodes.push({
-        id: n.id,
-        kind,
-        plainName: n.plainName,
-        realName: n.realName,
-        x: COLUMN_X[kind],
-        z: off * citySpacing,
-        mx: COLUMN_MX[kind],
-        my: COLUMN_MY[kind] + off * MAP_SPACING,
-      });
+  const lots: Lot[] = [];
+  for (const col of columnIds) {
+    const inCol = members(col);
+    inCol.forEach((n, i) => {
+      const off = i - (inCol.length - 1) / 2;
+      const d = kindDef(n.kind);
+      nodes.push({ id: n.id, kind: n.kind, plainName: n.plainName, realName: n.realName, x: d.cityX, z: off * citySpacing, mx: d.mapX, my: d.mapY + off * mapSpacing });
+    });
+    // A free lot goes just past the last building of its column: where the next one would stand beside its neighbours.
+    lotKinds.filter((k) => columnOf(k) === col).forEach((k, j) => {
+      const d = kindDef(k);
+      const off = lotOff(col, j);
+      lots.push({ id: `lot:${k}`, kind: k, plainName: d.plain, realName: d.real, x: d.cityX, z: off * citySpacing, mx: d.mapX, my: d.mapY + off * mapSpacing });
     });
   }
   const kindOf = new Map(nodes.map((n) => [n.id, n.kind]));
@@ -95,46 +123,24 @@ export function layoutGraph(graph: GraphSpec, citySpacing: number = CITY_SPACING
     else if (a === 'cache' && b === 'database') writes = false;
     edges.push({ from: e.from, to: e.to, reads, writes, miss: a === 'cache' && b === 'database' });
   }
-  return { nodes, edges };
+  return { nodes, edges, lots };
 }
 
-/** Empty lot for a kind the player can place. Only the cache has a slot today (server to database). */
-export function findSlot(graph: GraphSpec, kind: NodeKind): Slot | null {
-  if (kind !== 'cache') return null;
-  if (graph.nodes.some((n) => n.kind === 'cache')) return null;
-  const kinds = new Map(graph.nodes.map((n) => [n.id, n.kind]));
-  const link = graph.edges.find((e) => kinds.get(e.from) === 'server' && kinds.get(e.to) === 'database');
-  if (!link) return null;
-  return {
-    kind,
-    afterId: link.from,
-    beforeId: link.to,
-    x: COLUMN_X.cache,
-    z: 0,
-    mx: COLUMN_MX.cache,
-    my: COLUMN_MY.cache,
-  };
-}
+const MAP_VIEW_H = 70;
 
-/** Puts a node into a slot: server to node to database. The direct edge stays, so writes go straight through. */
-export function placeInSlot(graph: GraphSpec, slot: Slot, node: NodeSpec): GraphSpec {
-  return {
-    nodes: [...graph.nodes, node],
-    edges: [...graph.edges, { from: slot.afterId, to: node.id }, { from: node.id, to: slot.beforeId }],
-  };
-}
-
-export function removeNode(graph: GraphSpec, id: string): GraphSpec {
-  return {
-    nodes: graph.nodes.filter((n) => n.id !== id),
-    edges: graph.edges.filter((e) => e.from !== id && e.to !== id),
-  };
+/** The viewBox grows when a column stacks more buildings than the 70-high default holds. */
+export function mapViewBox(layout: Layout): { y0: number; h: number } {
+  const ys = [...layout.nodes.map((n) => n.my), ...layout.lots.map((l) => l.my)];
+  if (ys.length === 0) return { y0: 0, h: MAP_VIEW_H };
+  const y0 = Math.min(0, Math.floor(Math.min(...ys) - 16));
+  const y1 = Math.max(MAP_VIEW_H, Math.ceil(Math.max(...ys) + 16));
+  return { y0, h: y1 - y0 };
 }
 
 /** Buildings a request visits, in order. Reads stop at the cache when there is one; writes go to the database. */
 export function routeFor(layout: Layout, kind: 'read' | 'write'): LayoutNode[] {
-  const first = (k: NodeKind) => layout.nodes.find((n) => n.kind === k);
-  const order: NodeKind[] =
+  const first = (k: string) => layout.nodes.find((n) => n.kind === k);
+  const order: string[] =
     kind === 'read'
       ? ['client', 'loadBalancer', 'server', first('cache') ? 'cache' : 'database']
       : ['client', 'loadBalancer', 'server', 'database'];

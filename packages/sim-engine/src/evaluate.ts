@@ -13,6 +13,10 @@ function checkGoal(graph: Graph, result: SimResult, goal: Goal): GoalResult {
       const actual = result.summary.errorRate;
       return { goal, passed: actual <= goal.max, actual };
     }
+    case 'availability': {
+      const actual = 1 - result.summary.errorRate;
+      return { goal, passed: actual >= goal.min, actual };
+    }
     case 'readPathIncludes': {
       const actual = readPathIncludes(graph, goal.kind);
       return { goal, passed: actual, actual };
@@ -33,6 +37,18 @@ function checkGoal(graph: Graph, result: SimResult, goal: Goal): GoalResult {
       const actual = result.summary.costPerMonth;
       return { goal, passed: actual <= goal.maxCost, actual };
     }
+    case 'monthlyCost': {
+      const actual = result.summary.costPerMonth;
+      return { goal, passed: actual <= goal.max, actual };
+    }
+    case 'queueLagSec': {
+      const actual = result.summary.peakQueueLagSec;
+      return { goal, passed: actual <= goal.max, actual };
+    }
+    case 'staleReadRate': {
+      const actual = result.summary.staleReadRate;
+      return { goal, passed: actual <= goal.max, actual };
+    }
   }
 }
 
@@ -44,14 +60,16 @@ export function evaluate(graph: Graph, result: SimResult, goals: Goal[]): Evalua
     stars = 1;
     const p99 = goals.find((g) => g.type === 'p99LatencyMs');
     if (!p99 || result.summary.p99Ms < 0.7 * p99.max) stars++;
-    const budget = goals.find((g) => g.type === 'budget');
+    const budget = goals.find((g) => g.type === 'budget' || g.type === 'monthlyCost');
     if (budget) {
-      if (result.summary.costPerMonth <= budget.maxCost) stars++;
+      const cap = budget.type === 'budget' ? budget.maxCost : budget.type === 'monthlyCost' ? budget.max : 0;
+      if (result.summary.costPerMonth <= cap) stars++;
     } else {
       const kinds = new Map(graph.nodes.map((n) => [n.id, n.kind]));
-      const hot = Object.entries(result.summary.perNode).some(
-        ([id, s]) => kinds.get(id) !== 'client' && s.peakUtilization > 0.8,
-      );
+      const hot = Object.entries(result.summary.perNode).some(([id, s]) => {
+        const k = kinds.get(id);
+        return k !== 'client' && k !== 'rateLimiter' && k !== 'queue' && s.peakUtilization > 0.8;
+      });
       if (!hot) stars++;
     }
   }

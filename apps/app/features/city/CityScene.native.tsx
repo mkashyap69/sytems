@@ -27,10 +27,10 @@ function CameraRig({ camRef }: { camRef: { current: CameraState } }) {
 /**
  * Native: react-three-fiber on expo-gl. One finger orbits, two fingers pinch to zoom, double tap resets.
  * Pinching in past the farthest zoom calls onOpenMap. Touches are read from the wrapper View's raw
- * touch events (they bubble from the GL view), so R3F pointer events still work for the empty lot.
+ * touch events (they bubble from the GL view), so R3F pointer events still work for the free lots and buildings.
  * Not verified on a device yet. See SPIKE.md.
  */
-export function CityScene({ onOpenMap, onPlace, ...props }: CitySceneProps) {
+export function CityScene({ onOpenMap, onLot, onNode, ...props }: CitySceneProps) {
   const t = useTierSettings();
   const bench = useNeedsBenchmark();
   const camRef = useRef<CameraState>(DEFAULT_CAMERA);
@@ -40,10 +40,20 @@ export function CityScene({ onOpenMap, onPlace, ...props }: CitySceneProps) {
   const mapOpened = useRef(false);
 
   // A drag that ends over the lot must not place. The flag is reset on the next touch start.
-  const guardedPlace = useCallback(() => {
-    if (gesture.current.moved > TAP_SLOP_PX) return;
-    onPlace();
-  }, [onPlace]);
+  const guardedLot = useCallback(
+    (kind: string) => {
+      if (gesture.current.moved > TAP_SLOP_PX) return;
+      onLot?.(kind);
+    },
+    [onLot],
+  );
+  const guardedNode = useCallback(
+    (id: string) => {
+      if (gesture.current.moved > TAP_SLOP_PX) return;
+      onNode?.(id);
+    },
+    [onNode],
+  );
 
   return (
     <View
@@ -100,7 +110,7 @@ export function CityScene({ onOpenMap, onPlace, ...props }: CitySceneProps) {
         camera={{ position: [-14, 15, 22], fov: 40, near: 0.1, far: 200 }}
         style={{ flex: 1 }}
       >
-        <SceneContents {...props} onPlace={guardedPlace} shadows={t.shadows} maxPips={t.maxPips} stress={bench} />
+        <SceneContents {...props} onLot={guardedLot} onNode={guardedNode} shadows={t.shadows} maxPips={t.maxPips} stress={bench} />
         <CameraRig camRef={camRef} />
         {bench && <TierBench />}
       </Canvas>

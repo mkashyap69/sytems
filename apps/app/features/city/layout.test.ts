@@ -1,6 +1,6 @@
 import type { GraphSpec } from '@stackopolis/sim-engine';
 import { describe, expect, it } from 'vitest';
-import { COLUMN_X, WIDE_CITY_SPACING, findSlot, layoutGraph, placeInSlot, removeNode, routeFor } from './layout';
+import { COLUMN_X, WIDE_CITY_SPACING, layoutGraph, routeFor } from './layout';
 
 const starter: GraphSpec = {
   nodes: [
@@ -16,6 +16,10 @@ const starter: GraphSpec = {
   ],
 };
 const shelf = { id: 'shelf', kind: 'cache', plainName: 'Ready shelf', realName: 'Cache' } as const;
+const withShelf: GraphSpec = {
+  nodes: [...starter.nodes, shelf],
+  edges: [...starter.edges, { from: 'kitchen', to: 'shelf' }, { from: 'shelf', to: 'store' }],
+};
 
 describe('layoutGraph spacing', () => {
   const two: GraphSpec = {
@@ -61,8 +65,7 @@ describe('layoutGraph', () => {
   });
 
   it('after placing a cache: reads go through it, writes go direct, misses are dotted', () => {
-    const slot = findSlot(starter, 'cache')!;
-    const l = layoutGraph(placeInSlot(starter, slot, shelf));
+    const l = layoutGraph(withShelf);
     const edge = (a: string, b: string) => l.edges.find((e) => e.from === a && e.to === b)!;
     expect(edge('kitchen', 'shelf')).toMatchObject({ reads: true, writes: false });
     expect(edge('kitchen', 'store')).toMatchObject({ reads: false, writes: true });
@@ -70,26 +73,61 @@ describe('layoutGraph', () => {
   });
 });
 
-describe('slots', () => {
-  it('offers an empty lot for the cache between server and database, only once', () => {
-    const slot = findSlot(starter, 'cache');
-    expect(slot).toMatchObject({ afterId: 'kitchen', beforeId: 'store', x: COLUMN_X.cache });
-    expect(findSlot(placeInSlot(starter, slot!, shelf), 'cache')).toBeNull();
+describe('free lots', () => {
+  const lotsOf = (g: GraphSpec, kinds: string[]) => layoutGraph(g, { lotKinds: kinds }).lots;
+
+  it('offers no lots unless asked, and one per palette kind otherwise', () => {
+    expect(layoutGraph(starter).lots).toEqual([]);
+    const lots = lotsOf(starter, ['server', 'cache']);
+    expect(lots.map((l) => l.kind)).toEqual(['server', 'cache']);
+    expect(lots.map((l) => l.id)).toEqual(['lot:server', 'lot:cache']);
   });
-  it('has no slot for other kinds or without a server to database link', () => {
-    expect(findSlot(starter, 'server')).toBeNull();
-    expect(findSlot({ nodes: starter.nodes, edges: [] }, 'cache')).toBeNull();
+
+  it('puts a lot in its tier column, beside the buildings already there', () => {
+    const [kitchenLot, shelfLot, storeLot] = lotsOf(starter, ['server', 'cache', 'database']);
+    const kitchen = layoutGraph(starter).nodes.find((n) => n.id === 'kitchen')!;
+    expect(kitchenLot!.x).toBe(COLUMN_X.server);
+    expect(kitchenLot!.z).toBeGreaterThan(kitchen.z + 2.4);
+    expect(shelfLot).toMatchObject({ x: COLUMN_X.cache, z: 0 });
+    expect(storeLot!.x).toBe(COLUMN_X.database);
   });
-  it('removeNode takes its edges with it', () => {
-    const placed = placeInSlot(starter, findSlot(starter, 'cache')!, shelf);
-    expect(removeNode(placed, 'shelf')).toEqual(starter);
+
+  it('moves along the column as it fills, without overlapping or leaving the ground', () => {
+    const kitchens = (n: number): GraphSpec => ({
+      nodes: [...starter.nodes, ...Array.from({ length: n }, (_, i) => ({ id: `k${i + 2}`, kind: 'server' as const, plainName: `Kitchen ${i + 2}`, realName: 'App server' }))],
+      edges: starter.edges,
+    });
+    let lastGap = 0;
+    for (const extra of [0, 1, 2, 3, 4]) {
+      const l = layoutGraph(kitchens(extra), { lotKinds: ['server'] });
+      const zs = l.nodes.filter((n) => n.kind === 'server').map((n) => n.z);
+      const lot = l.lots[0]!;
+      expect(zs).not.toContain(lot.z);
+      expect(Math.min(...zs.map((z) => Math.abs(z - lot.z)))).toBeGreaterThanOrEqual(2.45);
+      expect(Math.abs(lot.z)).toBeLessThanOrEqual(8.5 + 1e-9);
+      expect(lot.z).toBeGreaterThanOrEqual(lastGap - 1e-9);
+      lastGap = lot.z;
+    }
+  });
+
+  it('keeps existing buildings where they are when lots are added', () => {
+    const a = layoutGraph(withShelf).nodes;
+    const b = layoutGraph(withShelf, { lotKinds: ['server', 'cache'] }).nodes;
+    expect(b).toEqual(a);
+  });
+
+  it('shares a column between unregistered kinds and the cache column, and still draws them', () => {
+    const g: GraphSpec = { nodes: [...starter.nodes, { id: 'q', kind: 'queue' as never, plainName: 'queue', realName: 'queue' }], edges: [] };
+    const l = layoutGraph(g, { lotKinds: ['queue'] });
+    expect(l.nodes.find((n) => n.id === 'q')!.x).toBe(COLUMN_X.cache);
+    expect(l.lots[0]).toMatchObject({ kind: 'queue', x: COLUMN_X.cache });
   });
 });
 
 describe('routeFor', () => {
   it('reads end at the cache when present, otherwise at the database', () => {
     expect(routeFor(layoutGraph(starter), 'read').map((n) => n.id)).toEqual(['client', 'gate', 'kitchen', 'store']);
-    const placed = layoutGraph(placeInSlot(starter, findSlot(starter, 'cache')!, shelf));
+    const placed = layoutGraph(withShelf);
     expect(routeFor(placed, 'read').map((n) => n.id)).toEqual(['client', 'gate', 'kitchen', 'shelf']);
     expect(routeFor(placed, 'write').map((n) => n.id)).toEqual(['client', 'gate', 'kitchen', 'store']);
   });

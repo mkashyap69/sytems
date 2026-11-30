@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { C, FONT } from '../ui/theme';
-import { COLORS, routeFor, type Layout, type LayoutNode, type Slot } from './layout';
+import { COLORS, mapViewBox, routeFor, type Layout, type LayoutNode } from './layout';
 import type { Frame } from './playback';
 
 const VIEW_W = 100;
 const VIEW_H = 70;
+
 const LINE_OFFSET = 1.4;
 const RING_R = 5.2;
 const RING_LEN = 2 * Math.PI * RING_R;
@@ -41,14 +42,17 @@ const line = (nodes: LayoutNode[], dy: number): Pt[] => nodes.map((n) => ({ x: n
 export interface MapViewProps {
   layout: Layout;
   frame: Frame;
-  slot: Slot | null;
-  slotActive: boolean;
-  onPlace: () => void;
+  /** Kind picked in the palette: its free lot is highlighted. */
+  activeKind?: string | null;
+  onLot?: (kind: string) => void;
+  onNode?: (id: string) => void;
+  /** Buildings to highlight (selected, or the source of a road being drawn). */
+  marks?: Record<string, 'selected' | 'source'>;
   width: number;
 }
 
 /** The same live system as a flat metro map: trains per line, load rings on stations. */
-export function MapView({ layout, frame, slot, slotActive, onPlace, width }: MapViewProps) {
+export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks, width }: MapViewProps) {
   const [t, setT] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -87,11 +91,12 @@ export function MapView({ layout, frame, slot, slotActive, onPlace, width }: Map
     for (let i = 0; i < misses; i++) trains.push({ pts: missPts, color: COLORS.read, offset: i / misses, speed: 0.12 });
   }
 
-  const h = (width * VIEW_H) / VIEW_W;
+  const box = mapViewBox(layout);
+  const h = (width * box.h) / VIEW_W;
   return (
     <View style={{ width, height: h }}>
-      <Svg width={width} height={h} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} accessibilityLabel="Transit map of the town">
-        <Rect x={0} y={0} width={VIEW_W} height={VIEW_H} fill={C.bg} />
+      <Svg width={width} height={h} viewBox={`0 ${box.y0} ${VIEW_W} ${box.h}`} accessibilityLabel="Transit map of the town">
+        <Rect x={0} y={box.y0} width={VIEW_W} height={box.h} fill={C.bg} />
 
         {layout.edges.map((e) => {
           const a = byId.get(e.from);
@@ -125,7 +130,9 @@ export function MapView({ layout, frame, slot, slotActive, onPlace, width }: Map
           const over = !!nf?.overloaded && n.kind !== 'client';
           const above = n.kind === 'cache';
           return (
-            <G key={n.id}>
+            <G key={n.id} onPress={onNode ? () => onNode(n.id) : undefined} testID={`map-node-${n.id}`}>
+              {onNode && <Circle cx={n.mx} cy={n.my} r={7} fill="rgba(0,0,0,0.001)" />}
+              {marks?.[n.id] && <Circle cx={n.mx} cy={n.my} r={4.6} fill={marks[n.id] === 'source' ? 'rgba(91,141,239,0.35)' : 'rgba(43,181,168,0.35)'} stroke={marks[n.id] === 'source' ? '#5B8DEF' : C.teal} strokeWidth={0.9} />}
               {showRing && (
                 <>
                   <Circle cx={n.mx} cy={n.my} r={RING_R} fill="none" stroke="#E3DCCD" strokeWidth={1} />
@@ -163,14 +170,20 @@ export function MapView({ layout, frame, slot, slotActive, onPlace, width }: Map
           );
         })}
 
-        {slot && (
-          <G onPress={onPlace} testID="map-slot" accessible accessibilityLabel="Empty lot between the Kitchen and the Storeroom" accessibilityRole="button">
-            <Circle cx={slot.mx} cy={slot.my} r={6.5} fill={slotActive ? 'rgba(43,181,168,0.25)' : 'rgba(43,181,168,0.08)'} stroke={C.teal} strokeWidth={slotActive ? 1.4 : 0.8} strokeDasharray="1.6 1.2" />
-            <SvgText x={slot.mx} y={slot.my + 0.9} fontSize={2.4} fontWeight="700" fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
-              Empty lot
-            </SvgText>
-          </G>
-        )}
+        {layout.lots.map((lot) => {
+          const active = activeKind === lot.kind;
+          return (
+            <G key={lot.id} onPress={onLot ? () => onLot(lot.kind) : undefined} testID={`map-lot-${lot.kind}`}>
+              <Circle cx={lot.mx} cy={lot.my} r={5.2} fill={active ? 'rgba(43,181,168,0.25)' : 'rgba(43,181,168,0.08)'} stroke={C.teal} strokeWidth={active ? 1.4 : 0.8} strokeDasharray="1.6 1.2" />
+              <SvgText x={lot.mx} y={lot.my - 0.4} fontSize={2} fontWeight="700" fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
+                Free lot
+              </SvgText>
+              <SvgText x={lot.mx} y={lot.my + 2.3} fontSize={1.9} fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
+                {lot.plainName}
+              </SvgText>
+            </G>
+          );
+        })}
 
         {trains.map((tr, i) => {
           const p = pointAt(tr.pts, tr.offset + t * tr.speed);
