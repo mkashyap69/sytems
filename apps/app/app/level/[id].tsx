@@ -4,7 +4,8 @@ import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIRST_LEVEL_ID, getLevel, getLevelTitle, useContent } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
-import { xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
+import { buildSharePayload, streakInfo, xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
+import { LazyShareCard as ShareCard } from '../../features/engagement/LazyShareCard';
 import { isCapstoneLevel } from '../../features/level/capstone';
 import { getWorld } from '../../features/level/content';
 import { initLevel, levelReducer, levelStars, progressOf } from '../../features/level/reducer';
@@ -181,6 +182,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
 }
 
 function Finish({ title, stars, onHome }: { title: string; stars: 0 | 1 | 2 | 3; onHome: () => void }) {
+  const { state, now } = usePlayer();
+  const [sharing, setSharing] = useState(false);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }} testID="finish">
       <Txt style={{ fontSize: 30, fontWeight: '800' }}>Level complete</Txt>
@@ -190,7 +193,15 @@ function Finish({ title, stars, onHome }: { title: string; stars: 0 | 1 | 2 | 3;
         <Txt testID="xp" style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{`+${xpForLevel(stars)} XP`}</Txt>
         <Txt style={{ color: C.sub, fontSize: 14 }}>{`${XP_PER_STAR} per star (${stars}) + ${XP_FOR_FINISHING} for finishing`}</Txt>
       </Card>
-      <Btn testID="back-to-town" label="Back to town" tone="good" onPress={onHome} />
+      {sharing && stars > 0 && (
+        <View style={{ width: '100%', maxWidth: 420 }}>
+          <ShareCard payload={buildSharePayload({ kind: 'level-complete', levelTitle: title, stars: stars as 1 | 2 | 3, xp: xpForLevel(stars), streak: streakInfo(state, now).current })} />
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+        {stars > 0 && <Btn testID="share-level" small tone="sand" label={sharing ? 'Hide card' : 'Share this build'} onPress={() => setSharing((v) => !v)} />}
+        <Btn testID="back-to-town" label="Back to town" tone="good" onPress={onHome} />
+      </View>
     </View>
   );
 }

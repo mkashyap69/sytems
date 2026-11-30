@@ -9,6 +9,7 @@ export type { PipProps } from './PipRig';
 // embedded face atlas through Blob/ImageBitmap/DOM image APIs that React Native lacks, so it needs
 // a texture-loading shim (or loading pip-faces.png separately with a native texture loader).
 // Until that is verified on a device, native shows a plain white drone block, no animation.
+// TODO(native): show the equipped hat (see hats.ts buildHat and useEffectiveEquipped) on this block; for now only the web Pip wears it.
 const GEO = new RoundedBoxGeometry(0.9, 0.8, 0.9, 2, 0.14);
 
 export function Pip({ position = [0, 0, 0], rotationY = 0, scale = 1, onReady }: PipProps) {

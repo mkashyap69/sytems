@@ -12,8 +12,9 @@
     "bundle:report": "pnpm content:build && node scripts/bundle-report.mjs",
     "bundle:check": "pnpm content:build && node scripts/bundle-check.mjs",
     "content:build": "node scripts/compile-content.mjs",
-    "e2e": "pnpm build:web && node e2e/play-level.cjs && node e2e/build-levels.cjs && node e2e/pip.cjs && node e2e/town.cjs && pnpm e2e:sync",
-    "e2e:sync": "vitest run -c e2e/vitest.e2e.config.ts"
+    "e2e": "pnpm build:web && node e2e/play-level.cjs && node e2e/build-levels.cjs && node e2e/pip.cjs && node e2e/town.cjs && pnpm e2e:sync && pnpm e2e:engagement",
+    "e2e:sync": "vitest run -c e2e/vitest.e2e.config.ts",
+    "e2e:engagement": "node e2e/engagement.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "^58.0.17",

@@ -7,6 +7,7 @@ import { eventRecorded } from '../sync/bridge';
 import { contentIndex } from '../level/content';
 import { appNow } from './clock';
 import { createProfileSlots } from './namespace';
+import { worldSizesOf } from './worlds';
 import { buildCurriculum } from './curriculum';
 import { createProgressStore, ensureDefaults, type NewEvent } from './store';
 
@@ -19,6 +20,7 @@ export const progress = createProgressStore({
   newId: randomUuid,
   onRecord: eventRecorded,
   resolveKey: () => slots.activeKey(),
+  replayOptions: { worldSizes: worldSizesOf(contentIndex.level) },
 });
 export const profileSlots = slots;
 export const built = buildCurriculum(contentIndex as never);

@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { useFrame } from '../city/r3f';
+import { useEffectiveEquipped } from '../engagement/useEffectiveEquipped';
+import { buildHat } from './hats';
 import { FACE_REPEAT_U, faceOffsetU, type PipClip, type PipFace } from './pipFaces';
 
 export interface PipProps {
@@ -71,6 +73,36 @@ export function PipRig({ asset, clip = 'idle', face = 'happy', position, rotatio
     // Fire once per loaded rig, not when the callback identity changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rig]);
+
+  // The equipped hat sits on top of the head block (the mesh that carries the face), so it moves with it.
+  const hat = useEffectiveEquipped().hat;
+  useEffect(() => {
+    if (!hat) return;
+    let head: THREE.Mesh | null = null;
+    rig.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && (m.material as THREE.Material).name === 'pip-face') head = m;
+    });
+    const h = head as THREE.Mesh | null;
+    const obj = buildHat(hat);
+    if (!h || !obj) return;
+    h.geometry.computeBoundingBox();
+    const box = h.geometry.boundingBox!;
+    const w = box.max.x - box.min.x;
+    obj.scale.setScalar(w);
+    obj.position.set((box.min.x + box.max.x) / 2, box.max.y - 0.02 * w, (box.min.z + box.max.z) / 2);
+    h.add(obj);
+    return () => {
+      h.remove(obj);
+      obj.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          m.geometry.dispose();
+          (m.material as THREE.Material).dispose();
+        }
+      });
+    };
+  }, [rig, hat]);
 
   useEffect(
     () => () => {

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MutableRefObject, ReactElement } from 'react';
 import { kindDef, type ModelKey } from '../canvas/kinds';
+import { useEffectiveEquipped } from '../engagement/useEffectiveEquipped';
+import { skinColor, skinStyle } from './skin';
 import { COLORS, routesFor, type Layout, type LayoutEdge, type LayoutNode, type Lot } from './layout';
 import { MAX_PIPS, type Frame } from './playback';
 import { Pip } from '../characters/Pip';
@@ -23,11 +25,26 @@ interface BlockProps {
   radius?: number;
 }
 
-function Block({ size, position, color, radius }: BlockProps) {
+function Block({ size, position, color, radius, plain }: BlockProps & { /** Ground and other fixtures keep their colour. */ plain?: boolean }) {
   const geo = useBlock(size[0], size[1], size[2], radius);
+  const skinId = useEffectiveEquipped().skin;
+  const style = plain ? null : skinStyle(skinId);
+  const c = plain ? color : skinColor(color, skinId);
   return (
     <mesh geometry={geo} position={position} castShadow receiveShadow>
-      <meshStandardMaterial color={color} roughness={0.7} metalness={0} />
+      {style ? (
+        <meshStandardMaterial
+          color={c}
+          roughness={style.roughness}
+          metalness={style.metalness}
+          transparent={style.opacity < 1}
+          opacity={style.opacity}
+          emissive={style.glow > 0 ? c : '#000000'}
+          emissiveIntensity={style.glow}
+        />
+      ) : (
+        <meshStandardMaterial color={c} roughness={0.7} metalness={0} />
+      )}
     </mesh>
   );
 }
@@ -48,7 +65,7 @@ function Ground() {
   }, []);
   return (
     <group>
-      <Block size={[46, 0.6, 20]} position={[0, GROUND_TOP - 0.3, 0]} color="#F6F8F1" radius={0.2} />
+      <Block size={[46, 0.6, 20]} position={[0, GROUND_TOP - 0.3, 0]} color="#F6F8F1" radius={0.2} plain />
       <primitive object={grid} />
     </group>
   );

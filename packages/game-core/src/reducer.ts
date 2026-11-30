@@ -1,6 +1,6 @@
 import type { ConceptState, DayActivity, GameEvent, PlayerState, CardState } from './types';
 import { DAY_MS, localDate, diffDays } from './time';
-import { awardAchievements } from './achievements';
+import { ACHIEVEMENTS, awardAchievements, buildAchievementCatalog, type Achievement } from './achievements';
 import { applyPurchase } from './shop';
 import { fsrsReview } from './fsrs';
 import { XP_PER_REVIEW, goalMinutes, goalXp, weekendShieldApplies } from './xp';
@@ -109,8 +109,33 @@ function awardMilestones(state: PlayerState, date: string): PlayerState {
  * Achievements are awarded here, from state, so clients cannot mint them.
  */
 export function reduce(state: PlayerState, event: GameEvent): PlayerState {
-  const next = reduceEvent(state, event);
-  return next === state ? state : awardAchievements(next, event.at);
+  return reduceWith({})(state, event);
+}
+
+/** `reduce` with options (for example real world sizes). Build it once and reuse it. */
+export function reduceWith(options: ReduceOptions): (state: PlayerState, event: GameEvent) => PlayerState {
+  const catalog = catalogFor(options);
+  return (state, event) => {
+    const next = reduceEvent(state, event);
+    return next === state ? state : awardAchievements(next, event.at, catalog);
+  };
+}
+
+/** Optional knobs for reduce and replay. Without them the built-in catalog (default world sizes) is used. */
+export interface ReduceOptions {
+  /** Achievement catalog to award from. Wins over `worldSizes`. */
+  catalog?: readonly Achievement[];
+  /** Real level counts per world id (for the "world complete" badges), e.g. { w0: 9, w1: 16 }. */
+  worldSizes?: Readonly<Record<string, number>>;
+}
+
+const catalogCache = new WeakMap<object, readonly Achievement[]>();
+function catalogFor(options: ReduceOptions): readonly Achievement[] {
+  if (options.catalog) return options.catalog;
+  if (!options.worldSizes) return ACHIEVEMENTS;
+  let c = catalogCache.get(options.worldSizes);
+  if (!c) catalogCache.set(options.worldSizes, (c = buildAchievementCatalog(options.worldSizes)));
+  return c;
 }
 
 function reduceEvent(state: PlayerState, event: GameEvent): PlayerState {
@@ -283,8 +308,9 @@ export function dedupeEvents(events: readonly GameEvent[]): GameEvent[] {
 }
 
 /** Derive PlayerState from an event log. Order- and duplicate-insensitive. */
-export function replay(events: readonly GameEvent[], from: PlayerState = initialState()): PlayerState {
-  return sortEvents(dedupeEvents(events)).reduce(reduce, from);
+export function replay(events: readonly GameEvent[], from: PlayerState = initialState(), options: ReduceOptions = {}): PlayerState {
+  const step = reduceWith(options);
+  return sortEvents(dedupeEvents(events)).reduce((s, e) => step(s, e), from);
 }
 
 /** Days between two instants in the player's calendar (for UI copy such as "3 days overdue"). */

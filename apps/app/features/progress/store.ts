@@ -1,6 +1,6 @@
 // Append-only game-core event log, persisted through a key-value adapter. PlayerState = replay(events).
 // Pure of React and of platform code: storage, clock and id source are injected.
-import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState, type ReduceOptions } from '@stackopolis/game-core';
 import { isUuid, toEventId, uuidV4FromBytes } from '../ids/uuid';
 
 export interface KeyValueStorage {
@@ -83,6 +83,8 @@ export function createProgressStore(opts: {
   key?: string;
   /** Chooses the key at first load (the app restores the last active player's log). Wins over `key`. */
   resolveKey?: () => Promise<string>;
+  /** Passed to replay: the app gives real level counts per world for the world badges. */
+  replayOptions?: ReduceOptions;
 }): ProgressStore {
   let key = opts.key ?? EVENTS_KEY;
   let resolveKey = opts.resolveKey;
@@ -98,7 +100,7 @@ export function createProgressStore(opts: {
   const listeners = new Set<() => void>();
 
   const rebuild = () => {
-    snapshot = { ready, events, state: replay(events) };
+    snapshot = { ready, events, state: replay(events, initialState(), opts.replayOptions) };
     listeners.forEach((l) => l());
   };
   const persist = () => {

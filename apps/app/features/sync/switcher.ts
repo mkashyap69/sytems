@@ -33,6 +33,8 @@ export function createClientSwitcher(create: (userId: string) => UserClient) {
   return {
     client: facade,
     activeUserId: () => active?.userId ?? null,
+    /** The signed-in user's own client (for leagues and the Daily Incident), or null when nobody is signed in. */
+    current: (): UserClient | null => active?.client ?? null,
     /**
      * Makes this user's client the active one (null: nobody). The previous client is detached first, so it cannot
      * flush again until its user signs back in. Its unsent events stay in its own outbox.
