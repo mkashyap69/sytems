@@ -11,7 +11,15 @@ import type {
   DailyIncidentSubmitResponse,
   LeagueResponse,
   FlushResult,
+  AiResponse,
+  HintRequest,
   HydrateResult,
+  InterviewFinished,
+  InterviewStarted,
+  InterviewTurnReply,
+  QuotaExceeded,
+  TeachPipGrade,
+  TeachPipRequest,
   PullOptions,
   PullResponse,
   PullResult,
@@ -234,7 +242,7 @@ export class ApiClient {
 
   private async requestWithRetry<T>(
     path: string,
-    init: { method?: string; body?: string } = {},
+    init: { method?: string; body?: string; finalOn429?: boolean } = {},
   ): Promise<T | { failure: 'offline' | 'unauthorized' | 'server-error'; status?: number; error?: string; body?: unknown }> {
     const { maxRetries, baseDelayMs, maxDelayMs, clock, random } = this.opts;
     let failure: 'offline' | 'server-error' = 'offline';
@@ -252,6 +260,11 @@ export class ApiClient {
         });
         if (r.status === 401 || r.status === 403) return { failure: 'unauthorized' };
         if (r.status === 200) return (await r.json()) as T;
+        // A quota 429 is an answer, not a hiccup: retrying cannot help and the calls are not free.
+        if (r.status === 429 && init.finalOn429) {
+          const body: unknown = await r.json().catch(() => undefined);
+          return { failure: 'server-error', status: 429, body };
+        }
         if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
           const body: unknown = await r.json().catch(() => undefined);
           const error = (body as { error?: unknown } | undefined)?.error;
@@ -294,16 +307,50 @@ export class ApiClient {
     return this.call(`/daily-incident/leaderboard${date ? `?date=${encodeURIComponent(date)}` : ''}`);
   }
 
-  private async call<T>(path: string, init: { method?: string; body?: string } = {}): Promise<CallResult<T>> {
+  // AI (Phase 3). Same auth and retry as the other calls, except a quota 429 is returned at once as
+  // { ok: false, reason: 'quota-exceeded', quota }. A `fallback` response is a successful call: show the model answer.
+
+  /** Grade a Teach Pip explanation. */
+  teachPip(req: TeachPipRequest): Promise<CallResult<AiResponse<{ result: TeachPipGrade }>>> {
+    return this.call('/ai/teach-pip', { method: 'POST', body: JSON.stringify(req), finalOn429: true });
+  }
+
+  /** One short hint for the current build. */
+  hint(req: HintRequest): Promise<CallResult<AiResponse<{ hint: string }>>> {
+    return this.call('/ai/hint', { method: 'POST', body: JSON.stringify(req), finalOn429: true });
+  }
+
+  /** Mock interview with Wren. The session lives on the server; keep the sessionId. */
+  readonly interview = {
+    start: (capstoneId: string): Promise<CallResult<AiResponse<InterviewStarted>>> =>
+      this.call('/ai/interview', { method: 'POST', body: JSON.stringify({ action: 'start', capstoneId }), finalOn429: true }),
+    turn: (sessionId: string, message: string): Promise<CallResult<AiResponse<InterviewTurnReply>>> =>
+      this.call('/ai/interview', { method: 'POST', body: JSON.stringify({ action: 'turn', sessionId, message }), finalOn429: true }),
+    finish: (sessionId: string): Promise<CallResult<AiResponse<InterviewFinished>>> =>
+      this.call('/ai/interview', { method: 'POST', body: JSON.stringify({ action: 'finish', sessionId }), finalOn429: true }),
+  };
+
+  private async call<T>(path: string, init: { method?: string; body?: string; finalOn429?: boolean } = {}): Promise<CallResult<T>> {
     await this.load();
     if (!this.account) return { ok: false, reason: 'guest' };
     const res = await this.requestWithRetry<T>(path, init);
     if (typeof res === 'object' && res !== null && 'failure' in res) {
       const f = res as { failure: 'offline' | 'unauthorized' | 'server-error'; status?: number; error?: string; body?: unknown };
       if (f.failure !== 'server-error') return { ok: false, reason: f.failure };
+      const b = f.body as ({ verified?: VerifiedIncidentResult; message?: unknown; error?: unknown } & Partial<QuotaExceeded>) | undefined;
+      if (f.status === 429 && b?.error === 'quota_exceeded') {
+        const quota: QuotaExceeded = { route: b.route!, limit: Number(b.limit), used: Number(b.used), resetsAt: String(b.resetsAt), message: String(b.message ?? '') };
+        return { ok: false, reason: 'quota-exceeded', error: 'quota_exceeded', message: quota.message, quota };
+      }
       const reason = f.status === 404 ? 'not-found' : f.status !== undefined ? 'rejected' : 'server-error';
-      const v = (f.body as { verified?: VerifiedIncidentResult } | undefined)?.verified;
-      return { ok: false, reason, ...(f.error ? { error: f.error } : {}), ...(v ? { verified: v } : {}) };
+      const v = b?.verified;
+      return {
+        ok: false,
+        reason,
+        ...(f.error ? { error: f.error } : {}),
+        ...(typeof b?.message === 'string' ? { message: b.message } : {}),
+        ...(v ? { verified: v } : {}),
+      };
     }
     return { ok: true, data: res as T };
   }

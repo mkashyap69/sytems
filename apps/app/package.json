@@ -31,6 +31,7 @@
     "expo-crypto": "~58.0.9",
     "expo-gl": "^58.0.4",
     "expo-linking": "^58.0.17",
+    "expo-notifications": "~58.1.10",
     "expo-router": "^58.0.33",
     "expo-status-bar": "^58.0.5",
     "posthog-react-native": "^4.87.3",

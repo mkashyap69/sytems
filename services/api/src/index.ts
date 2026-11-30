@@ -10,3 +10,4 @@ export * from './daily-incident';
 export * from './app-handler';
 export * from './memory-engagement';
 export * from './supabase-engagement';
+export * from './ai';

@@ -46,3 +46,32 @@ Weekly job: schedule a POST to `<url>/functions/v1/league-weekly` with `Authoriz
 
 Publishing an incident (service role or SQL editor):
 `insert into daily_incidents (date, seed, scenario) values ('2026-06-01', 12345, '{"title":"...","brief":"...","sim":{...Scenario},"goals":[...Goal]}')`.
+
+## Phase 3: AI backend
+
+Migration `20260301000000_phase3_ai.sql` adds `ai_usage` (per user, route and UTC day: calls plus input, output and cache-read tokens), `ai_entitlements` (optional tier and per-route overrides; empty until monetization), `ai_interview_sessions` (mock interviews, stored server-side) and three service-role-only functions (`ai_consume`, `ai_refund`, `ai_record_tokens`). `ai_consume` is a single upsert that only increments while `count < limit`, so parallel requests cannot pass the limit. Players can read their own rows and write nothing. Tested with PGlite in `services/api/test/sql-ai.test.ts`.
+
+Edge function `ai` (`functions/ai`, wiring in `functions/_shared/ai-app.ts`, logic in `services/api/src/ai` and `packages/ai`):
+
+| Route | Body | Notes |
+|-------|------|-------|
+| `POST /ai/teach-pip` | `{ concept, question, explanation }` | Structured grade: score, rubric, misconception, feedback, followUp |
+| `POST /ai/hint` | `{ beat, graph, explainLines, level }` | One short hint, level 1 to 3 |
+| `POST /ai/interview` | `{ action: "start", capstoneId }`, `{ action: "turn", sessionId, message }`, `{ action: "finish", sessionId }` | Wren, the Seven Doors; session kept on the server |
+
+Responses: `200 {status:"ok", ...}`, `200 {status:"fallback", reason, message}` when the model refused, failed or is busy (show the model answer and checklist), `429 {error:"quota_exceeded", resetsAt, message}`, `413 input_too_long`, `400`, `401`, `404`, `409`.
+
+Daily free-tier limits (UTC day, `services/api/src/ai/quota.ts`): Teach Pip 10, hints 20, interview starts 1, interview turns 40, scorecards 1. The `pro` tier and `ai_entitlements` rows raise them; the `EntitlementProvider` hook is where billing plugs in later. Model, effort and fallback per route live in `packages/ai/src/config.ts` (default `claude-opus-5-5`; grading high, interviewer medium, hints low).
+
+### Secrets and deploy
+1. `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...` (the only new secret; never put it in the app or an `EXPO_PUBLIC_*` variable). Without it the function answers with the fallback message.
+2. `supabase db push` to apply the migration.
+3. `supabase functions deploy ai` (keep JWT verification on).
+4. Watch spend: every call logs one JSON line `{ai: {route, outcome, usage, attempts}}` with `cacheReadTokens` (no player text), and `ai_usage` holds daily totals per user and route. Set a spend alert in the Anthropic console.
+
+### Eval (costs real money)
+The golden sets are in `packages/ai/golden` (15 Teach Pip, 5 hint, 3 interview scripts). From the repo root:
+- `pnpm --filter @stackopolis/ai eval -- --dry-run` validates the sets and builds every prompt. Free, no key needed.
+- `ANTHROPIC_API_KEY=... pnpm --filter @stackopolis/ai eval -- --confirm-cost` runs them against the real API and prints pass rate and token usage. It refuses to run without the key or without `--confirm-cost`.
+- Options: `--set teach-pip|hint|interview`, `--limit N` (cases per set), `--min-pass-rate 0.8` (exit code 1 below it).
+Run it before changing a prompt, a model or an effort setting, and keep the result with the change.

@@ -1,0 +1,14 @@
+{
+  "imports": {
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@^1.14.0",
+    "@stackopolis/ai": "../../../packages/ai/src/index.ts",
+    "@stackopolis/ai/anthropic": "../../../packages/ai/src/anthropic.ts",
+    "@stackopolis/api": "../../../services/api/src/index.ts",
+    "@stackopolis/game-core": "../../../packages/game-core/src/index.ts",
+    "@stackopolis/sim-engine": "../../../packages/sim-engine/src/index.ts",
+    "zod": "npm:zod@^3.25.76"
+  },
+  "unstable": [
+    "sloppy-imports"
+  ]
+}

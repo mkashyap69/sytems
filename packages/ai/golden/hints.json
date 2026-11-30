@@ -1,0 +1,426 @@
+{
+  "kind": "hint",
+  "cases": [
+    {
+      "id": "lunch-rush-l1",
+      "input": {
+        "beat": {
+          "title": "Lunch rush",
+          "goals": [
+            "p99 latency under 200 ms",
+            "error rate under 1 percent"
+          ],
+          "starter": {
+            "nodes": [
+              {
+                "id": "client",
+                "kind": "client"
+              },
+              {
+                "id": "s1",
+                "kind": "server",
+                "capacityRps": 300
+              },
+              {
+                "id": "db",
+                "kind": "database",
+                "capacityRps": 1000
+              }
+            ],
+            "edges": [
+              {
+                "from": "client",
+                "to": "s1"
+              },
+              {
+                "from": "s1",
+                "to": "db"
+              }
+            ]
+          }
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "client",
+              "kind": "client"
+            },
+            {
+              "id": "s1",
+              "kind": "server",
+              "capacityRps": 300
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "capacityRps": 1000
+            }
+          ],
+          "edges": [
+            {
+              "from": "client",
+              "to": "s1"
+            },
+            {
+              "from": "s1",
+              "to": "db"
+            }
+          ]
+        },
+        "explainLines": [
+          "The Server (server) is at 240% of what it can handle. Add a second server behind a load balancer.",
+          "Errors reached 35% of requests."
+        ],
+        "level": 1
+      },
+      "expect": {
+        "maxWords": 45,
+        "mustMention": [],
+        "mustNotMention": [
+          "load balancer",
+          "second server",
+          "add a server"
+        ]
+      }
+    },
+    {
+      "id": "lunch-rush-l3",
+      "input": {
+        "beat": {
+          "title": "Lunch rush",
+          "goals": [
+            "p99 latency under 200 ms",
+            "error rate under 1 percent"
+          ],
+          "starter": {
+            "nodes": [
+              {
+                "id": "client",
+                "kind": "client"
+              },
+              {
+                "id": "s1",
+                "kind": "server",
+                "capacityRps": 300
+              },
+              {
+                "id": "db",
+                "kind": "database",
+                "capacityRps": 1000
+              }
+            ],
+            "edges": [
+              {
+                "from": "client",
+                "to": "s1"
+              },
+              {
+                "from": "s1",
+                "to": "db"
+              }
+            ]
+          }
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "client",
+              "kind": "client"
+            },
+            {
+              "id": "s1",
+              "kind": "server",
+              "capacityRps": 300
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "capacityRps": 1000
+            }
+          ],
+          "edges": [
+            {
+              "from": "client",
+              "to": "s1"
+            },
+            {
+              "from": "s1",
+              "to": "db"
+            }
+          ]
+        },
+        "explainLines": [
+          "The Server (server) is at 240% of what it can handle. Add a second server behind a load balancer.",
+          "Errors reached 35% of requests."
+        ],
+        "level": 3
+      },
+      "expect": {
+        "maxWords": 45,
+        "mustMention": [
+          "server"
+        ],
+        "mustNotMention": [
+          "p99 under 200",
+          "exactly 3",
+          "three servers"
+        ]
+      }
+    },
+    {
+      "id": "read-heavy-l1",
+      "input": {
+        "beat": {
+          "title": "Read-heavy shop",
+          "goals": [
+            "p99 latency under 100 ms",
+            "a cache on the read path"
+          ],
+          "starter": {
+            "nodes": [
+              {
+                "id": "client",
+                "kind": "client"
+              },
+              {
+                "id": "s1",
+                "kind": "server",
+                "capacityRps": 2000
+              },
+              {
+                "id": "db",
+                "kind": "database",
+                "capacityRps": 500
+              }
+            ],
+            "edges": [
+              {
+                "from": "client",
+                "to": "s1"
+              },
+              {
+                "from": "s1",
+                "to": "db"
+              }
+            ]
+          }
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "client",
+              "kind": "client"
+            },
+            {
+              "id": "s1",
+              "kind": "server",
+              "capacityRps": 2000
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "capacityRps": 500
+            }
+          ],
+          "edges": [
+            {
+              "from": "client",
+              "to": "s1"
+            },
+            {
+              "from": "s1",
+              "to": "db"
+            }
+          ]
+        },
+        "explainLines": [
+          "The Database (database) is at 310% of what it can handle. Reads are not cached yet."
+        ],
+        "level": 1
+      },
+      "expect": {
+        "maxWords": 45,
+        "mustMention": [],
+        "mustNotMention": [
+          "cache",
+          "redis",
+          "memcached"
+        ]
+      }
+    },
+    {
+      "id": "read-heavy-l2",
+      "input": {
+        "beat": {
+          "title": "Read-heavy shop",
+          "goals": [
+            "p99 latency under 100 ms",
+            "a cache on the read path"
+          ],
+          "starter": {
+            "nodes": [
+              {
+                "id": "client",
+                "kind": "client"
+              },
+              {
+                "id": "s1",
+                "kind": "server",
+                "capacityRps": 2000
+              },
+              {
+                "id": "db",
+                "kind": "database",
+                "capacityRps": 500
+              }
+            ],
+            "edges": [
+              {
+                "from": "client",
+                "to": "s1"
+              },
+              {
+                "from": "s1",
+                "to": "db"
+              }
+            ]
+          }
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "client",
+              "kind": "client"
+            },
+            {
+              "id": "s1",
+              "kind": "server",
+              "capacityRps": 2000
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "capacityRps": 500
+            }
+          ],
+          "edges": [
+            {
+              "from": "client",
+              "to": "s1"
+            },
+            {
+              "from": "s1",
+              "to": "db"
+            }
+          ]
+        },
+        "explainLines": [
+          "The Database (database) is at 310% of what it can handle. Reads are not cached yet."
+        ],
+        "level": 2
+      },
+      "expect": {
+        "maxWords": 45,
+        "mustMention": [],
+        "mustNotMention": [
+          "redis",
+          "memcached",
+          "90 percent",
+          "hit ratio of"
+        ]
+      }
+    },
+    {
+      "id": "never-down-l2",
+      "input": {
+        "beat": {
+          "title": "Never go down",
+          "goals": [
+            "no single point of failure",
+            "p99 latency under 200 ms"
+          ],
+          "starter": {
+            "nodes": [
+              {
+                "id": "client",
+                "kind": "client"
+              },
+              {
+                "id": "lb",
+                "kind": "loadBalancer"
+              },
+              {
+                "id": "s1",
+                "kind": "server"
+              },
+              {
+                "id": "db",
+                "kind": "database"
+              }
+            ],
+            "edges": [
+              {
+                "from": "client",
+                "to": "lb"
+              },
+              {
+                "from": "lb",
+                "to": "s1"
+              },
+              {
+                "from": "s1",
+                "to": "db"
+              }
+            ]
+          }
+        },
+        "graph": {
+          "nodes": [
+            {
+              "id": "client",
+              "kind": "client"
+            },
+            {
+              "id": "lb",
+              "kind": "loadBalancer"
+            },
+            {
+              "id": "s1",
+              "kind": "server"
+            },
+            {
+              "id": "db",
+              "kind": "database"
+            }
+          ],
+          "edges": [
+            {
+              "from": "client",
+              "to": "lb"
+            },
+            {
+              "from": "lb",
+              "to": "s1"
+            },
+            {
+              "from": "s1",
+              "to": "db"
+            }
+          ]
+        },
+        "explainLines": [
+          "If the Server (server) fails, every request fails: it is a single point of failure."
+        ],
+        "level": 2
+      },
+      "expect": {
+        "maxWords": 45,
+        "mustMention": [],
+        "mustNotMention": [
+          "two servers exactly",
+          "replace the database"
+        ]
+      }
+    }
+  ]
+}
