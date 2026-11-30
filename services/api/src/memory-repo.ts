@@ -1,7 +1,7 @@
 import type { GameEvent, PlayerState } from '@stackopolis/game-core';
 import type { EventPosition, EventRepository } from './types';
 
-/** In-memory repository for tests and local experiments. Ids are unique across users, like the table. */
+/** In-memory repository for tests and local experiments. Ids are unique per user (primary key user_id, id), like the table. */
 export class InMemoryRepository implements EventRepository {
   readonly events = new Map<string, { userId: string; event: GameEvent; receivedAt: number }>();
   readonly states = new Map<string, PlayerState>();
@@ -9,8 +9,9 @@ export class InMemoryRepository implements EventRepository {
   async insertEvents(userId: string, events: readonly GameEvent[], receivedAt: number): Promise<string[]> {
     const out: string[] = [];
     for (const event of events) {
-      if (this.events.has(event.id)) continue;
-      this.events.set(event.id, { userId, event, receivedAt });
+      const k = `${userId}:${event.id}`;
+      if (this.events.has(k)) continue;
+      this.events.set(k, { userId, event, receivedAt });
       out.push(event.id);
     }
     return out;

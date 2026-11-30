@@ -38,6 +38,27 @@ describe('sync handler', () => {
     expect(repo.events.size).toBe(1);
   });
 
+  it('idempotency is per user: two users syncing the same event id both get it', async () => {
+    const repo = new InMemoryRepository();
+    const id = uuid();
+    const done = { id, type: 'OnboardingCompleted', at: NOW - H, dailyGoalMinutes: 10 };
+    const a = await sync(repo, [done], 'u1');
+    const b = await sync(repo, [{ ...done, dailyGoalMinutes: 20 }], 'u2');
+    expect(a.accepted).toEqual([id]);
+    expect(b.accepted).toEqual([id]);
+    expect(b.duplicate).toEqual([]);
+    expect(repo.events.size).toBe(2);
+    expect(a.state.settings).toMatchObject({ onboarded: true, dailyGoalMinutes: 10 });
+    expect(b.state.settings).toMatchObject({ onboarded: true, dailyGoalMinutes: 20 });
+    expect(repo.states.get('u2')).toEqual(b.state);
+    // the same user retrying is still a duplicate
+    const again = await sync(repo, [done], 'u1');
+    expect(again.duplicate).toEqual([id]);
+    expect(repo.events.size).toBe(2);
+    expect((await repo.listEvents('u1')).map((e) => e.id)).toEqual([id]);
+    expect((await repo.listEventsPage('u2', null, 10)).map((e) => e.id)).toEqual([id]);
+  });
+
   it('treats a repeated id inside one batch as duplicate', async () => {
     const repo = new InMemoryRepository();
     const e = ev();

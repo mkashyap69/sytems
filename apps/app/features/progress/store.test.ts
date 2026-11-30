@@ -188,6 +188,55 @@ describe('ensureDefaults', () => {
     expect(store.getSnapshot().state.settings).toMatchObject({ dailyGoalMinutes: 20, onboarded: true });
   });
 
+  it('a named event is one event per log, however often it is recorded', async () => {
+    const { store } = make();
+    await store.load();
+    const a = store.record({ name: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: 10 });
+    const b = store.record({ name: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: 10 });
+    expect(b.id).toBe(a.id);
+    expect(isUuid(a.id)).toBe(true);
+    expect(store.getSnapshot().events).toHaveLength(1);
+    expect('name' in a).toBe(false);
+  });
+
+  it('two logs give the same name different ids; a reload of one keeps its id', async () => {
+    const mk = (seed: number) => {
+      const fs = fakeStorage();
+      let n = seed;
+      const rand = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+      return { ...fs, store: createProgressStore({ storage: fs.storage, now: () => T0, rand }), rand };
+    };
+    const a = mk(1);
+    const b = mk(99);
+    await a.store.load();
+    await b.store.load();
+    ensureDefaults(a.store, 0);
+    ensureDefaults(b.store, 0);
+    const ida = a.store.getSnapshot().events[0]!.id;
+    const idb = b.store.getSnapshot().events[0]!.id;
+    expect(ida).not.toBe(idb);
+    await a.store.flush();
+    const again = createProgressStore({ storage: a.storage, now: () => T0, rand: () => 0.123 });
+    await again.load();
+    ensureDefaults(again, 0);
+    expect(again.getSnapshot().events.map((e) => e.id)).toEqual([ida]);
+  });
+
+  it('ids already stored are not changed, and an old unsalted name is not recorded again', async () => {
+    const legacyId = toEventId('default-timezone');
+    const other = '33333333-3333-4333-8333-333333333333';
+    const log = [
+      { id: legacyId, at: 1, type: 'TimezoneChanged', tz: 60 },
+      { id: other, at: 2, type: 'SessionStarted' },
+    ];
+    const { store, data } = make({ [EVENTS_KEY]: JSON.stringify(log) });
+    await store.load();
+    ensureDefaults(store, 60);
+    expect(store.getSnapshot().events.map((e) => e.id)).toEqual([legacyId, other]);
+    await store.flush();
+    expect(JSON.parse(data[EVENTS_KEY]!).map((e: { id: string }) => e.id)).toEqual([legacyId, other]);
+  });
+
   it('a level done today then a review due after a day', async () => {
     const { store, t } = make();
     await store.load();

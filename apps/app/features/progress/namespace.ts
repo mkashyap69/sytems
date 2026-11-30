@@ -9,7 +9,7 @@
 //  4. A device from before slots existed (no guest record) hands its single log to the first account that signs in.
 // What belongs to whom is decided only here; sync follows the same ids (see features/sync/session.ts).
 import { dedupeEvents, type GameEvent } from '@stackopolis/game-core';
-import { EVENTS_KEY, type ProgressStore } from './store';
+import { EVENTS_KEY, saltKeyFor, type ProgressStore } from './store';
 
 export interface SlotStorage {
   getItem(key: string): Promise<string | null>;
@@ -44,6 +44,9 @@ export function createProfileSlots(opts: { storage: SlotStorage; store: Pick<Pro
 
   async function adoptGuestLog(into: string) {
     const merged = dedupeEvents([...parse(await storage.getItem(into)), ...parse(await storage.getItem(GUEST_SLOT_KEY))]);
+    // The log's salt travels with it, so the named ids it made stay recognisable (an existing salt of the target wins).
+    const guestSalt = await storage.getItem(saltKeyFor(GUEST_SLOT_KEY));
+    if (guestSalt && (await storage.getItem(saltKeyFor(into))) === null) await storage.setItem(saltKeyFor(into), guestSalt);
     await storage.setItem(into, JSON.stringify(merged)); // copy first, empty the guest slot second: a crash in between repeats harmlessly
     await storage.setItem(GUEST_SLOT_KEY, '[]');
     await storage.removeItem(GUEST_USER_KEY);

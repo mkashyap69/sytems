@@ -189,7 +189,7 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
     // After the upgrade the log lives in the member's own slot, named by the (unchanged) user id.
     const local = (await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), `stackopolis.progress.events.v1.u.${guestId}`)) as { id: string }[];
     expect(local.length).toBeGreaterThan(0);
-    for (const e of local) expect(repo.events.has(e.id)).toBe(true); // the server has the whole local log
+    for (const e of local) expect(repo.events.has(`${guestId}:${e.id}`)).toBe(true); // the server has the whole local log
     expect(problems).toEqual([]);
   });
 
@@ -240,6 +240,10 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
     await until('guest level synced', () => allSentIds().includes(guestLevelIds[0]!));
     const guestUser = posts.find((x) => x.ids.includes(guestLevelIds[0]!))!.userId;
     expect(guestUser).not.toBe(bUser);
+    // Both players finished onboarding with the same fixed event names: neither copy may be dropped as a duplicate.
+    await until('both onboarded on the server', () => repo.states.get(bUser)?.settings.onboarded === true && repo.states.get(guestUser)?.settings.onboarded === true);
+    expect(repo.states.get(bUser)?.settings.onboarded).toBe(true);
+    expect(repo.states.get(guestUser)?.settings.onboarded).toBe(true);
 
     // Sign in to B on this device, straight from the guest's Profile.
     await t('show-signin').click();

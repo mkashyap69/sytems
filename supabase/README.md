@@ -1,6 +1,6 @@
 # Supabase
 
-Phase 1 backend: `profiles`, `progress_events` (append-only, id = client idempotency key) and `player_state` (server-derived cache), all with Row-Level Security.
+Phase 1 backend: `profiles`, `progress_events` (append-only, (user_id, id) = client idempotency key, per player) and `player_state` (server-derived cache), all with Row-Level Security.
 
 ## Local development
 1. Install the Supabase CLI and Docker.

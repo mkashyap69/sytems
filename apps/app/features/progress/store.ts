@@ -1,7 +1,7 @@
 // Append-only game-core event log, persisted through a key-value adapter. PlayerState = replay(events).
 // Pure of React and of platform code: storage, clock and id source are injected.
 import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState } from '@stackopolis/game-core';
-import { toEventId, uuidV4FromBytes } from '../ids/uuid';
+import { isUuid, toEventId, uuidV4FromBytes } from '../ids/uuid';
 
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
@@ -10,7 +10,15 @@ export interface KeyValueStorage {
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** An event as callers write it: id and time are filled in unless given. */
-export type NewEvent = DistributiveOmit<GameEvent, 'id' | 'at'> & { id?: string; at?: number };
+export type NewEvent = DistributiveOmit<GameEvent, 'id' | 'at'> & {
+  id?: string;
+  at?: number;
+  /**
+   * A fixed name for a one-off event (e.g. 'onboarding-completed'). The id becomes a UUID v5 of the log's random salt
+   * and the name: recording the name twice in one log is one event, but two players never share the id.
+   */
+  name?: string;
+};
 
 export interface ProgressSnapshot {
   ready: boolean;
@@ -43,6 +51,8 @@ export interface ProgressStore {
 }
 
 export const EVENTS_KEY = 'stackopolis.progress.events.v1';
+/** Where a log keeps its random salt (a UUID created once per log), next to the log itself. */
+export const saltKeyFor = (logKey: string) => `${logKey}.salt`;
 
 export function createId(now: number, rand: () => number = Math.random): string {
   return `${now.toString(36)}-${Math.floor(rand() * 0x7fffffff).toString(36)}`;
@@ -80,6 +90,7 @@ export function createProgressStore(opts: {
   const rand = opts.rand ?? Math.random;
   const newId = opts.newId ?? (() => uuidV4FromBytes(Array.from({ length: 16 }, () => Math.floor(rand() * 256))));
   let events: GameEvent[] = [];
+  let salt: string | null = null;
   let ready = false;
   let loading: Promise<void> | null = null;
   let snapshot: ProgressSnapshot = { ready, events, state: initialState() };
@@ -116,6 +127,18 @@ export function createProgressStore(opts: {
         } catch {
           // Unreadable storage: play on with a log that lasts this session.
         }
+        try {
+          const storedSalt = await opts.storage.getItem(saltKeyFor(key));
+          if (storedSalt && isUuid(storedSalt)) salt = storedSalt;
+        } catch {
+          // A fresh salt is made below.
+        }
+        salt ??= newId();
+        try {
+          await opts.storage.setItem(saltKeyFor(key), salt);
+        } catch {
+          // Unwritable storage: the salt lasts this session.
+        }
         // Older logs used readable ids; the sync server needs UUIDs. v5 of the old id keeps replays idempotent.
         stored = stored.map((e) => (toEventId(e.id) === e.id ? e : ({ ...e, id: toEventId(e.id) } as GameEvent)));
         // Events recorded while loading are kept after the stored ones.
@@ -135,7 +158,15 @@ export function createProgressStore(opts: {
     },
     record(input) {
       const at = input.at ?? clock();
-      const event = { ...input, at, id: input.id !== undefined ? toEventId(input.id) : newId() } as GameEvent;
+      const { name, ...rest } = input;
+      let id: string;
+      if (name !== undefined) {
+        salt ??= newId();
+        id = toEventId(`${salt}:${name}`);
+        // Logs from before salting used the unsalted name id: that counts as already recorded.
+        if (events.some((e) => e.id === toEventId(name))) return events.find((e) => e.id === toEventId(name))!;
+      } else id = rest.id !== undefined ? toEventId(rest.id) : newId();
+      const event = { ...rest, at, id } as GameEvent;
       if (events.some((e) => e.id === event.id)) return event;
       events = [...events, event];
       persist();
@@ -161,6 +192,7 @@ export function createProgressStore(opts: {
       resolveKey = undefined; // an explicit switch beats the restored key
       key = next;
       events = [];
+      salt = null;
       ready = false;
       loading = null;
       rebuild();
@@ -175,5 +207,5 @@ export function createProgressStore(opts: {
  * makes this safe to call on every start.
  */
 export function ensureDefaults(store: ProgressStore, tzOffsetMinutes: number): void {
-  store.record({ id: toEventId('default-timezone'), type: 'TimezoneChanged', tz: tzOffsetMinutes });
+  store.record({ name: 'default-timezone', type: 'TimezoneChanged', tz: tzOffsetMinutes });
 }

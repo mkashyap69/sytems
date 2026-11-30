@@ -59,7 +59,7 @@ export default function Onboarding() {
     // Save the time, then ask the system for permission (native), so the first schedule already has the answer.
     await savePrefs(nextPrefs);
     const permission = await enableReminders(nextPrefs.reminderTime).catch(() => 'denied' as const);
-    record({ id: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: goal ?? state.settings.dailyGoalMinutes });
+    record({ name: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: goal ?? state.settings.dailyGoalMinutes });
     telemetry.track('onboarding_completed', { daily_goal: goal ?? state.settings.dailyGoalMinutes, why: nextPrefs.why ?? 'skipped', reminder: nextPrefs.reminderTime !== null, reminder_permission: permission });
     void syncSoon('level');
     router.replace('/');
@@ -93,7 +93,7 @@ export default function Onboarding() {
           value={goal ?? state.settings.dailyGoalMinutes}
           onPick={setGoal}
           onNext={() => {
-            record({ id: 'onboarding-goal', type: 'DailyGoalChanged', dailyGoalMinutes: goal ?? state.settings.dailyGoalMinutes });
+            record({ name: 'onboarding-goal', type: 'DailyGoalChanged', dailyGoalMinutes: goal ?? state.settings.dailyGoalMinutes });
             next();
           }}
         />
@@ -256,7 +256,7 @@ function PlacementStep({ onNext }: { onNext: () => void }) {
             testID="onb-next"
             label="Start there"
             onPress={() => {
-              record({ id: 'onboarding-placement', type: 'PlacementCompleted', worldId: result.worldId, chapterId: result.chapterId });
+              record({ name: 'onboarding-placement', type: 'PlacementCompleted', worldId: result.worldId, chapterId: result.chapterId });
               onNext();
             }}
           />

@@ -40,10 +40,11 @@ export class SupabaseRepository implements EventRepository {
 
   async insertEvents(userId: string, events: readonly GameEvent[], receivedAt: number): Promise<string[]> {
     const rows = events.map((e) => eventToRow(userId, e, receivedAt));
-    // ignoreDuplicates => ON CONFLICT (id) DO NOTHING; select returns only inserted rows.
+    // ignoreDuplicates => ON CONFLICT (user_id, id) DO NOTHING; ids are unique per user, not globally.
+    // select returns only inserted rows.
     const { data, error } = await this.db
       .from('progress_events')
-      .upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
+      .upsert(rows, { onConflict: 'user_id,id', ignoreDuplicates: true })
       .select('id');
     if (error) throw new Error(`insert events: ${error.message}`);
     return (data as { id: string }[]).map((r) => r.id);

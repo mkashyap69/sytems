@@ -59,12 +59,30 @@ describe('supabase migrations', () => {
     expect(rows.rows).toHaveLength(1);
   });
 
-  it('id is unique so retries are no-ops with ON CONFLICT DO NOTHING', async () => {
+  it('the primary key is (user_id, id)', async () => {
+    const r = await db.query<{ col: string }>(
+      `select a.attname as col from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+       where i.indrelid = 'public.progress_events'::regclass and i.indisprimary order by array_position(i.indkey::int2[], a.attnum)`,
+    );
+    expect(r.rows.map((x) => x.col)).toEqual(['user_id', 'id']);
+  });
+
+  it('for one user the id is unique so retries are no-ops with ON CONFLICT (user_id, id) DO NOTHING', async () => {
     await expect(as(U1, () => insertEvent(E1, U1))).rejects.toThrow(/duplicate key/);
     const r = await as(U1, () =>
-      db.query(`insert into progress_events (id, user_id, type, client_at) values ($1, $2, 'SessionStarted', now()) on conflict (id) do nothing returning id`, [E1, U1]),
+      db.query(`insert into progress_events (id, user_id, type, client_at) values ($1, $2, 'SessionStarted', now()) on conflict (user_id, id) do nothing returning id`, [E1, U1]),
     );
     expect(r.rows).toHaveLength(0);
+  });
+
+  it('two users may use the same event id; each sees only their own row', async () => {
+    const r = await as(U2, () =>
+      db.query(`insert into progress_events (id, user_id, type, client_at) values ($1, $2, 'SessionStarted', now()) on conflict (user_id, id) do nothing returning id`, [E1, U2]),
+    );
+    expect(r.rows).toHaveLength(1);
+    expect((await as(U2, () => db.query('select user_id from progress_events where id = $1', [E1]))).rows).toEqual([{ user_id: U2 }]);
+    expect((await as(U1, () => db.query('select user_id from progress_events where id = $1', [E1]))).rows).toEqual([{ user_id: U1 }]);
+    await db.query('delete from progress_events where user_id = $1 and id = $2', [U2, E1]); // keep later tests as they were
   });
 
   it("a user cannot insert for, or read, someone else's events", async () => {

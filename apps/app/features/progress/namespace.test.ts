@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfileSlots, GUEST_SLOT_KEY, GUEST_USER_KEY, slotKeyForUser } from './namespace';
-import { createProgressStore } from './store';
+import { createProgressStore, saltKeyFor } from './store';
 
 function setup(initial: Record<string, string> = {}) {
   const data: Record<string, string> = { ...initial };
@@ -79,6 +79,21 @@ describe('per-user local logs', () => {
     await t.slots.select(null);
     expect(t.xp()).toBe(0);
     expect(t.data[GUEST_USER_KEY]).toBeUndefined();
+  });
+
+  it('an upgrade keeps the event ids and the salt, so a name stays one event', async () => {
+    const t = setup();
+    await t.store.load();
+    await t.slots.select(GUEST);
+    const first = t.store.record({ name: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: 10 });
+    await t.store.flush();
+    const salt = t.data[saltKeyFor(GUEST_SLOT_KEY)];
+    expect(salt).toBeTruthy();
+    await t.slots.select({ userId: 'guest-1', isAnonymous: false });
+    expect(t.data[saltKeyFor(slotKeyForUser('guest-1'))]).toBe(salt);
+    const again = t.store.record({ name: 'onboarding-completed', type: 'OnboardingCompleted', dailyGoalMinutes: 10 });
+    expect(again.id).toBe(first.id);
+    expect(t.store.getSnapshot().events.map((e) => e.id)).toEqual([first.id]);
   });
 
   it('a log from before slots existed goes to the first account that signs in', async () => {
