@@ -12,6 +12,7 @@ import type { AuthService } from '../account/types';
 import { config, syncSetup } from '../config/env';
 import { appNow } from '../progress/clock';
 import { progress, profileSlots } from '../progress';
+import { createEngagementApi, type EngagementApi } from '../engagement/api';
 import { createSessionSync } from './session';
 import { createClientSwitcher } from './switcher';
 import { serverDifferences } from './diff';
@@ -31,6 +32,9 @@ const switcher = createClientSwitcher(
       clock: { now: appNow, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) },
     }),
 );
+
+/** Leagues and Daily Incident calls for the signed-in user (guest answers for everyone else). */
+export const engagementApi: EngagementApi = createEngagementApi(() => switcher.current() as unknown as EngagementApi | null);
 
 export const scheduler: SyncScheduler | null = setup
   ? createSyncScheduler({

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core';
 import { AccountSection } from '../features/account/AccountSection';
@@ -21,6 +22,7 @@ const MASTERY_COLOR: Record<MasteryState, string> = {
 const CONCEPTS = Object.values(contentIndex.concept).map((c) => ({ id: c.id, title: c.title }));
 
 export default function Profile() {
+  const router = useRouter();
   const { state, now } = usePlayer();
   const share = useShareUsage();
   const info = streakInfo(state, now);
@@ -53,6 +55,15 @@ export default function Profile() {
           <Txt style={styles.sub}>levels done</Txt>
         </Card>
       </View>
+
+      <Card testID="profile-engagement">
+        <Txt style={{ fontWeight: '800' }}>Rewards</Txt>
+        <Txt testID="profile-bytes" style={styles.sub}>{`${state.bytes} Bytes to spend`}</Txt>
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Btn testID="open-achievements" small label="Achievements" onPress={() => router.push('/achievements')} />
+          <Btn testID="open-shop" small tone="sand" label="Shop" onPress={() => router.push('/shop')} />
+        </View>
+      </Card>
 
       <Card>
         <Txt style={{ fontWeight: '800' }}>Daily goal</Txt>

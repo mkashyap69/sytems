@@ -11,3 +11,4 @@ web-build/
 .claude/settings.local.json
 .claude/worktrees/
 dist-report/
+dist-engagement/

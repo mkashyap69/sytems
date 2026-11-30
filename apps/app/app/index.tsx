@@ -81,6 +81,14 @@ export default function Home() {
         />
       </View>
 
+      <Card testID="home-engagement">
+        <Txt style={{ fontWeight: '700' }}>Tonight in town</Txt>
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Btn testID="open-daily" small label="Daily Incident" onPress={() => router.push('/daily')} />
+          <Btn testID="open-leagues" small tone="sand" label="Leagues" onPress={() => router.push('/leagues')} />
+        </View>
+      </Card>
+
       <View style={{ alignItems: 'center', gap: 10 }}>
         <Btn
           testID="graphics-toggle"
