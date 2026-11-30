@@ -196,3 +196,131 @@ describe('outbox', () => {
     expect((await client.flush()).ok).toBe(true);
   });
 });
+
+describe('pull and hydrate', () => {
+  const sorted = (xs: GameEvent[]) => [...xs].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+
+  /** Fake GET /sync/events with cursor = index of the next event. Also accepts POST /sync. */
+  function pullServer(serverEvents: GameEvent[], pageCap = 500) {
+    const log = sorted(serverEvents);
+    const s = {
+      urls: [] as string[],
+      auth: [] as (string | null)[],
+      posted: [] as string[],
+      failNext: [] as (number | 'network')[],
+      handler: async (url: unknown, init?: RequestInit): Promise<Response> => {
+        const u = new URL(String(url));
+        const fail = s.failNext.shift();
+        if (fail === 'network') throw new TypeError('offline');
+        if (typeof fail === 'number') return new Response('{}', { status: fail });
+        if (init?.method === 'POST') {
+          const { events } = JSON.parse(String(init.body)) as { events: GameEvent[] };
+          s.posted.push(...events.map((e) => e.id));
+          let state = initialState();
+          for (const e of [...log, ...events]) state = reduce(state, e);
+          return new Response(JSON.stringify({ accepted: events.map((e) => e.id), duplicate: [], rejected: [], state, serverTime: 0 }));
+        }
+        s.urls.push(u.pathname + u.search);
+        s.auth.push(new Headers(init?.headers).get('authorization'));
+        const start = Number(u.searchParams.get('after') ?? 0);
+        const size = Math.min(Number(u.searchParams.get('limit') ?? 200), pageCap);
+        const events = log.slice(start, start + size);
+        const next = start + size < log.length ? String(start + size) : null;
+        let state = initialState();
+        for (const e of log) state = reduce(state, e);
+        return new Response(JSON.stringify({ events, nextCursor: next, state, serverTime: 42 }));
+      },
+    };
+    return s;
+  }
+  const mk = (server: ReturnType<typeof pullServer>) => {
+    const client = new ApiClient({ baseUrl: 'http://api', storage: new MemoryStorage(), fetch: server.handler as typeof fetch, clock: fakeClock() });
+    client.setAccount(account);
+    return client;
+  };
+
+  it('pullAll walks every page and reports each one', async () => {
+    const all = Array.from({ length: 7 }, ev);
+    const server = pullServer(all);
+    const client = mk(server);
+    const pages: number[] = [];
+    const r = await client.pullAll({ pageSize: 3, onPage: (evs, i) => pages.push(i * 100 + evs.length) });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.events.map((e) => e.id)).toEqual(sorted(all).map((e) => e.id));
+    expect(pages).toEqual([3, 103, 201]);
+    expect(server.urls).toEqual(['/sync/events?limit=3', '/sync/events?limit=3&after=3', '/sync/events?limit=3&after=6']);
+    expect(server.auth.every((a) => a === 'Bearer tok')).toBe(true);
+    expect(r.serverTime).toBe(42);
+  });
+
+  it('pullAll as guest does nothing; retries transient failures; reports 401', async () => {
+    const server = pullServer([ev()]);
+    const guest = new ApiClient({ baseUrl: 'http://api', storage: new MemoryStorage(), fetch: server.handler as typeof fetch });
+    expect(await guest.pullAll()).toMatchObject({ ok: false, reason: 'guest' });
+    expect(server.urls).toHaveLength(0);
+
+    const client = mk(server);
+    server.failNext = ['network', 503];
+    expect((await client.pullAll()).ok).toBe(true);
+    server.failNext = [401];
+    expect(await client.pullAll()).toMatchObject({ ok: false, reason: 'unauthorized' });
+  });
+
+  it('pulled events are never queued or re-sent', async () => {
+    const theirs = [ev(), ev()];
+    const server = pullServer(theirs);
+    const client = mk(server);
+    await client.enqueue(theirs[0]!); // queued locally before the pull
+    await client.pullAll();
+    expect(await client.pending()).toHaveLength(0);
+    await client.enqueue(theirs[1]!); // server already has it
+    expect(await client.pending()).toHaveLength(0);
+    await client.flush();
+    expect(server.posted).toEqual([]);
+  });
+
+  it('hydrate: empty local', async () => {
+    const theirs = [ev(), ev()];
+    const r = await mk(pullServer(theirs)).hydrate([]);
+    expect(r).toMatchObject({ ok: true, toUpload: [] });
+    if (r.ok) expect(r.events.map((e) => e.id)).toEqual(sorted(theirs).map((e) => e.id));
+  });
+
+  it('hydrate: empty server keeps everything queued for upload', async () => {
+    const mine = [ev(), ev()];
+    const server = pullServer([]);
+    const client = mk(server);
+    const r = await client.hydrate(mine);
+    expect(r).toMatchObject({ ok: true });
+    if (!r.ok) return;
+    expect(r.toUpload.sort()).toEqual(mine.map((e) => e.id).sort());
+    expect((await client.pending()).map((e) => e.id).sort()).toEqual(r.toUpload);
+    await client.flush();
+    expect(server.posted.sort()).toEqual(r.toUpload);
+  });
+
+  it('hydrate: overlap is a union without duplicates; only local-only is uploaded', async () => {
+    const shared = ev();
+    const theirs = ev();
+    const mine = ev();
+    const server = pullServer([shared, theirs]);
+    const client = mk(server);
+    const r = await client.hydrate([shared, mine]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.events.map((e) => e.id)).toEqual(sorted([shared, theirs, mine]).map((e) => e.id));
+    expect(r.toUpload).toEqual([mine.id]);
+    expect((await client.pending()).map((e) => e.id)).toEqual([mine.id]);
+    await client.flush();
+    expect(server.posted).toEqual([mine.id]);
+  });
+
+  it('hydrate propagates failure and leaves local events alone', async () => {
+    const server = pullServer([ev()]);
+    const client = mk(server);
+    server.failNext = [401];
+    expect(await client.hydrate([ev()])).toEqual({ ok: false, reason: 'unauthorized' });
+    expect(await client.pending()).toHaveLength(0);
+  });
+});

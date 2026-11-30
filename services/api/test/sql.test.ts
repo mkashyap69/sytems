@@ -99,3 +99,19 @@ describe('supabase migrations', () => {
     expect(upd.affectedRows).toBe(0);
   });
 });
+
+describe('keyset pagination index', () => {
+  it('(user_id, client_at, id) keyset query returns stable order across equal timestamps', async () => {
+    const ids = ['22222222-2222-4222-8222-000000000003', '22222222-2222-4222-8222-000000000001', '22222222-2222-4222-8222-000000000002'];
+    for (const id of ids) {
+      await db.query(`insert into progress_events (id, user_id, type, client_at) values ($1, $2, 'SessionStarted', '2026-02-01T00:00:00Z')`, [id, U2]);
+    }
+    const q = `select id from progress_events where user_id = $1
+      and (client_at > $2::timestamptz or (client_at = $2::timestamptz and id > $3::uuid))
+      order by client_at, id limit 2`;
+    const first = await db.query<{ id: string }>(q, [U2, '1970-01-01T00:00:00Z', '00000000-0000-0000-0000-000000000000']);
+    expect(first.rows.map((r) => r.id)).toEqual([ids[1], ids[2]]);
+    const next = await db.query<{ id: string }>(q, [U2, '2026-02-01T00:00:00Z', ids[2]]);
+    expect(next.rows.map((r) => r.id)).toEqual([ids[0]]);
+  });
+});

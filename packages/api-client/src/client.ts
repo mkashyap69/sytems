@@ -1,6 +1,17 @@
 import { initialState, replay } from '@stackopolis/game-core';
 import type { GameEvent, PlayerState } from '@stackopolis/game-core';
-import type { Account, ApiClientOptions, Clock, FlushResult, Rejection, SyncResponse } from './types';
+import type {
+  Account,
+  ApiClientOptions,
+  Clock,
+  FlushResult,
+  HydrateResult,
+  PullOptions,
+  PullResponse,
+  PullResult,
+  Rejection,
+  SyncResponse,
+} from './types';
 
 const realClock: Clock = { now: () => Date.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) };
 
@@ -11,6 +22,25 @@ interface Persisted {
   userId: string | null;
   /** Ids the server permanently refused. Kept so the app can surface them. */
   rejected: Rejection[];
+}
+
+const byAtThenId = (a: GameEvent, b: GameEvent) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** Union by id (server copy wins), ordered by (at, id). `localOnly` lists local ids the server lacks. */
+export function mergeEvents(
+  local: readonly GameEvent[],
+  server: readonly GameEvent[],
+): { events: GameEvent[]; localOnly: string[] } {
+  const byId = new Map<string, GameEvent>();
+  for (const e of server) byId.set(e.id, e);
+  const localOnly: string[] = [];
+  for (const e of local) {
+    if (!byId.has(e.id)) {
+      byId.set(e.id, e);
+      localOnly.push(e.id);
+    }
+  }
+  return { events: [...byId.values()].sort(byAtThenId), localOnly };
 }
 
 export class ApiClient {
@@ -145,9 +175,58 @@ export class ApiClient {
     return { ok: true, sent, rejected };
   }
 
-  private async postWithRetry(
-    batch: GameEvent[],
-  ): Promise<SyncResponse | { failure: 'offline' | 'unauthorized' | 'server-error' }> {
+  /**
+   * Download the whole server log, page by page. Stores the returned server state so pulled events
+   * are never re-sent (they are dropped from the outbox and enqueue() ignores them).
+   */
+  async pullAll(options: PullOptions = {}): Promise<PullResult> {
+    await this.load();
+    const events: GameEvent[] = [];
+    if (!this.account) return { ok: false, reason: 'guest', events };
+    let cursor: string | null = null;
+    let page = 0;
+    let last: PullResponse | null = null;
+    do {
+      const qs: string[] = [];
+      if (options.pageSize) qs.push(`limit=${options.pageSize}`);
+      if (cursor) qs.push(`after=${encodeURIComponent(cursor)}`);
+      const res = await this.requestWithRetry<PullResponse>(`/sync/events${qs.length ? `?${qs.join('&')}` : ''}`);
+      if ('failure' in res) return { ok: false, reason: res.failure, events };
+      events.push(...res.events);
+      options.onPage?.(res.events, page++);
+      last = res;
+      cursor = res.nextCursor;
+    } while (cursor);
+    this.data.server = last.state;
+    this.data.outbox = this.data.outbox.filter((e) => !last.state.seen[e.id]);
+    await this.persist();
+    return { ok: true, events, state: last.state, serverTime: last.serverTime };
+  }
+
+  /**
+   * New-device sign-in: pull the server log and merge it with the local one by id.
+   * Local-only events are queued for upload (call flush() next); server events are never re-sent.
+   */
+  async hydrate(localEvents: readonly GameEvent[], options: PullOptions = {}): Promise<HydrateResult> {
+    const pulled = await this.pullAll(options);
+    if (!pulled.ok) return { ok: false, reason: pulled.reason };
+    const { events, localOnly } = mergeEvents(localEvents, pulled.events);
+    const need = new Set(localOnly);
+    for (const e of events) if (need.has(e.id)) await this.enqueue(e);
+    return { ok: true, events, toUpload: localOnly, state: pulled.state };
+  }
+
+  private postWithRetry(batch: GameEvent[]) {
+    return this.requestWithRetry<SyncResponse>('/sync', {
+      method: 'POST',
+      body: JSON.stringify({ events: batch }),
+    });
+  }
+
+  private async requestWithRetry<T>(
+    path: string,
+    init: { method?: string; body?: string } = {},
+  ): Promise<T | { failure: 'offline' | 'unauthorized' | 'server-error' }> {
     const { maxRetries, baseDelayMs, maxDelayMs, clock, random } = this.opts;
     let failure: 'offline' | 'server-error' = 'offline';
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -157,13 +236,13 @@ export class ApiClient {
       }
       try {
         const token = await this.account!.getToken();
-        const r = await this.opts.fetch(`${this.opts.baseUrl}/sync`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-          body: JSON.stringify({ events: batch }),
+        const r = await this.opts.fetch(`${this.opts.baseUrl}${path}`, {
+          method: init.method ?? 'GET',
+          headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), authorization: `Bearer ${token}` },
+          ...(init.body ? { body: init.body } : {}),
         });
         if (r.status === 401 || r.status === 403) return { failure: 'unauthorized' };
-        if (r.status === 200) return (await r.json()) as SyncResponse;
+        if (r.status === 200) return (await r.json()) as T;
         if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
           return { failure: 'server-error' };
         }

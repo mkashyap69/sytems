@@ -32,6 +32,37 @@ export interface SyncResponse {
   serverTime: number;
 }
 
+/** Contract of GET {baseUrl}/sync/events?after=<cursor>&limit=<n>. */
+export interface PullResponse {
+  events: GameEvent[];
+  /** Opaque; pass back as `after`. null on the last page. */
+  nextCursor: string | null;
+  state: PlayerState;
+  serverTime: number;
+}
+
+export type PullResult =
+  | { ok: true; events: GameEvent[]; state: PlayerState; serverTime: number }
+  | { ok: false; reason: 'guest' | 'offline' | 'unauthorized' | 'server-error'; events: GameEvent[] };
+
+export interface PullOptions {
+  /** Called after each page is received, in order. */
+  onPage?: (events: GameEvent[], page: number) => void;
+  /** Page size, server caps at 500. */
+  pageSize?: number;
+}
+
+export type HydrateResult =
+  | {
+      ok: true;
+      /** Union of server and local events by id, ordered by (at, id). */
+      events: GameEvent[];
+      /** Ids of local events the server does not have (queued for upload). */
+      toUpload: string[];
+      state: PlayerState;
+    }
+  | { ok: false; reason: 'guest' | 'offline' | 'unauthorized' | 'server-error' };
+
 export interface ApiClientOptions {
   baseUrl: string;
   storage: KeyValueStorage;

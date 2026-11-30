@@ -1,4 +1,4 @@
-// Supabase Edge Function (Deno): POST /functions/v1/sync
+// Supabase Edge Function (Deno): POST /functions/v1/sync (upload), GET /functions/v1/sync/events (download)
 // Wires the tested handler in services/api to a service-role client. Not run in CI; see supabase/README.md.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 // Mapped to services/api/src/index.ts in ./deno.json (the repo's own code, bundled at deploy time).
@@ -29,7 +29,7 @@ const handle = createSyncRequestHandler({
 const CORS: Record<string, string> = {
   'access-control-allow-origin': Deno.env.get('SYNC_ALLOWED_ORIGIN') ?? '*',
   'access-control-allow-headers': 'authorization, content-type, apikey, x-client-info',
-  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
 };
 
 Deno.serve(async (req: Request): Promise<Response> => {

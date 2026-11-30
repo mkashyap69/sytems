@@ -150,3 +150,101 @@ describe('http wrapper', () => {
     expect(((await r.json()) as SyncResponse).accepted).toHaveLength(1);
   });
 });
+
+describe('pull (GET /sync/events)', () => {
+  const T = NOW - 2 * H;
+  const mk = (repo = new InMemoryRepository()) => ({
+    repo,
+    h: createSyncRequestHandler({
+      repo,
+      now: () => NOW,
+      authenticate: async (a) => (a === 'Bearer u1' ? 'u1' : a === 'Bearer u2' ? 'u2' : null),
+    }),
+  });
+  const get = (qs = '', auth: string | null = 'Bearer u1') =>
+    new Request(`http://x/sync/events${qs}`, { headers: auth ? { authorization: auth } : {} });
+  type Pull = { events: { id: string; at: number }[]; nextCursor: string | null; serverTime: number; state: { seen: Record<string, unknown> } };
+  const pull = async (h: (r: Request) => Promise<Response>, qs = '', auth: string | null = 'Bearer u1') => {
+    const r = await h(get(qs, auth));
+    return { status: r.status, body: (await r.json()) as Pull };
+  };
+
+  it('requires auth', async () => {
+    const { h } = mk();
+    expect((await pull(h, '', null)).status).toBe(401);
+    expect((await pull(h, '', 'Bearer bad')).status).toBe(401);
+  });
+
+  it('pages in (at, id) order with equal timestamps and no gaps or repeats', async () => {
+    const { repo, h } = mk();
+    const events = Array.from({ length: 7 }, (_, i) => ev({ at: T + (i < 5 ? 0 : 1000) }));
+    await sync(repo, [...events].reverse());
+    const expected = [...events].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)).map((e) => e.id);
+    const got: string[] = [];
+    let cursor: string | null = null;
+    let pages = 0;
+    do {
+      const qs: string = `?limit=3${cursor ? `&after=${cursor}` : ''}`;
+      const { status, body } = await pull(h, qs);
+      expect(status).toBe(200);
+      expect(body.serverTime).toBe(NOW);
+      expect(Object.keys(body.state.seen)).toHaveLength(7);
+      got.push(...body.events.map((e) => e.id));
+      cursor = body.nextCursor;
+      pages++;
+    } while (cursor);
+    expect(pages).toBe(3);
+    expect(got).toEqual(expected);
+  });
+
+  it('last page has null cursor when the count is an exact multiple', async () => {
+    const { repo, h } = mk();
+    await sync(repo, [ev(), ev()]);
+    const a = await pull(h, '?limit=2');
+    expect(a.body.events).toHaveLength(2);
+    expect(a.body.nextCursor).toBeNull();
+  });
+
+  it('caps limit at 500 and defaults when absent', async () => {
+    const { repo, h } = mk();
+    for (let i = 0; i < 3; i++) await sync(repo, Array.from({ length: 200 }, () => ev()));
+    const big = await pull(h, '?limit=100000');
+    expect(big.body.events).toHaveLength(500);
+    expect(big.body.nextCursor).not.toBeNull();
+    const rest = await pull(h, `?limit=100000&after=${big.body.nextCursor}`);
+    expect(rest.body.events).toHaveLength(100);
+    expect(rest.body.nextCursor).toBeNull();
+    expect((await pull(h)).body.events).toHaveLength(200);
+  });
+
+  it('only returns the caller events', async () => {
+    const { repo, h } = mk();
+    const mine = ev();
+    await sync(repo, [mine], 'u1');
+    await sync(repo, [ev(), ev()], 'u2');
+    const a = await pull(h);
+    expect(a.body.events.map((e) => e.id)).toEqual([mine.id]);
+    expect(Object.keys(a.body.state.seen)).toEqual([mine.id]);
+    expect((await pull(h, '', 'Bearer u2')).body.events).toHaveLength(2);
+  });
+
+  it('empty log gives empty page', async () => {
+    const { h } = mk();
+    const r = await pull(h);
+    expect(r.body.events).toEqual([]);
+    expect(r.body.nextCursor).toBeNull();
+  });
+
+  it('400 on bad cursor or limit', async () => {
+    const { h } = mk();
+    expect((await pull(h, '?after=garbage!!')).status).toBe(400);
+    expect((await pull(h, `?after=${btoa('1|not-a-uuid')}`)).status).toBe(400);
+    expect((await pull(h, '?limit=0')).status).toBe(400);
+    expect((await pull(h, '?limit=abc')).status).toBe(400);
+  });
+
+  it('other GET paths are 405', async () => {
+    const { h } = mk();
+    expect((await h(new Request('http://x/sync', { headers: { authorization: 'Bearer u1' } }))).status).toBe(405);
+  });
+});

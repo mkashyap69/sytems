@@ -1,5 +1,5 @@
 import type { GameEvent, PlayerState } from '@stackopolis/game-core';
-import type { EventRepository } from './types';
+import type { EventPosition, EventRepository } from './types';
 
 /**
  * Minimal structural slice of supabase-js that the adapter needs, so this package does not
@@ -64,6 +64,24 @@ export class SupabaseRepository implements EventRepository {
       out.push(...rows.map(rowToEvent));
       if (rows.length < PAGE) return out;
     }
+  }
+
+  async listEventsPage(userId: string, after: EventPosition | null, limit: number): Promise<GameEvent[]> {
+    let q = this.db
+      .from('progress_events')
+      .select('id,type,payload,client_at')
+      .eq('user_id', userId)
+      .order('client_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(limit);
+    if (after) {
+      // Keyset pagination on the (user_id, client_at, id) index. `id` is validated as a uuid by the caller.
+      const t = new Date(after.at).toISOString();
+      q = q.or(`client_at.gt.${t},and(client_at.eq.${t},id.gt.${after.id})`);
+    }
+    const { data, error } = await q;
+    if (error) throw new Error(`list events page: ${error.message}`);
+    return (data as Row[]).map(rowToEvent);
   }
 
   async saveState(userId: string, state: PlayerState, updatedAt: number): Promise<void> {
