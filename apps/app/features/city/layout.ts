@@ -139,10 +139,17 @@ export function mapViewBox(layout: Layout): { y0: number; h: number } {
 
 /** Buildings a request visits, in order. Reads stop at the cache when there is one; writes go to the database. */
 export function routeFor(layout: Layout, kind: 'read' | 'write'): LayoutNode[] {
-  const first = (k: string) => layout.nodes.find((n) => n.kind === k);
-  const order: string[] =
-    kind === 'read'
-      ? ['client', 'loadBalancer', 'server', first('cache') ? 'cache' : 'database']
-      : ['client', 'loadBalancer', 'server', 'database'];
-  return order.map(first).filter((n): n is LayoutNode => n !== undefined);
+  return routesFor(layout, kind)[0] ?? [];
+}
+
+/**
+ * One route per building of the busiest kind, spreading over all buildings of each kind round-robin (the gate
+ * splits evenly across its kitchens, so each added kitchen visibly carries Pips). Always at least one route.
+ */
+export function routesFor(layout: Layout, kind: 'read' | 'write'): LayoutNode[][] {
+  const all = (k: string) => layout.nodes.filter((n) => n.kind === k);
+  const last = kind === 'read' && all('cache').length > 0 ? 'cache' : 'database';
+  const stages = ['client', 'loadBalancer', 'server', last].map(all).filter((l) => l.length > 0);
+  const count = Math.max(1, ...stages.map((l) => l.length));
+  return Array.from({ length: count }, (_, i) => stages.map((l) => l[i % l.length]!));
 }

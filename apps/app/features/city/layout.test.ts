@@ -132,3 +132,24 @@ describe('routeFor', () => {
     expect(routeFor(placed, 'write').map((n) => n.id)).toEqual(['client', 'gate', 'kitchen', 'store']);
   });
 });
+
+describe('routesFor', () => {
+  it('spreads routes across every kitchen behind the gate', async () => {
+    const { routesFor } = await import('./layout');
+    const two = layoutGraph({
+      nodes: [
+        { id: 'client', kind: 'client', plainName: 'C', realName: 'C' },
+        { id: 'gate', kind: 'loadBalancer', plainName: 'G', realName: 'G' },
+        { id: 'k1', kind: 'server', plainName: 'K', realName: 'K' },
+        { id: 'k2', kind: 'server', plainName: 'K', realName: 'K' },
+        { id: 'store', kind: 'database', plainName: 'S', realName: 'S' },
+      ],
+      edges: [],
+    } as never);
+    const routes = routesFor(two, 'read');
+    expect(routes.map((r) => r.map((n) => n.id))).toEqual([
+      ['client', 'gate', 'k1', 'store'],
+      ['client', 'gate', 'k2', 'store'],
+    ]);
+  });
+});

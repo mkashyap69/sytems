@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { MutableRefObject, ReactElement } from 'react';
 import { kindDef, type ModelKey } from '../canvas/kinds';
-import { COLORS, routeFor, type Layout, type LayoutEdge, type LayoutNode, type Lot } from './layout';
+import { COLORS, routesFor, type Layout, type LayoutEdge, type LayoutNode, type Lot } from './layout';
 import { MAX_PIPS, type Frame } from './playback';
 import { Pip } from '../characters/Pip';
 import { moodToPose, type PipMood } from '../characters/pipFaces';
@@ -266,6 +266,7 @@ function mulberry32(seed: number) {
 
 interface PipState {
   kind: 'read' | 'write';
+  route: number; // which of the parallel routes (which kitchen) this Pip takes, round-robin
   s: number; // distance travelled along the route
   checked: number; // last node index passed
   waiting: boolean;
@@ -284,8 +285,11 @@ interface Path {
   lane: number;
 }
 
-function buildPath(layout: Layout, kind: 'read' | 'write'): Path {
-  const nodes = routeFor(layout, kind);
+function buildPaths(layout: Layout, kind: 'read' | 'write'): Path[] {
+  return routesFor(layout, kind).map((nodes) => buildPath(nodes, kind));
+}
+
+function buildPath(nodes: LayoutNode[], kind: 'read' | 'write'): Path {
   const cum = [0];
   for (let i = 1; i < nodes.length; i++) {
     cum.push(cum[i - 1]! + Math.hypot(nodes[i]!.x - nodes[i - 1]!.x, nodes[i]!.z - nodes[i - 1]!.z));
@@ -299,12 +303,16 @@ function Pips({ layout, frameRef, maxPips, stress }: { layout: Layout; frameRef:
   const mesh = useRef<THREE.InstancedMesh>(null);
   const geo = useBlock(0.42, 0.42, 0.42, 0.1);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const paths = useMemo(() => ({ read: buildPath(layout, 'read'), write: buildPath(layout, 'write') }), [layout]);
+  const paths = useMemo(() => ({ read: buildPaths(layout, 'read'), write: buildPaths(layout, 'write') }), [layout]);
   const rnd = useMemo(() => mulberry32(42), []);
   const pips = useMemo<PipState[]>(
-    () =>
-      Array.from({ length: MAX_PIPS }, (_, i) => ({
-        kind: i % 5 < 3 ? 'read' : 'write',
+    () => {
+      const seen = { read: 0, write: 0 };
+      return Array.from({ length: MAX_PIPS }, (_, i): PipState => {
+        const kind = i % 5 < 3 ? 'read' : 'write';
+        return {
+        kind,
+        route: seen[kind]++,
         s: rnd() * 20,
         checked: 0,
         waiting: false,
@@ -314,7 +322,9 @@ function Pips({ layout, frameRef, maxPips, stress }: { layout: Layout; frameRef:
         jitter: (rnd() - 0.5) * 0.5,
         phase: rnd() * Math.PI * 2,
         speedMul: 0.8 + rnd() * 0.4,
-      })),
+        };
+      });
+    },
     [rnd],
   );
 
@@ -335,7 +345,8 @@ function Pips({ layout, frameRef, maxPips, stress }: { layout: Layout; frameRef:
     const t = state.clock.elapsedTime;
     for (let i = 0; i < m.count; i++) {
       const p = pips[i]!;
-      const path = paths[p.kind];
+      const lanes = paths[p.kind];
+      const path = lanes[p.route % lanes.length]!;
       const last = path.nodes.length - 1;
       if (last < 1) continue;
       let x = 0;

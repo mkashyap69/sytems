@@ -1,8 +1,6 @@
 import type { BuildBeat } from '@stackopolis/content-schema';
-import {
-  buildGraph, buildScenario, evaluate, explain, simulate, toSimGoal,
-  type Evaluation, type Goal, type SimResult,
-} from '@stackopolis/sim-engine';
+import type { Evaluation, Goal, SimResult } from '@stackopolis/sim-engine';
+import { useEngine } from '../../engine/load';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import type { PipMood } from '../../characters/pipFaces';
@@ -29,13 +27,15 @@ interface Run {
   result: SimResult;
   evaluation: Evaluation;
   lines: string[];
+  /** Hard Mode was on when this run started. */
+  hard: boolean;
 }
 
 type Phase = 'build' | 'running' | 'result';
 
 interface Props {
   beat: BuildBeat;
-  onResult: (passed: boolean, stars: Stars) => void;
+  onResult: (passed: boolean, stars: Stars, hard: boolean) => void;
   onAdvance: () => void;
 }
 
@@ -46,6 +46,7 @@ const whyOk = (c: CanvasState, a: string, b: string) => connect(c, a, b).ok;
 type ViewKind = 'city' | 'map' | 'list';
 
 export function Build({ beat, onResult, onAdvance }: Props) {
+  const engine = useEngine();
   const [canvas, setCanvas] = useState<CanvasState>(() => createCanvas(beat.starter, beat.palette));
   const [view, setView] = useState<ViewKind>('city');
   const [selected, setSelected] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
   const finish = useCallback(() => {
     setPhase('result');
     const r = runRef.current;
-    if (r) onResultRef.current(r.evaluation.passed, r.evaluation.stars);
+    if (r) onResultRef.current(r.evaluation.passed, r.evaluation.stars, r.hard);
   }, []);
   const { frameRef, frame, skip } = usePlayback(run?.result ?? null, finish);
 
@@ -80,8 +81,8 @@ export function Build({ beat, onResult, onAdvance }: Props) {
   );
   const layout = useMemo(() => layoutGraph(spec, { lotKinds }), [spec, lotKinds]);
   const missing = useMemo(
-    () => missingForGoals(spec, beat.goals as Record<string, unknown>[], beat.scenario),
-    [spec, beat.goals, beat.scenario],
+    () => (engine ? missingForGoals(engine, spec, beat.goals as Record<string, unknown>[], beat.scenario) : []),
+    [engine, spec, beat.goals, beat.scenario],
   );
   const lockedNodes = useMemo(() => new Set(canvas.starter.nodes.map((n) => n.id)), [canvas.starter]);
   const lockedEdges = useMemo(() => new Set(canvas.starter.edges.map((e) => `${e.from}>${e.to}`)), [canvas.starter]);
@@ -183,11 +184,13 @@ export function Build({ beat, onResult, onAdvance }: Props) {
   };
 
   const runIt = () => {
+    if (!engine) return;
+    const { buildGraph, buildScenario, evaluate, explain, simulate, toSimGoal } = engine;
     const graph = buildGraph(spec);
     const goals = beat.goals.map((g) => toSimGoal(g as Record<string, unknown>)).filter((g): g is Goal => g !== undefined);
     const result = simulate(graph, buildScenario(beat.scenario), { seed: SEED });
     const evaluation = evaluate(graph, result, goals);
-    const next: Run = { result, evaluation, lines: explain(graph, result, { reliability: goals.some((g) => g.type === 'noSinglePointOfFailure') }) };
+    const next: Run = { result, evaluation, lines: explain(graph, result, { reliability: goals.some((g) => g.type === 'noSinglePointOfFailure') }), hard };
     runRef.current = next;
     setRun(next);
     setPhase('running');
@@ -245,6 +248,14 @@ export function Build({ beat, onResult, onAdvance }: Props) {
             <MapView layout={layout} frame={f} activeKind={activeKind} onLot={onLot} onNode={onNode} marks={marks} width={sceneW} />
           </View>
         ) : (
+          <View style={{ flex: 1 }}>
+            <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 4 }}>
+              <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
+                {(['city', 'map', 'list'] as const).map((v) => (
+              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? 'City' : v === 'map' ? 'Map' : 'List'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
+            ))}
+              </View>
+            </View>
           <ListBuilder
             nodes={spec.nodes}
             edges={spec.edges}
@@ -257,15 +268,18 @@ export function Build({ beat, onResult, onAdvance }: Props) {
             onConnect={doConnect}
             onCut={doCut}
           />
+          </View>
         )}
 
-        <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
+        {view !== 'list' && (
+          <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
           <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
             {(['city', 'map', 'list'] as const).map((v) => (
               <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? 'City' : v === 'map' ? 'Map' : 'List'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
             ))}
           </View>
-        </View>
+          </View>
+        )}
 
         {showBanner && (
           <View testID="map-banner" style={{ position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: C.card, borderRadius: 14, padding: 10, gap: 8, borderWidth: 1, borderColor: C.line }}>
@@ -357,7 +371,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
             </View>
           )}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Btn testID="run" label="Run rush hour" tone="good" onPress={runIt} style={{ flex: 1, minWidth: 160 }} />
+            <Btn testID="run" label="Run rush hour" tone="good" disabled={!engine} onPress={runIt} style={{ flex: 1, minWidth: 160 }} />
             <Btn testID="undo" small tone="sand" disabled={!canUndo(canvas)} label="Undo" onPress={doUndo} />
             <Btn testID="redo" small tone="sand" disabled={!canRedo(canvas)} label="Redo" onPress={doRedo} />
             {!hard && <Btn testID="missing-btn" small tone="sand" selected={showMissing} label={showMissing ? 'Hide what is missing' : 'What is missing?'} onPress={() => setShowMissing((v) => !v)} />}
@@ -388,7 +402,6 @@ export function Build({ beat, onResult, onAdvance }: Props) {
               </Txt>
               <StarRow stars={run.evaluation.stars} size={26} testID="stars" />
             </View>
-            {/* TODO(game-core): LevelCompleted has no field for Hard Mode yet. Until it does, the badge is UI state only. */}
             {hard && run.evaluation.passed && <Txt testID="hard-badge" style={{ fontSize: 14, fontWeight: '800', color: C.goodDark }}>Hard Mode badge earned: no hints, no missing list.</Txt>}
             {run.evaluation.results.map((r, i) => {
               const g = describeGoal(r);

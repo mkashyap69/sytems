@@ -10,6 +10,7 @@ import { layoutGraph, WIDE_CITY_SPACING } from '../features/city/layout';
 import { LazyMapView as MapView } from '../features/city/LazyMapView';
 import { usePlayback } from '../features/city/usePlayback';
 import { getWorld, useContent } from '../features/level/content';
+import { useEngine } from '../features/engine/load';
 import { hookGraph, runHook } from '../features/onboarding/hook';
 import { buildPlacementQuestions, recommendStart, type PlacementStart } from '../features/onboarding/placement';
 import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboarding/prefs';
@@ -118,9 +119,10 @@ function HookStep({ onNext }: { onNext: () => void }) {
   const [second, setSecond] = useState(false);
   const [done, setDone] = useState(false);
   const [view, setView] = useState<'city' | 'map'>('city');
-  const run = useMemo(() => runHook(second), [second]);
+  const engine = useEngine();
+  const run = useMemo(() => (engine ? runHook(engine, second) : null), [engine, second]);
   const layout = useMemo(() => layoutGraph(hookGraph(second), WIDE_CITY_SPACING), [second]);
-  const { frameRef, frame, skip } = usePlayback(run.result, () => setDone(true));
+  const { frameRef, frame, skip } = usePlayback(run?.result ?? null, () => setDone(true));
   const f = frame;
   const mood = !done ? 'running' : second ? 'pass' : 'fail';
   return (
@@ -153,8 +155,8 @@ function HookStep({ onNext }: { onNext: () => void }) {
         {!done
           ? 'Orders are rushing in...'
           : second
-            ? `Handled: ${(run.errorRate * 100).toFixed(0)}% failed orders. Splitting the work between servers is called load balancing.`
-            : `${(run.errorRate * 100).toFixed(0)}% of orders failed. One Kitchen cannot cook this fast.`}
+            ? `Handled: ${((run?.errorRate ?? 0) * 100).toFixed(0)}% failed orders. Splitting the work between servers is called load balancing.`
+            : `${((run?.errorRate ?? 0) * 100).toFixed(0)}% of orders failed. One Kitchen cannot cook this fast.`}
       </Txt>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {!second && <Btn testID="hook-add-kitchen" label="Add a second kitchen" tone="good" onPress={() => { setDone(false); setSecond(true); }} />}

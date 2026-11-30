@@ -1,14 +1,17 @@
 // "What is the town still missing?" Checks the current graph against the level's goals without simulating and
 // without naming the answer: it says what is not true yet (no road to the storeroom, one kitchen can stop the town),
 // never which building to add or where.
-import { buildGraph, readPathIncludes, singlePointsOfFailure, toSimGoal, type GoalSpec, type GraphSpec, type NodeKind } from '@stackopolis/sim-engine';
+import type { GoalSpec, GraphSpec, NodeKind } from '@stackopolis/sim-engine';
+import type { Engine } from '../engine/load';
 import { kindDef } from './kinds';
 
 export interface ScenarioEvents {
   events?: readonly { atSec: number; type: string; target?: string | undefined }[];
 }
 
-export function missingForGoals(spec: GraphSpec, goals: readonly GoalSpec[], scenario?: ScenarioEvents): string[] {
+/** Needs the loaded engine (see useEngine). */
+export function missingForGoals(engine: Engine, spec: GraphSpec, goals: readonly GoalSpec[], scenario?: ScenarioEvents): string[] {
+  const { buildGraph, readPathIncludes, singlePointsOfFailure, toSimGoal } = engine;
   const out: string[] = [];
   const graph = buildGraph(spec);
   const nameOf = (id: string) => spec.nodes.find((n) => n.id === id)?.plainName ?? id;

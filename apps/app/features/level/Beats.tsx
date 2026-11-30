@@ -10,7 +10,7 @@ interface Props {
   beat: Beat;
   step: number;
   onAdvance: () => void;
-  onBuildResult: (passed: boolean, stars: Stars) => void;
+  onBuildResult: (passed: boolean, stars: Stars, hard: boolean) => void;
   onAnswer: (correct: boolean) => void;
 }
 

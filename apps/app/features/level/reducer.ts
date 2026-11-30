@@ -17,6 +17,8 @@ export interface LevelState {
   /** Index of the build beat that gates progress, or -1. */
   buildIndex: number;
   buildPassed: boolean;
+  /** The build was cleared with Hard Mode on (any passing run). */
+  hard: boolean;
   stars: Stars;
   finished: boolean;
   /** Indexes of the scored beats (quiz, sortIt, sequenceIt). */
@@ -27,7 +29,7 @@ export interface LevelState {
 
 export type LevelAction =
   | { type: 'advance' }
-  | { type: 'buildResult'; passed: boolean; stars: Stars }
+  | { type: 'buildResult'; passed: boolean; stars: Stars; hard?: boolean }
   /** A scored answer on the current beat. */
   | { type: 'answered'; correct: boolean }
   | { type: 'restart' };
@@ -45,6 +47,7 @@ export function initLevel(beats: readonly BeatLike[]): LevelState {
     stepCounts: beats.map(stepCount),
     buildIndex: beats.findIndex((b) => b.type === 'build'),
     buildPassed: false,
+    hard: false,
     stars: 0,
     finished: false,
     scoredBeats: beats.flatMap((b, i) => (isScored(b.type) ? [i] : [])),
@@ -63,14 +66,14 @@ export function levelReducer(state: LevelState, action: LevelAction): LevelState
     }
     case 'buildResult': {
       if (!action.passed) return state;
-      return { ...state, buildPassed: true, stars: Math.max(state.stars, action.stars) as Stars };
+      return { ...state, buildPassed: true, hard: state.hard || action.hard === true, stars: Math.max(state.stars, action.stars) as Stars };
     }
     case 'answered': {
       if (action.correct) return state;
       return { ...state, wrong: { ...state.wrong, [state.beatIndex]: (state.wrong[state.beatIndex] ?? 0) + 1 } };
     }
     case 'restart':
-      return { ...state, beatIndex: 0, step: 0, buildPassed: false, stars: 0, finished: false, wrong: {} };
+      return { ...state, beatIndex: 0, step: 0, buildPassed: false, hard: false, stars: 0, finished: false, wrong: {} };
   }
 }
 

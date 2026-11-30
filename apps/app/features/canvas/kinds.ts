@@ -1,9 +1,10 @@
-// One registry for every building kind the canvas knows. Names, routing rank and allowed roads come from the
-// engine (NODE_KINDS), so they cannot drift. This file adds only what the engine does not know: where the kind's
+// One registry for every building kind the canvas knows. Names, routing rank and allowed roads come from a small
+// static copy of the engine's NODE_KINDS (registryData.ts, checked against the engine by a test). This file adds only what the engine does not know: where the kind's
 // column sits in the City and on the Map, which block model draws it, and the stem for generated ids.
 // To give a new engine kind its own look, add a VISUALS entry and a block model in features/city/SceneContents.tsx.
 // Kinds with no VISUALS entry (or no engine entry) still work: a generic labelled block in a shared column.
-import { NODE_KINDS, isEdgeAllowed, type NodeKind, type NodeSpec } from '@stackopolis/sim-engine';
+import type { NodeKind, NodeSpec } from '@stackopolis/sim-engine';
+import { KIND_DATA } from './registryData';
 
 /** Which block model draws the kind. 'generic' is a plain labelled block. */
 export type ModelKey = 'plaza' | 'gate' | 'kitchen' | 'shelf' | 'storeroom' | 'generic';
@@ -57,7 +58,7 @@ const VISUALS: Partial<Record<NodeKind, Visual>> = {
 
 const OTHER: Visual = v('other', 4.2, 71, 25, 'generic', 'block');
 
-const engineInfo = (kind: string) => (NODE_KINDS as Record<string, (typeof NODE_KINDS)[NodeKind] | undefined>)[kind];
+const engineInfo = (kind: string) => (KIND_DATA as Record<string, (typeof KIND_DATA)[NodeKind] | undefined>)[kind];
 
 /** The entry for a kind. Kinds the engine does not know get a generic one. */
 export function kindDef(kind: string): KindDef {
@@ -67,7 +68,7 @@ export function kindDef(kind: string): KindDef {
 }
 
 /** Kinds shown as a column even when empty, in routing order. */
-export const KNOWN_KINDS: string[] = (Object.keys(NODE_KINDS) as NodeKind[]).sort((a, b) => NODE_KINDS[a].rank - NODE_KINDS[b].rank);
+export const KNOWN_KINDS: string[] = (Object.keys(KIND_DATA) as NodeKind[]).sort((a, b) => KIND_DATA[a].rank - KIND_DATA[b].rank);
 
 /** Plain name and real term by kind. Use kindDef() for kinds that may not be registered. */
 export const KIND_REGISTRY: Record<string, KindDef> = Object.fromEntries(KNOWN_KINDS.map((k) => [k, kindDef(k)]));
@@ -79,5 +80,6 @@ export function newNodeSpec(kind: string, id: string, plainName?: string): NodeS
 
 /** Can a road run from this kind to that kind? Exactly when the engine routes traffic along it. */
 export function canRoad(from: string, to: string): boolean {
-  return engineInfo(from) !== undefined && engineInfo(to) !== undefined && isEdgeAllowed(from as NodeKind, to as NodeKind);
+  const a = engineInfo(from);
+  return a !== undefined && engineInfo(to) !== undefined && a.allowedTargets.includes(to as NodeKind);
 }

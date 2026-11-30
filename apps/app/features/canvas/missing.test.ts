@@ -1,5 +1,6 @@
 import type { GraphSpec } from '@stackopolis/sim-engine';
 import { describe, expect, it } from 'vitest';
+import * as engine from '@stackopolis/sim-engine';
 import { missingForGoals } from './missing';
 
 const spec: GraphSpec = {
@@ -13,7 +14,7 @@ const spec: GraphSpec = {
 
 describe('missingForGoals', () => {
   it('says what is not true yet without naming the fix', () => {
-    const m = missingForGoals(spec, [{ readPathIncludes: { kind: 'database' } }, { noSinglePointOfFailure: true }]);
+    const m = missingForGoals(engine, spec, [{ readPathIncludes: { kind: 'database' } }, { noSinglePointOfFailure: true }]);
     expect(m.join(' ')).toMatch(/Storeroom/);
     expect(m.join(' ')).toMatch(/no roads/);
     expect(m.join(' ')).not.toMatch(/connect|add/i);
@@ -21,12 +22,12 @@ describe('missingForGoals', () => {
 
   it('is quiet once the goals hold', () => {
     const done: GraphSpec = { nodes: spec.nodes, edges: [...spec.edges, { from: 'k', to: 's' }] };
-    expect(missingForGoals(done, [{ readPathIncludes: { kind: 'database' } }])).toEqual([]);
+    expect(missingForGoals(engine, done, [{ readPathIncludes: { kind: 'database' } }])).toEqual([]);
   });
 
   it('flags a crash target nothing can cover for', () => {
     const done: GraphSpec = { nodes: spec.nodes, edges: [...spec.edges, { from: 'k', to: 's' }] };
-    const m = missingForGoals(done, [{ survives: { eventType: 'crash' } }], { events: [{ atSec: 5, type: 'crash', target: 'k' }] });
+    const m = missingForGoals(engine, done, [{ survives: { eventType: 'crash' } }], { events: [{ atSec: 5, type: 'crash', target: 'k' }] });
     expect(m).toHaveLength(1);
   });
 });

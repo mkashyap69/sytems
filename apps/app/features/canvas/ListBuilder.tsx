@@ -35,7 +35,7 @@ export function ListBuilder({ nodes, edges, palette, lockedNodes, lockedEdges, e
   const nodeRows = [...nodes].sort((a, b) => kindDef(a.kind).tier - kindDef(b.kind).tier);
 
   return (
-    <ScrollView testID="list-view" contentContainerStyle={{ padding: 12, paddingTop: 56, gap: 8 }} style={{ backgroundColor: C.bg }}>
+    <ScrollView testID="list-view" contentContainerStyle={{ padding: 12, paddingTop: 12, gap: 8 }} style={{ backgroundColor: C.bg }}>
       <Heading>BUILDINGS</Heading>
       {nodeRows.map((n) => (
         <View key={n.id} testID={`list-node-${n.id}`} accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.card, borderRadius: 12, padding: 8, borderWidth: 1, borderColor: C.line }}>

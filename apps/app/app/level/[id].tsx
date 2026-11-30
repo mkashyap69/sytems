@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIRST_LEVEL_ID, getLevel, getLevelTitle, useContent } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
 import { xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
+import { isCapstoneLevel } from '../../features/level/capstone';
+import { getWorld } from '../../features/level/content';
 import { initLevel, levelReducer, levelStars, progressOf } from '../../features/level/reducer';
 import { devOverride, levelAccess } from '../../features/progress/guard';
 import { conceptForScored } from '../../features/level/scoring';
@@ -67,6 +69,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const startRemaining = useRef(getRemaining());
   const finished = useRef(false);
   const finalStars = levelStars(state);
+  const chapterTitle = getWorld(level.world)?.chapters.find((c) => c.id === level.chapter)?.title;
+  const capstone = isCapstoneLevel(level.id, level.chapter, chapterTitle);
   const answerCount = useRef(0);
 
   useEffect(() => {
@@ -95,6 +99,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
       stars: finalStars,
       xp: xpForLevel(finalStars),
       conceptIds: [...level.concepts],
+      ...(state.hard ? { hard: true } : {}),
+      ...(capstone ? { capstone: true } : {}),
     });
     finished.current = true;
     const minutes = elapsedSince(startRemaining.current) / 60;
@@ -156,7 +162,7 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
             beat={beat}
             step={state.step}
             onAdvance={() => dispatch({ type: 'advance' })}
-            onBuildResult={(passed, stars) => dispatch({ type: 'buildResult', passed, stars })}
+            onBuildResult={(passed, stars, hard) => dispatch({ type: 'buildResult', passed, stars, hard })}
             onAnswer={(correct) => {
               dispatch({ type: 'answered', correct });
               const scoredIndex = Math.max(0, state.scoredBeats.indexOf(state.beatIndex));
