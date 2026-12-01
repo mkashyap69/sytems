@@ -12,7 +12,7 @@ import { initLevel, levelReducer, levelStars, progressOf } from '../../features/
 import { devOverride, levelAccess } from '../../features/progress/guard';
 import { conceptForScored } from '../../features/level/scoring';
 import { randomUuid } from '../../platform/uuid';
-import { syncSoon } from '../../features/sync/runtime';
+import { syncSoon } from '../../features/services/loader';
 import { telemetry } from '../../features/telemetry';
 import { curriculum, record, progress as progressStore, usePlayer } from '../../features/progress';
 import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';

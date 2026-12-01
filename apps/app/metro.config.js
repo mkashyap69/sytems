@@ -14,12 +14,17 @@ if (!config.resolver.assetExts.includes('glb')) config.resolver.assetExts.push('
 //    (FlatList, SectionList, VirtualizedList) and the legacy controls (CheckBox, Switch, ProgressBar, TouchableOpacity,
 //    TouchableHighlight) are about 14 KB gzipped together, and nothing here uses them (screens use Pressable).
 const upstreamResolve = config.resolver.resolveRequest;
-const UNUSED_RNW_LISTS = /react-native-web[\\/]dist[\\/]exports[\\/](FlatList|SectionList|VirtualizedList|CheckBox|Switch|ProgressBar|TouchableHighlight|TouchableOpacity)[\\/]index\.js$/;
+const UNUSED_RNW_LISTS = /react-native-web[\\/]dist[\\/]exports[\\/](FlatList|SectionList|VirtualizedList|CheckBox|Switch|ProgressBar|TouchableHighlight|TouchableOpacity|Touchable|PanResponder)[\\/]index\.js$/;
+// expo-router parts for features this app does not use on web (the sitemap dev page, toast, header search bar, native
+// tabs, stack toolbar menus, the bottom tab bar views, and radix Slot used only by expo-router/ui). Animated, Image,
+// link previews and the rest of stack-utils ARE used by the Stack navigator and must stay. Static imports pull them in, and Metro does not tree-shake.
+const UNUSED_ROUTER_PARTS = /expo-router[\\/]build[\\/]((views[\\/](Sitemap|Toast))|react-navigation[\\/]elements[\\/]Header[\\/]HeaderSearchBar|native-tabs[\\/].*|layouts[\\/]stack-utils[\\/]toolbar[\\/].*|react-navigation[\\/]bottom-tabs[\\/]views[\\/].*)\.js$/;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolved = (upstreamResolve ?? context.resolveRequest)(context, moduleName, platform);
   if (platform !== 'web') return resolved;
+  if (moduleName === '@radix-ui/react-slot' && /[\\/]expo-router[\\/]/.test(context.originModulePath)) return { type: 'empty' };
   if (moduleName === 'react-native-svg' && /[\\/]posthog-react-native[\\/]/.test(context.originModulePath)) return { type: 'empty' };
-  if (resolved.type === 'sourceFile' && UNUSED_RNW_LISTS.test(resolved.filePath)) return { type: 'empty' };
+  if (resolved.type === 'sourceFile' && (UNUSED_RNW_LISTS.test(resolved.filePath) || UNUSED_ROUTER_PARTS.test(resolved.filePath))) return { type: 'empty' };
   return resolved;
 };
 

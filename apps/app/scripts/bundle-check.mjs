@@ -1,8 +1,8 @@
 // Fails if the JS Home needs on web is over budget, or pulls in a package that must stay lazy.
-// Usage: pnpm bundle:check [--skip-export]. The limit is 320 KB gzipped (target 300).
+// Usage: pnpm bundle:check [--skip-export]. The limit is 300 KB gzipped (routes sit near 290, leaving room for new features).
 import { analyze, exportWeb, kb, routeChunks } from './bundle-lib.mjs';
 
-const LIMIT = 320 * 1024;
+const LIMIT = 300 * 1024;
 const LAZY = ['three', '@react-three/fiber', 'posthog-react-native', '@sentry/react-native', '@supabase/supabase-js'];
 if (!process.argv.includes('--skip-export')) exportWeb();
 

@@ -11,7 +11,7 @@ import type { Engine } from '../engine/load';
 import { describeGoal } from '../level/goals';
 import { record, usePlayer } from '../progress';
 import { appNow } from '../progress/clock';
-import { engagementApi } from '../sync/runtime';
+import { engagementApi } from '../services/loader';
 import { Btn, Card, StarRow, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import {

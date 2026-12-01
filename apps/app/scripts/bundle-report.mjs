@@ -23,7 +23,7 @@ for (const c of chunks.filter((c) => c.raw > 20_000)) {
 const home = routeChunks(chunks, 'index.tsx');
 console.log('\nHome initial JS:');
 for (const c of home) console.log(`  ${kb(c.gzip).padStart(9)} gzip  ${c.file}`);
-console.log(`  total ${kb(home.reduce((s, c) => s + c.gzip, 0))} gzip (budget 300 KB, check fails above 320 KB)`);
+console.log(`  total ${kb(home.reduce((s, c) => s + c.gzip, 0))} gzip (budget 300 KB, check fails above 300 KB)`);
 const heavy = ['three', '@react-three/fiber', 'posthog-react-native', '@sentry/react-native', '@supabase/supabase-js'];
 const present = heavy.filter((h) => home.some((c) => c.modules.some((m) => m.group === h)));
 console.log(present.length ? `  heavy packages on the Home path: ${present.join(', ')}` : '  no three, r3f, PostHog, Sentry or supabase-js on the Home path');

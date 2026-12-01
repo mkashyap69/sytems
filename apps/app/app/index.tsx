@@ -6,8 +6,7 @@ import { FIRST_LEVEL_ID, getLevelTitle, loadContent } from '../features/level/co
 import { curriculum, usePlayer } from '../features/progress';
 import { homeSummary } from '../features/progress/viewModels';
 import { SESSION_SECONDS, formatTimer, useSessionRemaining } from '../features/session/session';
-import { ReminderBanner } from '../features/reminders/ReminderBanner';
-import { RestoringBanner } from '../features/sync/RestoringBanner';
+import { ReminderBanner, RestoringBanner } from '../features/services/lazy';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';

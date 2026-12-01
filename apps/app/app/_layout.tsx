@@ -1,13 +1,19 @@
 import { Stack } from 'expo-router';
-import { AchievementToasts } from '../features/engagement/AchievementToasts';
-import { AppServices } from '../features/telemetry/Bridge';
+import { useEffect, useState } from 'react';
+import { ServicesHost } from '../features/services/lazy';
 import { C, FONT } from '../features/ui/theme';
 
 export default function RootLayout() {
+  // Sync, telemetry bridge, reminders and achievement toasts live in one lazy chunk (features/services) that starts
+  // after first paint, so the first screen never waits for it.
+  const [services, setServices] = useState(false);
+  useEffect(() => {
+    const h = setTimeout(() => setServices(true), 0);
+    return () => clearTimeout(h);
+  }, []);
   return (
     <>
-    <AppServices />
-    <AchievementToasts />
+    {services && <ServicesHost />}
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: C.bg },

@@ -5,7 +5,7 @@ import { morningRounds, XP_PER_REVIEW, type CardState } from '@stackopolis/game-
 import { contentIndex, getConcept, useContent } from '../features/level/content';
 import { built, progress, record, usePlayer } from '../features/progress';
 import { buildQuestion, gradeAnswer, siblingsFor, type Question } from '../features/review/question';
-import { syncSoon } from '../features/sync/runtime';
+import { syncSoon } from '../features/services/loader';
 import { telemetry } from '../features/telemetry';
 import { Btn, Card, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';

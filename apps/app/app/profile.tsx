@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core';
-import { AccountSection } from '../features/account/AccountSection';
 import { contentIndex } from '../features/level/content';
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
-import { RestoringBanner } from '../features/sync/RestoringBanner';
+import { AccountSection, RestoringBanner } from '../features/services/lazy';
 import { setShareUsage, useShareUsage } from '../features/telemetry/consent';
 import { Btn, Card, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';

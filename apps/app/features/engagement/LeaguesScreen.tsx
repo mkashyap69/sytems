@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { appNow } from '../progress/clock';
-import { engagementApi } from '../sync/runtime';
+import { engagementApi } from '../services/loader';
 import { Btn, Card, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { loadLeagueView, setOptAndLoad, type LeagueView } from './leagueView';

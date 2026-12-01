@@ -15,10 +15,9 @@ import { hookGraph, runHook } from '../features/onboarding/hook';
 import { buildPlacementQuestions, recommendStart, type PlacementStart } from '../features/onboarding/placement';
 import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboarding/prefs';
 import { curriculum, record, usePlayer } from '../features/progress';
-import { enableReminders } from '../features/reminders/runtime';
+import { enableReminders, syncSoon } from '../features/services/loader';
 import { GOAL_CHOICES } from '../features/progress/viewModels';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
-import { syncSoon } from '../features/sync/runtime';
 import { telemetry } from '../features/telemetry';
 import { C } from '../features/ui/theme';
 

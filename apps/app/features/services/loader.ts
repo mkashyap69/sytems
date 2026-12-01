@@ -1,0 +1,36 @@
+// The only door to the heavy runtime (sync, accounts, hydration, engagement API client, reminders, telemetry bridge,
+// achievement toasts, banners). Everything behind `import('./index')` becomes ONE async chunk: Metro hoists modules that
+// two async chunks share into the eager __common chunk, so nothing outside this folder may import those modules
+// statically. Eager code uses this file (type-only imports and thin wrappers) instead.
+import type { EngagementApi } from '../engagement/api';
+import type { SyncReason } from '../sync/scheduler';
+
+export type Services = typeof import('./index');
+
+let pending: Promise<Services> | undefined;
+
+/** Loads the services chunk once. On native, Metro bundles it with the app and this resolves at once. */
+export function loadServices(): Promise<Services> {
+  pending ??= import('./index');
+  return pending;
+}
+
+/** Flush soon after something worth saving, such as a finished level. */
+export async function syncSoon(reason: SyncReason = 'level'): Promise<void> {
+  await (await loadServices()).syncSoon(reason);
+}
+
+/** The end of onboarding's reminder step: save the choice, then ask for permission (native) and schedule. */
+export async function enableReminders(reminderTime: string | null): Promise<'granted' | 'denied' | 'undetermined' | 'off'> {
+  if (reminderTime === null) return 'off';
+  return (await loadServices()).enableReminders(reminderTime);
+}
+
+/** Leagues and Daily Incident calls; the real client loads on first call. */
+export const engagementApi: EngagementApi = {
+  getLeague: async () => (await loadServices()).engagementApi.getLeague(),
+  setLeagueOptIn: async (optIn) => (await loadServices()).engagementApi.setLeagueOptIn(optIn),
+  getDailyIncident: async (date) => (await loadServices()).engagementApi.getDailyIncident(date),
+  submitDailyIncident: async (s) => (await loadServices()).engagementApi.submitDailyIncident(s),
+  getDailyIncidentLeaderboard: async (date) => (await loadServices()).engagementApi.getDailyIncidentLeaderboard(date),
+};
