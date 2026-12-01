@@ -5,12 +5,15 @@ import { handleGetLeague, handleLeagueOpt, refreshMemberXp } from './league';
 import type { LeagueRepository } from './league';
 import { handlePull } from './pull';
 import { handleSync } from './sync';
+import type { CommunityHandler } from './community/router';
 
 export interface ApiDeps extends HttpDeps {
   league: LeagueRepository;
   incidents: DailyIncidentRepository;
   /** Defaults to the sim-engine verifier. Tests inject fakes. */
   verify?: VerifySubmission;
+  /** Gallery, events, billing, social, teams and account routes (see community/router.ts). Tried first. */
+  community?: CommunityHandler;
 }
 
 const json = (status: number, body: unknown): Response =>
@@ -29,6 +32,10 @@ const json = (status: number, body: unknown): Response =>
  */
 export function createApiRequestHandler(deps: ApiDeps): (req: Request) => Promise<Response> {
   return async (req) => {
+    if (deps.community) {
+      const handled = await deps.community(req);
+      if (handled) return handled;
+    }
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '');
     const route = /(sync\/events|sync|league\/opt|league|daily-incident\/(?:today|submit|leaderboard))$/.exec(path)?.[1];

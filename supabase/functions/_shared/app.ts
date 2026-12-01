@@ -2,10 +2,12 @@
 // Imports resolve through each function's deno.json import map.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
+  SupabaseDb,
   SupabaseIncidentRepository,
   SupabaseLeagueRepository,
   SupabaseRepository,
   createApiRequestHandler,
+  createCommunityHandler,
 } from '@stackopolis/api';
 
 declare const Deno: {
@@ -25,23 +27,47 @@ export const admin = createClient(url, serviceKey, { auth: { persistSession: fal
 export const eventRepo = new SupabaseRepository(admin);
 export const leagueRepo = new SupabaseLeagueRepository(admin);
 
+const authenticate = async (authorization: string | null): Promise<string | null> => {
+  const jwt = /^Bearer\s+(.+)$/i.exec(authorization ?? '')?.[1];
+  if (!jwt) return null;
+  const { data, error } = await admin.auth.getUser(jwt);
+  return error || !data.user ? null : data.user.id;
+};
+
+export const db = new SupabaseDb(admin);
+
+// Gallery, events, billing webhooks, friends, guilds, reviews, teams, account. Secrets come from `supabase secrets set`.
+const community = createCommunityHandler({
+  db,
+  events: eventRepo,
+  now: () => Date.now(),
+  authenticate,
+  stripeWebhookSecret: Deno.env.get('STRIPE_WEBHOOK_SECRET'),
+  revenueCatWebhookSecret: Deno.env.get('REVENUECAT_WEBHOOK_SECRET'),
+  async deleteAuthUser(userId: string): Promise<void> {
+    const { error } = await admin.auth.admin.deleteUser(userId);
+    if (error) throw new Error(`deleteUser: ${error.message}`);
+  },
+  async userEmail(userId: string): Promise<string | null> {
+    const { data } = await admin.auth.admin.getUserById(userId);
+    return data.user?.email ?? null;
+  },
+  // mailer: not wired yet. Without it team invites return the token to the admin who made them.
+});
+
 const handle = createApiRequestHandler({
+  community,
   repo: eventRepo,
   league: leagueRepo,
   incidents: new SupabaseIncidentRepository(admin),
   now: () => Date.now(),
-  async authenticate(authorization: string | null): Promise<string | null> {
-    const jwt = /^Bearer\s+(.+)$/i.exec(authorization ?? '')?.[1];
-    if (!jwt) return null;
-    const { data, error } = await admin.auth.getUser(jwt);
-    return error || !data.user ? null : data.user.id;
-  },
+  authenticate,
 });
 
 const CORS: Record<string, string> = {
   'access-control-allow-origin': Deno.env.get('SYNC_ALLOWED_ORIGIN') ?? '*',
   'access-control-allow-headers': 'authorization, content-type, apikey, x-client-info',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
 };
 
 export async function serveApi(req: Request): Promise<Response> {

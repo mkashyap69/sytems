@@ -2,6 +2,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { AnthropicLlmClient } from '@stackopolis/ai/anthropic';
 import {
+  DbEntitlementProvider,
   SupabaseEntitlementProvider,
   SupabaseInterviewSessionRepository,
   SupabaseQuotaRepository,
@@ -9,7 +10,7 @@ import {
 } from '@stackopolis/api';
 import { LlmError } from '@stackopolis/ai';
 import type { LlmClient } from '@stackopolis/ai';
-import { admin, env, serve } from './app.ts';
+import { admin, db, env, serve } from './app.ts';
 
 export { serve };
 
@@ -30,7 +31,8 @@ const handle = createAiRequestHandler({
   now: () => Date.now(),
   quota: new SupabaseQuotaRepository(admin),
   sessions: new SupabaseInterviewSessionRepository(admin),
-  entitlements: new SupabaseEntitlementProvider(admin),
+  // Pro (own subscription or a team seat) gets the pro quotas; ai_entitlements still overrides single routes.
+  entitlements: new DbEntitlementProvider(db, new SupabaseEntitlementProvider(admin)),
   async authenticate(authorization: string | null): Promise<string | null> {
     const jwt = /^Bearer\s+(.+)$/i.exec(authorization ?? '')?.[1];
     if (!jwt) return null;

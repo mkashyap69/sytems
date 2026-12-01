@@ -1,6 +1,33 @@
 import { initialState, replay } from '@stackopolis/game-core';
 import type { GameEvent, PlayerState } from '@stackopolis/game-core';
 import type {
+  AccountExport,
+  BlockTarget,
+  BlockedPlayer,
+  Blueprint,
+  BlueprintSummary,
+  EventLeaderboard,
+  EventSubmitResponse,
+  Entitlements,
+  FriendRequests,
+  Friend,
+  Guild,
+  ModerationItem,
+  MyReviewRequest,
+  OpenReviewRequest,
+  ReportReason,
+  ReportTarget,
+  ReviewRatings,
+  SaveBlueprintRequest,
+  SeasonalEvent,
+  SharedBlueprint,
+  TeamInvite,
+  TeamMember,
+  TeamProgress,
+  TeamSummary,
+} from './community-types';
+import type { Graph } from './community-graph';
+import type {
   Account,
   ApiClientOptions,
   CallResult,
@@ -242,7 +269,7 @@ export class ApiClient {
 
   private async requestWithRetry<T>(
     path: string,
-    init: { method?: string; body?: string; finalOn429?: boolean } = {},
+    init: { method?: string; body?: string; finalOn429?: boolean; anonymous?: boolean } = {},
   ): Promise<T | { failure: 'offline' | 'unauthorized' | 'server-error'; status?: number; error?: string; body?: unknown }> {
     const { maxRetries, baseDelayMs, maxDelayMs, clock, random } = this.opts;
     let failure: 'offline' | 'server-error' = 'offline';
@@ -252,10 +279,10 @@ export class ApiClient {
         await clock.sleep(delay * (1 + random() * 0.25));
       }
       try {
-        const token = await this.account!.getToken();
+        const token = init.anonymous && !this.account ? null : await this.account!.getToken();
         const r = await this.opts.fetch(`${this.opts.baseUrl}${path}`, {
           method: init.method ?? 'GET',
-          headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), authorization: `Bearer ${token}` },
+          headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
           ...(init.body ? { body: init.body } : {}),
         });
         if (r.status === 401 || r.status === 403) return { failure: 'unauthorized' };
@@ -330,9 +357,156 @@ export class ApiClient {
       this.call('/ai/interview', { method: 'POST', body: JSON.stringify({ action: 'finish', sessionId }), finalOn429: true }),
   };
 
-  private async call<T>(path: string, init: { method?: string; body?: string; finalOn429?: boolean } = {}): Promise<CallResult<T>> {
+  // Phase 3 and 4: gallery, events, entitlements, friends, guilds, reviews, teams, account. Same auth, retry and
+  // CallResult rules as above. Refusals carry `error` (a machine code such as pro_required, guild_full,
+  // link_not_allowed) and `message` (plain words to show).
+
+  private post<T>(path: string, body?: unknown): Promise<CallResult<T>> {
+    return this.call<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
+  }
+  private del<T>(path: string, body?: unknown): Promise<CallResult<T>> {
+    return this.call<T>(path, { method: 'DELETE', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  }
+
+  /** Blueprint Gallery and Sandbox saves (origin 'sandbox'). */
+  readonly blueprints = {
+    save: (req: SaveBlueprintRequest): Promise<CallResult<BlueprintSummary>> => this.post('/blueprints', req),
+    list: async (): Promise<CallResult<BlueprintSummary[]>> => {
+      const r = await this.call<{ blueprints: BlueprintSummary[] }>('/blueprints');
+      return r.ok ? { ok: true, data: r.data.blueprints } : r;
+    },
+    get: (id: string): Promise<CallResult<Blueprint>> => this.call(`/blueprints/${encodeURIComponent(id)}`),
+    remove: (id: string): Promise<CallResult<{ deleted: true }>> => this.del(`/blueprints/${encodeURIComponent(id)}`),
+    /** Makes (or returns) the unguessable link token. Open it with `shared`. */
+    share: (id: string): Promise<CallResult<{ shareToken: string; sharePath: string }>> => this.post(`/blueprints/${encodeURIComponent(id)}/share`),
+    unshare: (id: string): Promise<CallResult<{ shared: false }>> => this.post(`/blueprints/${encodeURIComponent(id)}/unshare`),
+    /** Public read by share token. Works without an account. */
+    shared: (token: string): Promise<CallResult<SharedBlueprint>> => this.call(`/shared/${encodeURIComponent(token)}`, { anonymous: true }),
+    /** Copy a shared blueprint into my gallery. The copy credits the author by display name. */
+    remix: (token: string, title?: string): Promise<CallResult<BlueprintSummary>> =>
+      this.post(`/shared/${encodeURIComponent(token)}/remix`, title === undefined ? {} : { title }),
+  };
+
+  /** Seasonal events. Scoring is verified on the server, like the Daily Incident. */
+  readonly events = {
+    active: async (): Promise<CallResult<SeasonalEvent[]>> => {
+      const r = await this.call<{ events: SeasonalEvent[] }>('/events/active');
+      return r.ok ? { ok: true, data: r.data.events } : r;
+    },
+    join: (id: string): Promise<CallResult<{ joined: true }>> => this.post(`/events/${encodeURIComponent(id)}/join`),
+    submit: (id: string, submission: { graph: Graph; claimed: { stars: number; costPerMonth: number; p99Ms: number } }): Promise<CallResult<EventSubmitResponse>> =>
+      this.post(`/events/${encodeURIComponent(id)}/submit`, submission),
+    leaderboard: (id: string): Promise<CallResult<EventLeaderboard>> => this.call(`/events/${encodeURIComponent(id)}/leaderboard`),
+  };
+
+  /** What this player has paid for and which features it unlocks. Purchases happen in the store; the webhook updates this. */
+  getEntitlements(): Promise<CallResult<Entitlements>> {
+    return this.call('/me/entitlements');
+  }
+
+  readonly friends = {
+    code: (): Promise<CallResult<{ code: string }>> => this.call('/friends/code'),
+    request: (code: string): Promise<CallResult<{ status: 'pending' | 'accepted'; id: string }>> => this.post('/friends/requests', { code }),
+    requests: (): Promise<CallResult<FriendRequests>> => this.call('/friends/requests'),
+    accept: (id: string): Promise<CallResult<{ status: 'accepted' }>> => this.post(`/friends/requests/${encodeURIComponent(id)}/accept`),
+    decline: (id: string): Promise<CallResult<{ status: 'declined' }>> => this.post(`/friends/requests/${encodeURIComponent(id)}/decline`),
+    list: async (): Promise<CallResult<Friend[]>> => {
+      const r = await this.call<{ friends: Friend[] }>('/friends');
+      return r.ok ? { ok: true, data: r.data.friends } : r;
+    },
+    remove: (id: string): Promise<CallResult<{ removed: true }>> => this.del(`/friends/${encodeURIComponent(id)}`),
+  };
+
+  readonly blocks = {
+    add: (target: BlockTarget): Promise<CallResult<{ id: string }>> => this.post('/blocks', target),
+    list: async (): Promise<CallResult<BlockedPlayer[]>> => {
+      const r = await this.call<{ blocks: BlockedPlayer[] }>('/blocks');
+      return r.ok ? { ok: true, data: r.data.blocks } : r;
+    },
+    remove: (id: string): Promise<CallResult<{ removed: true }>> => this.del(`/blocks/${encodeURIComponent(id)}`),
+  };
+
+  readonly guilds = {
+    create: (name: string): Promise<CallResult<{ name: string; joinCode: string }>> => this.post('/guilds', { name }),
+    join: (code: string): Promise<CallResult<{ name: string }>> => this.post('/guilds/join', { code }),
+    /** My guild with its weekly XP board, or null. */
+    mine: async (): Promise<CallResult<Guild | null>> => {
+      const r = await this.call<{ guild: Guild | null }>('/guilds/mine');
+      return r.ok ? { ok: true, data: r.data.guild } : r;
+    },
+    leave: (): Promise<CallResult<{ left: true }>> => this.post('/guilds/leave'),
+    kick: (memberId: string): Promise<CallResult<{ removed: true }>> => this.del(`/guilds/members/${encodeURIComponent(memberId)}`),
+  };
+
+  /** Community design reviews of shared blueprints. */
+  readonly reviews = {
+    request: (blueprintId: string, note = ''): Promise<CallResult<{ id: string }>> => this.post('/reviews/requests', { blueprintId, note }),
+    open: async (): Promise<CallResult<OpenReviewRequest[]>> => {
+      const r = await this.call<{ requests: OpenReviewRequest[] }>('/reviews/requests/open');
+      return r.ok ? { ok: true, data: r.data.requests } : r;
+    },
+    mine: async (): Promise<CallResult<MyReviewRequest[]>> => {
+      const r = await this.call<{ requests: MyReviewRequest[] }>('/reviews/requests/mine');
+      return r.ok ? { ok: true, data: r.data.requests } : r;
+    },
+    leave: (requestId: string, review: { ratings: ReviewRatings; text: string }): Promise<CallResult<{ id: string }>> =>
+      this.post(`/reviews/requests/${encodeURIComponent(requestId)}/reviews`, review),
+    close: (requestId: string): Promise<CallResult<{ status: 'closed' }>> => this.post(`/reviews/requests/${encodeURIComponent(requestId)}/close`),
+  };
+
+  /** Report a post. Enough reports hide it until a moderator decides. */
+  report(target: ReportTarget, reason: ReportReason, note = ''): Promise<CallResult<{ status: 'received' | 'already_reported' }>> {
+    return this.post('/reports', { ...target, reason, note });
+  }
+
+  /** Moderator tools. Everyone else gets reason 'not-found'. */
+  readonly moderation = {
+    queue: async (): Promise<CallResult<ModerationItem[]>> => {
+      const r = await this.call<{ items: ModerationItem[] }>('/moderation/queue');
+      return r.ok ? { ok: true, data: r.data.items } : r;
+    },
+    decide: (targetType: ModerationItem['targetType'], targetId: string, action: 'restore' | 'remove'): Promise<CallResult<{ status: 'restored' | 'removed' }>> =>
+      this.post('/moderation/decisions', { targetType, targetId, action }),
+  };
+
+  /** Teams (B2B). Progress and member lists are for team admins; others get reason 'not-found'. */
+  readonly teams = {
+    create: (name: string): Promise<CallResult<{ id: string; name: string }>> => this.post('/teams', { name }),
+    mine: async (): Promise<CallResult<TeamSummary[]>> => {
+      const r = await this.call<{ teams: TeamSummary[] }>('/teams');
+      return r.ok ? { ok: true, data: r.data.teams } : r;
+    },
+    /** Returns `token` only when the server has no mailer (development). */
+    invite: (teamId: string, email: string, role: 'admin' | 'member' = 'member'): Promise<CallResult<{ id: string; expiresAt: string; token?: string }>> =>
+      this.post(`/teams/${encodeURIComponent(teamId)}/invites`, { email, role }),
+    invites: async (teamId: string): Promise<CallResult<TeamInvite[]>> => {
+      const r = await this.call<{ invites: TeamInvite[] }>(`/teams/${encodeURIComponent(teamId)}/invites`);
+      return r.ok ? { ok: true, data: r.data.invites } : r;
+    },
+    revokeInvite: (teamId: string, inviteId: string): Promise<CallResult<{ revoked: true }>> =>
+      this.del(`/teams/${encodeURIComponent(teamId)}/invites/${encodeURIComponent(inviteId)}`),
+    acceptInvite: (token: string): Promise<CallResult<{ id: string; name: string }>> => this.post('/teams/invites/accept', { token }),
+    members: async (teamId: string): Promise<CallResult<TeamMember[]>> => {
+      const r = await this.call<{ members: TeamMember[] }>(`/teams/${encodeURIComponent(teamId)}/members`);
+      return r.ok ? { ok: true, data: r.data.members } : r;
+    },
+    removeMember: (teamId: string, memberId: string): Promise<CallResult<{ removed: true }>> =>
+      this.del(`/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(memberId)}`),
+    setRole: (teamId: string, memberId: string, role: 'admin' | 'member'): Promise<CallResult<{ role: 'admin' | 'member' }>> =>
+      this.post(`/teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(memberId)}/role`, { role }),
+    leave: (teamId: string): Promise<CallResult<{ left: true }>> => this.post(`/teams/${encodeURIComponent(teamId)}/leave`),
+    progress: (teamId: string): Promise<CallResult<TeamProgress>> => this.call(`/teams/${encodeURIComponent(teamId)}/progress`),
+  };
+
+  /** Privacy. Export returns everything we hold as JSON. Delete needs the exact phrase and cannot be undone. */
+  readonly privacy = {
+    export: (): Promise<CallResult<AccountExport>> => this.call('/account/export'),
+    deleteAccount: (): Promise<CallResult<{ deleted: true }>> => this.del('/account', { confirm: 'DELETE MY ACCOUNT' }),
+  };
+
+  private async call<T>(path: string, init: { method?: string; body?: string; finalOn429?: boolean; anonymous?: boolean } = {}): Promise<CallResult<T>> {
     await this.load();
-    if (!this.account) return { ok: false, reason: 'guest' };
+    if (!this.account && !init.anonymous) return { ok: false, reason: 'guest' };
     const res = await this.requestWithRetry<T>(path, init);
     if (typeof res === 'object' && res !== null && 'failure' in res) {
       const f = res as { failure: 'offline' | 'unauthorized' | 'server-error'; status?: number; error?: string; body?: unknown };

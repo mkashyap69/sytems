@@ -75,3 +75,60 @@ The golden sets are in `packages/ai/golden` (15 Teach Pip, 5 hint, 3 interview s
 - `ANTHROPIC_API_KEY=... pnpm --filter @stackopolis/ai eval -- --confirm-cost` runs them against the real API and prints pass rate and token usage. It refuses to run without the key or without `--confirm-cost`.
 - Options: `--set teach-pip|hint|interview`, `--limit N` (cases per set), `--min-pass-rate 0.8` (exit code 1 below it).
 Run it before changing a prompt, a model or an effort setting, and keep the result with the change.
+
+## Phase 3 and 4: gallery, events, billing, social, teams, privacy
+
+Migrations `20260501000000_phase3_blueprints_events_billing.sql` and `20260601000000_phase4_social_teams_privacy.sql`. Row-level security is on for every table; players can read only their own rows and write nothing directly (every write is by the service role through the handlers). Tables that mention other players (`friendships`, `guild_members`, `org_members`) hide the user id columns from players with column grants. Tested with PGlite in `services/api/test/sql-community.test.ts` (constraints, RLS, the guild size trigger under parallel joins, cascade and anonymise on user delete, and the real `SupabaseDb` adapter plus handlers against the SQL). Handler rules are tested in `services/api/test/community.test.ts`.
+
+| Area | Tables |
+|------|--------|
+| Gallery and Sandbox | `blueprints` (origin `level` or `sandbox`, share token, remix credit by display name, moderation flags); public read function `get_shared_blueprint(token)` |
+| Events | `seasonal_events` (id, name, starts_at, ends_at, rules, reward), `seasonal_event_entries` (best verified result per player) |
+| Billing | `entitlements` (plan free or pro, source app_store, play, stripe or team, expires_at), `billing_events` (processed webhook ids) |
+| Social | `social_profiles` (friend code, `is_minor` hook), `friendships`, `blocks`, `guilds`, `guild_members` |
+| Reviews and moderation | `review_requests`, `design_reviews`, `reports`, `moderators` |
+| Teams | `orgs` (seats and plan set by billing), `org_members`, `org_invites` (token and email stored as SHA-256 hashes) |
+
+Edge functions. Each is the same router (`functions/_shared/app.ts`, logic in `services/api/src/community`), mounted by its first path segment, so deploy all of them:
+`supabase functions deploy blueprints shared events me friends blocks guilds reviews reports moderation teams account webhooks`.
+`shared` (public share links) and `webhooks` (signed by Stripe and RevenueCat) have `verify_jwt = false` in `config.toml`; all others keep JWT verification on.
+
+| Route | Notes |
+|-------|-------|
+| `POST /blueprints`, `GET /blueprints`, `GET` and `DELETE /blueprints/:id` | Save (graph validated: at most 40 nodes, 160 edges, 60 KB), list mine, delete. Max 100 per player. |
+| `POST /blueprints/:id/share`, `POST /blueprints/:id/unshare` | 192-bit random token; unsharing kills the link and closes open review requests |
+| `GET /shared/:token` (no sign-in), `POST /shared/:token/remix` | Public read returns the design and author display name only. Remix copies it into my gallery with a display-name credit |
+| `GET /events/active`, `POST /events/:id/join`, `POST /events/:id/submit`, `GET /events/:id/leaderboard` | Submit re-simulates with the event's scenario and seed (same `verifySubmission` and claim check as the Daily Incident) |
+| `GET /me/entitlements` | Plan, source, expiry, per-feature flags, freeze cap |
+| `POST /webhooks/stripe`, `POST /webhooks/revenuecat` | Signature verified, idempotent by event id, ignores older events |
+| `GET /friends/code`, `POST /friends/requests {code}`, `GET /friends/requests`, `POST /friends/requests/:id/accept` or `decline`, `GET /friends`, `DELETE /friends/:id` | Friends list shows display name, weekly XP and streak only |
+| `POST /blocks`, `GET /blocks`, `DELETE /blocks/:id` | Block by friendship id, review id or share token (never a user id) |
+| `POST /guilds`, `POST /guilds/join {code}`, `GET /guilds/mine`, `POST /guilds/leave`, `DELETE /guilds/members/:memberId` | Max 30 members (enforced by a trigger), one guild per player, roles owner and member, weekly XP board |
+| `POST /reviews/requests`, `GET /reviews/requests/open`, `GET /reviews/requests/mine`, `POST /reviews/requests/:id/reviews`, `POST /reviews/requests/:id/close` | Four criteria (clarity, scalability, reliability, cost) rated 1 to 5, plus 10 to 1000 characters of text |
+| `POST /reports`, `GET /moderation/queue`, `POST /moderation/decisions` | Moderator endpoints answer 404 to everyone else |
+| `POST /teams`, `GET /teams`, `POST /teams/:id/invites`, `GET /teams/:id/invites`, `DELETE /teams/:id/invites/:inviteId`, `POST /teams/invites/accept`, `GET /teams/:id/members`, `DELETE /teams/:id/members/:memberId`, `POST /teams/:id/members/:memberId/role`, `POST /teams/:id/leave`, `GET /teams/:id/progress` | Admin-only except create, list, accept and leave. Non-admins get 404 |
+| `GET /account/export`, `DELETE /account {confirm: "DELETE MY ACCOUNT"}` | Export as JSON; delete wipes the player's rows |
+
+### Gates (free versus pro)
+The core path stays free forever. A subscription (or a team seat) unlocks: AI mock interviews (pro quotas in `QUOTA_TIERS`, through `DbEntitlementProvider`, which the `ai` function now uses), Expeditions, unlimited streak freezes (free players hold at most 2), and Sprint mode. `GET /me/entitlements` returns the flags; server code calls `requireFeature(db, userId, feature, now)` (402 `pro_required`) to enforce a gate. The Expedition and Sprint routes do not exist yet, so they are not enforced server-side yet; the free interview taste (1 start a day) is unchanged.
+
+### Moderation rules
+- Free text (blueprint titles, review text, review request notes, guild names, team names, report notes) is trimmed, length limited, and rejected if it holds a link, a bare domain or an email address, or a word from a small blocked list (leetspeak and spacing tolerant). Display names that fail the same filter are shown as "Anonymous citizen".
+- Hooks in `CommunityDeps.hooks`: `canPostFreeText(userId)` (return false for minors; sharing and all public text then answers 422) and `extraTextCheck(text, kind)` for a classifier. `social_profiles.is_minor` is the column to drive it.
+- `POST /reports` takes one report per player and target. The third distinct reporter hides the post (`AUTO_HIDE_AFTER_REPORTS = 3`, override with `autoHideAfter`); a hidden blueprint's link stops working.
+- Moderators (rows in `moderators`, added by SQL: `insert into moderators (user_id) values ('<uuid>')`) see the queue and restore (visible again, never auto-hidden again) or remove (hidden for good, link dead).
+- Blocks hide the blocked player's reviews, requests and shared blueprints from the blocker and stop friend requests both ways.
+- No endpoint returns an email or another player's user id; other players appear as display names or opaque row ids.
+
+### Secrets
+- `STRIPE_WEBHOOK_SECRET`: the signing secret of the Stripe webhook endpoint (`whsec_...`). Point the endpoint at `<url>/functions/v1/webhooks/stripe` and send `customer.subscription.created`, `.updated` and `.deleted`. Create Checkout sessions with `subscription_data.metadata.user_id=<Supabase user id>`; for a team set `metadata.org_id=<org id>` instead (quantity becomes seats).
+- `REVENUECAT_WEBHOOK_SECRET`: in RevenueCat set the webhook URL to `<url>/functions/v1/webhooks/revenuecat` and its Authorization header to this secret (or sign the body with HMAC-SHA256 in `X-RevenueCat-Signature`). Use the Supabase user id as the RevenueCat app user id.
+- `supabase secrets set STRIPE_WEBHOOK_SECRET=... REVENUECAT_WEBHOOK_SECRET=...`. A webhook without its secret answers 503. No provider API keys are used.
+- Team invite emails: wire `mailer` in `functions/_shared/app.ts` (not wired yet). Without it, `POST /teams/:id/invites` returns the one-time token to the admin who made the invite.
+
+### Publishing an event and granting access by hand
+- Event: `insert into seasonal_events (id, name, starts_at, ends_at, rules, reward) values ('black-friday-2026', 'Black Friday Rush', '2026-11-27', '2026-11-30', '{"kind":"sim","brief":"...","scenario":{"title":"...","brief":"...","sim":{...},"goals":[...]},"seed":1234,"minStars":1}', '{"bytes":100,"badge":"black-friday-2026"}')`. Reward granting is left to the client (a `FreezeEarned`-style event); the leaderboard reports `rewardEarned`.
+- Team plan (until a Stripe org subscription does it): `update orgs set seats = 25, plan_expires_at = '2027-01-01' where id = '<org id>'`.
+
+### Privacy
+`GET /account/export` returns the player's rows, progress events and derived state as JSON. `DELETE /account` deletes their blueprints (with review requests and reports on them), friendships, blocks, guild seat (an owned guild passes to the longest-standing member or closes), entitlements, event entries and the rest, anonymises reviews they wrote (kept, shown as "Former citizen") and remix credits, then deletes the auth user, which removes progress events and the profile through the foreign keys. A last team admin with other members must hand over first (409 `transfer_admin`). Wire `deleteAuthUser` (done in `_shared/app.ts`). Rate limiting for these endpoints is not added yet.
