@@ -1,0 +1,204 @@
+// Community reviews: ask for a review of a shared design, browse open requests and review them (four scores plus words),
+// and read the reviews on my own designs. Links and rude words are refused by the server; its message is shown as is.
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import type { OpenReviewRequest } from '@stackopolis/api-client';
+import { Btn, Card, Txt } from '../ui/kit';
+import { C } from '../ui/theme';
+import { community } from './client';
+import { attempt, type FailureView } from './failure';
+import { ReportButton } from './Report';
+import { CRITERIA, REVIEW_TEXT, draftProblem, myRequestView, openRequestRow, readyReview, type Draft } from './reviews';
+import { CommunityFrame, FailureCard, Field, Loader, Message, Row, useLoad } from './ui';
+
+export function ReviewsScreen() {
+  const { ask } = useLocalSearchParams<{ ask?: string }>();
+  const mine = useLoad(() => attempt(community.reviews.mine()), []);
+  const open = useLoad(() => attempt(community.reviews.open()), []);
+  const designs = useLoad(() => attempt(community.blueprints.list()), []);
+  const refresh = () => {
+    mine.reload();
+    open.reload();
+    designs.reload();
+  };
+
+  return (
+    <CommunityFrame title="Design reviews" testID="reviews">
+      <Txt style={{ color: C.sub }}>Share a design, ask for feedback, and review other people's. Reviews score four things from 1 to 5 and say why. Be kind and specific; links are not allowed.</Txt>
+
+      <Card testID="ask-card">
+        <Txt style={{ fontWeight: '800' }}>Ask for a review</Txt>
+        <Loader state={designs.state} onRetry={designs.reload} testID="ask-loading">
+          {(list) => {
+            const sharable = list.filter((b) => b.shared && !b.hidden);
+            if (sharable.length === 0) return <Txt testID="ask-none" style={{ color: C.sub }}>Share one of your designs from the gallery first, then you can ask for a review of it.</Txt>;
+            return sharable.map((b) => <AskRow key={b.id} id={b.id} title={b.title} startOpen={ask === b.id} onAsked={refresh} />);
+          }}
+        </Loader>
+      </Card>
+
+      <Card testID="open-card">
+        <Txt style={{ fontWeight: '800' }}>Designs waiting for a review</Txt>
+        <Loader state={open.state} onRetry={open.reload} testID="open-loading">
+          {(list) => (list.length === 0 ? <Txt testID="open-empty" style={{ color: C.sub }}>Nothing is waiting right now.</Txt> : list.map((r) => <OpenRow key={r.id} req={r} onDone={refresh} />))}
+        </Loader>
+      </Card>
+
+      <Card testID="mine-card">
+        <Txt style={{ fontWeight: '800' }}>Reviews on my designs</Txt>
+        <Loader state={mine.state} onRetry={mine.reload} testID="mine-loading">
+          {(list) =>
+            list.length === 0 ? (
+              <Txt testID="mine-empty" style={{ color: C.sub }}>No requests yet.</Txt>
+            ) : (
+              list.map((r) => {
+                const v = myRequestView(r);
+                return (
+                  <View key={v.id} testID={`mine-${v.id}`} style={{ gap: 4, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
+                    <Txt style={{ fontWeight: '800' }}>{v.title}</Txt>
+                    <Txt style={{ fontSize: 13, color: C.sub }}>{`${v.status}, ${v.count}`}</Txt>
+                    {v.reviews.length > 0 && <Txt style={{ fontSize: 13 }}>{`Averages: ${v.averages.map((a) => `${a.label} ${a.value}`).join(', ')}`}</Txt>}
+                    {v.reviews.map((x) => (
+                      <View key={x.id} testID={`review-${x.id}`} style={{ gap: 2, backgroundColor: C.bg, borderRadius: 10, padding: 8 }}>
+                        <Txt style={{ fontWeight: '700' }}>{`${x.reviewer}: ${x.scores}`}</Txt>
+                        <Txt testID={`review-text-${x.id}`}>{x.text}</Txt>
+                        <ReportButton testID={`review-report-${x.id}`} target={{ targetType: 'review', targetId: x.id }} />
+                      </View>
+                    ))}
+                    {v.open && <CloseRow id={v.id} onDone={refresh} />}
+                  </View>
+                );
+              })
+            )
+          }
+        </Loader>
+      </Card>
+    </CommunityFrame>
+  );
+}
+
+function CloseRow({ id, onDone }: { id: string; onDone: () => void }) {
+  const [failure, setFailure] = useState<FailureView | null>(null);
+  return (
+    <>
+      <Btn
+        testID={`close-${id}`}
+        small
+        tone="sand"
+        label="Close this request"
+        onPress={() =>
+          void attempt(community.reviews.close(id)).then((r) => (r.ok ? onDone() : setFailure(r.failure)))
+        }
+      />
+      {failure && <FailureCard failure={failure} testID={`close-failure-${id}`} />}
+    </>
+  );
+}
+
+function AskRow({ id, title, startOpen, onAsked }: { id: string; title: string; startOpen: boolean; onAsked: () => void }) {
+  const [open, setOpen] = useState(startOpen);
+  const [note, setNote] = useState('');
+  const [failure, setFailure] = useState<FailureView | null>(null);
+  const [message, setMessage] = useState('');
+
+  const send = async () => {
+    setFailure(null);
+    const r = await attempt(community.reviews.request(id, note.trim()));
+    if (!r.ok) return setFailure(r.failure);
+    setOpen(false);
+    setMessage('Asked. Other players can review it now.');
+    onAsked();
+  };
+
+  return (
+    <View testID={`ask-${id}`} style={{ gap: 6 }}>
+      <Row>
+        <Txt style={{ flex: 1, minWidth: 140, fontWeight: '700' }}>{title}</Txt>
+        {!open && <Btn testID={`ask-open-${id}`} small label="Ask for a review" onPress={() => setOpen(true)} />}
+      </Row>
+      {open && (
+        <>
+          <Field testID={`ask-note-${id}`} label="What should reviewers look at? (optional)" value={note} onChangeText={setNote} multiline maxLength={300} />
+          <Btn testID={`ask-send-${id}`} small tone="good" label="Send request" onPress={() => void send()} />
+        </>
+      )}
+      <Message testID={`ask-message-${id}`} tone="good" text={message} />
+      {failure && <FailureCard failure={failure} testID={`ask-failure-${id}`} />}
+    </View>
+  );
+}
+
+function OpenRow({ req, onDone }: { req: OpenReviewRequest; onDone: () => void }) {
+  const router = useRouter();
+  const row = openRequestRow(req);
+  const [writing, setWriting] = useState(false);
+  return (
+    <View testID={`open-${row.id}`} style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
+      <Txt style={{ fontWeight: '800' }}>{row.title}</Txt>
+      <Txt style={{ fontSize: 13, color: C.sub }}>{`${row.by}, ${row.count}`}</Txt>
+      {row.note !== '' && <Txt style={{ fontSize: 14 }}>{`Note: ${row.note}`}</Txt>}
+      <Row>
+        <Btn testID={`open-view-${row.id}`} small tone="sand" label="View the design" onPress={() => router.push(`/shared/${row.token}`)} />
+        {row.canReview && !writing && <Btn testID={`open-review-${row.id}`} small label="Write a review" onPress={() => setWriting(true)} />}
+        {row.reviewedByMe && <Txt style={{ fontSize: 13, fontWeight: '700', color: C.goodDark }}>You reviewed this.</Txt>}
+      </Row>
+      {writing && <ReviewForm requestId={row.id} onDone={() => { setWriting(false); onDone(); }} />}
+      <ReportButton testID={`open-report-${row.id}`} target={{ targetType: 'review_request', targetId: row.id }} />
+    </View>
+  );
+}
+
+function ReviewForm({ requestId, onDone }: { requestId: string; onDone: () => void }) {
+  const [draft, setDraft] = useState<Draft>({ ratings: {}, text: '' });
+  const [problem, setProblem] = useState('');
+  const [failure, setFailure] = useState<FailureView | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const send = async () => {
+    const ready = readyReview(draft);
+    if (!ready) return setProblem(draftProblem(draft) ?? '');
+    setProblem('');
+    setFailure(null);
+    setBusy(true);
+    const r = await attempt(community.reviews.leave(requestId, ready));
+    setBusy(false);
+    if (!r.ok) return setFailure(r.failure);
+    onDone();
+  };
+
+  return (
+    <View testID={`review-form-${requestId}`} style={{ gap: 8, backgroundColor: C.bg, borderRadius: 12, padding: 10 }}>
+      {CRITERIA.map((c) => (
+        <View key={c.id} style={{ gap: 4 }}>
+          <Txt style={{ fontWeight: '700' }}>{`${c.label}: ${c.plain}`}</Txt>
+          <Row>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Btn
+                key={n}
+                testID={`rate-${c.id}-${n}`}
+                small
+                tone={draft.ratings[c.id] === n ? 'dark' : 'sand'}
+                selected={draft.ratings[c.id] === n}
+                label={String(n)}
+                accessibilityHint={`${c.label} score ${n} of 5`}
+                onPress={() => setDraft((d) => ({ ...d, ratings: { ...d.ratings, [c.id]: n } }))}
+              />
+            ))}
+          </Row>
+        </View>
+      ))}
+      <Field
+        testID="review-text"
+        label={`Your review (${REVIEW_TEXT.min} to ${REVIEW_TEXT.max} characters)`}
+        value={draft.text}
+        onChangeText={(text) => setDraft((d) => ({ ...d, text }))}
+        multiline
+        maxLength={REVIEW_TEXT.max + 50}
+      />
+      <Message testID="review-problem" tone="bad" text={problem} />
+      {failure && <FailureCard failure={failure} testID="review-failure" />}
+      <Btn testID="review-submit" small tone="good" label={busy ? 'Sending...' : 'Send review'} disabled={busy} onPress={() => void send()} />
+    </View>
+  );
+}

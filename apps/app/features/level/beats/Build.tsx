@@ -4,18 +4,21 @@ import type { Goal } from '@stackopolis/sim-engine';
 import { useCallback } from 'react';
 import { LazyBuildCanvas as BuildCanvas } from '../../canvas/LazyBuildCanvas';
 import { missingForGoals } from '../../canvas/missing';
+import { SaveDesign } from '../../community/lazy';
 import { Btn } from '../../ui/kit';
+import { getLevelTitle } from '../content';
 import type { Stars } from '../reducer';
 
 interface Props {
   beat: BuildBeat;
+  levelId?: string;
   onResult: (passed: boolean, stars: Stars, hard: boolean) => void;
   onAdvance: () => void;
 }
 
 const SEED = 7;
 
-export function Build({ beat, onResult, onAdvance }: Props) {
+export function Build({ beat, levelId, onResult, onAdvance }: Props) {
   const missing = useCallback(
     (engine: Parameters<typeof missingForGoals>[0], spec: Parameters<typeof missingForGoals>[1]) =>
       missingForGoals(engine, spec, beat.goals as Record<string, unknown>[], beat.scenario),
@@ -49,6 +52,7 @@ export function Build({ beat, onResult, onAdvance }: Props) {
             <Btn testID="try-again" label="Try again" onPress={tryAgain} />
           )}
           {run.evaluation.passed && <Btn small tone="sand" testID="run-again" label="Adjust and run again" onPress={tryAgain} />}
+          {run.evaluation.passed && levelId && <SaveDesign run={run} levelId={levelId} defaultTitle={`${getLevelTitle(levelId) ?? 'Level'} (my design)`.slice(0, 80)} openLabel="Save this design" testIDPrefix="level-save" />}
         </>
       )}
     />

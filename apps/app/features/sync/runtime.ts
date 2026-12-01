@@ -38,6 +38,30 @@ const switcher = createClientSwitcher(
 /** Leagues and Daily Incident calls for the signed-in user (guest answers for everyone else). */
 export const engagementApi: EngagementApi = createEngagementApi(() => switcher.current() as unknown as EngagementApi | null);
 
+let anonymous: ApiClient | null = null;
+/**
+ * The full client of whoever is signed in (guests are anonymous accounts, so they count). With nobody signed in, a client
+ * that can still open shared links; its other calls answer 'guest'. Null when sync is not configured. A page opened
+ * straight from a link waits a moment (up to 5 s) for the first sign-in to finish.
+ */
+export async function communityClient(): Promise<ApiClient | null> {
+  if (!setup) return null;
+  const pendingSignIn = () => {
+    const s = account.getState().status;
+    return s === 'starting' || ((s === 'guest' || s === 'member') && !switcher.current());
+  };
+  for (let waited = 0; waited < 5000 && pendingSignIn(); waited += 25) await new Promise((r) => setTimeout(r, 25));
+  const current = switcher.current() as unknown as ApiClient | null;
+  if (current) return current;
+  anonymous ??= new ApiClient({
+    baseUrl: setup.baseUrl,
+    storage,
+    namespace: 'stackopolis.sync.anonymous',
+    clock: { now: appNow, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) },
+  });
+  return anonymous;
+}
+
 export const scheduler: SyncScheduler | null = setup
   ? createSyncScheduler({
       client: switcher.client,
@@ -102,6 +126,11 @@ let enqueued: Promise<unknown> = Promise.resolve();
 onEventRecorded((e) => {
   if (scheduler) enqueued = enqueued.then(() => scheduler.enqueue(e)).catch(() => {});
 });
+
+/** After the server deleted the account: end the local sign-in (progress on this device stays). */
+export async function signOutLocal(): Promise<void> {
+  await account.signOut();
+}
 
 let started = false;
 export function startServices(): void {

@@ -7,7 +7,7 @@ import { LazyCityScene as CityScene } from '../city/LazyCityScene';
 import { kindDef } from './kinds';
 import { ListBuilder } from './ListBuilder';
 import {
-  MAX_PER_KIND, addNode, canRedo, canUndo, connect, createCanvas, disconnect, graphOf, isAddedEdge, isAddedNode, nodeById, redo, removeNode, undo,
+  MAX_PER_KIND, addNode, canRedo, canUndo, connect, createSeeded, disconnect, graphOf, isAddedEdge, isAddedNode, nodeById, redo, removeNode, undo,
   type CanvasState, type EditResult,
 } from './model';
 import { layoutGraph, mapViewBox } from '../city/layout';
@@ -44,6 +44,8 @@ export interface BuildCanvasProps {
   missing?: (engine: Engine, spec: GraphSpec) => string[];
   /** Offer Hard Mode (no hints, no missing list). Default true. */
   allowHard?: boolean;
+  /** Open on an existing design (a saved or shared blueprint). What the starter lacks is editable. */
+  seed?: GraphSpec;
   /** Called once playback of a run finishes. */
   onResult?: (run: BuildRun) => void;
   /** Buttons under the result (Continue, Try again, Submit...). */
@@ -54,9 +56,9 @@ const whyOk = (c: CanvasState, a: string, b: string) => connect(c, a, b).ok;
 
 type ViewKind = 'city' | 'map' | 'list';
 
-export function BuildCanvas({ starter, palette, prompt, hints = [], execute, missing: missingFor, allowHard = true, onResult, renderResultActions }: BuildCanvasProps) {
+export function BuildCanvas({ starter, palette, prompt, hints = [], execute, missing: missingFor, allowHard = true, seed, onResult, renderResultActions }: BuildCanvasProps) {
   const engine = useEngine();
-  const [canvas, setCanvas] = useState<CanvasState>(() => createCanvas(starter, palette));
+  const [canvas, setCanvas] = useState<CanvasState>(() => createSeeded(starter, palette, seed));
   const [view, setView] = useState<ViewKind>('city');
   const [selected, setSelected] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);

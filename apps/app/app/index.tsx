@@ -90,6 +90,7 @@ export default function Home() {
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Btn testID="open-daily" small label="Daily Incident" onPress={() => router.push('/daily')} />
           <Btn testID="open-leagues" small tone="sand" label="Leagues" onPress={() => router.push('/leagues')} />
+          <Btn testID="open-community" small tone="sand" label="Community" onPress={() => router.push('/community')} />
         </View>
       </Card>
 

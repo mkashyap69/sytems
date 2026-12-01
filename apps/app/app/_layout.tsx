@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { ServicesHost } from '../features/services/lazy';
 import { C, FONT } from '../features/ui/theme';
 
+/** The Phase 3-4 community screens (features/community); all draw their own header. */
+const COMMUNITY_ROUTES = ['community', 'sandbox', 'gallery', 'shared/[token]', 'events', 'event/[id]', 'plans', 'friends', 'guild', 'reviews', 'teams', 'team/[id]', 'team-invite/[token]', 'your-data'];
+
 export default function RootLayout() {
   // Sync, telemetry bridge, reminders and achievement toasts live in one lazy chunk (features/services) that starts
   // after first paint, so the first screen never waits for it.
@@ -33,6 +36,9 @@ export default function RootLayout() {
       <Stack.Screen name="shop" options={{ headerShown: false }} />
       <Stack.Screen name="leagues" options={{ headerShown: false }} />
       <Stack.Screen name="daily" options={{ headerShown: false }} />
+      {COMMUNITY_ROUTES.map((name) => (
+        <Stack.Screen key={name} name={name} options={{ headerShown: false }} />
+      ))}
       <Stack.Screen name="map" options={{ title: 'Map' }} />
       <Stack.Screen name="dev/pip" options={{ title: 'Pip (dev)' }} />
     </Stack>
