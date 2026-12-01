@@ -35,6 +35,9 @@ importers:
       '@stackopolis/content-schema':
         specifier: workspace:*
         version: link:../../packages/content-schema
+      '@stackopolis/dojo':
+        specifier: workspace:*
+        version: link:../../packages/dojo
       '@stackopolis/game-core':
         specifier: workspace:*
         version: link:../../packages/game-core
@@ -99,6 +102,9 @@ importers:
         specifier: ^0.187.0
         version: 0.187.0
     devDependencies:
+      '@stackopolis/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@stackopolis/api':
         specifier: workspace:*
         version: link:../../services/api

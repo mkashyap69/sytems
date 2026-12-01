@@ -1,0 +1,43 @@
+// One gate or placement question: quiz, true or false, or an estimate. Calls onAnswer once with the pick.
+import type { GateQuestion as Q } from '@stackopolis/content-schema';
+import type { GateAnswer } from '@stackopolis/dojo/gate';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { EstimateField } from '../estimate/EstimateField';
+import { scaleFor } from '../estimate/logScale';
+import { Btn, Card, Txt } from '../ui/kit';
+
+interface Props {
+  q: Q;
+  onAnswer: (a: GateAnswer) => void;
+}
+
+export function GateQuestionView({ q, onAnswer }: Props) {
+  const [guess, setGuess] = useState<number | null>(null);
+  if (q.kind === 'quiz')
+    return (
+      <View style={{ gap: 10 }}>
+        <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.prompt}</Txt>
+        {q.choices.map((c, i) => (
+          <Btn key={i} testID={`gq-choice-${i}`} tone="sand" label={c} onPress={() => onAnswer(i)} />
+        ))}
+      </View>
+    );
+  if (q.kind === 'trueFalse')
+    return (
+      <View style={{ gap: 10 }}>
+        <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.statement}</Txt>
+        <Btn testID="gq-true" tone="sand" label="True" onPress={() => onAnswer(true)} />
+        <Btn testID="gq-false" tone="sand" label="False" onPress={() => onAnswer(false)} />
+      </View>
+    );
+  return (
+    <View style={{ gap: 10 }}>
+      <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.prompt}</Txt>
+      <Card>
+        <EstimateField id={`gq-${q.id}`} scale={scaleFor({ accepted: q.accepted })} unit={q.unit} value={guess} onChange={setGuess} />
+      </Card>
+      <Btn testID="gq-answer" label="Answer" disabled={guess === null} onPress={() => guess !== null && onAnswer(guess)} />
+    </View>
+  );
+}

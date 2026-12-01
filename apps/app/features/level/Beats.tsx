@@ -1,9 +1,14 @@
 import type { Beat } from '@stackopolis/content-schema';
 import type { Stars } from './reducer';
 import { Build } from './beats/Build';
+import { ConfigPuzzle } from './beats/ConfigPuzzle';
+import { LazyEstimationSprint } from '../practice/lazy';
+import { FollowPip } from './beats/FollowPip';
 import { PictureCards } from './beats/PictureCards';
 import { PocketIt } from './beats/PocketIt';
 import { Gremlin, Quiz, SequenceIt, SortIt, Tradeoff } from './beats/Quizzes';
+import { SpeedRound } from './beats/SpeedRound';
+import { SpotTheFlaw } from './beats/SpotTheFlaw';
 import { Story } from './beats/Story';
 
 interface Props {
@@ -11,7 +16,8 @@ interface Props {
   step: number;
   onAdvance: () => void;
   onBuildResult: (passed: boolean, stars: Stars, hard: boolean) => void;
-  onAnswer: (correct: boolean) => void;
+  /** One scored answer. `conceptId` names the concept when the item knows its own (speed round items). */
+  onAnswer: (correct: boolean, conceptId?: string) => void;
 }
 
 export function BeatView({ beat, step, onAdvance, onBuildResult, onAnswer }: Props) {
@@ -34,6 +40,16 @@ export function BeatView({ beat, step, onAdvance, onBuildResult, onAnswer }: Pro
       return <SortIt beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
     case 'sequenceIt':
       return <SequenceIt beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
+    case 'followPip':
+      return <FollowPip beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
+    case 'spotTheFlaw':
+      return <SpotTheFlaw beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
+    case 'configPuzzle':
+      return <ConfigPuzzle beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
+    case 'estimationSprint':
+      return <LazyEstimationSprint beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
+    case 'speedRound':
+      return <SpeedRound beat={beat} onAdvance={onAdvance} onAnswer={onAnswer} />;
   }
 }
 

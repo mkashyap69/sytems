@@ -1,22 +1,31 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { getLevelTitle, getWorld } from '../features/level/content';
-import { curriculum, usePlayer } from '../features/progress';
+import { contentIndex, getLevelTitle, getWorld } from '../features/level/content';
+import { indexGates } from '../features/gates/gates';
+import { curriculum, neverTestedOut, usePlayer } from '../features/progress';
 import { pathView, type PathLevel } from '../features/progress/viewModels';
-import { Card, StarRow, Txt } from '../features/ui/kit';
+import { Btn, Card, StarRow, Txt } from '../features/ui/kit';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
 import { Pressable } from 'react-native';
 
 const STATUS_LABEL = { locked: 'Locked', unlocked: 'Ready', completed: 'Completed', 'tested-out': 'Tested out' } as const;
 
+const GATES = indexGates(Object.values(contentIndex.gate ?? {}));
+
 export default function Path() {
   const { state } = usePlayer();
-  const worlds = pathView(curriculum, state, {
-    world: (id) => getWorld(id)?.title ?? id,
-    chapter: (w, id) => getWorld(w)?.chapters.find((c) => c.id === id)?.title ?? id,
-    level: (id) => getLevelTitle(id) ?? id,
-  });
+  const router = useRouter();
+  const worlds = pathView(
+    curriculum,
+    state,
+    {
+      world: (id) => getWorld(id)?.title ?? id,
+      chapter: (w, id) => getWorld(w)?.chapters.find((c) => c.id === id)?.title ?? id,
+      level: (id) => getLevelTitle(id) ?? id,
+    },
+    { never: neverTestedOut, gates: GATES },
+  );
   return (
     <TabScreen active="path" testID="path">
       <Txt style={styles.h1}>Path</Txt>
@@ -26,13 +35,20 @@ export default function Path() {
             <Txt style={{ fontSize: 13, fontWeight: '700', color: '#fff' }}>{w.id.toUpperCase()}</Txt>
             <Txt style={{ fontSize: 19, fontWeight: '800', color: '#fff' }}>{w.title}</Txt>
             {!w.open && <Txt style={{ color: '#fff', fontSize: 13 }}>Finish the world before this one to open it</Txt>}
+            {w.testedOut && <Txt testID={`tested-out-${w.id}`} style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>Tested out: you showed you already know this world</Txt>}
           </View>
+          {w.gateId && !w.testedOut && w.open && (
+            <Btn testID={`testout-world-${w.id}`} small tone="sand" label={`Test out of ${w.title}`} accessibilityHint="Takes a short quiz that can skip this whole world" onPress={() => router.push(`/gate/${w.gateId}`)} />
+          )}
           {w.chapters.map((ch) => (
             <Card key={ch.id} style={{ gap: 8 }}>
               <View style={styles.between}>
                 <Txt style={{ fontWeight: '800' }}>{ch.title}</Txt>
-                <Txt style={{ fontSize: 13, color: C.sub }}>{`${ch.done} of ${ch.total}`}</Txt>
+                <Txt style={{ fontSize: 13, color: C.sub }}>{ch.testedOut ? `Tested out, ${ch.done} of ${ch.total}` : `${ch.done} of ${ch.total}`}</Txt>
               </View>
+              {ch.gateId && !ch.testedOut && ch.done < ch.total && (
+                <Btn testID={`testout-${ch.id}`} small tone="sand" label="Test out of this chapter" onPress={() => router.push(`/gate/${ch.gateId}`)} />
+              )}
               {ch.levels.map((l) => (
                 <LevelRow key={l.id} level={l} />
               ))}

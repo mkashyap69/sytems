@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { cyclePref, useGraphicsState } from '../features/city/graphics';
 import { FIRST_LEVEL_ID, getLevelTitle, loadContent } from '../features/level/content';
-import { curriculum, usePlayer } from '../features/progress';
+import { curriculum, neverTestedOut, usePlayer } from '../features/progress';
 import { homeSummary } from '../features/progress/viewModels';
 import { SESSION_SECONDS, formatTimer, useSessionRemaining } from '../features/session/session';
 import { ReminderBanner, RestoringBanner } from '../features/services/lazy';
@@ -23,7 +23,7 @@ export default function Home() {
   }, []);
   // Wait for saved progress, then send first-time players to onboarding.
   if (ready && !state.settings.onboarded) return <Redirect href="/onboarding" />;
-  const h = homeSummary(curriculum, state, now);
+  const h = homeSummary(curriculum, state, now, neverTestedOut);
   const next = h.nextLevelId;
   const nextTitle = next ? getLevelTitle(next) : undefined;
   return (
@@ -90,6 +90,7 @@ export default function Home() {
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Btn testID="open-daily" small label="Daily Incident" onPress={() => router.push('/daily')} />
           <Btn testID="open-leagues" small tone="sand" label="Leagues" onPress={() => router.push('/leagues')} />
+          <Btn testID="open-dojo" small tone="dark" label="Interview Dojo" onPress={() => router.push('/dojo')} />
         </View>
       </Card>
 

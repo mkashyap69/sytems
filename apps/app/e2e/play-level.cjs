@@ -125,14 +125,22 @@ async function main() {
     await shot('33-onb-goal');
     await tid('onb-next').click();
 
-    // (d) placement-lite: five questions, the first answered "not sure" so the start is the first chapter.
+    // (d) adaptive placement: every question answered "not sure", so the start is the first chapter. 6 to 10 questions are asked.
     assert.match(await tid('onb-step').innerText(), /Step 4 of 5/);
-    for (let q = 1; q <= 5; q++) {
-      assert.match(await tid('placement-progress').innerText(), new RegExp(`Question ${q} of 5`));
-      if (q === 2) await shot('34-onb-placement-question');
-      if (q === 2) await tid('place-choice-0').click();
-      else await tid('place-unsure').click();
+    let asked = 0;
+    while ((await tid('placement-result').count()) === 0) {
+      await tid('placement-progress').waitFor();
+      assert.match(await tid('placement-progress').innerText(), new RegExp(`Question ${asked + 1} of up to 10`));
+      if (asked === 1) await shot('34-onb-placement-question');
+      await tid('place-unsure').click();
+      asked++;
+      await page.waitForFunction(
+        (n) => !!document.querySelector('[data-testid="placement-result"]') || new RegExp(`Question ${n + 1} of`).test(document.querySelector('[data-testid="placement-progress"]')?.textContent ?? ''),
+        asked,
+      );
+      assert.ok(asked <= 10, 'placement stops by 10 questions');
     }
+    assert.ok(asked >= 6, `placement asks at least 6 questions (asked ${asked})`);
     assert.match(await tid('placement-result').innerText(), /What is a system\?/);
     await shot('35-onb-placement-result');
     await tid('onb-next').click();

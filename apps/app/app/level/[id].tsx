@@ -6,7 +6,9 @@ import { FIRST_LEVEL_ID, getLevel, getLevelTitle, useContent } from '../../featu
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
 import { buildSharePayload, streakInfo, xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
 import { LazyShareCard as ShareCard } from '../../features/engagement/LazyShareCard';
-import { isCapstoneLevel } from '../../features/level/capstone';
+import { isBossLevel, isCapstoneLevel } from '../../features/level/capstone';
+import { markerOf } from '../../features/dojo/markers';
+import { LazyBossFrame } from '../../features/practice/lazy';
 import { getWorld } from '../../features/level/content';
 import { initLevel, levelReducer, levelStars, progressOf } from '../../features/level/reducer';
 import { devOverride, levelAccess } from '../../features/progress/guard';
@@ -14,7 +16,7 @@ import { conceptForScored } from '../../features/level/scoring';
 import { randomUuid } from '../../platform/uuid';
 import { syncSoon } from '../../features/services/loader';
 import { telemetry } from '../../features/telemetry';
-import { curriculum, record, progress as progressStore, usePlayer } from '../../features/progress';
+import { curriculum, neverTestedOut, record, progress as progressStore, usePlayer } from '../../features/progress';
 import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';
 import { BlockFace, Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
 import { C } from '../../features/ui/theme';
@@ -29,7 +31,7 @@ export default function LevelScreen() {
   if (!level) return <Missing id={String(id)} />;
   // Wait for saved progress before judging: a fresh state would make every level look locked.
   if (!ready) return <SafeAreaView style={{ flex: 1 }} testID="level-loading" />;
-  const access = levelAccess(curriculum, state, level.id, devOverride(typeof __DEV__ !== 'undefined' && __DEV__, dev));
+  const access = levelAccess(curriculum, state, level.id, devOverride(typeof __DEV__ !== 'undefined' && __DEV__, dev), neverTestedOut);
   if (!access.allowed) return <NotYet previousId={access.previousId} nextId={access.nextUnlockedId} />;
   return <Player level={level} />;
 }
@@ -71,7 +73,9 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const finished = useRef(false);
   const finalStars = levelStars(state);
   const chapterTitle = getWorld(level.world)?.chapters.find((c) => c.id === level.chapter)?.title;
-  const capstone = isCapstoneLevel(level.id, level.chapter, chapterTitle);
+  const flags = { capstone: level.capstone, boss: level.boss };
+  const capstone = isCapstoneLevel(level.id, level.chapter, chapterTitle, flags);
+  const boss = isBossLevel(flags);
   const answerCount = useRef(0);
 
   useEffect(() => {
@@ -103,6 +107,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
       ...(state.hard ? { hard: true } : {}),
       ...(capstone ? { capstone: true } : {}),
     });
+    // A boss level is an interview: its stars become a scorecard that feeds Interview Readiness.
+    if (boss) record({ id: `is:${attempt}`, type: 'InterviewScored', conceptIds: [...level.concepts, markerOf('boss', level.id)], score: finalStars / 3 });
     finished.current = true;
     const minutes = elapsedSince(startRemaining.current) / 60;
     record({ id: `sf:${attempt}`, type: 'SessionFinished', minutes });
@@ -130,8 +136,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const progress = progressOf(state);
   const home = () => router.dismissTo('/');
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+  const body = (
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
         <Pressable testID="exit" accessibilityRole="button" accessibilityLabel="Leave the level" onPress={home} hitSlop={10}>
           <Txt style={{ fontSize: 22, fontWeight: '800', color: C.sub }}>X</Txt>
@@ -164,20 +170,26 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
             step={state.step}
             onAdvance={() => dispatch({ type: 'advance' })}
             onBuildResult={(passed, stars, hard) => dispatch({ type: 'buildResult', passed, stars, hard })}
-            onAnswer={(correct) => {
+            onAnswer={(correct, conceptId) => {
               dispatch({ type: 'answered', correct });
               const scoredIndex = Math.max(0, state.scoredBeats.indexOf(state.beatIndex));
               record({
                 id: `ba:${attempt}:${answerCount.current++}`,
                 type: 'BeatAnswered',
-                conceptId: conceptForScored(level.concepts, scoredIndex),
+                conceptId: conceptId ?? conceptForScored(level.concepts, scoredIndex),
                 correct,
               });
             }}
           />
         </View>
       )}
-    </SafeAreaView>
+    </>
+  );
+  return boss ? (
+    // The body mounts only once the board has loaded (a blank shows meanwhile), so a beat never remounts and loses its place.
+    <LazyBossFrame title={level.title}>{body}</LazyBossFrame>
+  ) : (
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>{body}</SafeAreaView>
   );
 }
 

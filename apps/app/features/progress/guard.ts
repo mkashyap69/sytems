@@ -17,9 +17,9 @@ export function devOverride(isDev: boolean, param: string | string[] | undefined
   return isDev || v === '1';
 }
 
-export function levelAccess(curriculum: Curriculum, state: PlayerState, levelId: string, dev: boolean): LevelAccess {
+export function levelAccess(curriculum: Curriculum, state: PlayerState, levelId: string, dev: boolean, never: ReadonlySet<string> = new Set()): LevelAccess {
   if (dev) return { allowed: true };
-  const st = levelStatuses(curriculum, state);
+  const st = levelStatuses(curriculum, state, never);
   // Unknown levels are not this guard's business (the screen shows its own "no such level").
   if (st[levelId] !== 'locked') return { allowed: true };
   const flat = curriculum.flatMap((w) => w.chapters.flatMap((c) => c.levels.map((l) => l.id)));

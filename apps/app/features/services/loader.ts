@@ -2,6 +2,7 @@
 // achievement toasts, banners). Everything behind `import('./index')` becomes ONE async chunk: Metro hoists modules that
 // two async chunks share into the eager __common chunk, so nothing outside this folder may import those modules
 // statically. Eager code uses this file (type-only imports and thin wrappers) instead.
+import type { AiApi } from '../ai/api';
 import type { EngagementApi } from '../engagement/api';
 import type { SyncReason } from '../sync/scheduler';
 
@@ -33,4 +34,14 @@ export const engagementApi: EngagementApi = {
   getDailyIncident: async (date) => (await loadServices()).engagementApi.getDailyIncident(date),
   submitDailyIncident: async (s) => (await loadServices()).engagementApi.submitDailyIncident(s),
   getDailyIncidentLeaderboard: async (date) => (await loadServices()).engagementApi.getDailyIncidentLeaderboard(date),
+};
+
+/** Mock interviews with Wren and the plan check; the real client loads on first call. The only way the app reaches the ApiClient for AI. */
+export const aiApi: AiApi = {
+  getEntitlements: async () => (await loadServices()).aiApi.getEntitlements(),
+  interview: {
+    start: async (capstoneId) => (await loadServices()).aiApi.interview.start(capstoneId),
+    turn: async (sessionId, message) => (await loadServices()).aiApi.interview.turn(sessionId, message),
+    finish: async (sessionId) => (await loadServices()).aiApi.interview.finish(sessionId),
+  },
 };

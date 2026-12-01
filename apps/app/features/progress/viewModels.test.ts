@@ -76,3 +76,35 @@ describe('masteryRows', () => {
     expect(masteryCounts(rows)).toEqual({ new: 1, learning: 1, practiced: 0, mastered: 0, 'interview-ready': 0 });
   });
 });
+
+describe('Fast-Track Gates on the Path', () => {
+  const titles = { world: (id: string) => id, chapter: (_w: string, id: string) => id, level: (id: string) => id };
+  const gates = { chapter: { 'w0/a': 'gate.a' }, world: { w0: 'gate.w0' } };
+  const tested = (s: PlayerState) => apply(s, ev({ type: 'ChapterTestedOut', at: D0, chapterId: 'a', conceptIds: ['c1', 'c2'] }));
+
+  it('marks the chapter and the world that have a gate', () => {
+    const [w] = pathView(curriculum, initialState(), titles, { gates });
+    expect(w!.gateId).toBe('gate.w0');
+    expect(w!.testedOut).toBe(false);
+    expect(w!.chapters[0]).toMatchObject({ gateId: 'gate.a', testedOut: false, done: 0, total: 2 });
+  });
+  it('without gates nothing is offered', () => {
+    const [w] = pathView(curriculum, initialState(), titles);
+    expect(w!.gateId).toBeUndefined();
+    expect(w!.chapters[0]!.gateId).toBeUndefined();
+  });
+  it('a passed gate marks the world tested out and every level in it', () => {
+    const [w] = pathView(curriculum, tested(initialState()), titles, { gates });
+    expect(w!.testedOut).toBe(true);
+    expect(w!.chapters[0]).toMatchObject({ testedOut: true, done: 2, total: 2 });
+    expect(w!.chapters[0]!.levels.map((l) => l.status)).toEqual(['tested-out', 'tested-out']);
+  });
+  it('a capstone level is never skipped by a gate', () => {
+    const never = new Set(['w0.two']);
+    const [w] = pathView(curriculum, tested(initialState()), titles, { gates, never });
+    expect(w!.chapters[0]!.levels.map((l) => l.status)).toEqual(['tested-out', 'unlocked']);
+    expect(w!.chapters[0]!.done).toBe(1);
+    expect(homeSummary(curriculum, tested(initialState()), D0, never).nextLevelId).toBe('w0.two');
+    expect(homeSummary(curriculum, tested(initialState()), D0).nextLevelId).toBeNull();
+  });
+});

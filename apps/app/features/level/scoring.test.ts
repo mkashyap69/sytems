@@ -67,3 +67,27 @@ describe('levelStars through the reducer', () => {
     expect(levelStars(s)).toBe(3);
   });
 });
+
+describe('Phase 2 mission types in the star rule', () => {
+  const beats: BeatLike[] = [{ type: 'story' }, { type: 'followPip' }, { type: 'speedRound' }, { type: 'configPuzzle' }, { type: 'pocketIt' }];
+  it('counts the new types as scored beats', () => {
+    expect(initLevel(beats).scoredBeats).toEqual([1, 2, 3]);
+    expect(initLevel(beats).multiItem).toEqual([1, 2, 3]);
+  });
+  it('several slips inside one beat cost at most one retry', () => {
+    let s = initLevel(beats);
+    s = { ...s, beatIndex: 1 };
+    for (let i = 0; i < 4; i++) s = levelReducer(s, { type: 'answered', correct: false });
+    expect(s.wrong[1]).toBe(4);
+    expect(levelStars(s)).toBe(2);
+  });
+  it('slips in two beats are two retries', () => {
+    let s = initLevel(beats);
+    s = levelReducer({ ...s, beatIndex: 1 }, { type: 'answered', correct: false });
+    s = levelReducer({ ...s, beatIndex: 3 }, { type: 'answered', correct: false });
+    expect(levelStars(s)).toBe(1);
+  });
+  it('a clean run is three stars', () => {
+    expect(levelStars(initLevel(beats))).toBe(3);
+  });
+});

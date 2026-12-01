@@ -2,12 +2,10 @@
 import {
   addDays,
   allMastery,
-  chapterProgress,
   dueCards,
   goalXp,
   levelProgress,
   levelStatuses,
-  nextLevel,
   streakAt,
   streakInfo,
   weekendShieldApplies,
@@ -17,6 +15,7 @@ import {
   type MasteryState,
   type PlayerState,
 } from '@stackopolis/game-core';
+import type { GateIndex } from '../gates/gates';
 
 export interface HomeSummary {
   streak: number;
@@ -37,7 +36,14 @@ export interface HomeSummary {
   nextLevelId: string | null;
 }
 
-export function homeSummary(curriculum: Curriculum, state: PlayerState, now: number): HomeSummary {
+/** The first unlocked level in curriculum order. `never` lists levels a tested-out chapter does not skip (capstones, bosses). */
+export function nextLevelId(curriculum: Curriculum, state: PlayerState, never: ReadonlySet<string> = new Set()): string | null {
+  const st = levelStatuses(curriculum, state, never);
+  for (const w of curriculum) for (const ch of w.chapters) for (const l of ch.levels) if (st[l.id] === 'unlocked') return l.id;
+  return null;
+}
+
+export function homeSummary(curriculum: Curriculum, state: PlayerState, now: number, never: ReadonlySet<string> = new Set()): HomeSummary {
   const info = streakInfo(state, now);
   const goal = goalXp(state.settings.dailyGoalMinutes, weekendShieldApplies(info.today, state.settings.weekendShield));
   const todayXp = state.days[info.today]?.xp ?? 0;
@@ -58,7 +64,7 @@ export function homeSummary(curriculum: Curriculum, state: PlayerState, now: num
     xpIntoLevel: lp.xpIntoLevel,
     xpForNext: lp.xpForNext,
     dueCount: dueCards(state, now).length,
-    nextLevelId: nextLevel(curriculum, state),
+    nextLevelId: nextLevelId(curriculum, state, never),
   };
 }
 
@@ -71,6 +77,9 @@ export interface PathLevel {
 export interface PathChapter {
   id: string;
   title: string;
+  /** The chapter's Fast-Track Gate, if it has one, and whether it is already passed. */
+  gateId?: string;
+  testedOut: boolean;
   done: number;
   total: number;
   levels: PathLevel[];
@@ -78,6 +87,9 @@ export interface PathChapter {
 export interface PathWorld {
   id: string;
   title: string;
+  /** The world-wide Fast-Track Gate, if there is one. */
+  gateId?: string;
+  testedOut: boolean;
   open: boolean;
   chapters: PathChapter[];
 }
@@ -86,15 +98,20 @@ export function pathView(
   curriculum: Curriculum,
   state: PlayerState,
   titles: { world: (id: string) => string; chapter: (worldId: string, id: string) => string; level: (id: string) => string },
+  extras: { never?: ReadonlySet<string>; gates?: GateIndex } = {},
 ): PathWorld[] {
-  const st = levelStatuses(curriculum, state);
+  const st = levelStatuses(curriculum, state, extras.never ?? new Set());
   return curriculum.map((w) => {
+    const worldGate = extras.gates?.world[w.id];
     const chapters = w.chapters.map((ch) => {
-      const p = chapterProgress(curriculum, state, ch.id) ?? { done: 0, total: ch.levels.length };
+      const gateId = extras.gates?.chapter[`${w.id}/${ch.id}`];
       return {
         id: ch.id,
         title: titles.chapter(w.id, ch.id),
-        ...p,
+        ...(gateId ? { gateId } : {}),
+        testedOut: !!state.testedOutChapters[ch.id],
+        done: ch.levels.filter((l) => st[l.id] === 'completed' || st[l.id] === 'tested-out').length,
+        total: ch.levels.length,
         levels: ch.levels.map((l) => ({
           id: l.id,
           title: titles.level(l.id),
@@ -104,7 +121,14 @@ export function pathView(
       };
     });
     const first = chapters[0]?.levels[0];
-    return { id: w.id, title: titles.world(w.id), open: !!first && first.status !== 'locked', chapters };
+    return {
+      id: w.id,
+      title: titles.world(w.id),
+      ...(worldGate ? { gateId: worldGate } : {}),
+      testedOut: w.chapters.length > 0 && w.chapters.every((c) => !!state.testedOutChapters[c.id]),
+      open: !!first && first.status !== 'locked',
+      chapters,
+    };
   });
 }
 

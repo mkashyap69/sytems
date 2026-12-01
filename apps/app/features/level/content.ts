@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Concept, Level, Term, World } from '@stackopolis/content-schema';
+import type { Concept, DojoDrill, EstimationDrill, Gate, Level, Term, World } from '@stackopolis/content-schema';
 import index from '../../generated/content.index.json';
 
 // Two tiers, so the web start-up bundle does not grow with the content:
@@ -12,6 +12,9 @@ export interface ContentBundle {
   world: Record<string, World>;
   level: Record<string, Level>;
   term: Record<string, Term>;
+  dojoDrill: Record<string, DojoDrill>;
+  estimationDrill: Record<string, EstimationDrill>;
+  gate: Record<string, Gate>;
 }
 
 export interface LevelSummary {
@@ -22,11 +25,30 @@ export interface LevelSummary {
   plainTitle?: string;
   order?: number;
   concepts: string[];
+  boss?: boolean;
+  capstone?: boolean;
+}
+/** A gate's label only (the questions load with the full bundle). */
+export interface GateSummary {
+  id: string;
+  world: string;
+  chapter?: string;
+  title: string;
+  plainTitle: string;
+}
+/** A Seven Doors drill's system and concepts only. */
+export interface DrillSummary {
+  id: string;
+  system: string;
+  concepts: string[];
+  level?: string;
 }
 export interface ContentIndex {
   world: Record<string, World>;
   level: Record<string, LevelSummary>;
   concept: Record<string, { id: string; title: string }>;
+  gate: Record<string, GateSummary>;
+  drill: Record<string, DrillSummary>;
 }
 
 export const contentIndex = index as unknown as ContentIndex;

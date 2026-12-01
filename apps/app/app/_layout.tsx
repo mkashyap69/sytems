@@ -33,6 +33,8 @@ export default function RootLayout() {
       <Stack.Screen name="shop" options={{ headerShown: false }} />
       <Stack.Screen name="leagues" options={{ headerShown: false }} />
       <Stack.Screen name="daily" options={{ headerShown: false }} />
+      <Stack.Screen name="dojo" options={{ headerShown: false }} />
+      <Stack.Screen name="gate/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="map" options={{ title: 'Map' }} />
       <Stack.Screen name="dev/pip" options={{ title: 'Pip (dev)' }} />
     </Stack>

@@ -4,6 +4,7 @@ import { type GameEvent, type PlayerState } from '@stackopolis/game-core';
 import { getItem, removeItem, setItem } from '../../platform/storage';
 import { randomUuid } from '../../platform/uuid';
 import { eventRecorded } from '../sync/bridge';
+import { isCapstoneLevel } from '../level/capstone';
 import { contentIndex } from '../level/content';
 import { appNow } from './clock';
 import { createProfileSlots } from './namespace';
@@ -25,6 +26,12 @@ export const progress = createProgressStore({
 export const profileSlots = slots;
 export const built = buildCurriculum(contentIndex as never);
 export const curriculum = built.curriculum;
+/** Levels a tested-out chapter does not skip: capstones and bosses must be played (docs/02 section 6). */
+export const neverTestedOut: ReadonlySet<string> = new Set(
+  Object.values(contentIndex.level)
+    .filter((l) => isCapstoneLevel(l.id, l.chapter, contentIndex.world[l.world]?.chapters.find((c) => c.id === l.chapter)?.title, { capstone: l.capstone, boss: l.boss }))
+    .map((l) => l.id),
+);
 
 let started = false;
 function start() {

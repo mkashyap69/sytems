@@ -3,7 +3,7 @@
 // the initial web chunk as the content grows.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const LEVEL_KEYS = ['id', 'world', 'chapter', 'title', 'plainTitle', 'order', 'concepts'];
+const LEVEL_KEYS = ['id', 'world', 'chapter', 'title', 'plainTitle', 'order', 'concepts', 'boss', 'capstone'];
 
 export function writeContentIndex(fullPath, indexPath) {
   const full = JSON.parse(readFileSync(fullPath, 'utf8'));
@@ -13,7 +13,12 @@ export function writeContentIndex(fullPath, indexPath) {
   }
   const concept = {};
   for (const [id, c] of Object.entries(full.concept ?? {})) concept[id] = { id: c.id, title: c.title };
-  writeFileSync(indexPath, `${JSON.stringify({ world: full.world, level, concept })}\n`);
+  // Gates (for "Test out" on the Path) and drills (for per-system readiness): only the labels, never the questions.
+  const gate = {};
+  for (const [id, g] of Object.entries(full.gate ?? {})) gate[id] = { id: g.id, world: g.world, ...(g.chapter ? { chapter: g.chapter } : {}), title: g.title, plainTitle: g.plainTitle };
+  const drill = {};
+  for (const [id, d] of Object.entries(full.dojoDrill ?? {})) drill[id] = { id: d.id, system: d.system, concepts: d.concepts, ...(d.level ? { level: d.level } : {}) };
+  writeFileSync(indexPath, `${JSON.stringify({ world: full.world, level, concept, gate, drill })}\n`);
   console.log(`wrote ${indexPath}`);
 }
 

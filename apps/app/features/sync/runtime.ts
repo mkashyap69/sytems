@@ -15,6 +15,7 @@ import { progress, profileSlots } from '../progress';
 import { slotKeyForUser } from '../progress/namespace';
 import { createHydrator, type HydrationState } from './hydrate';
 import { createEngagementApi, type EngagementApi } from '../engagement/api';
+import { createAiApi, type AiApi } from '../ai/api';
 import { createSessionSync } from './session';
 import { createClientSwitcher } from './switcher';
 import { serverDifferences } from './diff';
@@ -37,6 +38,15 @@ const switcher = createClientSwitcher(
 
 /** Leagues and Daily Incident calls for the signed-in user (guest answers for everyone else). */
 export const engagementApi: EngagementApi = createEngagementApi(() => switcher.current() as unknown as EngagementApi | null);
+
+/** AI mock interviews and the plan check for the signed-in user (guest answers for everyone else). */
+let markAccountReady: () => void = () => {};
+const accountReady = new Promise<void>((r) => (markAccountReady = r));
+export const aiApi: AiApi = createAiApi(
+  () => switcher.current() as unknown as AiApi | null,
+  // Without a sync setup nobody can sign in, so there is nothing to wait for.
+  () => (setup ? accountReady : Promise.resolve()),
+);
 
 export const scheduler: SyncScheduler | null = setup
   ? createSyncScheduler({
@@ -110,7 +120,11 @@ export function startServices(): void {
   void (async () => {
     await progress.load();
     // account.start() reports the signed-in user, which puts that user's log on screen and queues it for sync.
-    await account.start();
+    try {
+      await account.start();
+    } finally {
+      markAccountReady();
+    }
     scheduler.start();
     void scheduler.trigger('start');
   })();

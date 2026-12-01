@@ -1,4 +1,4 @@
-// First launch (docs/01 section 8): the 60-second hook, why, daily goal, placement-lite, reminder time.
+// First launch (docs/01 section 8): the 60-second hook, why, daily goal, adaptive placement, reminder time.
 // Every step has a Skip button. Nothing here needs an account.
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,12 +9,11 @@ import { LazyCityScene as CityScene } from '../features/city/LazyCityScene';
 import { layoutGraph, WIDE_CITY_SPACING } from '../features/city/layout';
 import { LazyMapView as MapView } from '../features/city/LazyMapView';
 import { usePlayback } from '../features/city/usePlayback';
-import { getWorld, useContent } from '../features/level/content';
 import { useEngine } from '../features/engine/load';
 import { hookGraph, runHook } from '../features/onboarding/hook';
-import { buildPlacementQuestions, recommendStart, type PlacementStart } from '../features/onboarding/placement';
+import { LazyAdaptivePlacement } from '../features/practice/lazy';
 import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboarding/prefs';
-import { curriculum, record, usePlayer } from '../features/progress';
+import { record, usePlayer } from '../features/progress';
 import { enableReminders, syncSoon } from '../features/services/loader';
 import { GOAL_CHOICES } from '../features/progress/viewModels';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
@@ -218,77 +217,11 @@ function GoalStep({ value, onPick, onNext }: { value: DailyGoalMinutes; onPick: 
   );
 }
 
-// ---- (d) placement-lite ----
+// ---- (d) adaptive placement ----
 
+// The quiz pieces load when this step opens (the practice chunk), so the first screens stay light.
 function PlacementStep({ onNext }: { onNext: () => void }) {
-  const full = useContent();
-  const questions = useMemo(() => (full ? buildPlacementQuestions(curriculum, full.level, 5) : []), [full]);
-  const [answers, setAnswers] = useState<(number | null)[]>([]);
-  const i = answers.length;
-  const result: PlacementStart | null = i >= questions.length ? recommendStart(questions, answers) : null;
-
-  if (!full) {
-    return (
-      <Page footer={<Btn testID="onb-next" label="Skip" tone="sand" onPress={onNext} />}>
-        <H>Where should you start?</H>
-        <Txt testID="placement-loading">Getting the questions ready...</Txt>
-      </Page>
-    );
-  }
-
-  if (questions.length === 0) {
-    return (
-      <Page footer={<Btn testID="onb-next" label="Next" onPress={onNext} />}>
-        <H>Where should you start?</H>
-        <Txt>There are no placement questions yet. You will start at the beginning.</Txt>
-      </Page>
-    );
-  }
-
-  if (result) {
-    const world = getWorld(result.worldId);
-    const chapter = world?.chapters.find((c) => c.id === result.chapterId);
-    return (
-      <Page
-        footer={
-          <Btn
-            testID="onb-next"
-            label="Start there"
-            onPress={() => {
-              record({ name: 'onboarding-placement', type: 'PlacementCompleted', worldId: result.worldId, chapterId: result.chapterId });
-              onNext();
-            }}
-          />
-        }
-      >
-        <H>{`You got ${result.score} of ${result.total}`}</H>
-        <Card testID="placement-result">
-          <Txt style={{ color: C.sub, fontSize: 13, fontWeight: '700' }}>WE SUGGEST STARTING AT</Txt>
-          <Txt style={{ fontSize: 20, fontWeight: '800' }}>{chapter?.title ?? result.chapterId}</Txt>
-          <Txt style={{ color: C.sub }}>{world?.title ?? result.worldId}</Txt>
-        </Card>
-        <Txt style={{ color: C.sub }}>Earlier lessons stay open, so you can always go back. Nothing is hidden.</Txt>
-      </Page>
-    );
-  }
-
-  const q = questions[i]!;
-  const answer = (pick: number | null) => setAnswers((a) => [...a, pick]);
-  return (
-    <Page footer={null}>
-      <Txt testID="placement-progress" style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{`Question ${i + 1} of ${questions.length}`}</Txt>
-      {q.context !== '' && (
-        <Card>
-          <Txt style={{ fontSize: 17, lineHeight: 25 }}>{q.context}</Txt>
-        </Card>
-      )}
-      <Txt testID="placement-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.prompt}</Txt>
-      {q.choices.map((c, ci) => (
-        <Btn key={ci} testID={`place-choice-${ci}`} tone="sand" label={c} onPress={() => answer(ci)} />
-      ))}
-      <Btn testID="place-unsure" small tone="dark" label="Not sure" onPress={() => answer(null)} />
-    </Page>
-  );
+  return <LazyAdaptivePlacement onNext={onNext} />;
 }
 
 // ---- (e) reminder time ----

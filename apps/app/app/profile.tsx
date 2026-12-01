@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core';
+import { BAND_LABELS } from '@stackopolis/dojo/sevenDoors';
+import { pct, readinessView } from '../features/dojo/readiness';
 import { contentIndex } from '../features/level/content';
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
@@ -20,14 +22,17 @@ const MASTERY_COLOR: Record<MasteryState, string> = {
 };
 
 const CONCEPTS = Object.values(contentIndex.concept).map((c) => ({ id: c.id, title: c.title }));
+const CONCEPT_IDS = CONCEPTS.map((c) => c.id);
+const DRILLS = Object.values(contentIndex.drill ?? {});
 
 export default function Profile() {
   const router = useRouter();
-  const { state, now } = usePlayer();
+  const { state, now, events } = usePlayer();
   const share = useShareUsage();
   const info = streakInfo(state, now);
   const lp = levelProgress(state.xp);
   const rows = masteryRows(state, CONCEPTS);
+  const ready = readinessView(state, events, CONCEPT_IDS, DRILLS);
   const counts = masteryCounts(rows);
   const levelsDone = Object.keys(state.levels).length;
   const totalLevels = curriculum.reduce((n, w) => n + w.chapters.reduce((m, c) => m + c.levels.length, 0), 0);
@@ -40,6 +45,20 @@ export default function Profile() {
         <Txt testID="profile-xp" style={styles.sub}>{`${state.xp} XP in total`}</Txt>
         <ProgressBar fraction={lp.xpForNext === 0 ? 0 : lp.xpIntoLevel / lp.xpForNext} color={C.primary} label="Progress to the next level" />
         <Txt style={styles.sub}>{`${lp.xpIntoLevel} of ${lp.xpForNext} XP to level ${lp.level + 1}`}</Txt>
+      </Card>
+
+      <Card testID="profile-readiness">
+        <Txt style={{ fontWeight: '800' }}>Interview readiness</Txt>
+        <Txt testID="readiness-overall" style={styles.big}>{`${pct(ready.overall.readiness)}: ${BAND_LABELS[ready.overall.band]}`}</Txt>
+        <ProgressBar fraction={ready.overall.readiness} color={C.primary} label="Overall interview readiness" />
+        <Txt style={styles.sub}>What you know, how your interviews went, and how you drill. Interview-ready starts at 80%.</Txt>
+        {ready.systems.map((r) => (
+          <View key={r.id} testID={`readiness-${r.id}`} style={{ gap: 4 }}>
+            <Txt style={{ fontWeight: '700' }}>{`${r.name}: ${pct(r.readiness.readiness)} ready`}</Txt>
+            <ProgressBar fraction={r.readiness.readiness} color={C.teal} label={`${r.name} readiness`} />
+          </View>
+        ))}
+        <Btn testID="open-dojo-profile" small tone="sand" label="Practice in the Interview Dojo" onPress={() => router.push('/dojo')} />
       </Card>
 
       <View style={{ flexDirection: 'row', gap: 12 }}>

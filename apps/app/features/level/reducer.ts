@@ -1,5 +1,5 @@
 // Pure beat sequencing for the level player.
-import { isScored, starsForRetries } from './scoring';
+import { isMultiItem, isScored, starsForRetries } from './scoring';
 
 export interface BeatLike {
   type: string;
@@ -21,8 +21,10 @@ export interface LevelState {
   hard: boolean;
   stars: Stars;
   finished: boolean;
-  /** Indexes of the scored beats (quiz, sortIt, sequenceIt). */
+  /** Indexes of the scored beats (quiz, sortIt, sequenceIt and the Phase 2 mission types). */
   scoredBeats: number[];
+  /** Scored beats that hold many items: they count as at most one retry each for the stars. */
+  multiItem: number[];
   /** Wrong answers so far, by beat index. */
   wrong: Record<number, number>;
 }
@@ -51,6 +53,7 @@ export function initLevel(beats: readonly BeatLike[]): LevelState {
     stars: 0,
     finished: false,
     scoredBeats: beats.flatMap((b, i) => (isScored(b.type) ? [i] : [])),
+    multiItem: beats.flatMap((b, i) => (isMultiItem(b.type) ? [i] : [])),
     wrong: {},
   };
 }
@@ -89,5 +92,5 @@ export function progressOf(state: LevelState): number {
 /** Stars for the finished level: from the build when there is one, else from first-try answers. */
 export function levelStars(state: LevelState): 1 | 2 | 3 {
   if (state.buildIndex >= 0) return Math.max(1, state.stars) as 1 | 2 | 3;
-  return starsForRetries(state.scoredBeats.map((i) => state.wrong[i] ?? 0));
+  return starsForRetries(state.scoredBeats.map((i) => Math.min(state.wrong[i] ?? 0, state.multiItem.includes(i) ? 1 : Infinity)));
 }

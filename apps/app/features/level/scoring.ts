@@ -1,8 +1,15 @@
 // Pure helpers for the scored mission types (quiz, sortIt, sequenceIt): stars, grading, concept attribution.
 
 /** Beat types whose answers are scored and recorded as BeatAnswered. */
-export const SCORED_TYPES: readonly string[] = ['quiz', 'sortIt', 'sequenceIt'];
+export const SCORED_TYPES: readonly string[] = ['quiz', 'sortIt', 'sequenceIt', 'followPip', 'spotTheFlaw', 'configPuzzle', 'estimationSprint', 'speedRound'];
 export const isScored = (type: string): boolean => SCORED_TYPES.includes(type);
+
+/**
+ * Beats with many scored items inside (hops, flaws, quantities, speed items, runs). However many slips they hold,
+ * the beat counts as one retry for the star rule, so one rough spot cannot sink a whole level to one star.
+ */
+export const MULTI_ITEM_TYPES: readonly string[] = ['followPip', 'spotTheFlaw', 'configPuzzle', 'estimationSprint', 'speedRound'];
+export const isMultiItem = (type: string): boolean => MULTI_ITEM_TYPES.includes(type);
 
 /**
  * Stars for a level without a build beat. `wrongAnswers` holds, per scored beat, how many wrong answers came
