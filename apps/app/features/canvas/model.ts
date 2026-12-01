@@ -31,6 +31,17 @@ export function createCanvas(starter: GraphSpec, palette: readonly string[]): Ca
   return { starter, palette, addedNodes: [], addedEdges: [], past: [], future: [] };
 }
 
+/** Opens a canvas on an existing design: whatever the starter lacks becomes the player's own, editable work. */
+export function createSeeded(starter: GraphSpec, palette: readonly string[], seed: GraphSpec | undefined): CanvasState {
+  const base = createCanvas(starter, palette);
+  if (!seed) return base;
+  const ids = new Set(starter.nodes.map((n) => n.id));
+  const addedNodes = seed.nodes.filter((n) => !ids.has(n.id));
+  const known = new Set([...ids, ...addedNodes.map((n) => n.id)]);
+  const addedEdges = seed.edges.filter((e) => known.has(e.from) && known.has(e.to) && !starter.edges.some((o) => same(o, e)));
+  return { ...base, addedNodes, addedEdges };
+}
+
 /** The whole graph the engine will run. */
 export function graphOf(s: CanvasState): GraphSpec {
   return { nodes: [...s.starter.nodes, ...s.addedNodes], edges: [...s.starter.edges, ...s.addedEdges] };

@@ -1,0 +1,41 @@
+// Eager-side doors to the community chunk (see ./index). Route files and the level's Build beat use these, so the
+// whole community UI loads as one async chunk and none of it lands in the first-paint bundle.
+import { lazy, Suspense, type ComponentType } from 'react';
+import { Text, View } from 'react-native';
+
+type Chunk = typeof import('./index');
+
+let pending: Promise<Chunk> | undefined;
+const load = (): Promise<Chunk> => (pending ??= import('./index'));
+
+function Loading() {
+  return (
+    <View testID="community-loading" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4EFE6' }}>
+      <Text style={{ color: '#5B5963', fontSize: 14 }}>Loading...</Text>
+    </View>
+  );
+}
+
+/** A route component that loads the named screen on first use. */
+export function communityScreen<K extends keyof Chunk>(name: K): () => React.JSX.Element {
+  const Inner = lazy(() => load().then((m) => ({ default: m[name] as unknown as ComponentType })));
+  return function CommunityScreen() {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Inner />
+      </Suspense>
+    );
+  };
+}
+
+const InnerSave = lazy(() => load().then((m) => ({ default: m.SaveDesign })));
+type SaveProps = React.ComponentProps<Chunk['SaveDesign']>;
+
+/** "Save this design", loaded when a build result is shown. */
+export function SaveDesign(props: SaveProps) {
+  return (
+    <Suspense fallback={null}>
+      <InnerSave {...props} />
+    </Suspense>
+  );
+}

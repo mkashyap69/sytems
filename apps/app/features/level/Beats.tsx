@@ -14,20 +14,22 @@ import { Story } from './beats/Story';
 interface Props {
   beat: Beat;
   step: number;
+  /** The level this beat belongs to (the Build beat offers to save the design under it). */
+  levelId?: string;
   onAdvance: () => void;
   onBuildResult: (passed: boolean, stars: Stars, hard: boolean) => void;
   /** One scored answer. `conceptId` names the concept when the item knows its own (speed round items). */
   onAnswer: (correct: boolean, conceptId?: string) => void;
 }
 
-export function BeatView({ beat, step, onAdvance, onBuildResult, onAnswer }: Props) {
+export function BeatView({ beat, step, levelId, onAdvance, onBuildResult, onAnswer }: Props) {
   switch (beat.type) {
     case 'story':
       return <Story beat={beat} step={step} onAdvance={onAdvance} />;
     case 'pictureCards':
       return <PictureCards beat={beat} step={step} onAdvance={onAdvance} />;
     case 'build':
-      return <Build beat={beat} onResult={onBuildResult} onAdvance={onAdvance} />;
+      return <Build beat={beat} {...(levelId ? { levelId } : {})} onResult={onBuildResult} onAdvance={onAdvance} />;
     case 'gremlinAttack':
       return <Gremlin beat={beat} onAdvance={onAdvance} />;
     case 'tradeoffDuel':

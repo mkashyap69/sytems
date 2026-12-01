@@ -27,6 +27,16 @@ export async function enableReminders(reminderTime: string | null): Promise<'gra
   return (await loadServices()).enableReminders(reminderTime);
 }
 
+/** The signed-in user's full API client (or one that can only read shared links), or null when sync is not set up. */
+export async function loadApiClient(): Promise<import('@stackopolis/api-client').ApiClient | null> {
+  return (await loadServices()).communityClient();
+}
+
+/** Ends the local sign-in after the account was deleted on the server. */
+export async function signOutLocal(): Promise<void> {
+  await (await loadServices()).signOutLocal();
+}
+
 /** Leagues and Daily Incident calls; the real client loads on first call. */
 export const engagementApi: EngagementApi = {
   getLeague: async () => (await loadServices()).engagementApi.getLeague(),

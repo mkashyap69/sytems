@@ -85,6 +85,15 @@ export default function Profile() {
         </View>
       </Card>
 
+      <Card testID="profile-community">
+        <Txt style={{ fontWeight: '800' }}>Community and account</Txt>
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Btn testID="open-community-profile" small label="Community" onPress={() => router.push('/community')} />
+          <Btn testID="open-plans" small tone="sand" label="Plans" onPress={() => router.push('/plans')} />
+          <Btn testID="open-your-data" small tone="sand" label="Your data" onPress={() => router.push('/your-data')} />
+        </View>
+      </Card>
+
       <Card>
         <Txt style={{ fontWeight: '800' }}>Daily goal</Txt>
         <Txt testID="goal-current" style={styles.sub}>

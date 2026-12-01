@@ -286,7 +286,8 @@ export class ApiClient {
           ...(init.body ? { body: init.body } : {}),
         });
         if (r.status === 401 || r.status === 403) return { failure: 'unauthorized' };
-        if (r.status === 200) return (await r.json()) as T;
+        // 201 Created is an answer too (saving a design, making a team, a friend request...): never retry it, or it is made twice.
+        if (r.status === 200 || r.status === 201) return (await r.json()) as T;
         // A quota 429 is an answer, not a hiccup: retrying cannot help and the calls are not free.
         if (r.status === 429 && init.finalOn429) {
           const body: unknown = await r.json().catch(() => undefined);

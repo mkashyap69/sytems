@@ -168,6 +168,7 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
             key={state.beatIndex}
             beat={beat}
             step={state.step}
+            levelId={level.id}
             onAdvance={() => dispatch({ type: 'advance' })}
             onBuildResult={(passed, stars, hard) => dispatch({ type: 'buildResult', passed, stars, hard })}
             onAnswer={(correct, conceptId) => {

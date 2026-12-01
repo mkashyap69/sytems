@@ -33,6 +33,16 @@ const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 }
 const status = (code: number, body: unknown = {}) => new Response(JSON.stringify(body), { status: code });
 const graph = { nodes: [{ id: 'a', kind: 'client' }], edges: [] };
 
+describe('201 Created', () => {
+  it('counts as success and is sent exactly once', async () => {
+    const { client, calls, sleeps } = setup([status(201, { id: 'b1', title: 'x' })]);
+    client.setAccount(account);
+    expect(await client.blueprints.save({ title: 'x', origin: 'sandbox', graph })).toEqual({ ok: true, data: { id: 'b1', title: 'x' } });
+    expect(calls).toHaveLength(1);
+    expect(sleeps).toEqual([]);
+  });
+});
+
 describe('community calls', () => {
   it('are guest-safe except the public shared read', async () => {
     const { client, calls } = setup([ok({ title: 'T', authorName: 'Ada' })]);

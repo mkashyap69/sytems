@@ -91,6 +91,7 @@ export default function Home() {
           <Btn testID="open-daily" small label="Daily Incident" onPress={() => router.push('/daily')} />
           <Btn testID="open-leagues" small tone="sand" label="Leagues" onPress={() => router.push('/leagues')} />
           <Btn testID="open-dojo" small tone="dark" label="Interview Dojo" onPress={() => router.push('/dojo')} />
+          <Btn testID="open-community" small tone="sand" label="Community" onPress={() => router.push('/community')} />
         </View>
       </Card>
 
