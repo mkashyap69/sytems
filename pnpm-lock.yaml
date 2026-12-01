@@ -166,6 +166,22 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 
+  packages/dojo:
+    dependencies:
+      '@stackopolis/content-schema':
+        specifier: workspace:*
+        version: link:../content-schema
+      '@stackopolis/sim-engine':
+        specifier: workspace:*
+        version: link:../sim-engine
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+
   packages/game-core:
     devDependencies:
       typescript:
@@ -245,6 +261,9 @@ importers:
       '@stackopolis/content-schema':
         specifier: workspace:*
         version: link:../../packages/content-schema
+      '@stackopolis/dojo':
+        specifier: workspace:*
+        version: link:../../packages/dojo
       '@stackopolis/sim-engine':
         specifier: workspace:*
         version: link:../../packages/sim-engine

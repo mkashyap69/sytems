@@ -1,0 +1,7 @@
+kind: world
+id: w0
+title: "W"
+order: 0
+chapters:
+  - { id: ch1, title: "One" }
+  - { id: ch2, title: "Two" }

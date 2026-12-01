@@ -1,0 +1,104 @@
+# SAMPLE: Seven Doors drill. Sample quality, not final copy.
+kind: dojoDrill
+id: dojo.url-shortener
+system: "URL shortener"
+plainSystem: "A post office that turns long addresses into short codes and sends visitors to the right place"
+concepts: [requests-per-second, cache-hit-ratio]
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a URL shortener?"
+    plainPrompt: "Ask the Mayor what the short-address service must do and how big it will get."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Create a short link; open a short link and redirect."
+      - "Out of scope: analytics dashboards, custom domains."
+      - "Scale: 100M new links a month, reads about 100 times writes."
+      - "Redirects must feel instant; links should not be lost."
+    checklist:
+      - { id: functional, text: "States the create and redirect functions", weight: 3, mustHave: true }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+      - { id: scale, text: "Asks for or assumes a scale in numbers", weight: 2 }
+      - { id: nonfunctional, text: "Names latency and availability needs", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate write and read traffic and the storage needed."
+    plainPrompt: "How many links a second, and how much shelf space over five years?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "100M links a month is about 40 writes per second."
+      - "Reads at 100 times writes: about 4,000 per second, peak a few times higher."
+      - "500 bytes per link x 6B links over 5 years is about 3 TB."
+    checklist:
+      - { id: write-qps, text: "Computes write QPS from monthly volume", weight: 2 }
+      - { id: read-qps, text: "Applies the read to write ratio and a peak factor", weight: 2 }
+      - { id: storage, text: "Estimates storage over a time horizon", weight: 2 }
+      - { id: uses-it, text: "Uses the numbers to choose a design", weight: 1, mustHave: true }
+  - door: 3
+    name: Contract
+    prompt: "Define the API."
+    plainPrompt: "What do visitors and link creators hand to the post office, and what do they get back?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /links with the long address returns a short code."
+      - "GET /{code} answers 301 or 302 with the long address."
+      - "Creating the same link twice must be safe to repeat."
+    checklist:
+      - { id: create, text: "Create endpoint with inputs and output", weight: 2, mustHave: true }
+      - { id: redirect, text: "Redirect endpoint and status code", weight: 2 }
+      - { id: idempotent, text: "Mentions safe repeats (idempotency)", weight: 2 }
+      - { id: errors, text: "Mentions errors such as unknown or expired codes", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Design the data model and pick storage."
+    plainPrompt: "What goes on each index card, and which cabinet holds them?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "One record per link: code (key), long address, created time, expiry."
+      - "Look-ups by code only, so a key-value or simple table works."
+      - "Generate codes with a counter encoded in base 62, or random codes checked for clashes."
+    checklist:
+      - { id: record, text: "Lists the fields of a link record", weight: 2 }
+      - { id: access, text: "Ties storage choice to access patterns", weight: 2, mustHave: true }
+      - { id: code-gen, text: "Explains how codes are generated", weight: 2 }
+      - { id: partition, text: "Reasons about splitting data by key", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the high-level architecture."
+    plainPrompt: "Draw the buildings and arrows for creating and opening a link."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Client, load balancer, app servers, cache for hot codes, database."
+      - "Create path writes to the database; redirect path reads the cache first."
+    checklist:
+      - { id: boxes, text: "Shows the main boxes and arrows", weight: 2, mustHave: true }
+      - { id: flows, text: "Walks through both the create and redirect flows", weight: 2 }
+      - { id: cache, text: "Puts a cache on the read path", weight: 2 }
+      - { id: no-spof, text: "Avoids single points of failure", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on code generation and the redirect path."
+    plainPrompt: "Explain exactly how a short code is made and how a redirect stays fast."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Counter ranges handed to each server avoid clashes without a central lock."
+      - "Base 62 with 7 characters gives about 3.5 trillion codes."
+      - "A 301 can be cached by browsers (fast, no analytics); a 302 is not (slower, countable)."
+    checklist:
+      - { id: mechanics, text: "Explains the mechanics correctly", weight: 3, mustHave: true }
+      - { id: alternatives, text: "Names an alternative approach", weight: 2 }
+      - { id: tradeoffs, text: "States the trade-offs between approaches", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load or when a region fails?"
+    plainPrompt: "What happens when the post office is ten times busier or a building burns down?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Hot links: cache them and replicate the cache."
+      - "Database failure: replicas and failover; redirects keep working from cache."
+      - "Watch redirect latency, error rate and cache hit ratio."
+    checklist:
+      - { id: bottlenecks, text: "Names the likely bottlenecks", weight: 2 }
+      - { id: failure, text: "Describes failure modes and fixes", weight: 2, mustHave: true }
+      - { id: monitoring, text: "Mentions monitoring", weight: 1 }
+      - { id: honest, text: "Says what you would do differently or revisit", weight: 1 }

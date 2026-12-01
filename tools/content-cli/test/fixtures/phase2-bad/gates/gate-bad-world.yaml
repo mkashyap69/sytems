@@ -1,0 +1,14 @@
+# SAMPLE: Fast-Track Gate for World 0. Sample quality, not final copy.
+kind: gate
+id: gate.bw
+title: "Fast-Track Gate: The Lemonade Stand"
+plainTitle: "Show what you already know about the stand"
+world: w9
+passMark: 0.8
+questions:
+  - { id: q1, kind: quiz, concept: a, prompt: "p", choices: ["x","y"], answerIndex: 0, explanation: "e" }
+  - { id: q2, kind: trueFalse, concept: a, statement: "s", answer: true, explanation: "e" }
+  - { id: q3, kind: quiz, concept: a, prompt: "p", choices: ["x","y"], answerIndex: 0, explanation: "e" }
+  - { id: q4, kind: trueFalse, concept: a, statement: "s", answer: true, explanation: "e" }
+  - { id: q5, kind: quiz, concept: a, prompt: "p", choices: ["x","y"], answerIndex: 0, explanation: "e" }
+  - { id: q6, kind: trueFalse, concept: a, statement: "s", answer: true, explanation: "e" }

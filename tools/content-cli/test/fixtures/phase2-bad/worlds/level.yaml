@@ -1,0 +1,201 @@
+# SAMPLE: one example of each Phase 2 mission type. Sample quality, not final copy.
+kind: level
+id: w0.bad-level
+order: 2
+world: w0
+chapter: ch1
+title: "Practice: the window under load"
+plainTitle: "Follow a request, tune the shelf, spot the flaw, do the math"
+concepts: [a]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The Saturday rush is coming and I want to see what one order goes through before it reaches the pastry shelf."
+      - speaker: Wren
+        text: "Good. Ride along, then we will tune the shop and look for trouble."
+  - beat: picture
+    type: followPip
+    title: "Ride along with Pip"
+    prompt: "Pip asks for today's menu. Follow it from the street to the ready shelf."
+    graph:
+      nodes:
+        - { id: client, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: hostgate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: shelf, kind: cache, plainName: "Ready shelf", realName: "Cache" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: client, to: hostgate, latencyMs: 20 }
+        - { from: hostgate, to: kitchen, latencyMs: 1 }
+        - { from: kitchen, to: shelf, latencyMs: 1 }
+        - { from: shelf, to: storeroom }
+    request: { kind: read, plain: "Pip asks for the menu" }
+    path: [client, hostgate, kitchen, shelf]
+    hops:
+      - at: client
+        question: "Pip leaves the street. Which building does it reach first?"
+        options: [hostgate, kitchen, storeroom]
+        explanation: "Every request meets the host gate first. It picks a free kitchen."
+        latencySoFarMs: 0
+      - at: hostgate
+        question: "The host gate looks for a free kitchen. Where next?"
+        options: [kitchen, shelf]
+        explanation: "The host gate only forwards to kitchens. The street trip cost most of the time so far."
+        latencySoFarMs: 21
+        latencyChoices: [2, 21, 210]
+      - at: kitchen
+        question: "The kitchen needs the menu. Which building does it ask first?"
+        options: [shelf, storeroom]
+        explanation: "The kitchen checks the ready shelf first. A copy there saves a trip to the storeroom."
+        latencySoFarMs: 34
+        latencyChoices: [3, 34, 340]
+      - at: shelf
+        question: "The shelf has a copy. What happens?"
+        explanation: "A cache hit: the shelf answers at once and the storeroom is never asked. Total trip about 36 ms."
+        latencySoFarMs: 36
+  - beat: nameIt
+    type: speedRound
+    title: "Quick recall"
+    prompt: "Answer as many as you can."
+    timeLimitSec: 45
+    items:
+      - { kind: trueFalse, id: hit-more-faster, statement: "A higher cache hit ratio usually means lower latency.", answer: true, explanation: "More reads skip the slow trip to the storeroom.", concept: ghost }
+      - { kind: trueFalse, id: peak-equals-avg, statement: "Peak traffic is always the same as average traffic.", answer: false, explanation: "Peak is often 2 to 10 times the average.", concept: peak-vs-average }
+      - kind: pickOne
+        id: day-seconds
+        question: "About how many seconds are in a day?"
+        choices: ["8,640", "86,400", "864,000"]
+        answerIndex: 1
+        explanation: "24 x 60 x 60 = 86,400, so round to 10^5 for quick math."
+        concept: requests-per-second
+      - { kind: trueFalse, id: hops-add, statement: "Each hop between buildings adds a little time.", answer: true, explanation: "Latency adds up along the path.", concept: routing-hops }
+      - kind: pickOne
+        id: one-m-day
+        question: "1 million requests a day is about how many per second?"
+        choices: ["1.2", "12", "120"]
+        answerIndex: 1
+        explanation: "1,000,000 / 86,400 is about 12."
+        concept: requests-per-second
+  - beat: play
+    type: configPuzzle
+    title: "Tune the shop"
+    prompt: "Saturday traffic is 900 reads a second. Keep p99 under 200 ms with under 2 percent errors. Set how long shelf copies stay fresh and how many cooks work the Kitchen."
+    graph:
+      nodes:
+        - { id: client, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 400 }
+        - { id: shelf, kind: cache, plainName: "Ready shelf", realName: "Cache", config: { hitRatioTarget: 0.2 } }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: client, to: kitchen }
+        - { from: kitchen, to: shelf }
+        - { from: shelf, to: storeroom }
+    controls:
+      - id: shelf-life
+        plainLabel: "How long a shelf copy stays fresh"
+        label: "Cache TTL"
+        target: { node: shelf, setting: hitRatioTarget }
+        values:
+          - { label: "5 seconds", value: 0.2 }
+          - { label: "1 minute", value: 0.6 }
+          - { label: "10 minutes", value: 0.9 }
+        start: 0.2
+      - id: cooks
+        plainLabel: "How many cooks work the Kitchen"
+        label: "Server pool size"
+        target: { node: kitchen, setting: capacityRps }
+        values:
+          - { label: "1 cook", value: 400 }
+          - { label: "3 cooks", value: 1200 }
+          - { label: "6 cooks", value: 2400 }
+        start: 400
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.02 }
+    scenario: { readRps: 900, writeRps: 40, curve: steady, durationSec: 24 }
+    reference:
+      - { control: shelf-life, value: 0.9 }
+      - { control: cooks, value: 2400 }
+    hints:
+      - "Longer shelf life means more copies served without asking the storeroom."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's design"
+    prompt: "Vex says this shop is ready for any rush. Tap what is wrong."
+    vexSays: "Two buildings, no waste. What could go wrong?"
+    graph:
+      nodes:
+        - { id: client, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: client, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    flaws:
+      - id: one-kitchen
+        kind: singlePointOfFailure
+        target: { node: kitchen }
+        plain: "If the one kitchen closes, nobody can order."
+        real: "Single point of failure"
+        explanation: "Every order passes through one kitchen. Losing it stops the whole shop."
+        fix: "Add a second kitchen behind a host gate."
+      - id: no-shelf
+        kind: noCache
+        target: { node: storeroom }
+        plain: "Every menu request walks all the way to the storeroom."
+        real: "No cache on the read path"
+        explanation: "Popular, rarely changing reads hit the slowest, most expensive building every time."
+        fix: "Put a ready shelf (cache) between the kitchen and the storeroom."
+      - id: patient-kitchen
+        kind: noTimeout
+        target: { edge: { from: kitchen, to: storeroom } }
+        plain: "The kitchen waits forever if the storeroom is slow."
+        real: "No timeout"
+        explanation: "Without a timeout, one slow storeroom ties up every cook."
+        fix: "Give the call a timeout and a small number of retries."
+    decoys:
+      - target: { node: client }
+        explanation: "Customers are not part of the design you control."
+  - beat: choose
+    type: estimationSprint
+    title: "Saturday math"
+    scenario: "The stand takes 10 million orders a day. Saturday evening is about 3 times busier than an average moment."
+    prompt: "Work out the load before you size anything."
+    givens:
+      - { label: "Orders per day", value: "10 million" }
+      - { label: "Busy factor", value: "3 times the average" }
+    quantities:
+      - id: avg-qps
+        plainLabel: "Orders per second on an average moment"
+        label: "Average QPS"
+        unit: "orders/s"
+        answer: 116
+        accepted: { min: 58, max: 232 }
+        scale: { min: 1, max: 100000 }
+        steps:
+          - "A day has about 86,400 seconds, call it 100,000 for quick math."
+          - "10,000,000 / 86,400 is about 116 orders per second."
+      - id: peak-qps
+        plainLabel: "Orders per second at the busiest moment"
+        label: "Peak QPS"
+        unit: "orders/s"
+        answer: 350
+        accepted: { min: 175, max: 700 }
+        scale: { min: 1, max: 100000 }
+        steps:
+          - "Start from the average, about 116 per second."
+          - "Multiply by the busy factor of 3: about 350 per second."
+    rememberThis: "1 million requests a day is about 12 per second; peak is often 2 to 10 times the average."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Latency adds up hop by hop, and a cache hit ends the trip early."
+      - "Settings like cache lifetime and server count decide whether the shop survives a rush."
+      - "Estimate average load first, then multiply for the peak."
+    interviewCard:
+      question: "How would you size a service that takes 10 million requests a day?"
+      answer: "About 116 requests per second on average, so plan for a few hundred at peak, then split reads from writes before choosing hardware."
+    sayItLikeAPro: "I would convert daily volume to QPS, apply a peak factor, and then check each tier against that number."

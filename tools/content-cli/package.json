@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@stackopolis/content-schema": "workspace:*",
+    "@stackopolis/dojo": "workspace:*",
     "@stackopolis/sim-engine": "workspace:*",
     "yaml": "^2.8.0"
   },

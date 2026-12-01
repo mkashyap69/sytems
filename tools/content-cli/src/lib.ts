@@ -1,8 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { parse } from "yaml";
-import { ContentFileSchema, type BuildBeat, type ContentFile, type ContentKind } from "@stackopolis/content-schema";
-import { buildGraph, buildScenario, evaluate, simulate, toSimGoal, validateEdges } from "@stackopolis/sim-engine";
+import {
+  ContentFileSchema,
+  type BuildBeat, type ConfigPuzzleBeat, type ContentFile, type ContentKind, type FollowPipBeat, type Gate, type SpotTheFlawBeat,
+} from "@stackopolis/content-schema";
+import { applyConfig, pathIssues, pathLatencies, referenceSelection, startingSelection } from "@stackopolis/dojo";
+import { buildGraph, buildScenario, evaluate, readPathIncludes, simulate, singlePointsOfFailure, toSimGoal, validateEdges } from "@stackopolis/sim-engine";
 import type { Goal } from "@stackopolis/sim-engine";
 
 export interface LoadedFile {
@@ -83,6 +87,94 @@ export function checkBuildBeat(beat: BuildBeat): string[] {
   return errors;
 }
 
+/** Shared engine run: the starter must fail a goal, the finished design must pass all. */
+function engineGoals(beat: Pick<ConfigPuzzleBeat, "goals" | "scenario">): { goals: Goal[]; errors: string[] } {
+  const goals: Goal[] = [];
+  const errors: string[] = [];
+  beat.goals.forEach((g, i) => {
+    const sg = toSimGoal(g as Record<string, unknown>);
+    if (sg) goals.push(sg);
+    else errors.push(`goals.${i} is not a goal the engine can check`);
+    if (sg?.type === "survives" && !beat.scenario?.events?.some((e) => e.type === sg.eventType))
+      errors.push(`goals.${i} survives "${sg.eventType}" but scenario has no matching event`);
+  });
+  return { goals, errors };
+}
+
+/** Config puzzle: the starting settings must fail a goal and the reference settings must pass them all. */
+export function checkConfigPuzzle(beat: ConfigPuzzleBeat): string[] {
+  const { goals, errors } = engineGoals(beat);
+  if (errors.length) return errors;
+  for (const issue of validateEdges(buildGraph(beat.graph))) errors.push(`edge ${issue.from} -> ${issue.to}: ${issue.message}`);
+  if (errors.length) return errors;
+  const scenario = buildScenario(beat.scenario);
+  const run = (sel: Record<string, number>) => {
+    const graph = buildGraph(applyConfig(beat.graph, beat.controls, sel));
+    return evaluate(graph, simulate(graph, scenario, { seed: 1 }), goals);
+  };
+  if (run(startingSelection(beat.controls)).passed) errors.push("starting settings already pass every goal; nothing to solve");
+  const solved = run(referenceSelection(beat));
+  if (!solved.passed)
+    errors.push(`reference settings fail goals: ${solved.results.filter((r) => !r.passed).map((r) => JSON.stringify(r.goal)).join(", ")}`);
+  return errors;
+}
+
+/** Follow Pip: the path must be one the engine follows, and the final latency must be close to the engine's own sum. */
+export function checkFollowPip(beat: FollowPipBeat): string[] {
+  const errors = pathIssues(beat.graph, beat.path);
+  if (errors.length) return errors;
+  const lat = pathLatencies(beat.graph, beat.path);
+  beat.hops.forEach((h, i) => {
+    const want = lat[i]!;
+    if (Math.abs(h.latencySoFarMs - want) > Math.max(3, want * 0.3))
+      errors.push(`hops.${i}.latencySoFarMs is ${h.latencySoFarMs} but the graph adds up to about ${Math.round(want)} ms`);
+  });
+  return errors;
+}
+
+/** Spot the flaw: structural claims the engine can confirm. */
+export function checkSpotTheFlaw(beat: SpotTheFlawBeat): string[] {
+  const errors: string[] = [];
+  if (!beat.graph) return errors;
+  const graph = buildGraph(beat.graph);
+  const spof = new Set(singlePointsOfFailure(graph).map((n) => n.id));
+  beat.flaws.forEach((f, i) => {
+    if (f.kind === "singlePointOfFailure" && "node" in f.target && !spof.has(f.target.node))
+      errors.push(`flaws.${i} says "${f.target.node}" is a single point of failure but the engine finds it is not`);
+    if (f.kind === "noCache" && readPathIncludes(graph, "cache"))
+      errors.push(`flaws.${i} says there is no cache but a cache is on the read path`);
+  });
+  beat.decoys.forEach((d, i) => {
+    if ("node" in d.target && spof.has(d.target.node)) errors.push(`decoys.${i} points at "${d.target.node}", which is a single point of failure`);
+  });
+  return errors;
+}
+
+/** Concepts that levels in a gate's scope teach. */
+function conceptsInScope(files: LoadedFile[], gate: Gate): Set<string> {
+  const out = new Set<string>();
+  for (const f of files) {
+    const d = f.data;
+    if (d.kind === "level" && d.world === gate.world && (gate.chapter === undefined || d.chapter === gate.chapter)) d.concepts.forEach((c) => out.add(c));
+  }
+  return out;
+}
+
+/** At most one capstone per chapter. */
+export function checkCapstones(files: LoadedFile[]): string[] {
+  const errors: string[] = [];
+  const seen = new Map<string, LoadedFile>();
+  for (const f of files) {
+    const d = f.data;
+    if (d.kind !== "level" || !d.capstone) continue;
+    const key = `${d.world}/${d.chapter}`;
+    const prev = seen.get(key);
+    if (prev) errors.push(`${f.path}: capstone second capstone in chapter "${d.chapter}" (also in ${prev.path})`);
+    else seen.set(key, f);
+  }
+  return errors;
+}
+
 /** Level `order` must be unique within a chapter. */
 export function checkLevelOrders(files: LoadedFile[]): string[] {
   const errors: string[] = [];
@@ -126,6 +218,9 @@ export function validateDir(contentDir: string): Report {
     world: new Map(),
     level: new Map(),
     term: new Map(),
+    dojoDrill: new Map(),
+    estimationDrill: new Map(),
+    gate: new Map(),
   };
   for (const f of files) {
     const m = byKind[f.data.kind];
@@ -135,6 +230,7 @@ export function validateDir(contentDir: string): Report {
   }
 
   errors.push(...checkLevelOrders(files));
+  errors.push(...checkCapstones(files));
 
   for (const f of files) {
     const d = f.data;
@@ -152,6 +248,13 @@ export function validateDir(contentDir: string): Report {
         errors.push(`${f.path}: chapter unknown chapter "${d.chapter}" in world ${d.world}`);
       d.beats.forEach((b, i) => {
         if (b.type === "build") for (const m of checkBuildBeat(b)) errors.push(`${f.path}: beats.${i}.${m}`);
+        if (b.type === "configPuzzle") for (const m of checkConfigPuzzle(b)) errors.push(`${f.path}: beats.${i}.${m}`);
+        if (b.type === "followPip") for (const m of checkFollowPip(b)) errors.push(`${f.path}: beats.${i}.${m}`);
+        if (b.type === "spotTheFlaw") for (const m of checkSpotTheFlaw(b)) errors.push(`${f.path}: beats.${i}.${m}`);
+        if (b.type === "speedRound")
+          b.items.forEach((it, j) => {
+            if (it.concept && !byKind.concept.has(it.concept)) errors.push(`${f.path}: beats.${i}.items.${j}.concept unknown concept "${it.concept}"`);
+          });
         if (b.type !== "pictureCards") return;
         b.cards.forEach((c, j) => {
           if (c.reveal && !byKind.term.has(c.reveal.term))
@@ -159,13 +262,40 @@ export function validateDir(contentDir: string): Report {
         });
       });
     }
+    else if (d.kind === "dojoDrill") {
+      d.concepts.forEach((c, i) => {
+        if (!byKind.concept.has(c)) errors.push(`${f.path}: concepts.${i} unknown concept "${c}"`);
+      });
+      if (d.level && !byKind.level.has(d.level)) errors.push(`${f.path}: level unknown level "${d.level}"`);
+    } else if (d.kind === "estimationDrill") {
+      d.concepts.forEach((c, i) => {
+        if (!byKind.concept.has(c)) errors.push(`${f.path}: concepts.${i} unknown concept "${c}"`);
+      });
+    } else if (d.kind === "gate") {
+      const world = byKind.world.get(d.world)?.data;
+      if (!world || world.kind !== "world") errors.push(`${f.path}: world unknown world "${d.world}"`);
+      else if (d.chapter !== undefined && !world.chapters.some((c) => c.id === d.chapter))
+        errors.push(`${f.path}: chapter unknown chapter "${d.chapter}" in world ${d.world}`);
+      const taught = conceptsInScope(files, d);
+      const asked = new Set<string>();
+      d.questions.forEach((q, i) => {
+        asked.add(q.concept);
+        if (!byKind.concept.has(q.concept)) errors.push(`${f.path}: questions.${i}.concept unknown concept "${q.concept}"`);
+        else if (!taught.has(q.concept)) errors.push(`${f.path}: questions.${i}.concept "${q.concept}" is not taught in this gate's scope`);
+      });
+      // A chapter gate covers every concept in its chapter (docs/02 section 6).
+      if (d.chapter !== undefined)
+        for (const c of [...taught].sort()) if (!asked.has(c)) errors.push(`${f.path}: questions do not cover concept "${c}" taught in chapter "${d.chapter}"`);
+    }
   }
 
   return { files, errors, fileCount: paths.length };
 }
 
 export function compile(files: LoadedFile[]): Record<ContentKind, Record<string, ContentFile>> {
-  const out: Record<ContentKind, Record<string, ContentFile>> = { concept: {}, world: {}, level: {}, term: {} };
+  const out: Record<ContentKind, Record<string, ContentFile>> = {
+    concept: {}, world: {}, level: {}, term: {}, dojoDrill: {}, estimationDrill: {}, gate: {},
+  };
   for (const f of files) out[f.data.kind][f.data.id] = f.data;
   return out;
 }

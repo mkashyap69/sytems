@@ -1,0 +1,47 @@
+# SAMPLE: estimation drill. Sample quality, not final copy.
+kind: estimationDrill
+id: dojo.estimation-gym-1
+title: "Estimation gym: warm-up"
+plainTitle: "Quick back-of-envelope sums"
+concepts: [requests-per-second, peak-vs-average, data-sizes]
+numbersToRemember:
+  - "1 day is about 86,400 seconds, call it 10^5."
+  - "1 million requests a day is about 12 per second."
+  - "A short text post is about 1 KB with metadata."
+items:
+  - id: qps-from-daily
+    scenario: "A service gets 100 million requests a day."
+    category: qps
+    difficulty: 1
+    label: "Average QPS"
+    plainLabel: "Requests per second on an average moment"
+    unit: "req/s"
+    answer: 1160
+    accepted: { min: 580, max: 2320 }
+    steps:
+      - "Seconds per day: about 86,400."
+      - "100,000,000 / 86,400 is about 1,160 per second."
+  - id: peak-qps
+    scenario: "The same service peaks at 5 times its average."
+    category: qps
+    difficulty: 2
+    label: "Peak QPS"
+    plainLabel: "Requests per second in the busiest moment"
+    unit: "req/s"
+    answer: 5800
+    accepted: { min: 2900, max: 11600 }
+    steps:
+      - "Average is about 1,160 per second."
+      - "Times 5 is about 5,800."
+  - id: storage-year
+    scenario: "A social app stores 10 million new 1 KB posts a day."
+    category: storage
+    difficulty: 2
+    label: "Storage per year"
+    plainLabel: "Shelf space needed for one year of posts"
+    unit: "TB"
+    answer: 3.65
+    accepted: { min: 1.8, max: 7.3 }
+    steps:
+      - "10 million x 1 KB = 10 GB a day."
+      - "10 GB x 365 is about 3.65 TB."

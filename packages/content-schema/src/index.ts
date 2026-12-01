@@ -348,6 +348,371 @@ export const QuizBeatSchema = z
   })
   .strict();
 
+// ---- Phase 2 mission beats (docs/01 section 4) ----
+type Issue = (path: (string | number)[], message: string) => void;
+const issuer = (ctx: z.RefinementCtx, base: (string | number)[] = []): Issue => (path, message) =>
+  ctx.addIssue({ code: "custom", path: [...base, ...path], message });
+
+/** Accepted range for an estimate. Docs/02 section 10.1: within 2x of the answer is full credit. */
+export const AcceptedRangeSchema = z
+  .object({ min: z.number().positive(), max: z.number().positive() })
+  .strict();
+
+const estimateShape = {
+  id: slug,
+  /** Real term, e.g. "Peak QPS". */
+  label: text,
+  /** Plain words first, e.g. "Orders per second at the busiest minute". */
+  plainLabel: text,
+  unit: text,
+  /** The reference answer. */
+  answer: z.number().positive(),
+  accepted: AcceptedRangeSchema,
+  /** Slider range (log scale in the app). Defaults to a span around the accepted range. */
+  scale: z.object({ min: z.number().positive(), max: z.number().positive() }).strict().optional(),
+  /** The reasoning steps, shown after the guess. */
+  steps: z.array(text).min(1),
+};
+type EstimateLike = {
+  answer: number;
+  accepted: { min: number; max: number };
+  scale?: { min: number; max: number } | undefined;
+};
+function checkEstimate(q: EstimateLike, add: Issue) {
+  if (q.accepted.min > q.accepted.max) add(["accepted"], "accepted.min must not be above accepted.max");
+  else if (q.answer < q.accepted.min || q.answer > q.accepted.max) add(["answer"], "answer must sit inside the accepted range");
+  if (q.scale) {
+    if (q.scale.min >= q.scale.max) add(["scale"], "scale.min must be below scale.max");
+    else if (q.scale.min > q.accepted.min || q.scale.max < q.accepted.max) add(["scale"], "scale must contain the accepted range");
+  }
+}
+export const EstimateQuantitySchema = z
+  .object(estimateShape)
+  .strict()
+  .superRefine((q, ctx) => checkEstimate(q, issuer(ctx)));
+export type EstimateQuantity = z.infer<typeof EstimateQuantitySchema>;
+
+export const EstimationSprintBeatSchema = z
+  .object({
+    ...beatBase,
+    type: z.literal("estimationSprint"),
+    /** The situation in plain words. */
+    scenario: text,
+    prompt: text,
+    givens: z.array(z.object({ label: text, value: text }).strict()).default([]),
+    quantities: z.array(EstimateQuantitySchema).min(1).max(5),
+    /** A rule of thumb to pocket (Numbers to Remember). */
+    rememberThis: text.optional(),
+  })
+  .strict();
+
+export const PipRequestSchema = z
+  .object({ kind: z.enum(["read", "write"]), plain: text })
+  .strict();
+export const PipHopSchema = z
+  .object({
+    /** The building Pip is standing at. */
+    at: slug,
+    /** "What happens here?" in plain words. */
+    question: text,
+    /** Which building comes next? Required on every hop except the last. */
+    options: z.array(slug).min(2).optional(),
+    explanation: text,
+    /** Time spent so far, in ms, when Pip leaves this building. */
+    latencySoFarMs: z.number().nonnegative(),
+    /** Optional answer choices for the "latency so far" question; must include latencySoFarMs. */
+    latencyChoices: z.array(z.number().nonnegative()).min(2).optional(),
+  })
+  .strict();
+export const FollowPipBeatSchema = z
+  .object({
+    ...beatBase,
+    type: z.literal("followPip"),
+    prompt: text,
+    graph: StarterGraphSchema,
+    request: PipRequestSchema,
+    /** Node ids from the client to the last stop. */
+    path: z.array(slug).min(2),
+    hops: z.array(PipHopSchema).min(2),
+  })
+  .strict();
+
+export const FLAW_KINDS = [
+  "singlePointOfFailure", "noCache", "missingIndex", "hotShard", "noRateLimit",
+  "unboundedQueue", "retryStorm", "staleReads", "noTimeout", "other",
+] as const;
+export type FlawKind = (typeof FLAW_KINDS)[number];
+export const FlawTargetSchema = z.union([
+  z.object({ node: slug }).strict(),
+  z.object({ edge: z.object({ from: slug, to: slug }).strict() }).strict(),
+  z.object({ setting: slug }).strict(),
+]);
+export type FlawTarget = z.infer<typeof FlawTargetSchema>;
+export const SpotTheFlawBeatSchema = z
+  .object({
+    ...beatBase,
+    type: z.literal("spotTheFlaw"),
+    prompt: text,
+    /** What Vex says about the design. */
+    vexSays: text.optional(),
+    graph: StarterGraphSchema.optional(),
+    /** Config-style design: labelled settings the player can tap. */
+    settings: z.array(z.object({ id: slug, label: text, value: text }).strict()).optional(),
+    flaws: z
+      .array(
+        z
+          .object({
+            id: slug,
+            kind: z.enum(FLAW_KINDS),
+            target: FlawTargetSchema,
+            plain: text,
+            real: text,
+            explanation: text,
+            fix: text,
+          })
+          .strict(),
+      )
+      .min(1),
+    /** Things that look suspicious but are fine, so tapping everything does not win. */
+    decoys: z.array(z.object({ target: FlawTargetSchema, explanation: text }).strict()).default([]),
+  })
+  .strict();
+
+/** Numeric settings a config puzzle may change on a node. */
+export const NODE_SETTING_KEYS = [
+  "capacityRps", "baseLatencyMs", "hitRatioTarget", "warmupTauSec", "cacheableShare", "limitRps",
+  "maxDepth", "replicationLagMs", "skew", "share",
+] as const;
+export const EDGE_SETTING_KEYS = ["timeoutMs", "retries"] as const;
+export const ConfigTargetSchema = z.union([
+  z.object({ node: slug, setting: z.enum(NODE_SETTING_KEYS) }).strict(),
+  z.object({ edge: z.object({ from: slug, to: slug }).strict(), setting: z.enum(EDGE_SETTING_KEYS) }).strict(),
+]);
+export type ConfigTarget = z.infer<typeof ConfigTargetSchema>;
+export const ConfigControlSchema = z
+  .object({
+    id: slug,
+    /** Plain words, e.g. "How long a shelf copy stays fresh". */
+    plainLabel: text,
+    /** Real term, e.g. "Cache TTL". */
+    label: text,
+    target: ConfigTargetSchema,
+    /** What the player may pick. `value` is the number the engine uses; `label` is what is shown ("5 min"). */
+    values: z.array(z.object({ label: text, value: z.number() }).strict()).min(2),
+    /** The starting value; must be one of the values. */
+    start: z.number(),
+  })
+  .strict();
+export type ConfigControl = z.infer<typeof ConfigControlSchema>;
+export const ConfigPuzzleBeatSchema = z
+  .object({
+    ...beatBase,
+    type: z.literal("configPuzzle"),
+    prompt: text,
+    graph: StarterGraphSchema,
+    controls: z.array(ConfigControlSchema).min(1),
+    goals: z.array(GoalSchema).min(1),
+    scenario: ScenarioSchema.optional(),
+    /** The reference settings: one entry per control. */
+    reference: z.array(z.object({ control: slug, value: z.number() }).strict()).min(1),
+    hints: z.array(text).default([]),
+  })
+  .strict();
+
+export const SpeedItemSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("trueFalse"), id: slug, statement: text, answer: z.boolean(), explanation: text, concept: slug.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("pickOne"), id: slug, question: text, choices: z.array(text).min(2).max(4), answerIndex: z.number().int().min(0),
+      explanation: text, concept: slug.optional(),
+    })
+    .strict(),
+]);
+export type SpeedItem = z.infer<typeof SpeedItemSchema>;
+/** At least this many seconds per item, or the round cannot be finished. */
+export const MIN_SEC_PER_SPEED_ITEM = 2;
+export const SpeedRoundBeatSchema = z
+  .object({
+    ...beatBase,
+    type: z.literal("speedRound"),
+    prompt: text.optional(),
+    timeLimitSec: z.number().int().min(10).max(600),
+    items: z.array(SpeedItemSchema).min(3).max(30),
+  })
+  .strict();
+
+function refineSpeedItems(items: readonly SpeedItem[], timeLimitSec: number, add: Issue) {
+  const seen = new Set<string>();
+  items.forEach((it, j) => {
+    if (seen.has(it.id)) add(["items", j, "id"], `duplicate item id "${it.id}"`);
+    seen.add(it.id);
+    if (it.kind === "pickOne" && it.answerIndex >= it.choices.length) add(["items", j, "answerIndex"], "answerIndex is outside choices");
+  });
+  if (timeLimitSec < items.length * MIN_SEC_PER_SPEED_ITEM)
+    add(["timeLimitSec"], `needs at least ${MIN_SEC_PER_SPEED_ITEM} seconds per item (${items.length * MIN_SEC_PER_SPEED_ITEM} s for ${items.length} items)`);
+}
+
+function refineEstimationSprint(b: z.infer<typeof EstimationSprintBeatSchema>, add: Issue) {
+  const seen = new Set<string>();
+  b.quantities.forEach((q, j) => {
+    if (seen.has(q.id)) add(["quantities", j, "id"], `duplicate quantity id "${q.id}"`);
+    seen.add(q.id);
+  });
+}
+
+/** Keep in step with the kinds the engine treats as path stops. */
+function refineFollowPip(b: z.infer<typeof FollowPipBeatSchema>, add: Issue) {
+  const kinds = new Map(b.graph.nodes.map((n) => [n.id, n.kind]));
+  let pathOk = true;
+  b.path.forEach((id, i) => {
+    if (!kinds.has(id)) {
+      add(["path", i], `unknown node "${id}"`);
+      pathOk = false;
+    }
+  });
+  if (pathOk) {
+    if (kinds.get(b.path[0]!) !== "client") add(["path", 0], "the path must start at a client");
+    for (let i = 0; i + 1 < b.path.length; i++)
+      if (!b.graph.edges.some((e) => e.from === b.path[i] && e.to === b.path[i + 1]))
+        add(["path", i + 1], `no edge from "${b.path[i]}" to "${b.path[i + 1]}"`);
+  }
+  if (b.hops.length !== b.path.length) add(["hops"], `needs one hop per path stop (${b.path.length}), got ${b.hops.length}`);
+  let prev = 0;
+  b.hops.forEach((h, i) => {
+    const last = i === b.hops.length - 1;
+    if (h.at !== b.path[i]) add(["hops", i, "at"], `hop ${i + 1} must be at "${b.path[i] ?? "?"}" (got "${h.at}")`);
+    if (h.latencySoFarMs < prev) add(["hops", i, "latencySoFarMs"], "latency so far cannot go down along the path");
+    prev = h.latencySoFarMs;
+    if (!last && !h.options) add(["hops", i, "options"], "every hop but the last needs options for the next building");
+    if (last && h.options) add(["hops", i, "options"], "the last hop has no next building");
+    if (h.options) {
+      const next = b.path[i + 1];
+      if (next !== undefined && !h.options.includes(next)) add(["hops", i, "options"], `options must include the next stop "${next}"`);
+      if (new Set(h.options).size !== h.options.length) add(["hops", i, "options"], "options must be different from each other");
+      h.options.forEach((o, j) => {
+        if (!kinds.has(o)) add(["hops", i, "options", j], `unknown node "${o}"`);
+      });
+    }
+    if (h.latencyChoices && !h.latencyChoices.includes(h.latencySoFarMs))
+      add(["hops", i, "latencyChoices"], "latencyChoices must include latencySoFarMs");
+  });
+}
+
+const targetKey = (t: FlawTarget): string =>
+  "node" in t ? `node:${t.node}` : "edge" in t ? `edge:${t.edge.from}->${t.edge.to}` : `setting:${t.setting}`;
+
+function refineSpotTheFlaw(b: z.infer<typeof SpotTheFlawBeatSchema>, add: Issue) {
+  if (!b.graph && !b.settings) add(["graph"], "give a graph, settings, or both");
+  const nodes = new Map((b.graph?.nodes ?? []).map((n) => [n.id, n]));
+  const settingIds = new Set<string>();
+  b.settings?.forEach((s, j) => {
+    if (settingIds.has(s.id)) add(["settings", j, "id"], `duplicate setting id "${s.id}"`);
+    settingIds.add(s.id);
+  });
+  const checkTarget = (t: FlawTarget, path: (string | number)[]) => {
+    if ("node" in t && !nodes.has(t.node)) add([...path, "node"], b.graph ? `unknown node "${t.node}"` : "node targets need a graph");
+    if ("edge" in t && !b.graph?.edges.some((e) => e.from === t.edge.from && e.to === t.edge.to))
+      add([...path, "edge"], `no edge from "${t.edge.from}" to "${t.edge.to}"`);
+    if ("setting" in t && !settingIds.has(t.setting)) add([...path, "setting"], `unknown setting "${t.setting}"`);
+  };
+  const ids = new Set<string>();
+  const targets = new Set<string>();
+  b.flaws.forEach((f, j) => {
+    if (ids.has(f.id)) add(["flaws", j, "id"], `duplicate flaw id "${f.id}"`);
+    ids.add(f.id);
+    checkTarget(f.target, ["flaws", j, "target"]);
+    if (targets.has(targetKey(f.target))) add(["flaws", j, "target"], "two flaws point at the same thing");
+    targets.add(targetKey(f.target));
+    const node = "node" in f.target ? nodes.get(f.target.node) : undefined;
+    const ft = f.target;
+    const edge = "edge" in ft ? b.graph?.edges.find((e) => e.from === ft.edge.from && e.to === ft.edge.to) : undefined;
+    const need = (ok: boolean, why: string) => ok || add(["flaws", j, "kind"], `${f.kind} ${why}`);
+    switch (f.kind) {
+      case "hotShard": need(node?.kind === "shard", "must point at a shard node"); break;
+      case "unboundedQueue": need(node?.kind === "queue", "must point at a queue node"); break;
+      case "singlePointOfFailure": need(!!node, "must point at a node"); break;
+      case "noTimeout": need(!!edge && edge.timeoutMs === undefined, "must point at an edge that has no timeout"); break;
+      case "retryStorm": need(!!edge && (edge.retries ?? 0) >= 1, "must point at an edge that retries"); break;
+      case "noCache": need(!!b.graph, "needs a graph"); break;
+      case "staleReads": need(node?.kind === "readReplica" || node?.kind === "cache" || node?.kind === "cdn" || "setting" in f.target, "must point at a replica, cache, CDN or a setting"); break;
+      default: break;
+    }
+  });
+  b.decoys.forEach((d, j) => {
+    checkTarget(d.target, ["decoys", j, "target"]);
+    if (targets.has(targetKey(d.target))) add(["decoys", j, "target"], "a decoy cannot be a planted flaw");
+  });
+}
+
+const CONTROL_RANGES: Record<string, (v: number) => boolean> = {
+  capacityRps: (v) => v > 0, baseLatencyMs: (v) => v >= 0, hitRatioTarget: (v) => v >= 0 && v <= 1,
+  warmupTauSec: (v) => v > 0, cacheableShare: (v) => v >= 0 && v <= 1, limitRps: (v) => v > 0, maxDepth: (v) => v > 0,
+  replicationLagMs: (v) => v >= 0, skew: (v) => v >= 0 && v <= 1, share: (v) => v >= 0 && v <= 1,
+  timeoutMs: (v) => v > 0, retries: (v) => Number.isInteger(v) && v >= 0 && v <= 5,
+};
+/** Settings that every node kind accepts. */
+const ANY_NODE_SETTINGS: readonly string[] = ["capacityRps", "baseLatencyMs"];
+
+function refineConfigPuzzle(b: z.infer<typeof ConfigPuzzleBeatSchema>, add: Issue) {
+  const kinds = new Map(b.graph.nodes.map((n) => [n.id, n.kind]));
+  const ids = new Set<string>();
+  const valueOk = new Map<string, Set<number>>();
+  b.controls.forEach((c, j) => {
+    const at = (...p: (string | number)[]) => ["controls", j, ...p];
+    if (ids.has(c.id)) add(at("id"), `duplicate control id "${c.id}"`);
+    ids.add(c.id);
+    const t = c.target;
+    if ("node" in t) {
+      const kind = kinds.get(t.node);
+      if (!kind) add(at("target", "node"), `unknown node "${t.node}"`);
+      else if (!ANY_NODE_SETTINGS.includes(t.setting) && !NODE_CONFIG_KEYS[kind].includes(t.setting as keyof NodeConfig))
+        add(at("target", "setting"), `"${t.setting}" does not apply to kind "${kind}"`);
+    } else if (!b.graph.edges.some((e) => e.from === t.edge.from && e.to === t.edge.to)) {
+      add(at("target", "edge"), `no edge from "${t.edge.from}" to "${t.edge.to}"`);
+    }
+    const inRange = CONTROL_RANGES[t.setting]!;
+    const seen = new Set<number>();
+    c.values.forEach((v, k) => {
+      if (!inRange(v.value)) add(at("values", k, "value"), `${v.value} is not a valid ${t.setting}`);
+      if (seen.has(v.value)) add(at("values", k, "value"), `duplicate value ${v.value}`);
+      seen.add(v.value);
+    });
+    valueOk.set(c.id, seen);
+    if (!seen.has(c.start)) add(at("start"), "start must be one of the values");
+  });
+  const covered = new Set<string>();
+  let differs = false;
+  b.reference.forEach((r, j) => {
+    if (!valueOk.has(r.control)) return add(["reference", j, "control"], `unknown control "${r.control}"`);
+    if (covered.has(r.control)) add(["reference", j, "control"], `control "${r.control}" appears twice`);
+    covered.add(r.control);
+    if (!valueOk.get(r.control)!.has(r.value)) add(["reference", j, "value"], "value is not one of the control's values");
+    if (b.controls.find((c) => c.id === r.control)?.start !== r.value) differs = true;
+  });
+  for (const c of b.controls) if (!covered.has(c.id)) add(["reference"], `reference is missing control "${c.id}"`);
+  if (!differs && covered.size === b.controls.length) add(["reference"], "reference equals the starting values; nothing to solve");
+  const events = b.scenario?.events ?? [];
+  events.forEach((e, j) => {
+    if (e.target !== undefined && !kinds.has(e.target)) add(["scenario", "events", j, "target"], `unknown node "${e.target}"`);
+  });
+}
+
+/** Per-beat checks for the Phase 2 types; run from LevelSchema. */
+function refinePhase2Beat(b: Beat, add: Issue) {
+  switch (b.type) {
+    case "estimationSprint": return refineEstimationSprint(b, add);
+    case "followPip": return refineFollowPip(b, add);
+    case "spotTheFlaw": return refineSpotTheFlaw(b, add);
+    case "configPuzzle": return refineConfigPuzzle(b, add);
+    case "speedRound": return refineSpeedItems(b.items, b.timeLimitSec, add);
+    default: return;
+  }
+}
+
 export const BeatSchema = z.discriminatedUnion("type", [
   StoryBeatSchema,
   PictureCardsBeatSchema,
@@ -358,9 +723,19 @@ export const BeatSchema = z.discriminatedUnion("type", [
   SortItBeatSchema,
   PocketItBeatSchema,
   QuizBeatSchema,
+  EstimationSprintBeatSchema,
+  FollowPipBeatSchema,
+  SpotTheFlawBeatSchema,
+  ConfigPuzzleBeatSchema,
+  SpeedRoundBeatSchema,
 ]);
 export type Beat = z.infer<typeof BeatSchema>;
 export type BuildBeat = z.infer<typeof BuildBeatSchema>;
+export type EstimationSprintBeat = z.infer<typeof EstimationSprintBeatSchema>;
+export type FollowPipBeat = z.infer<typeof FollowPipBeatSchema>;
+export type SpotTheFlawBeat = z.infer<typeof SpotTheFlawBeatSchema>;
+export type ConfigPuzzleBeat = z.infer<typeof ConfigPuzzleBeatSchema>;
+export type SpeedRoundBeat = z.infer<typeof SpeedRoundBeatSchema>;
 
 export const LevelSchema = z
   .object({
@@ -374,6 +749,10 @@ export const LevelSchema = z
     order: z.number().int().min(0).optional(),
     concepts: z.array(slug).min(1),
     minutes: z.number().int().min(1).max(20),
+    /** A boss level is a Seven Doors interview session (docs/01 mission 15). */
+    boss: z.boolean().optional(),
+    /** The chapter's capstone: never skippable by a Fast-Track Gate (docs/02 section 6). */
+    capstone: z.boolean().optional(),
     beats: z.array(BeatSchema).length(7, "a level needs exactly 7 beats"),
   })
   .strict()
@@ -405,6 +784,7 @@ export const LevelSchema = z
               ctx.addIssue({ code: "custom", path: at("scenario", "events", j, f), message: `no node is in zone "${e[f]}"` });
         });
       }
+      refinePhase2Beat(b, (path, message) => ctx.addIssue({ code: "custom", path: at(...path), message }));
       if (b.type === "quiz" && b.answerIndex >= b.choices.length)
         ctx.addIssue({ code: "custom", path: at("answerIndex"), message: "answerIndex is outside choices" });
       if (b.type === "sortIt")
@@ -423,7 +803,134 @@ export const LevelSchema = z
   });
 export type Level = z.infer<typeof LevelSchema>;
 
-export type ContentFile = Concept | World | Level | Term;
+// ---- Interview Dojo and gates ----
+export const DOOR_NAMES = ["Clarify", "Estimate", "Contract", "Data", "Sketch", "Deep Dive", "Stress Test"] as const;
+
+export const DoorDrillSchema = z
+  .object({
+    door: z.number().int().min(1).max(7),
+    name: z.enum(DOOR_NAMES),
+    prompt: text,
+    plainPrompt: text,
+    timeBoxMin: z.number().positive().optional(),
+    /** The model answer as an outline. */
+    modelAnswer: z.array(text).min(1),
+    /** Self-assessment: the player ticks what their answer covered. */
+    checklist: z
+      .array(z.object({ id: slug, text, weight: z.number().positive(), mustHave: z.boolean().optional() }).strict())
+      .min(3)
+      .max(10),
+  })
+  .strict();
+export type DoorDrill = z.infer<typeof DoorDrillSchema>;
+
+export const DojoDrillSchema = z
+  .object({
+    kind: z.literal("dojoDrill"),
+    id: slug,
+    system: text,
+    plainSystem: text,
+    concepts: z.array(slug).min(1),
+    /** Capstone level of this system, for per-system readiness. */
+    level: slug.optional(),
+    doors: z.array(DoorDrillSchema).length(7, "a drill needs exactly 7 doors"),
+  })
+  .strict()
+  .superRefine((d, ctx) => {
+    d.doors.forEach((door, i) => {
+      if (door.door !== i + 1) ctx.addIssue({ code: "custom", path: ["doors", i, "door"], message: `door ${i + 1} must be numbered ${i + 1}` });
+      if (door.name !== DOOR_NAMES[i])
+        ctx.addIssue({ code: "custom", path: ["doors", i, "name"], message: `door ${i + 1} must be "${DOOR_NAMES[i]}"` });
+      const seen = new Set<string>();
+      door.checklist.forEach((c, j) => {
+        if (seen.has(c.id)) ctx.addIssue({ code: "custom", path: ["doors", i, "checklist", j, "id"], message: `duplicate checklist id "${c.id}"` });
+        seen.add(c.id);
+      });
+    });
+  });
+export type DojoDrill = z.infer<typeof DojoDrillSchema>;
+
+export const ESTIMATE_CATEGORIES = ["qps", "storage", "bandwidth", "cacheSize", "servers", "latency", "availability", "other"] as const;
+export const EstimateDrillItemSchema = z
+  .object({
+    ...estimateShape,
+    scenario: text,
+    category: z.enum(ESTIMATE_CATEGORIES),
+    difficulty: z.number().int().min(1).max(3),
+  })
+  .strict()
+  .superRefine((q, ctx) => checkEstimate(q, issuer(ctx)));
+export const EstimationDrillSchema = z
+  .object({
+    kind: z.literal("estimationDrill"),
+    id: slug,
+    title: text,
+    plainTitle: text,
+    concepts: z.array(slug).default([]),
+    numbersToRemember: z.array(text).default([]),
+    items: z.array(EstimateDrillItemSchema).min(3),
+  })
+  .strict()
+  .superRefine((d, ctx) => {
+    const seen = new Set<string>();
+    d.items.forEach((it, i) => {
+      if (seen.has(it.id)) ctx.addIssue({ code: "custom", path: ["items", i, "id"], message: `duplicate item id "${it.id}"` });
+      seen.add(it.id);
+    });
+  });
+export type EstimationDrill = z.infer<typeof EstimationDrillSchema>;
+
+const gateBase = { id: slug, concept: slug, difficulty: z.number().int().min(1).max(5).default(3), explanation: text };
+export const GateQuestionSchema = z.discriminatedUnion("kind", [
+  z.object({ ...gateBase, kind: z.literal("quiz"), prompt: text, choices: z.array(text).min(2).max(5), answerIndex: z.number().int().min(0) }).strict(),
+  z.object({ ...gateBase, kind: z.literal("trueFalse"), statement: text, answer: z.boolean() }).strict(),
+  z
+    .object({
+      ...gateBase,
+      kind: z.literal("estimate"),
+      prompt: text,
+      unit: text,
+      answer: z.number().positive(),
+      accepted: AcceptedRangeSchema,
+    })
+    .strict(),
+]);
+export type GateQuestion = z.infer<typeof GateQuestionSchema>;
+export const GATE_MIN_QUESTIONS = 6;
+export const GATE_MAX_QUESTIONS = 10;
+export const GateSchema = z
+  .object({
+    kind: z.literal("gate"),
+    id: slug,
+    title: text,
+    plainTitle: text,
+    world: WorldIdSchema,
+    /** Omit for a world-wide gate. */
+    chapter: slug.optional(),
+    passMark: z.number().gt(0).max(1).default(0.8),
+    questions: z.array(GateQuestionSchema).min(GATE_MIN_QUESTIONS).max(GATE_MAX_QUESTIONS),
+  })
+  .strict()
+  .superRefine((g, ctx) => {
+    const seen = new Set<string>();
+    g.questions.forEach((q, i) => {
+      if (seen.has(q.id)) ctx.addIssue({ code: "custom", path: ["questions", i, "id"], message: `duplicate question id "${q.id}"` });
+      seen.add(q.id);
+      if (q.kind === "quiz" && q.answerIndex >= q.choices.length)
+        ctx.addIssue({ code: "custom", path: ["questions", i, "answerIndex"], message: "answerIndex is outside choices" });
+      if (q.kind === "estimate") {
+        if (q.accepted.min > q.accepted.max)
+          ctx.addIssue({ code: "custom", path: ["questions", i, "accepted"], message: "accepted.min must not be above accepted.max" });
+        else if (q.answer < q.accepted.min || q.answer > q.accepted.max)
+          ctx.addIssue({ code: "custom", path: ["questions", i, "answer"], message: "answer must sit inside the accepted range" });
+      }
+    });
+    if (new Set(g.questions.map((q) => q.kind)).size < 2)
+      ctx.addIssue({ code: "custom", path: ["questions"], message: "a gate mixes at least 2 question kinds" });
+  });
+export type Gate = z.infer<typeof GateSchema>;
+
+export type ContentFile = Concept | World | Level | Term | DojoDrill | EstimationDrill | Gate;
 export type ContentKind = ContentFile["kind"];
 
 const SCHEMAS = {
@@ -431,6 +938,9 @@ const SCHEMAS = {
   world: WorldSchema,
   level: LevelSchema,
   term: TermSchema,
+  dojoDrill: DojoDrillSchema,
+  estimationDrill: EstimationDrillSchema,
+  gate: GateSchema,
 } as const;
 
 /**

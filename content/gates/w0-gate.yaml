@@ -1,0 +1,16 @@
+# SAMPLE: Fast-Track Gate for World 0. Sample quality, not final copy.
+kind: gate
+id: gate.w0
+title: "Fast-Track Gate: The Lemonade Stand"
+plainTitle: "Show what you already know about the stand"
+world: w0
+passMark: 0.8
+questions:
+  - { id: q1, kind: trueFalse, concept: request-response, difficulty: 1, statement: "A response is what the server sends back after a request.", answer: true, explanation: "A request asks, a response answers." }
+  - { id: q2, kind: quiz, concept: bottleneck, difficulty: 2, prompt: "A stand has a fast cashier but one slow juicer. What limits sales?", choices: ["The cashier", "The juicer", "The sign"], answerIndex: 1, explanation: "The slowest step sets the pace: that is the bottleneck." }
+  - { id: q3, kind: quiz, concept: latency, difficulty: 2, prompt: "Latency is...", choices: ["How many orders per second", "How long one order takes", "How big an order is"], answerIndex: 1, explanation: "Latency is the wait for one request; throughput is the rate." }
+  - { id: q4, kind: estimate, concept: requests-per-second, difficulty: 3, prompt: "About how many requests per second is 1 million requests a day?", unit: "req/s", answer: 12, accepted: { min: 6, max: 24 }, explanation: "1,000,000 / 86,400 is about 12." }
+  - { id: q5, kind: trueFalse, concept: peak-vs-average, difficulty: 3, statement: "Plan capacity for the average moment only.", answer: false, explanation: "Peaks are often 2 to 10 times the average, and that is when things break." }
+  - { id: q6, kind: quiz, concept: data-sizes, difficulty: 3, prompt: "A plain-text character is about...", choices: ["1 byte", "1 KB", "1 MB"], answerIndex: 0, explanation: "One ASCII character is about one byte." }
+  - { id: q7, kind: trueFalse, concept: single-server-limits, difficulty: 4, statement: "One server can serve any amount of traffic if you wait long enough.", answer: false, explanation: "Past its capacity, queues grow and requests fail." }
+  - { id: q8, kind: quiz, concept: persistence, difficulty: 4, prompt: "Why keep orders in a database instead of in the kitchen's memory?", choices: ["It is faster", "It survives a restart", "It is cheaper per byte"], answerIndex: 1, explanation: "Memory is lost when the program stops; stored data persists." }
