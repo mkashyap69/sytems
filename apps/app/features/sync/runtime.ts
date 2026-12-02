@@ -36,12 +36,17 @@ const switcher = createClientSwitcher(
     }),
 );
 
-/** Leagues and Daily Incident calls for the signed-in user (guest answers for everyone else). */
-export const engagementApi: EngagementApi = createEngagementApi(() => switcher.current() as unknown as EngagementApi | null);
-
-/** AI mock interviews and the plan check for the signed-in user (guest answers for everyone else). */
 let markAccountReady: () => void = () => {};
 const accountReady = new Promise<void>((r) => (markAccountReady = r));
+
+/** Leagues and Daily Incident calls for the signed-in user (guest answers for everyone else). */
+export const engagementApi: EngagementApi = createEngagementApi(
+  () => switcher.current() as unknown as EngagementApi | null,
+  // Without a sync setup nobody can sign in, so there is nothing to wait for.
+  () => (setup ? accountReady : Promise.resolve()),
+);
+
+/** AI mock interviews and the plan check for the signed-in user (guest answers for everyone else). */
 export const aiApi: AiApi = createAiApi(
   () => switcher.current() as unknown as AiApi | null,
   // Without a sync setup nobody can sign in, so there is nothing to wait for.

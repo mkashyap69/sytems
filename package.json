@@ -6,7 +6,8 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "build": "turbo run build",
-    "content": "pnpm --filter @stackopolis/content-cli run cli"
+    "content": "pnpm --filter @stackopolis/content-cli run cli",
+    "demo": "pnpm --filter @stackopolis/app demo"
   },
   "devDependencies": {
     "turbo": "^2.5.4",
