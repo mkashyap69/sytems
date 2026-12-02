@@ -16,9 +16,9 @@ if (!config.resolver.assetExts.includes('glb')) config.resolver.assetExts.push('
 const upstreamResolve = config.resolver.resolveRequest;
 const UNUSED_RNW_LISTS = /react-native-web[\\/]dist[\\/]exports[\\/](FlatList|SectionList|VirtualizedList|CheckBox|Switch|ProgressBar|TouchableHighlight|TouchableOpacity|Touchable|PanResponder)[\\/]index\.js$/;
 // expo-router parts for features this app does not use on web (the sitemap dev page, toast, header search bar, native
-// tabs, stack toolbar menus, the bottom tab bar views, and radix Slot used only by expo-router/ui). Animated, Image,
+// tabs, stack toolbar menus, the bottom tab bar views, the Tabs layout (the app draws its own tab bar), and radix Slot used only by expo-router/ui). Animated, Image,
 // link previews and the rest of stack-utils ARE used by the Stack navigator and must stay. Static imports pull them in, and Metro does not tree-shake.
-const UNUSED_ROUTER_PARTS = /expo-router[\\/]build[\\/]((views[\\/](Sitemap|Toast))|react-navigation[\\/]elements[\\/]Header[\\/]HeaderSearchBar|native-tabs[\\/].*|layouts[\\/]stack-utils[\\/]toolbar[\\/].*|react-navigation[\\/]bottom-tabs[\\/]views[\\/].*)\.js$/;
+const UNUSED_ROUTER_PARTS = /expo-router[\\/]build[\\/]((views[\\/](Sitemap|Toast))|react-navigation[\\/]elements[\\/]Header[\\/]HeaderSearchBar|native-tabs[\\/].*|layouts[\\/]stack-utils[\\/]toolbar[\\/].*|react-navigation[\\/]bottom-tabs[\\/]views[\\/].*|layouts[\\/](Tabs|TabsClient)|react-navigation[\\/]routers[\\/]TabRouter|react-navigation[\\/]elements[\\/]Badge|standard-navigation[\\/]useVisibleTabsWithRedirect)\.js$/;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolved = (upstreamResolve ?? context.resolveRequest)(context, moduleName, platform);
   if (platform !== 'web') return resolved;

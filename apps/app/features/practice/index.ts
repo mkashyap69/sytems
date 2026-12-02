@@ -10,3 +10,6 @@ export { GateScreen } from '../gates/GateScreen';
 export { EstimationSprint } from '../level/beats/EstimationSprint';
 export { default as AdaptivePlacement } from '../onboarding/AdaptivePlacement';
 export { BossFrame } from '../dojo/BossFrame';
+export { ReadinessCard } from '../dojo/ReadinessCard';
+export { SprintScreen } from '../sprint/SprintScreen';
+import '../../generated/i18n/ns/practice';

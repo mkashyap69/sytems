@@ -7,8 +7,9 @@ import { usePlayer } from '../progress';
 import { BoardBtn, BoardCard, BoardScreen, Marker } from '../ui/board';
 import { bestScore, pct, readinessView } from './readiness';
 import { capstoneOfDrill, DOOR_NAMES } from './interviewFlow';
+import { t } from '../i18n';
 
-const CONCEPT_IDS = Object.keys(contentIndex.concept);
+const CONCEPT_IDS = contentIndex.conceptIds;
 const DRILLS = Object.values(contentIndex.drill ?? {});
 
 export function DojoHome() {
@@ -22,29 +23,34 @@ export function DojoHome() {
     <BoardScreen testID="dojo-home">
       <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Marker style={{ fontSize: 30, fontWeight: '800', lineHeight: 38 }}>Interview Dojo</Marker>
-          <BoardBtn testID="dojo-back" small pen="ink" label="Back to town" onPress={() => router.dismissTo('/')} />
+          <Marker style={{ fontSize: 30, fontWeight: '800', lineHeight: 38 }}>{t('practice.dojoHome.interviewDojo')}</Marker>
+          <BoardBtn testID="dojo-back" small pen="ink" label={t('practice.dojoHome.backToTown')} onPress={() => router.dismissTo('/')} />
         </View>
         <Marker style={{ color: '#4B5160' }}>
-          A real interview happens on a whiteboard, so this is one. Practice the seven doors, drill your estimates, or sit a mock interview with Wren.
+          {t('practice.dojoHome.aRealInterviewHappensOn')}
         </Marker>
-        <BoardCard title="YOUR READINESS" pen="write" testID="dojo-readiness">
+        <BoardCard title={t('practice.dojoHome.yourReadiness')} pen="write" testID="dojo-readiness">
           <Marker testID="dojo-readiness-overall" style={{ fontSize: 22, fontWeight: '800' }}>{`${pct(ready.overall.readiness)}: ${BAND_LABELS[ready.overall.band]}`}</Marker>
-          <Marker style={{ fontSize: 14, color: '#4B5160' }}>Counts what you know, your interviews and your drills. Interview-ready starts at 80%.</Marker>
+          <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.countsWhatYouKnowYour')}</Marker>
         </BoardCard>
 
-        <BoardCard title="THE SEVEN DOORS" pen="ink">
+        <BoardCard title={t('practice.dojoHome.sprint')} pen="alert" testID="dojo-sprint-card">
+          <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.sprintHelp')}</Marker>
+          <BoardBtn testID="dojo-sprint" pen="alert" label={t('practice.dojoHome.sprint')} onPress={() => router.push('/sprint')} />
+        </BoardCard>
+
+        <BoardCard title={t('practice.dojoHome.theSevenDoors')} pen="ink">
           <Marker>{DOOR_NAMES.map((d, i) => `${i + 1}. ${d}`).join('   ')}</Marker>
-          <Marker style={{ fontSize: 14, color: '#4B5160' }}>Every system design interview walks through the same seven doors, in order. Each drill below does too.</Marker>
+          <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.everySystemDesignInterviewWalk')}</Marker>
         </BoardCard>
 
-        {!full && <Marker testID="dojo-loading">Setting up the board...</Marker>}
+        {!full && <Marker testID="dojo-loading">{t('practice.dojoHome.settingUpTheBoard')}</Marker>}
 
-        {drills.length > 0 && <Marker style={{ fontWeight: '800', fontSize: 20 }}>Seven Doors drills</Marker>}
+        {drills.length > 0 && <Marker style={{ fontWeight: '800', fontSize: 20 }}>{t('practice.dojoHome.sevenDoorsDrills')}</Marker>}
         {drills.map((d) => {
           const score = readyOf(ready, d.id);
           return (
-            <BoardCard key={d.id} pen="read" title="DRILL" testID={`dojo-drill-card-${d.id}`}>
+            <BoardCard key={d.id} pen="read" title={t('practice.dojoHome.drill')} testID={`dojo-drill-card-${d.id}`}>
               <Marker style={{ fontWeight: '800', fontSize: 19 }}>{d.system}</Marker>
               <Marker style={{ fontSize: 15 }}>{d.plainSystem}</Marker>
               {(() => {
@@ -52,25 +58,25 @@ export function DojoHome() {
                 const aiBest = bestScore(events, 'ai', capstoneOfDrill(d.id));
                 return (
                   <Marker testID={`dojo-best-${d.id}`} style={{ fontSize: 14, color: '#4B5160' }}>
-                    {[drillBest !== null ? `Best drill: ${pct(drillBest)}.` : null, aiBest !== null ? `Best mock interview: ${pct(aiBest)}.` : null].filter(Boolean).join(' ') || 'Not tried yet.'}
+                    {[drillBest !== null ? `Best drill: ${pct(drillBest)}.` : null, aiBest !== null ? `Best mock interview: ${pct(aiBest)}.` : null].filter(Boolean).join(' ') || t('practice.dojoHome.notTriedYet')}
                   </Marker>
                 );
               })()}
-              {score !== null && <Marker style={{ fontSize: 14, color: '#4B5160' }}>{`Your readiness on this system: ${pct(score)} (what you know, interviews and drills together).`}</Marker>}
+              {score !== null && <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.yourReadinessOnThisSystem', { v1: pct(score) })}</Marker>}
               <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-                <BoardBtn testID={`dojo-drill-${d.id}`} pen="read" label="Start the drill" onPress={() => router.push(`/dojo/drill/${d.id}`)} />
-                <BoardBtn testID={`dojo-ai-${capstoneOfDrill(d.id)}`} pen="write" label="Mock interview with Wren" onPress={() => router.push(`/dojo/interview/${capstoneOfDrill(d.id)}`)} />
+                <BoardBtn testID={`dojo-drill-${d.id}`} pen="read" label={t('practice.dojoHome.startTheDrill')} onPress={() => router.push(`/dojo/drill/${d.id}`)} />
+                <BoardBtn testID={`dojo-ai-${capstoneOfDrill(d.id)}`} pen="write" label={t('practice.dojoHome.mockInterviewWithWren')} onPress={() => router.push(`/dojo/interview/${capstoneOfDrill(d.id)}`)} />
               </View>
             </BoardCard>
           );
         })}
 
-        {gyms.length > 0 && <Marker style={{ fontWeight: '800', fontSize: 20 }}>Estimation Gym</Marker>}
+        {gyms.length > 0 && <Marker style={{ fontWeight: '800', fontSize: 20 }}>{t('practice.dojoHome.estimationGym')}</Marker>}
         {gyms.map((g) => (
-          <BoardCard key={g.id} pen="queue" title="GYM" testID={`dojo-gym-card-${g.id}`}>
+          <BoardCard key={g.id} pen="queue" title={t('practice.dojoHome.gym')} testID={`dojo-gym-card-${g.id}`}>
             <Marker style={{ fontWeight: '800', fontSize: 19 }}>{g.title}</Marker>
-            <Marker style={{ fontSize: 15 }}>{`${g.plainTitle}. ${g.items.length} quick sums, graded on order of magnitude.`}</Marker>
-            <BoardBtn testID={`dojo-gym-${g.id}`} pen="queue" label="Open the gym" onPress={() => router.push(`/dojo/gym/${g.id}`)} />
+            <Marker style={{ fontSize: 15 }}>{t('practice.dojoHome.quickSumsGradedOnOrder', { plainTitle: g.plainTitle, length: g.items.length })}</Marker>
+            <BoardBtn testID={`dojo-gym-${g.id}`} pen="queue" label={t('practice.dojoHome.openTheGym')} onPress={() => router.push(`/dojo/gym/${g.id}`)} />
           </BoardCard>
         ))}
       </ScrollView>

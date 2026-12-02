@@ -2,18 +2,19 @@ import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { dueCards } from '@stackopolis/game-core';
+import { dueCards } from '@stackopolis/game-core/core';
 import { usePlayer } from '../progress';
 import { Txt } from './kit';
 import { C } from './theme';
+import { k, t } from '../i18n';
 
 export type TabId = 'home' | 'town' | 'path' | 'review' | 'profile';
 const TABS: { id: TabId; label: string; href: Href }[] = [
-  { id: 'home', label: 'Home', href: '/' },
-  { id: 'town', label: 'Town', href: '/town' },
-  { id: 'path', label: 'Path', href: '/path' },
-  { id: 'review', label: 'Review', href: '/review' },
-  { id: 'profile', label: 'Profile', href: '/profile' },
+  { id: 'home', label: k('common.tabScreen.tab.home'), href: '/' },
+  { id: 'town', label: k('common.tabScreen.tab.town'), href: '/town' },
+  { id: 'path', label: k('common.tabScreen.tab.path'), href: '/path' },
+  { id: 'review', label: k('common.tabScreen.tab.review'), href: '/review' },
+  { id: 'profile', label: k('common.tabScreen.tab.profile'), href: '/profile' },
 ];
 
 /** A square block with a simple mark per tab, so the bar reads without color. */
@@ -27,19 +28,19 @@ export function TabBar({ active }: { active: TabId }) {
   const due = dueCards(state, now).length;
   return (
     <View style={styles.bar} accessibilityRole="tablist">
-      {TABS.map((t) => (
+      {TABS.map((tab) => (
         <Pressable
-          key={t.id}
-          testID={`tab-${t.id}`}
+          key={tab.id}
+          testID={`tab-${tab.id}`}
           accessibilityRole="tab"
-          accessibilityState={{ selected: t.id === active }}
-          accessibilityLabel={t.id === 'review' && due > 0 ? `Review, ${due} due` : t.label}
-          onPress={() => (t.id === active ? undefined : router.replace(t.href))}
+          accessibilityState={{ selected: tab.id === active }}
+          accessibilityLabel={tab.id === 'review' && due > 0 ? t('common.tabScreen.reviewDue', { due }) : t(tab.label)}
+          onPress={() => (tab.id === active ? undefined : router.replace(tab.href))}
           style={styles.tab}
         >
-          <TabBlock active={t.id === active} />
-          <Txt style={{ fontSize: 12, fontWeight: t.id === active ? '800' : '500', color: t.id === active ? C.ink : C.sub }}>
-            {t.id === 'review' && due > 0 ? `Review (${due})` : t.label}
+          <TabBlock active={tab.id === active} />
+          <Txt style={{ fontSize: 12, fontWeight: tab.id === active ? '800' : '500', color: tab.id === active ? C.ink : C.sub }}>
+            {tab.id === 'review' && due > 0 ? t('common.tabScreen.review', { due }) : t(tab.label)}
           </Txt>
         </Pressable>
       ))}

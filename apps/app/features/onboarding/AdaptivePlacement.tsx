@@ -9,6 +9,7 @@ import { built, curriculum, record } from '../progress';
 import { Btn, Card, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { buildPlan, isDone, nextAsk, respond, startOf } from './adaptive';
+import { t } from '../i18n';
 
 const LEVEL_CONCEPTS = Object.fromEntries(Object.entries(built.levelInfo).map(([id, l]) => [id, l.concepts]));
 const H = ({ children }: { children: string }) => <Txt style={{ fontSize: 26, fontWeight: '800', lineHeight: 32 }}>{children}</Txt>;
@@ -27,17 +28,17 @@ export default function AdaptivePlacement({ onNext }: { onNext: () => void }) {
 
   if (!full || !plan || !s) {
     return (
-      <Page footer={<Btn testID="onb-next" label="Skip" tone="sand" onPress={onNext} />}>
-        <H>Where should you start?</H>
-        <Txt testID="placement-loading">Getting the questions ready...</Txt>
+      <Page footer={<Btn testID="onb-next" label={t('practice.adaptivePlacement.skip')} tone="sand" onPress={onNext} />}>
+        <H>{t('practice.adaptivePlacement.whereShouldYouStart')}</H>
+        <Txt testID="placement-loading">{t('practice.adaptivePlacement.gettingTheQuestionsReady')}</Txt>
       </Page>
     );
   }
   if (plan.state.items.length === 0) {
     return (
-      <Page footer={<Btn testID="onb-next" label="Next" onPress={onNext} />}>
-        <H>Where should you start?</H>
-        <Txt>There are no placement questions yet. You will start at the beginning.</Txt>
+      <Page footer={<Btn testID="onb-next" label={t('practice.adaptivePlacement.next')} onPress={onNext} />}>
+        <H>{t('practice.adaptivePlacement.whereShouldYouStart')}</H>
+        <Txt>{t('practice.adaptivePlacement.thereAreNoPlacementQuestions')}</Txt>
       </Page>
     );
   }
@@ -51,7 +52,7 @@ export default function AdaptivePlacement({ onNext }: { onNext: () => void }) {
         footer={
           <Btn
             testID="onb-next"
-            label="Start there"
+            label={t('practice.adaptivePlacement.startThere')}
             onPress={() => {
               record({ name: 'onboarding-placement', type: 'PlacementCompleted', worldId: start.worldId, chapterId: start.chapterId });
               onNext();
@@ -59,13 +60,13 @@ export default function AdaptivePlacement({ onNext }: { onNext: () => void }) {
           />
         }
       >
-        <H>{`You got ${start.right} of ${start.total}`}</H>
+        <H>{t('practice.adaptivePlacement.youGotOf', { right: start.right, total: start.total })}</H>
         <Card testID="placement-result">
-          <Txt style={{ color: C.sub, fontSize: 13, fontWeight: '700' }}>WE SUGGEST STARTING AT</Txt>
+          <Txt style={{ color: C.sub, fontSize: 13, fontWeight: '700' }}>{t('practice.adaptivePlacement.weSuggestStartingAt')}</Txt>
           <Txt style={{ fontSize: 20, fontWeight: '800' }}>{chapter?.title ?? start.chapterId}</Txt>
           <Txt style={{ color: C.sub }}>{world?.title ?? start.worldId}</Txt>
         </Card>
-        <Txt style={{ color: C.sub }}>Earlier lessons stay open, so you can always go back. Nothing is hidden.</Txt>
+        <Txt style={{ color: C.sub }}>{t('practice.adaptivePlacement.earlierLessonsStayOpenSo')}</Txt>
       </Page>
     );
   }
@@ -75,9 +76,9 @@ export default function AdaptivePlacement({ onNext }: { onNext: () => void }) {
   const n = s.asked.length;
   return (
     <Page footer={null}>
-      <Txt testID="placement-progress" style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{`Question ${n + 1} of up to ${s.options.maxItems}`}</Txt>
+      <Txt testID="placement-progress" style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{t('practice.adaptivePlacement.questionOfUpTo', { v1: n + 1, maxItems: s.options.maxItems })}</Txt>
       <GateQuestionView key={ask.itemId} q={ask.question} onAnswer={(a) => setState(respond(s, ask, a))} />
-      <Btn testID="place-unsure" small tone="dark" label="Not sure" onPress={() => setState(respond(s, ask, null))} />
+      <Btn testID="place-unsure" small tone="dark" label={t('practice.adaptivePlacement.notSure')} onPress={() => setState(respond(s, ask, null))} />
     </Page>
   );
 }

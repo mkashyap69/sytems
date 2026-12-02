@@ -1,7 +1,7 @@
 // The whole account-switch rule, end to end without a browser: fake auth, in-memory storage, the real account
 // controller, progress store, scheduler and API client, and a fake server that records who sent what.
 import { ApiClient, MemoryStorage, type GameEvent } from '@stackopolis/api-client';
-import { initialState, replay } from '@stackopolis/game-core';
+import { initialState, replay } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { createAccountController } from '../account/controller';
 import { FakeAuth, userIdFromFakeToken } from '../account/fake';

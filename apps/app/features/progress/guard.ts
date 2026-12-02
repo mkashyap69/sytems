@@ -1,5 +1,5 @@
 // Pure: decides whether a level may be opened. Locked levels show a friendly screen instead.
-import { levelStatuses, type Curriculum, type PlayerState } from '@stackopolis/game-core';
+import { levelStatuses, type Curriculum, type PlayerState } from '@stackopolis/game-core/core';
 
 export type LevelAccess =
   | { allowed: true }

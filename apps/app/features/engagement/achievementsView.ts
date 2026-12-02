@@ -1,12 +1,6 @@
 // Pure view models for the Achievements screen and its toasts. No React.
-import {
-  buildAchievementCatalog,
-  newlyUnlockedAchievements,
-  type Achievement,
-  type PlayerState,
-  type TimeZoneSpec,
-} from '@stackopolis/game-core';
-import { localDate } from '@stackopolis/game-core';
+import { buildAchievementCatalog, newlyUnlockedAchievements, type Achievement, type PlayerState, type TimeZoneSpec } from '@stackopolis/game-core/core';
+import { localDate } from '@stackopolis/game-core/core';
 import { contentIndex } from '../level/content';
 import { worldSizesOf } from '../progress/worlds';
 

@@ -16,6 +16,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm content validate
+      - name: Localization (missing and unused keys, raw text in JSX)
+        run: pnpm --filter @stackopolis/app i18n:check
   e2e:
     runs-on: ubuntu-latest
     needs: check

@@ -1,5 +1,5 @@
 // Pure: builds the game-core Curriculum (worlds -> chapters -> levels) from the compiled content bundle.
-import type { Curriculum, CurriculumChapter, CurriculumWorld } from '@stackopolis/game-core';
+import type { Curriculum, CurriculumChapter, CurriculumWorld } from '@stackopolis/game-core/core';
 
 export interface WorldLike {
   id: string;

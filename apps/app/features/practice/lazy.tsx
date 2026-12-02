@@ -30,3 +30,5 @@ export const LazyGateScreen = fromPractice('gate', (p) => p.GateScreen);
 export const LazyEstimationSprint = fromPractice('estimation', (p) => p.EstimationSprint);
 export const LazyBossFrame = fromPractice('boss', (p) => p.BossFrame);
 export const LazyAdaptivePlacement = fromPractice('placement', (p) => p.AdaptivePlacement);
+export const LazyReadinessCard = fromPractice('readiness', (p) => p.ReadinessCard, () => <View testID="profile-readiness" />);
+export const LazySprintScreen = fromPractice('sprint', (p) => p.SprintScreen);

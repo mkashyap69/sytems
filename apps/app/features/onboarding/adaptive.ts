@@ -6,7 +6,7 @@ import {
   answerPlacement, nextPlacementItem, placementPool, placementStop, recommendStart, startPlacement,
   type PlacementChapter, type PlacementState,
 } from '@stackopolis/dojo/placement';
-import type { Curriculum } from '@stackopolis/game-core';
+import type { Curriculum } from '@stackopolis/game-core/core';
 
 export const chaptersOf = (curriculum: Curriculum): PlacementChapter[] => curriculum.flatMap((w) => w.chapters.map((c) => ({ worldId: w.id, chapterId: c.id })));
 

@@ -11,6 +11,8 @@ import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
+import { t } from '../features/i18n';
+import '../generated/i18n/ns/home';
 
 export default function Home() {
   const router = useRouter();
@@ -30,8 +32,8 @@ export default function Home() {
     <TabScreen active="home" testID="home">
       <View style={styles.hero}>
         <BlockFace name="Wren" size={72} />
-        <Txt style={styles.title}>Stackopolis</Txt>
-        <Txt style={styles.sub}>Learn system design by running a city.</Txt>
+        <Txt style={styles.title}>{t('home.stackopolis')}</Txt>
+        <Txt style={styles.sub}>{t('home.learnSystemDesignByRunning')}</Txt>
       </View>
 
       <RestoringBanner />
@@ -41,71 +43,71 @@ export default function Home() {
         <Card style={styles.stat}>
           <View style={styles.row}>
             <View style={[styles.streakBlock, h.repair ? { backgroundColor: C.amber, borderBottomColor: C.amberInk } : null]} />
-            <Txt testID="streak" style={styles.big} accessibilityLabel={`Streak ${h.streak} days`}>{String(h.streak)}</Txt>
+            <Txt testID="streak" style={styles.big} accessibilityLabel={t('home.streakDays', { streak: h.streak })}>{String(h.streak)}</Txt>
           </View>
-          <Txt style={styles.small}>day streak</Txt>
+          <Txt style={styles.small}>{t('home.dayStreak')}</Txt>
           {h.repair && (
             <Txt testID="streak-at-risk" style={styles.risk}>
-              {`At risk. Earn ${h.repair.xpNeeded} XP today to repair it.`}
+              {t('home.atRiskEarnXpToday', { xpNeeded: h.repair.xpNeeded })}
             </Txt>
           )}
-          {!h.repair && h.notDoneToday && <Txt testID="streak-nudge" style={styles.small}>Today is not done yet.</Txt>}
+          {!h.repair && h.notDoneToday && <Txt testID="streak-nudge" style={styles.small}>{t('home.todayIsNotDoneYet')}</Txt>}
         </Card>
         <Card style={styles.stat}>
-          <Txt testID="player-level" style={styles.big}>{`Level ${h.level}`}</Txt>
+          <Txt testID="player-level" style={styles.big}>{t('home.level', { level: h.level })}</Txt>
           <Txt testID="xp-total" style={styles.small}>{`${h.xp} XP`}</Txt>
-          <ProgressBar fraction={h.xpForNext === 0 ? 0 : h.xpIntoLevel / h.xpForNext} color={C.primary} label="Progress to the next level" />
+          <ProgressBar fraction={h.xpForNext === 0 ? 0 : h.xpIntoLevel / h.xpForNext} color={C.primary} label={t('home.progressToTheNextLevel')} />
         </Card>
       </View>
 
       <Card>
-        <Txt style={{ fontWeight: '700' }}>Today's goal</Txt>
-        <ProgressBar testID="goal-bar" fraction={h.goalFraction} label="Today's goal" />
+        <Txt style={{ fontWeight: '700' }}>{t('home.todaySGoal')}</Txt>
+        <ProgressBar testID="goal-bar" fraction={h.goalFraction} label={t('home.todaySGoal')} />
         <Txt testID="goal-text" style={styles.small}>
-          {h.todayDone ? `Goal met: ${h.todayXp} XP today` : `${Math.min(h.todayXp, h.goalXp)} of ${h.goalXp} XP`}
+          {h.todayDone ? t('home.goalMetXpToday', { todayXp: h.todayXp }) : t('home.ofXp', { v1: Math.min(h.todayXp, h.goalXp), goalXp: h.goalXp })}
         </Txt>
       </Card>
 
       <View style={{ alignItems: 'center', gap: 12 }}>
-        <Chip testID="session-timer" label={remaining < SESSION_SECONDS ? 'Session time left' : "Tonight's session"} value={formatTimer(remaining)} />
+        <Chip testID="session-timer" label={remaining < SESSION_SECONDS ? t('home.sessionTimeLeft') : t('home.tonightSSession')} value={formatTimer(remaining)} />
         <Btn
           testID="start-session"
-          label="Start session"
+          label={t('home.startSession')}
           disabled={!ready}
           onPress={() => router.push(`/level/${next ?? FIRST_LEVEL_ID}`)}
           style={{ minWidth: 240 }}
         />
-        <Txt testID="next-level" style={styles.small}>{next ? `Next: ${nextTitle ?? next}` : 'Every level is done. Replay any level from the Path.'}</Txt>
+        <Txt testID="next-level" style={styles.small}>{next ? t('home.next', { v1: nextTitle ?? next }) : t('home.everyLevelIsDoneReplay')}</Txt>
         <Btn
           testID="due-card"
           tone="sand"
           small
-          label={h.dueCount > 0 ? `Morning Rounds: ${h.dueCount} due` : 'Morning Rounds: nothing due'}
+          label={h.dueCount > 0 ? t('home.morningRoundsDue', { dueCount: h.dueCount }) : t('home.morningRoundsNothingDue')}
           onPress={() => router.replace('/review')}
         />
       </View>
 
       <Card testID="home-engagement">
-        <Txt style={{ fontWeight: '700' }}>Tonight in town</Txt>
+        <Txt style={{ fontWeight: '700' }}>{t('home.tonightInTown')}</Txt>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <Btn testID="open-daily" small label="Daily Incident" onPress={() => router.push('/daily')} />
-          <Btn testID="open-leagues" small tone="sand" label="Leagues" onPress={() => router.push('/leagues')} />
-          <Btn testID="open-dojo" small tone="dark" label="Interview Dojo" onPress={() => router.push('/dojo')} />
-          <Btn testID="open-community" small tone="sand" label="Community" onPress={() => router.push('/community')} />
+          <Btn testID="open-daily" small label={t('home.dailyIncident')} onPress={() => router.push('/daily')} />
+          <Btn testID="open-leagues" small tone="sand" label={t('home.leagues')} onPress={() => router.push('/leagues')} />
+          <Btn testID="open-dojo" small tone="dark" label={t('home.interviewDojo')} onPress={() => router.push('/dojo')} />
+          <Btn testID="open-community" small tone="sand" label={t('home.community')} onPress={() => router.push('/community')} />
         </View>
       </Card>
 
       <View style={{ alignItems: 'center', gap: 10 }}>
         <Btn
           testID="graphics-toggle"
-          label={`Graphics: ${pref === 'auto' ? 'Auto' : pref === 'high' ? 'High' : 'Low'}`}
+          label={t('home.graphics', { v1: pref === 'auto' ? 'Auto' : pref === 'high' ? 'High' : 'Low' })}
           tone="sand"
           small
           onPress={cyclePref}
-          accessibilityHint="Switches between Auto, High and Low graphics"
+          accessibilityHint={t('home.switchesBetweenAutoHighAnd')}
         />
-        <Btn testID="open-town" label="Town" tone="sand" small onPress={() => router.push('/town')} />
-        <Btn testID="open-map" label="Map" tone="sand" small onPress={() => router.push('/map')} />
+        <Btn testID="open-town" label={t('home.town')} tone="sand" small onPress={() => router.push('/town')} />
+        <Btn testID="open-map" label={t('home.map')} tone="sand" small onPress={() => router.push('/map')} />
       </View>
     </TabScreen>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { xpForLevel } from '@stackopolis/game-core';
+import { xpForLevel } from '@stackopolis/game-core/core';
 import { initLevel, levelReducer, progressOf, stepCount, type BeatLike, type LevelState } from './reducer';
 
 const beats: BeatLike[] = [

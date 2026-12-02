@@ -16,6 +16,7 @@ import { Board } from './EventsScreen';
 import { boardView, eventCard, eventPuzzle, eventSubmitView, type EventSubmitView } from './events';
 import { attempt } from './failure';
 import { CommunityFrame, FailureCard, Loader, useLoad } from './ui';
+import { t } from '../i18n';
 
 type Stage = 'brief' | 'play' | 'posted';
 
@@ -35,10 +36,10 @@ export function EventPlayScreen() {
 function NotOpen() {
   const router = useRouter();
   return (
-    <CommunityFrame title="Seasonal event" testID="event-play">
+    <CommunityFrame title={t('community.eventPlayScreen.seasonalEvent')} testID="event-play">
       <Card testID="event-not-open">
-        <Txt style={{ fontWeight: '700' }}>This event is not open right now.</Txt>
-        <Btn small tone="sand" label="See open events" onPress={() => router.replace('/events')} />
+        <Txt style={{ fontWeight: '700' }}>{t('community.eventPlayScreen.thisEventIsNotOpen')}</Txt>
+        <Btn small tone="sand" label={t('community.eventPlayScreen.seeOpenEvents')} onPress={() => router.replace('/events')} />
       </Card>
     </CommunityFrame>
   );
@@ -90,7 +91,7 @@ function Play({ ev }: { ev: Parameters<typeof eventCard>[0] }) {
     return (
       <CommunityFrame title={card.name} testID="event-play">
         <Card testID="event-unplayable">
-          <Txt style={{ fontWeight: '700' }}>This event has no puzzle yet.</Txt>
+          <Txt style={{ fontWeight: '700' }}>{t('community.eventPlayScreen.thisEventHasNoPuzzle')}</Txt>
         </Card>
       </CommunityFrame>
     );
@@ -103,14 +104,14 @@ function Play({ ev }: { ev: Parameters<typeof eventCard>[0] }) {
           <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{card.left.toUpperCase()}</Txt>
           <Txt testID="event-title" style={{ fontSize: 24, fontWeight: '800' }}>{puzzle.title}</Txt>
           <Txt>{puzzle.brief}</Txt>
-          <Txt style={{ fontWeight: '800', marginTop: 6 }}>Goals</Txt>
+          <Txt style={{ fontWeight: '800', marginTop: 6 }}>{t('community.eventPlayScreen.goals')}</Txt>
           {puzzle.goals.map((g, i) => (
             <Txt key={i} style={{ fontSize: 14 }}>{`- ${describeGoal({ goal: g, passed: false, actual: 0 }).label}`}</Txt>
           ))}
-          <Txt style={{ fontSize: 14 }}>{`Reward: ${card.reward} for ${card.minStars} ${card.minStars === 1 ? 'star' : 'stars'} or more.`}</Txt>
-          <Txt style={{ fontSize: 13, color: C.sub }}>Stars come first, then the lower monthly cost, then the faster slowest orders (p99).</Txt>
+          <Txt style={{ fontSize: 14 }}>{t('community.eventPlayScreen.rewardForOrMore', { reward: card.reward, minStars: card.minStars })}</Txt>
+          <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.eventPlayScreen.starsComeFirstThenThe')}</Txt>
         </Card>
-        <Btn testID="event-start" label="Start building" tone="good" onPress={() => setStage('play')} />
+        <Btn testID="event-start" label={t('community.eventPlayScreen.startBuilding')} tone="good" onPress={() => setStage('play')} />
       </CommunityFrame>
     );
   }
@@ -124,17 +125,17 @@ function Play({ ev }: { ev: Parameters<typeof eventCard>[0] }) {
           <Txt testID="event-submit-message" style={{ fontSize: 18, fontWeight: '800' }}>{v.message}</Txt>
           {verified && (
             <View testID="event-verified" style={{ gap: 4 }}>
-              <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{v.kind === 'differs' ? "THE TOWN HALL'S NUMBERS" : 'VERIFIED RESULT'}</Txt>
+              <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{v.kind === 'differs' ? t('community.eventPlayScreen.theTownHallSNumbers') : t('community.eventPlayScreen.verifiedResult')}</Txt>
               <StarRow stars={verified.stars} size={28} />
-              <Txt testID="event-verified-cost">{`Cost: ${Math.round(verified.costPerMonth)} per month`}</Txt>
-              <Txt>{`Slowest 1 in 100 orders (p99): ${Math.round(verified.p99Ms)} ms`}</Txt>
-              <Txt>{verified.passed ? 'Goals met.' : 'Goals not met.'}</Txt>
+              <Txt testID="event-verified-cost">{t('community.eventPlayScreen.costPerMonth', { v1: Math.round(verified.costPerMonth) })}</Txt>
+              <Txt>{t('community.eventPlayScreen.slowest1In100Orders', { v1: Math.round(verified.p99Ms) })}</Txt>
+              <Txt>{verified.passed ? t('community.eventPlayScreen.goalsMet') : t('community.eventPlayScreen.goalsNotMet')}</Txt>
             </View>
           )}
         </Card>
         {outcome.board && (
           <Card>
-            {outcome.board.myRank !== null && <Txt testID="event-my-rank" style={{ fontWeight: '700' }}>{`Your rank: #${outcome.board.myRank}`}</Txt>}
+            {outcome.board.myRank !== null && <Txt testID="event-my-rank" style={{ fontWeight: '700' }}>{t('community.eventPlayScreen.yourRank', { myRank: outcome.board.myRank })}</Txt>}
             <Board view={outcome.board} idPrefix="event" />
           </Card>
         )}
@@ -143,7 +144,7 @@ function Play({ ev }: { ev: Parameters<typeof eventCard>[0] }) {
             testID="event-play-again"
             small
             tone="sand"
-            label="Try for a better design"
+            label={t('community.eventPlayScreen.tryForABetterDesign')}
             onPress={() => {
               setAttemptNo((a) => a + 1);
               setOutcome(null);
@@ -151,7 +152,7 @@ function Play({ ev }: { ev: Parameters<typeof eventCard>[0] }) {
               setStage('play');
             }}
           />
-          <Btn testID="event-back" small tone="good" label="Back to events" onPress={() => router.dismissTo('/events')} />
+          <Btn testID="event-back" small tone="good" label={t('community.eventPlayScreen.backToEvents')} onPress={() => router.dismissTo('/events')} />
         </View>
       </CommunityFrame>
     );
@@ -169,8 +170,8 @@ function Play({ ev }: { ev: Parameters<typeof eventCard>[0] }) {
         renderResultActions={(run, tryAgain) => (
           <View style={{ gap: 8, width: '100%' }}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              {run.evaluation.passed && <Btn testID="event-submit" tone="good" label={submitting ? 'Posting...' : 'Post my score'} disabled={submitting} onPress={() => void submit(run)} />}
-              <Btn testID={run.evaluation.passed ? 'run-again' : 'try-again'} small tone="sand" label={run.evaluation.passed ? 'Adjust and run again' : 'Try again'} onPress={tryAgain} />
+              {run.evaluation.passed && <Btn testID="event-submit" tone="good" label={submitting ? t('community.eventPlayScreen.posting') : t('community.eventPlayScreen.postMyScore')} disabled={submitting} onPress={() => void submit(run)} />}
+              <Btn testID={run.evaluation.passed ? 'run-again' : 'try-again'} small tone="sand" label={run.evaluation.passed ? t('community.eventPlayScreen.adjustAndRunAgain') : t('community.eventPlayScreen.tryAgain')} onPress={tryAgain} />
             </View>
             {note && <NoteView note={note} />}
           </View>

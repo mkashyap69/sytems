@@ -1,4 +1,4 @@
-import { buildSharePayload } from '@stackopolis/game-core';
+import { buildSharePayload } from '@stackopolis/game-core/share';
 import { describe, expect, it } from 'vitest';
 import { outcomeMessage, shareCard } from './share';
 

@@ -4,14 +4,16 @@
 //  - a completed building has one floor plus one per step of mastery of the concepts it teaches (so up to five);
 //  - Pip waits above the next level.
 // Ground units, like features/city/layout.ts (one unit per grid cell).
-import type { Curriculum, LevelStatus } from '@stackopolis/game-core';
+import type { Curriculum, LevelStatus } from '@stackopolis/game-core/core';
+import { FLOOR_HEIGHT } from './constants';
+
+export { FLOOR_HEIGHT };
 
 export const CELL = 3;
 export const CHAPTER_GAP = 1.6;
 export const DISTRICT_GAP = 4;
 export const CHAPTERS_PER_ROW = 2;
 export const MAX_FLOORS = 5;
-export const FLOOR_HEIGHT = 1.1;
 
 export interface TownBuilding {
   levelId: string;

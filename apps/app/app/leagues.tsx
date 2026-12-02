@@ -1,3 +1,3 @@
-import { LeaguesScreen } from '../features/engagement/LeaguesScreen';
+import { communityScreen } from '../features/community/lazy';
 
-export default LeaguesScreen;
+export default communityScreen('LeaguesScreen');

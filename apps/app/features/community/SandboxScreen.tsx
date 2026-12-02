@@ -13,6 +13,7 @@ import { attempt, type FailureView } from './failure';
 import { SaveDesign } from './SaveDesign';
 import { SANDBOX_PALETTE, SCENARIOS, defaultTitle, graphToSpec, runSandbox, scenarioChoice, starterFor, withCrowd, type ScenarioId } from './sandbox';
 import { CommunityFrame, FailureCard } from './ui';
+import { t } from '../i18n';
 
 interface Opened {
   spec: GraphSpec;
@@ -45,8 +46,8 @@ export function SandboxScreen() {
 
   if (opened === 'loading') {
     return (
-      <CommunityFrame title="Sandbox" testID="sandbox">
-        <Txt testID="sandbox-loading" style={{ color: C.sub }}>Opening your design...</Txt>
+      <CommunityFrame title={t('community.sandboxScreen.sandbox')} testID="sandbox">
+        <Txt testID="sandbox-loading" style={{ color: C.sub }}>{t('community.sandboxScreen.openingYourDesign')}</Txt>
       </CommunityFrame>
     );
   }
@@ -57,7 +58,7 @@ export function SandboxScreen() {
     : 'Build anything you like. Pick a test below, then press Run rush hour. Save the good ones to your gallery.';
 
   return (
-    <CommunityFrame title={opened ? 'Your design' : 'Sandbox'} testID="sandbox" scroll={false}>
+    <CommunityFrame title={opened ? t('community.sandboxScreen.yourDesign') : t('community.sandboxScreen.sandbox')} testID="sandbox" scroll={false}>
       {failure && (
         <View style={{ paddingHorizontal: 16 }}>
           <FailureCard failure={failure} testID="sandbox-open-failure" />
@@ -84,12 +85,12 @@ export function SandboxScreen() {
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <StarRow stars={run.evaluation.stars} size={22} testID="sandbox-stars" />
               <Txt testID="sandbox-summary" style={{ fontSize: 14 }}>
-                {`${Math.round(run.result.summary.costPerMonth)} per month, slowest orders ${Math.round(run.result.summary.p99Ms)} ms, ${(run.result.summary.errorRate * 100).toFixed(1)}% failed`}
+                {t('community.sandboxScreen.perMonthSlowestOrdersMs', { v1: Math.round(run.result.summary.costPerMonth), v2: Math.round(run.result.summary.p99Ms), v3: (run.result.summary.errorRate * 100).toFixed(1) })}
               </Txt>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-              <SaveDesign run={run} defaultTitle={opened ? `${opened.title} (my version)`.slice(0, 80) : defaultTitle(scenario, 0)} openLabel="Save to gallery" testIDPrefix="save-design" />
-              <Btn testID="run-again" small tone="sand" label="Adjust and run again" onPress={tryAgain} />
+              <SaveDesign run={run} defaultTitle={opened ? `${opened.title} (my version)`.slice(0, 80) : defaultTitle(scenario, 0)} openLabel={t('community.sandboxScreen.saveToGallery')} testIDPrefix="save-design" />
+              <Btn testID="run-again" small tone="sand" label={t('community.sandboxScreen.adjustAndRunAgain')} onPress={tryAgain} />
             </View>
           </View>
         )}

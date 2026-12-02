@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { t } from '../i18n';
 
 /** Shantell Sans is not bundled yet; until it is, the first handwriting face the device has is used. */
 export const MARKER_FONT = Platform.select({
@@ -40,7 +41,7 @@ export function Marker({ style, pen = 'ink', ...rest }: React.ComponentProps<typ
 export function BoardScreen({ children, testID, tray }: { children: ReactNode; testID?: string; tray?: ReactNode }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: BOARD.tray }} testID={testID}>
-      <View style={styles.frame} accessibilityLabel="Whiteboard">
+      <View style={styles.frame} accessibilityLabel={t('common.board.whiteboard')}>
         <View style={{ flex: 1, backgroundColor: BOARD.paper }}>{children}</View>
       </View>
       <View style={styles.tray}>

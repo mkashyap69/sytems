@@ -10,6 +10,7 @@ import { Btn, Card, Txt } from '../../ui/kit';
 import { C } from '../../ui/theme';
 import { describeGoal } from '../goals';
 import { changedControls, configuredGraph, initSelection, referencePicks, runConfig, select, valueLabel, type ConfigRun } from './configPuzzle';
+import { t } from '../../i18n';
 
 interface Props {
   beat: ConfigPuzzleBeat;
@@ -45,7 +46,7 @@ export function ConfigPuzzle({ beat, onAdvance, onAnswer }: Props) {
         {beat.controls.map((c) => (
           <Card key={c.id} testID={`cfg-control-${c.id}`}>
             <Txt style={{ fontWeight: '800', fontSize: 17 }}>{c.plainLabel}</Txt>
-            <Txt style={{ color: C.sub, fontSize: 13 }}>{`Real term: ${c.label}`}</Txt>
+            <Txt style={{ color: C.sub, fontSize: 13 }}>{t('level.configPuzzle.realTerm', { label: c.label })}</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {c.values.map((v, i) => {
                 const on = (sel[c.id] ?? c.start) === v.value;
@@ -65,35 +66,35 @@ export function ConfigPuzzle({ beat, onAdvance, onAnswer }: Props) {
             </View>
           </Card>
         ))}
-        <Txt testID="cfg-changed" style={{ color: C.sub, fontSize: 13 }}>{`${changedControls(beat, sel).length} of ${beat.controls.length} controls changed from where they started.`}</Txt>
+        <Txt testID="cfg-changed" style={{ color: C.sub, fontSize: 13 }}>{t('level.configPuzzle.ofControlsChangedFromWhere', { length: changedControls(beat, sel).length, length2: beat.controls.length })}</Txt>
 
         {run && (
           <Card testID="cfg-result" style={{ borderBottomColor: passed ? C.good : C.bad }}>
-            <Txt style={{ fontWeight: '800', fontSize: 18, color: passed ? C.goodDark : C.badDark }}>{passed ? 'Every goal met' : 'Not there yet'}</Txt>
+            <Txt style={{ fontWeight: '800', fontSize: 18, color: passed ? C.goodDark : C.badDark }}>{passed ? t('level.configPuzzle.everyGoalMet') : t('level.configPuzzle.notThereYet')}</Txt>
             {run.evaluation.results.map((r, i) => {
               const line = describeGoal(r);
               return (
-                <Txt key={i} testID={`cfg-goal-${i}`} style={{ lineHeight: 22 }}>{`${line.passed ? 'Met' : 'Missed'}: ${line.label}. Result: ${line.actual}.`}</Txt>
+                <Txt key={i} testID={`cfg-goal-${i}`} style={{ lineHeight: 22 }}>{t('level.configPuzzle.result', { v1: line.passed ? 'Met' : 'Missed', label: line.label, actual: line.actual })}</Txt>
               );
             })}
-            <Txt style={{ color: C.sub, fontSize: 13 }}>{`Your settings: ${beat.controls.map((c) => `${c.plainLabel.toLowerCase()}: ${valueLabel(c, sel[c.id] ?? c.start)}`).join('; ')}.`}</Txt>
+            <Txt style={{ color: C.sub, fontSize: 13 }}>{t('level.configPuzzle.yourSettings', { v1: beat.controls.map((c) => `${c.plainLabel.toLowerCase()}: ${valueLabel(c, sel[c.id] ?? c.start)}`).join('; ') })}</Txt>
           </Card>
         )}
 
         {!run && hints > 0 && beat.hints.slice(0, hints).map((h, i) => (
           <Card key={i} style={{ backgroundColor: '#FFF1C2' }}>
-            <Txt testID={`cfg-hint-${i}`}>{`Hint: ${h}`}</Txt>
+            <Txt testID={`cfg-hint-${i}`}>{t('level.configPuzzle.hint', { h })}</Txt>
           </Card>
         ))}
-        {!run && fails >= 2 && <Txt style={{ color: C.sub }}>Stuck? You can fill in the reference settings, then run them to see why they work.</Txt>}
+        {!run && fails >= 2 && <Txt style={{ color: C.sub }}>{t('level.configPuzzle.stuckYouCanFillIn')}</Txt>}
       </ScrollView>
       <View style={{ padding: 16, alignItems: 'center', gap: 8 }}>
-        {!run && <Btn testID="cfg-run" label={engine ? 'Run the town' : 'Getting the simulator ready...'} disabled={!engine} onPress={go} />}
-        {!run && hints < beat.hints.length && <Btn testID="cfg-hint" small tone="sand" label="Show a hint" onPress={() => setHints((h) => h + 1)} />}
-        {!run && fails >= 2 && <Btn testID="cfg-reference" small tone="dark" label="Fill in the reference settings" onPress={() => setSel(referencePicks(beat))} />}
-        {run && !passed && <Btn testID="cfg-retry" label="Try again" onPress={() => setRun(null)} />}
-        {run && passed && <Btn testID="advance" tone="good" label="Continue" onPress={onAdvance} />}
-        {run && passed && <Btn testID="cfg-adjust" small tone="sand" label="Adjust and run again" onPress={() => setRun(null)} />}
+        {!run && <Btn testID="cfg-run" label={engine ? t('level.configPuzzle.runTheTown') : t('level.configPuzzle.gettingTheSimulatorReady')} disabled={!engine} onPress={go} />}
+        {!run && hints < beat.hints.length && <Btn testID="cfg-hint" small tone="sand" label={t('level.configPuzzle.showAHint')} onPress={() => setHints((h) => h + 1)} />}
+        {!run && fails >= 2 && <Btn testID="cfg-reference" small tone="dark" label={t('level.configPuzzle.fillInTheReferenceSettings')} onPress={() => setSel(referencePicks(beat))} />}
+        {run && !passed && <Btn testID="cfg-retry" label={t('level.configPuzzle.tryAgain')} onPress={() => setRun(null)} />}
+        {run && passed && <Btn testID="advance" tone="good" label={t('level.configPuzzle.continue')} onPress={onAdvance} />}
+        {run && passed && <Btn testID="cfg-adjust" small tone="sand" label={t('level.configPuzzle.adjustAndRunAgain')} onPress={() => setRun(null)} />}
       </View>
     </View>
   );

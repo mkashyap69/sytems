@@ -10,7 +10,7 @@ import type {
   LeaderboardEntry,
   VerifiedIncidentResult,
 } from '@stackopolis/api-client';
-import { dailyIncidentNumber, type ShareInput } from '@stackopolis/game-core';
+import { dailyIncidentNumber, type ShareInput } from '@stackopolis/game-core/share';
 import type { Evaluation, Goal, GoalResult, Graph, GraphSpec, Scenario, SimResult } from '@stackopolis/sim-engine';
 
 /** The puzzle gives the traffic and the goals; every Daily Incident starts from this same small town. */

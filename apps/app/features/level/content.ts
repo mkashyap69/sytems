@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { Concept, DojoDrill, EstimationDrill, Gate, Level, Term, World } from '@stackopolis/content-schema';
 import index from '../../generated/content.index.json';
+import { CONTENT_LOCALES } from '../../generated/content.locales';
+import { currentLocale } from '../i18n';
 
 // Two tiers, so the web start-up bundle does not grow with the content:
-//  - the index (worlds, level titles and order, concept titles) is bundled and always there;
+//  - the index (worlds, level titles and order, concept ids) is bundled and always there;
 //  - the full bundle (beats, questions, terms) is generated/content.json, loaded on demand with loadContent().
 // Both files are written by `pnpm content:build`.
 
@@ -46,7 +48,8 @@ export interface DrillSummary {
 export interface ContentIndex {
   world: Record<string, World>;
   level: Record<string, LevelSummary>;
-  concept: Record<string, { id: string; title: string }>;
+  /** Every concept id; titles come with the full bundle. */
+  conceptIds: string[];
   gate: Record<string, GateSummary>;
   drill: Record<string, DrillSummary>;
 }
@@ -65,12 +68,38 @@ const listeners = new Set<() => void>();
 
 /** Loads the full content once (a separate chunk on web). Safe to call again; resolves to the same bundle. */
 export function loadContent(): Promise<ContentBundle> {
-  pending ??= import('../../generated/content.json').then((m) => {
-    full = (m.default ?? m) as unknown as ContentBundle;
+  pending ??= import('../../generated/content.json').then(async (m) => {
+    const base = (m.default ?? m) as unknown as ContentBundle;
+    full = await withLocale(base);
     for (const l of listeners) l();
     return full;
   });
   return pending;
+}
+
+/**
+ * The swap point for translated lessons: when content/locales/<code>/ exists for the active language (see
+ * scripts/compile-content.mjs), its entities replace the English ones by id, kind by kind; anything it leaves out stays English.
+ * With no locale folders CONTENT_LOCALES is empty and this returns the base bundle untouched.
+ */
+async function withLocale(base: ContentBundle): Promise<ContentBundle> {
+  const load = CONTENT_LOCALES[currentLocale()];
+  if (!load) return base;
+  try {
+    const overlay = ((await load()) as { default?: Partial<ContentBundle> }).default ?? {};
+    const merged: Record<string, unknown> = { ...base };
+    for (const kind of Object.keys(base) as (keyof ContentBundle)[]) merged[kind] = { ...base[kind], ...(overlay[kind] ?? {}) };
+    return merged as unknown as ContentBundle;
+  } catch {
+    return base;
+  }
+}
+
+/** Forgets the loaded bundle, so the next screen loads the one for the new language. Called when the language changes. */
+export function reloadContentForLocale(): void {
+  full = null;
+  pending = null;
+  for (const l of listeners) l();
 }
 
 /** The full bundle, or null while it loads. Starts loading on first use. */

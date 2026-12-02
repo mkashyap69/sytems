@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import type { PlayerState } from '@stackopolis/game-core';
+import type { PlayerState } from '@stackopolis/game-core/core';
 import { usePlayer } from '../progress';
 import { Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { toastsFor, type Toast } from './achievementsView';
+import { t } from '../i18n';
 
 const SHOW_MS = 4500;
 
@@ -43,16 +44,16 @@ export function AchievementToasts() {
         testID="achievement-toast"
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={`Achievement unlocked: ${head.title}. Plus ${head.bytes} Bytes.`}
+        accessibilityLabel={t('services.achievementToasts.achievementUnlockedPlusBytes', { title: head.title, bytes: head.bytes })}
         onPress={() => {
           setQueue((q) => q.slice(1));
           router.push('/achievements');
         }}
         style={{ backgroundColor: C.ink, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 420, borderBottomWidth: 4, borderBottomColor: C.amber, gap: 2 }}
       >
-        <Txt style={{ color: C.amber, fontSize: 12, fontWeight: '800' }}>ACHIEVEMENT UNLOCKED</Txt>
+        <Txt style={{ color: C.amber, fontSize: 12, fontWeight: '800' }}>{t('services.achievementToasts.achievementUnlocked')}</Txt>
         <Txt testID="achievement-toast-title" style={{ color: '#fff', fontSize: 17, fontWeight: '800' }}>{head.title}</Txt>
-        <Txt style={{ color: '#E3DCCD', fontSize: 13 }}>{`+${head.bytes} Bytes. Tap to see all.`}</Txt>
+        <Txt style={{ color: '#E3DCCD', fontSize: 13 }}>{t('services.achievementToasts.bytesTapToSeeAll', { bytes: head.bytes })}</Txt>
       </Pressable>
     </View>
   );

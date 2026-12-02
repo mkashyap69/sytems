@@ -1,21 +1,7 @@
 // Pure view-model helpers for Home, Path and Profile. No React.
-import {
-  addDays,
-  allMastery,
-  dueCards,
-  goalXp,
-  levelProgress,
-  levelStatuses,
-  streakAt,
-  streakInfo,
-  weekendShieldApplies,
-  countedDays,
-  type Curriculum,
-  type LevelStatus,
-  type MasteryState,
-  type PlayerState,
-} from '@stackopolis/game-core';
+import { addDays, allMastery, dueCards, goalXp, levelProgress, levelStatuses, streakAt, streakInfo, weekendShieldApplies, countedDays, type Curriculum, type LevelStatus, type MasteryState, type PlayerState } from '@stackopolis/game-core/core';
 import type { GateIndex } from '../gates/gates';
+import { t } from '../i18n';
 
 export interface HomeSummary {
   streak: number;
@@ -133,12 +119,13 @@ export function pathView(
 }
 
 export const MASTERY_ORDER: readonly MasteryState[] = ['new', 'learning', 'practiced', 'mastered', 'interview-ready'];
+// Getters, so the label follows the active language each time it is read (these tables are built once at import).
 export const MASTERY_LABEL: Record<MasteryState, string> = {
-  new: 'New',
-  learning: 'Learning',
-  practiced: 'Practiced',
-  mastered: 'Mastered',
-  'interview-ready': 'Interview-ready',
+  get new() { return t('common.mastery.new'); },
+  get learning() { return t('common.mastery.learning'); },
+  get practiced() { return t('common.mastery.practiced'); },
+  get mastered() { return t('common.mastery.mastered'); },
+  get 'interview-ready'() { return t('common.mastery.interviewReady'); },
 };
 
 export interface MasteryRow {
@@ -162,8 +149,8 @@ export function masteryCounts(rows: readonly MasteryRow[]): Record<MasteryState,
 }
 
 export const GOAL_CHOICES = [
-  { minutes: 5, label: 'Casual', detail: '5 min' },
-  { minutes: 10, label: 'Regular', detail: '10 min' },
-  { minutes: 15, label: 'Serious', detail: '15 min' },
-  { minutes: 20, label: 'Intense', detail: '20 min' },
+  { minutes: 5, get label() { return t('common.goal.casual'); }, get detail() { return t('common.goal.minutes', { n: 5 }); } },
+  { minutes: 10, get label() { return t('common.goal.regular'); }, get detail() { return t('common.goal.minutes', { n: 10 }); } },
+  { minutes: 15, get label() { return t('common.goal.serious'); }, get detail() { return t('common.goal.minutes', { n: 15 }); } },
+  { minutes: 20, get label() { return t('common.goal.intense'); }, get detail() { return t('common.goal.minutes', { n: 20 }); } },
 ] as const;

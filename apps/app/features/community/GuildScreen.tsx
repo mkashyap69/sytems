@@ -8,11 +8,12 @@ import { community } from './client';
 import { attempt, type FailureView } from './failure';
 import { codeProblem, guildView, leaveWarning, normaliseCode } from './social';
 import { CommunityFrame, FailureCard, Field, Loader, Message, Row, copyOrShare, useLoad } from './ui';
+import { t } from '../i18n';
 
 export function GuildScreen() {
   const { state, reload } = useLoad(() => attempt(community.guilds.mine()), []);
   return (
-    <CommunityFrame title="Guild" testID="guild">
+    <CommunityFrame title={t('community.guildScreen.guild')} testID="guild">
       <Loader state={state} onRetry={reload} testID="guild-loading">{(g) => (g ? <Mine guild={g} onChanged={reload} /> : <NoGuild onChanged={reload} />)}</Loader>
     </CommunityFrame>
   );
@@ -41,16 +42,16 @@ function NoGuild({ onChanged }: { onChanged: () => void }) {
 
   return (
     <>
-      <Txt style={{ color: C.sub }}>A guild is a small group (up to 30 players) that shares a weekly XP board. Join one with a code from a friend, or start your own.</Txt>
+      <Txt style={{ color: C.sub }}>{t('community.guildScreen.aGuildIsASmall')}</Txt>
       <Card testID="guild-join-card">
-        <Txt style={{ fontWeight: '800' }}>Join with a code</Txt>
-        <Field testID="guild-join-code" label="Guild code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} />
-        <Btn testID="guild-join" small label="Join guild" onPress={() => void join()} />
+        <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.joinWithACode')}</Txt>
+        <Field testID="guild-join-code" label={t('community.guildScreen.guildCode')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} />
+        <Btn testID="guild-join" small label={t('community.guildScreen.joinGuild')} onPress={() => void join()} />
       </Card>
       <Card testID="guild-create-card">
-        <Txt style={{ fontWeight: '800' }}>Start a guild</Txt>
-        <Field testID="guild-create-name" label="Guild name (3 to 30 characters)" value={name} onChangeText={setName} maxLength={30} />
-        <Btn testID="guild-create" small tone="good" label="Create guild" onPress={() => void create()} />
+        <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.startAGuild')}</Txt>
+        <Field testID="guild-create-name" label={t('community.guildScreen.guildName3To30')} value={name} onChangeText={setName} maxLength={30} />
+        <Btn testID="guild-create" small tone="good" label={t('community.guildScreen.createGuild')} onPress={() => void create()} />
       </Card>
       <Message testID="guild-message" text={message} />
       {failure && <FailureCard failure={failure} testID="guild-failure" />}
@@ -84,21 +85,21 @@ function Mine({ guild, onChanged }: { guild: Guild; onChanged: () => void }) {
         <Txt testID="guild-name" style={{ fontSize: 22, fontWeight: '800' }}>{v.name}</Txt>
         <Txt testID="guild-size">{v.size}</Txt>
         <Txt testID="guild-total" style={{ color: C.sub }}>{v.total}</Txt>
-        <Txt style={{ fontSize: 13, color: C.sub }}>Guild code (share it so others can join):</Txt>
+        <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.guildScreen.guildCodeShareItSo')}</Txt>
         <Row>
           <Txt testID="guild-code" selectable style={{ fontSize: 22, fontWeight: '800', letterSpacing: 2 }}>{v.code}</Txt>
-          <Btn testID="guild-code-copy" small tone="sand" label="Copy code" onPress={() => void copyOrShare(v.code, `Join my Stackopolis guild: ${v.name}`).then((h) => setMessage(h === 'copied' ? 'Code copied.' : h === 'shared' ? 'Shared.' : 'Could not copy.'))} />
+          <Btn testID="guild-code-copy" small tone="sand" label={t('community.guildScreen.copyCode')} onPress={() => void copyOrShare(v.code, `Join my Stackopolis guild: ${v.name}`).then((h) => setMessage(h === 'copied' ? 'Code copied.' : h === 'shared' ? 'Shared.' : 'Could not copy.'))} />
         </Row>
       </Card>
       <Card testID="guild-board">
-        <Txt style={{ fontWeight: '800' }}>This week</Txt>
+        <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.thisWeek')}</Txt>
         {v.rows.map((r) => (
           <View key={r.memberId} testID={`guild-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', backgroundColor: r.isMe ? '#EAF1FF' : 'transparent', borderRadius: 8, padding: 6 }}>
             <Txt style={{ width: 28, fontWeight: '800' }}>{String(r.rank)}</Txt>
             <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500', minWidth: 100 }}>{r.name}</Txt>
             <Txt style={{ fontSize: 13, color: C.sub }}>{r.role}</Txt>
             <Txt style={{ fontSize: 14, fontWeight: '700' }}>{r.xp}</Txt>
-            {v.isOwner && !r.isMe && <Btn testID={`guild-kick-${r.rank}`} small tone="sand" label="Remove" onPress={() => void kick(r.memberId)} />}
+            {v.isOwner && !r.isMe && <Btn testID={`guild-kick-${r.rank}`} small tone="sand" label={t('community.guildScreen.remove')} onPress={() => void kick(r.memberId)} />}
           </View>
         ))}
       </Card>
@@ -107,12 +108,12 @@ function Mine({ guild, onChanged }: { guild: Guild; onChanged: () => void }) {
         <Card testID="guild-leave-confirm">
           <Txt>{leaveWarning(guild)}</Txt>
           <Row>
-            <Btn testID="guild-leave-yes" small tone="dark" label="Leave guild" onPress={() => void leave()} />
-            <Btn testID="guild-leave-no" small tone="sand" label="Stay" onPress={() => setConfirm(false)} />
+            <Btn testID="guild-leave-yes" small tone="dark" label={t('community.guildScreen.leaveGuild')} onPress={() => void leave()} />
+            <Btn testID="guild-leave-no" small tone="sand" label={t('community.guildScreen.stay')} onPress={() => setConfirm(false)} />
           </Row>
         </Card>
       ) : (
-        <Btn testID="guild-leave" small tone="sand" label="Leave guild" onPress={() => setConfirm(true)} />
+        <Btn testID="guild-leave" small tone="sand" label={t('community.guildScreen.leaveGuild')} onPress={() => setConfirm(true)} />
       )}
       {failure && <FailureCard failure={failure} testID="guild-failure" />}
     </>

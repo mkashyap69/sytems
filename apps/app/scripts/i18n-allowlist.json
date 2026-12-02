@@ -1,0 +1,5 @@
+{
+  "_comment": "Raw text i18n:check accepts. 'files' are path prefixes (relative to apps/app) that are not user-facing; 'text' are exact JSX strings that need no translation (brand names, symbols).",
+  "files": ["app/dev/", "features/characters/PipDevScreen.tsx", "features/city/TierBench.tsx"],
+  "text": ["Stackopolis", "Pip", "Wren", "XP"]
+}

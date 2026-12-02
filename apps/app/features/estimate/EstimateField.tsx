@@ -5,6 +5,7 @@ import { TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { Btn, Txt } from '../ui/kit';
 import { C, FONT } from '../ui/theme';
 import { formatEstimate, fractionToValue, parseEstimate, stepValue, valueToFraction, type Scale } from './logScale';
+import { t } from '../i18n';
 
 interface Props {
   id: string;
@@ -37,7 +38,7 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
         testID={`est-${id}-slider`}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={`Estimate on a scale from ${formatEstimate(scale.min)} to ${formatEstimate(scale.max)} ${unit}`}
+        accessibilityLabel={t('practice.estimateField.estimateOnAScaleFrom', { v1: formatEstimate(scale.min), v2: formatEstimate(scale.max), unit })}
         accessibilityValue={{ text: value === null ? 'not set' : `${formatEstimate(value)} ${unit}` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => set(stepValue(value ?? fractionToValue(0.5, scale), scale, e.nativeEvent.actionName === 'increment' ? 1 : -1))}
@@ -59,17 +60,17 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
         <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{formatEstimate(scale.min)}</Txt>
-        <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{`${unit} (each notch is a multiple)`}</Txt>
+        <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{t('practice.estimateField.eachNotchIsAMultiple', { unit })}</Txt>
         <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{formatEstimate(scale.max)}</Txt>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <Btn testID={`est-${id}-down`} small tone="sand" label="Lower" disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, -1))} />
+        <Btn testID={`est-${id}-down`} small tone="sand" label={t('practice.estimateField.lower')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, -1))} />
         <TextInput
           testID={`est-${id}-input`}
-          accessibilityLabel={`Your estimate in ${unit}`}
+          accessibilityLabel={t('practice.estimateField.yourEstimateIn', { unit })}
           editable={!disabled}
           value={shown}
-          placeholder="Type a number"
+          placeholder={t('practice.estimateField.typeANumber')}
           placeholderTextColor={C.sub}
           keyboardType="numbers-and-punctuation"
           onChangeText={(t) => {
@@ -80,7 +81,7 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
           onBlur={() => setText(null)}
           style={{ flex: 1, minWidth: 120, borderWidth: 2, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 18, fontFamily: fontFamily ?? FONT, color: C.ink, backgroundColor: '#fff' }}
         />
-        <Btn testID={`est-${id}-up`} small tone="sand" label="Higher" disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, 1))} />
+        <Btn testID={`est-${id}-up`} small tone="sand" label={t('practice.estimateField.higher')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, 1))} />
       </View>
     </View>
   );

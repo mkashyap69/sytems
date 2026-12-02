@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { DailyGoalMinutes } from '@stackopolis/game-core';
+import type { DailyGoalMinutes } from '@stackopolis/game-core/core';
 import { LazyCityScene as CityScene } from '../features/city/LazyCityScene';
 import { layoutGraph, WIDE_CITY_SPACING } from '../features/city/layout';
 import { LazyMapView as MapView } from '../features/city/LazyMapView';
@@ -19,6 +19,8 @@ import { GOAL_CHOICES } from '../features/progress/viewModels';
 import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
 import { telemetry } from '../features/telemetry';
 import { C } from '../features/ui/theme';
+import { t } from '../features/i18n';
+import '../generated/i18n/ns/onboarding';
 
 const STEPS = ['hook', 'why', 'goal', 'placement', 'reminder'] as const;
 type Step = (typeof STEPS)[number];
@@ -69,14 +71,14 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} testID="onboarding">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
-        <View style={{ flex: 1, flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityLabel={`Step ${at + 1} of ${STEPS.length}`}>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityLabel={t('onboarding.stepOf', { v1: at + 1, length: STEPS.length })}>
           {STEPS.map((s, i) => (
             <View key={s} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i <= at ? C.primary : C.sand }} />
           ))}
         </View>
-        <Btn testID="onb-skip" small tone="sand" label="Skip" onPress={skip} accessibilityHint="Skips this step" />
+        <Btn testID="onb-skip" small tone="sand" label={t('onboarding.skip')} onPress={skip} accessibilityHint={t('onboarding.skipsThisStep')} />
       </View>
-      <Txt testID="onb-step" style={{ paddingHorizontal: 16, fontSize: 13, fontWeight: '700', color: C.sub }}>{`Step ${at + 1} of ${STEPS.length}`}</Txt>
+      <Txt testID="onb-step" style={{ paddingHorizontal: 16, fontSize: 13, fontWeight: '700', color: C.sub }}>{t('onboarding.stepOf', { v1: at + 1, length: STEPS.length })}</Txt>
 
       {step === 'hook' && <HookStep onNext={next} />}
       {step === 'why' && (
@@ -129,12 +131,12 @@ function HookStep({ onNext }: { onNext: () => void }) {
   const f = frame;
   const mood = !done ? 'running' : second ? 'pass' : 'fail';
   return (
-    <Page footer={<Btn testID="onb-next" label="Next" onPress={onNext} />}>
-      <H>Rush hour at the lemonade stand</H>
+    <Page footer={<Btn testID="onb-next" label={t('onboarding.next')} onPress={onNext} />}>
+      <H>{t('onboarding.rushHourAtTheLemonade')}</H>
       <Txt style={{ lineHeight: 23 }}>
         {second
-          ? 'Two kitchens, one Host gate. The gate splits the orders, so each kitchen cooks about half.'
-          : 'Three big orders just landed at once, and there is only one Kitchen. Watch what happens to the Pips (each Pip is one order on its way).'}
+          ? t('onboarding.twoKitchensOneHostGate')
+          : t('onboarding.threeBigOrdersJustLanded')}
       </Txt>
       <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: view === 'city' ? '#DDEBF2' : C.bg }} testID="hook-scene">
         {view === 'city' ? (
@@ -145,25 +147,25 @@ function HookStep({ onNext }: { onNext: () => void }) {
           </View>
         )}
         <View style={{ position: 'absolute', top: 8, left: 8, gap: 6 }} pointerEvents="none">
-          <Chip testID="hook-chip-errors" label="Failed orders" value={`${(f.errorRate * 100).toFixed(0)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
-          <Chip testID="hook-chip-kitchens" label="Kitchens" value={second ? '2' : '1'} />
+          <Chip testID="hook-chip-errors" label={t('onboarding.failedOrders')} value={`${(f.errorRate * 100).toFixed(0)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
+          <Chip testID="hook-chip-kitchens" label={t('onboarding.kitchens')} value={second ? '2' : '1'} />
         </View>
         <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row', gap: 4, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4 }}>
           {(['city', 'map'] as const).map((v) => (
-            <Btn key={v} small testID={`hook-view-${v}`} label={v === 'city' ? 'City' : 'Map'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
+            <Btn key={v} small testID={`hook-view-${v}`} label={v === 'city' ? t('onboarding.city') : t('onboarding.map')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
           ))}
         </View>
       </View>
       <Txt testID="hook-status" accessibilityLiveRegion="polite" style={{ fontWeight: '700', color: done ? (second ? C.goodDark : C.badDark) : C.sub }}>
         {!done
-          ? 'Orders are rushing in...'
+          ? t('onboarding.ordersAreRushingIn')
           : second
-            ? `Handled: ${((run?.errorRate ?? 0) * 100).toFixed(0)}% failed orders. Splitting the work between servers is called load balancing.`
-            : `${((run?.errorRate ?? 0) * 100).toFixed(0)}% of orders failed. One Kitchen cannot cook this fast.`}
+            ? t('onboarding.handledFailedOrdersSplittingTh', { v1: ((run?.errorRate ?? 0) * 100).toFixed(0) })
+            : t('onboarding.ofOrdersFailedOneKitchen', { v1: ((run?.errorRate ?? 0) * 100).toFixed(0) })}
       </Txt>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {!second && <Btn testID="hook-add-kitchen" label="Add a second kitchen" tone="good" onPress={() => { setDone(false); setSecond(true); }} />}
-        {!done && <Btn testID="hook-skip-anim" small tone="sand" label="Skip the wait" onPress={skip} />}
+        {!second && <Btn testID="hook-add-kitchen" label={t('onboarding.addASecondKitchen')} tone="good" onPress={() => { setDone(false); setSecond(true); }} />}
+        {!done && <Btn testID="hook-skip-anim" small tone="sand" label={t('onboarding.skipTheWait')} onPress={skip} />}
       </View>
     </Page>
   );
@@ -173,10 +175,10 @@ function HookStep({ onNext }: { onNext: () => void }) {
 
 function WhyStep({ value, onPick, onNext }: { value: Why | null; onPick: (w: Why) => void; onNext: () => void }) {
   return (
-    <Page footer={<Btn testID="onb-next" label="Next" disabled={value === null} onPress={onNext} />}>
+    <Page footer={<Btn testID="onb-next" label={t('onboarding.next')} disabled={value === null} onPress={onNext} />}>
       <View style={{ alignItems: 'center' }}><BlockFace name="Wren" size={64} /></View>
-      <H>Why are you here?</H>
-      <Txt style={{ color: C.sub }}>This only shapes the tips you see. You can change your mind any time.</Txt>
+      <H>{t('onboarding.whyAreYouHere')}</H>
+      <Txt style={{ color: C.sub }}>{t('onboarding.thisOnlyShapesTheTips')}</Txt>
       {WHY.map((w) => (
         <Pressable
           key={w.id}
@@ -200,14 +202,14 @@ function WhyStep({ value, onPick, onNext }: { value: Why | null; onPick: (w: Why
 
 function GoalStep({ value, onPick, onNext }: { value: DailyGoalMinutes; onPick: (m: DailyGoalMinutes) => void; onNext: () => void }) {
   return (
-    <Page footer={<Btn testID="onb-next" label="Next" onPress={onNext} />}>
-      <H>Pick a daily goal</H>
-      <Txt style={{ color: C.sub }}>A small goal you keep beats a big one you skip. Your streak grows when you reach it.</Txt>
+    <Page footer={<Btn testID="onb-next" label={t('onboarding.next')} onPress={onNext} />}>
+      <H>{t('onboarding.pickADailyGoal')}</H>
+      <Txt style={{ color: C.sub }}>{t('onboarding.aSmallGoalYouKeep')}</Txt>
       {GOAL_CHOICES.map((g) => (
         <Btn
           key={g.minutes}
           testID={`onb-goal-${g.minutes}`}
-          label={`${g.label}: ${g.detail} a day`}
+          label={t('onboarding.aDay', { label: g.label, detail: g.detail })}
           tone={value === g.minutes ? 'primary' : 'sand'}
           selected={value === g.minutes}
           onPress={() => onPick(g.minutes)}
@@ -228,9 +230,9 @@ function PlacementStep({ onNext }: { onNext: () => void }) {
 
 function ReminderStep({ value, onPick, onFinish }: { value: string | null; onPick: (t: string | null) => void; onFinish: () => void }) {
   return (
-    <Page footer={<Btn testID="onb-finish" label="Finish" tone="good" onPress={onFinish} />}>
-      <H>When should we nudge you?</H>
-      <Txt testID="onb-remind-note" style={{ color: C.sub }}>{Platform.OS === 'web' ? 'On the web, the reminder shows on the Home screen. On the phone app it is a notification, and we never send one between 22:00 and 08:00.' : 'We will ask permission to send one reminder a day. We never send one between 22:00 and 08:00, and we stop if you keep ignoring them.'}</Txt>
+    <Page footer={<Btn testID="onb-finish" label={t('onboarding.finish')} tone="good" onPress={onFinish} />}>
+      <H>{t('onboarding.whenShouldWeNudgeYou')}</H>
+      <Txt testID="onb-remind-note" style={{ color: C.sub }}>{Platform.OS === 'web' ? t('onboarding.onTheWebTheReminder') : t('onboarding.weWillAskPermissionTo')}</Txt>
       {REMINDERS.map((r) => (
         <Btn
           key={r.label}

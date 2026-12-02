@@ -1,6 +1,6 @@
 // Append-only game-core event log, persisted through a key-value adapter. PlayerState = replay(events).
 // Pure of React and of platform code: storage, clock and id source are injected.
-import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState, type ReduceOptions } from '@stackopolis/game-core';
+import { dedupeEvents, initialState, replay, type GameEvent, type PlayerState, type ReduceOptions } from '@stackopolis/game-core/core';
 import { isUuid, toEventId, uuidV4FromBytes } from '../ids/uuid';
 
 export interface KeyValueStorage {

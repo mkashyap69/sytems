@@ -2,7 +2,7 @@
 // another's. The scheduler talks to the switcher as if it were a single client; it forwards to the active user's client
 // and does nothing while nobody is signed in. Pure: the client factory is injected.
 import type { Account, FlushResult, GameEvent, HydrateResult, PlayerState } from '@stackopolis/api-client';
-import { initialState } from '@stackopolis/game-core';
+import { initialState } from '@stackopolis/game-core/core';
 import type { SyncClientLike } from './scheduler';
 
 export interface UserClient extends SyncClientLike {

@@ -1,6 +1,7 @@
 // Shop, the pure parts: rows with owned and affordable state, and plain-words reasons. No React.
-import { canPurchase, MAX_FREEZES, SHOP_ITEMS, type PlayerState, type ShopCategory, type ShopItem } from '@stackopolis/game-core';
+import { canPurchase, MAX_FREEZES, SHOP_ITEMS, type PlayerState, type ShopCategory, type ShopItem } from '@stackopolis/game-core/core';
 import type { Equipped } from './equipped';
+import { t } from '../i18n';
 
 export interface ShopRow {
   item: ShopItem;
@@ -19,14 +20,14 @@ export function purchaseReason(state: Pick<PlayerState, 'bytes'>, check: ReturnT
   switch (check.reason) {
     case 'not-enough-bytes': {
       const need = Math.max(1, price - state.bytes);
-      return `You need ${need} more ${need === 1 ? 'Byte' : 'Bytes'}.`;
+      return t('community.shop.needBytes', { need });
     }
     case 'already-owned':
-      return 'You already own this.';
+      return t('community.shop.alreadyOwned');
     case 'freeze-cap':
-      return `You are already holding the most freezes allowed (${MAX_FREEZES}).`;
+      return t('community.shop.freezeCap', { max: MAX_FREEZES });
     case 'unknown-item':
-      return 'This item is not in the shop.';
+      return t('community.shop.unknownItem');
   }
 }
 

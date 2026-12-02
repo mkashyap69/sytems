@@ -1,6 +1,6 @@
 // Pure: builds a Morning Rounds question from a concept card.
-import type { Grade } from '@stackopolis/game-core';
-import { gradeFromAnswer } from '@stackopolis/game-core';
+import type { Grade } from '@stackopolis/game-core/core';
+import { gradeFromAnswer } from '@stackopolis/game-core/core';
 
 export interface ConceptLike {
   id: string;

@@ -2,10 +2,11 @@
 // No names, ids or e-mail: the payload has none. Daily Incident cells carry a label as well as a color.
 import { useState } from 'react';
 import { Platform, Share, View } from 'react-native';
-import type { SharePayload } from '@stackopolis/game-core';
+import { buildSharePayload, type ShareInput } from '@stackopolis/game-core/share';
 import { Btn, StarRow, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { outcomeMessage, shareCard, type ShareEnv } from './share';
+import { t } from '../i18n';
 
 const CELL_STYLE = {
   pass: { bg: '#DCF5E3', edge: C.good, word: 'Pass' },
@@ -36,7 +37,8 @@ function platformEnv(): ShareEnv {
   return env;
 }
 
-export function ShareCard({ payload, testID = 'share-card' }: { payload: SharePayload; testID?: string }) {
+export function ShareCard({ input, testID = 'share-card' }: { input: ShareInput; testID?: string }) {
+  const payload = buildSharePayload(input);
   const [message, setMessage] = useState('');
   const onShare = async () => {
     setMessage(outcomeMessage(await shareCard(payload, platformEnv())));
@@ -49,7 +51,7 @@ export function ShareCard({ payload, testID = 'share-card' }: { payload: SharePa
         accessibilityLabel={payload.text.replace(/\n/g, '. ')}
         style={{ backgroundColor: '#FFFDF7', borderRadius: 18, borderWidth: 2, borderColor: C.ink, borderBottomWidth: 6, padding: 16, gap: 8 }}
       >
-        <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub, letterSpacing: 1 }}>STACKOPOLIS</Txt>
+        <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub, letterSpacing: 1 }}>{t('community.shareCard.stackopolis')}</Txt>
         <Txt testID={`${testID}-title`} style={{ fontSize: 22, fontWeight: '800' }}>{payload.title}</Txt>
         <Txt style={{ fontSize: 15, color: C.sub }}>{payload.line}</Txt>
         {payload.stars !== null && <StarRow stars={payload.stars} size={30} />}
@@ -77,7 +79,7 @@ export function ShareCard({ payload, testID = 'share-card' }: { payload: SharePa
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Btn testID={`${testID}-share`} small tone="sand" label="Share" onPress={() => void onShare()} />
+        <Btn testID={`${testID}-share`} small tone="sand" label={t('community.shareCard.share')} onPress={() => void onShare()} />
         {message !== '' && <Txt testID={`${testID}-message`} accessibilityLiveRegion="polite" style={{ fontSize: 14, color: C.sub, flex: 1 }}>{message}</Txt>}
       </View>
     </View>

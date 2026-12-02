@@ -13,7 +13,8 @@
     "./estimation": "./src/estimation.ts",
     "./gate": "./src/gate.ts",
     "./placement": "./src/placement.ts",
-    "./speedRound": "./src/speedRound.ts"
+    "./speedRound": "./src/speedRound.ts",
+    "./sprint": "./src/sprint.ts"
   },
   "scripts": {
     "test": "vitest run",

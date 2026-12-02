@@ -1,6 +1,6 @@
 // The app's progress singleton plus React hooks. Everything works offline: events live in local storage.
 import { useSyncExternalStore } from 'react';
-import { type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { type GameEvent, type PlayerState } from '@stackopolis/game-core/core';
 import { getItem, removeItem, setItem } from '../../platform/storage';
 import { randomUuid } from '../../platform/uuid';
 import { eventRecorded } from '../sync/bridge';

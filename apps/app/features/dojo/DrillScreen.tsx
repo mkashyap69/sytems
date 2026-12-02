@@ -11,11 +11,12 @@ import { record } from '../progress';
 import { BOARD, BoardBtn, BoardCard, BoardScreen, Marker, MARKER_FONT, PEN } from '../ui/board';
 import { drillEvent, flowProgress, flowReducer, initFlow, scoreFlow } from './flow';
 import { pct } from './readiness';
+import { t } from '../i18n';
 
 export function DrillScreen({ id }: { id: string }) {
   const full = useContent();
   const drill = full?.dojoDrill[id];
-  if (!full) return <BoardScreen testID="drill-loading"><Marker style={{ padding: 20 }}>Setting up the board...</Marker></BoardScreen>;
+  if (!full) return <BoardScreen testID="drill-loading"><Marker style={{ padding: 20 }}>{t('practice.drillScreen.settingUpTheBoard')}</Marker></BoardScreen>;
   if (!drill) return <Missing id={id} />;
   return <Drill drill={drill} />;
 }
@@ -25,8 +26,8 @@ function Missing({ id }: { id: string }) {
   return (
     <BoardScreen testID="drill-missing">
       <View style={{ padding: 20, gap: 12 }}>
-        <Marker>{`There is no drill called "${id}".`}</Marker>
-        <BoardBtn label="Back to the Dojo" onPress={() => router.dismissTo('/dojo')} />
+        <Marker>{t('practice.drillScreen.thereIsNoDrillCalled', { id })}</Marker>
+        <BoardBtn label={t('practice.drillScreen.backToTheDojo')} onPress={() => router.dismissTo('/dojo')} />
       </View>
     </BoardScreen>
   );
@@ -51,10 +52,10 @@ function Drill({ drill }: { drill: DojoDrill }) {
   const header = (
     <View style={{ gap: 8, paddingHorizontal: 18, paddingTop: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Marker style={{ fontWeight: '800', fontSize: 15, color: BOARD.faint }}>{`DRILL: ${drill.system.toUpperCase()}`}</Marker>
-        <BoardBtn testID="drill-exit" small pen="ink" label="Leave the drill" onPress={() => router.dismissTo('/dojo')} />
+        <Marker style={{ fontWeight: '800', fontSize: 15, color: BOARD.faint }}>{t('practice.drillScreen.drill', { v1: drill.system.toUpperCase() })}</Marker>
+        <BoardBtn testID="drill-exit" small pen="ink" label={t('practice.drillScreen.leaveTheDrill')} onPress={() => router.dismissTo('/dojo')} />
       </View>
-      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} accessibilityLabel="Drill progress" testID="drill-progress">
+      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }} accessibilityLabel={t('practice.drillScreen.drillProgress')} testID="drill-progress">
         {drill.doors.map((d, i) => {
           const done = flow.stage === 'summary' || i < flow.door;
           const here = flow.stage !== 'summary' && i === flow.door;
@@ -70,20 +71,20 @@ function Drill({ drill }: { drill: DojoDrill }) {
     return (
       <BoardScreen testID="drill-summary">
         <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-          <Marker style={{ fontSize: 28, fontWeight: '800', lineHeight: 36 }}>Your scorecard</Marker>
-          <BoardCard pen="write" title="READINESS">
+          <Marker style={{ fontSize: 28, fontWeight: '800', lineHeight: 36 }}>{t('practice.drillScreen.yourScorecard')}</Marker>
+          <BoardCard pen="write" title={t('practice.drillScreen.readiness')}>
             <Marker testID="drill-readiness" style={{ fontSize: 26, fontWeight: '800' }}>{`${pct(score.readiness)}: ${BAND_LABELS[score.band]}`}</Marker>
-            <Marker style={{ fontSize: 14, color: BOARD.faint }}>Seven doors, scored 0 to 3 each. This was your own checklist, so be your harshest interviewer next time. It counts toward your Interview Readiness.</Marker>
+            <Marker style={{ fontSize: 14, color: BOARD.faint }}>{t('practice.drillScreen.sevenDoorsScored0To')}</Marker>
           </BoardCard>
           {score.doors.map((d) => {
             const src = drill.doors[d.door - 1]!;
             return (
-              <BoardCard key={d.door} pen={d.rubric >= 2 ? 'queue' : d.rubric === 1 ? 'alert' : 'read'} title={`DOOR ${d.door}: ${d.name.toUpperCase()}`} testID={`drill-door-${d.door}`}>
+              <BoardCard key={d.door} pen={d.rubric >= 2 ? 'queue' : d.rubric === 1 ? 'alert' : 'read'} title={t('practice.drillScreen.door', { door: d.door, v2: d.name.toUpperCase() })} testID={`drill-door-${d.door}`}>
                 <Marker testID={`drill-door-${d.door}-score`} style={{ fontWeight: '800' }}>{`${d.rubric} of 3: ${RUBRIC_LABELS[d.rubric]}`}</Marker>
                 <Marker style={{ fontSize: 15 }}>{d.feedback}</Marker>
-                <Marker style={{ fontWeight: '700', marginTop: 4 }}>Your notes</Marker>
-                <Marker style={{ fontSize: 15, color: BOARD.faint }}>{flow.notes[d.door]?.trim() ? flow.notes[d.door] : '(You wrote nothing for this door.)'}</Marker>
-                <Marker testID={`drill-model-${d.door}`} style={{ fontWeight: '700', marginTop: 4 }}>Model answer outline</Marker>
+                <Marker style={{ fontWeight: '700', marginTop: 4 }}>{t('practice.drillScreen.yourNotes')}</Marker>
+                <Marker style={{ fontSize: 15, color: BOARD.faint }}>{flow.notes[d.door]?.trim() ? flow.notes[d.door] : t('practice.drillScreen.youWroteNothingForThis')}</Marker>
+                <Marker testID={`drill-model-${d.door}`} style={{ fontWeight: '700', marginTop: 4 }}>{t('practice.drillScreen.modelAnswerOutline')}</Marker>
                 {src.modelAnswer.map((line, i) => (
                   <Marker key={i} style={{ fontSize: 15 }}>{`- ${line}`}</Marker>
                 ))}
@@ -91,15 +92,15 @@ function Drill({ drill }: { drill: DojoDrill }) {
             );
           })}
           {score.improvements.length > 0 && (
-            <BoardCard pen="alert" title="WORK ON NEXT">
+            <BoardCard pen="alert" title={t('practice.drillScreen.workOnNext')}>
               {score.improvements.map((m, i) => (
-                <Marker key={i} style={{ fontSize: 15 }}>{`Door ${m.door}, ${m.name}: ${m.text}`}</Marker>
+                <Marker key={i} style={{ fontSize: 15 }}>{t('practice.drillScreen.door2', { door: m.door, name: m.name, text: m.text })}</Marker>
               ))}
             </BoardCard>
           )}
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            <BoardBtn testID="drill-again" pen="read" label="Run the drill again" onPress={() => { recorded.current = false; dispatch({ type: 'restart' }); }} />
-            <BoardBtn testID="drill-done" pen="queue" filled label="Back to the Dojo" onPress={() => router.dismissTo('/dojo')} />
+            <BoardBtn testID="drill-again" pen="read" label={t('practice.drillScreen.runTheDrillAgain')} onPress={() => { recorded.current = false; dispatch({ type: 'restart' }); }} />
+            <BoardBtn testID="drill-done" pen="queue" filled label={t('practice.drillScreen.backToTheDojo')} onPress={() => router.dismissTo('/dojo')} />
           </View>
         </ScrollView>
       </BoardScreen>
@@ -111,7 +112,7 @@ function Drill({ drill }: { drill: DojoDrill }) {
     <BoardScreen testID="drill">
       {header}
       <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }} keyboardShouldPersistTaps="handled">
-        <Marker testID="drill-door-title" style={{ fontWeight: '800', fontSize: 14, color: BOARD.faint }}>{`DOOR ${door.door} OF 7: ${door.name.toUpperCase()}${door.timeBoxMin ? `  (about ${door.timeBoxMin} min in a real interview)` : ''}`}</Marker>
+        <Marker testID="drill-door-title" style={{ fontWeight: '800', fontSize: 14, color: BOARD.faint }}>{t('practice.drillScreen.doorOf7', { door: door.door, v2: door.name.toUpperCase(), v3: door.timeBoxMin ? `  (about ${door.timeBoxMin} min in a real interview)` : '' })}</Marker>
         <Marker testID="drill-prompt" style={{ fontSize: 22, fontWeight: '800', lineHeight: 30 }}>{door.prompt}</Marker>
         <Marker testID="drill-plain" style={{ color: BOARD.faint }}>{door.plainPrompt}</Marker>
 
@@ -119,24 +120,24 @@ function Drill({ drill }: { drill: DojoDrill }) {
           <>
             <TextInput
               testID="drill-notes"
-              accessibilityLabel={`Your notes for the ${door.name} door`}
+              accessibilityLabel={t('practice.drillScreen.yourNotesForTheDoor', { name: door.name })}
               multiline
               value={flow.notes[door.door] ?? ''}
               onChangeText={(text) => dispatch({ type: 'notes', text })}
-              placeholder="Write your answer the way you would say it at the board: short lines, numbers, boxes."
+              placeholder={t('practice.drillScreen.writeYourAnswerTheWay')}
               placeholderTextColor="#9AA0AD"
               style={{ minHeight: 160, borderWidth: 2.5, borderColor: PEN.ink, borderRadius: 12, padding: 12, fontSize: 18, lineHeight: 26, fontFamily: MARKER_FONT, color: PEN.write, backgroundColor: BOARD.paper, textAlignVertical: 'top' }}
             />
-            <BoardBtn testID="drill-done-writing" pen="write" filled label="Done writing: check my answer" onPress={() => dispatch({ type: 'next' })} />
+            <BoardBtn testID="drill-done-writing" pen="write" filled label={t('practice.drillScreen.doneWritingCheckMyAnswer')} onPress={() => dispatch({ type: 'next' })} />
           </>
         )}
 
         {flow.stage === 'assess' && (
           <>
-            <BoardCard pen="ink" title="YOUR NOTES">
-              <Marker testID="drill-notes-recap" style={{ color: PEN.write, fontSize: 16 }}>{flow.notes[door.door]?.trim() ? flow.notes[door.door] : '(nothing written)'}</Marker>
+            <BoardCard pen="ink" title={t('practice.drillScreen.yourNotes2')}>
+              <Marker testID="drill-notes-recap" style={{ color: PEN.write, fontSize: 16 }}>{flow.notes[door.door]?.trim() ? flow.notes[door.door] : t('practice.drillScreen.nothingWritten')}</Marker>
             </BoardCard>
-            <Marker style={{ fontWeight: '800' }}>Tick what your notes really covered. Be honest: nobody is watching but you.</Marker>
+            <Marker style={{ fontWeight: '800' }}>{t('practice.drillScreen.tickWhatYourNotesReally')}</Marker>
             {door.checklist.map((c) => {
               const on = checked.includes(c.id);
               return (
@@ -151,8 +152,8 @@ function Drill({ drill }: { drill: DojoDrill }) {
               );
             })}
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-              <BoardBtn testID="drill-back" pen="ink" label="Back to my notes" onPress={() => dispatch({ type: 'back' })} />
-              <BoardBtn testID="drill-next" pen="write" filled label={flow.door + 1 >= drill.doors.length ? 'See my scorecard' : `Next door: ${drill.doors[flow.door + 1]!.name}`} onPress={() => dispatch({ type: 'next' })} />
+              <BoardBtn testID="drill-back" pen="ink" label={t('practice.drillScreen.backToMyNotes')} onPress={() => dispatch({ type: 'back' })} />
+              <BoardBtn testID="drill-next" pen="write" filled label={flow.door + 1 >= drill.doors.length ? t('practice.drillScreen.seeMyScorecard') : t('practice.drillScreen.nextDoor', { name: drill.doors[flow.door + 1]!.name })} onPress={() => dispatch({ type: 'next' })} />
             </View>
           </>
         )}

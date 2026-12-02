@@ -1,7 +1,7 @@
 // Mounted once in the root layout: starts sync, reports screens and the streak repair, forwards unhandled errors.
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { streakInfo } from '@stackopolis/game-core';
+import { streakInfo } from '@stackopolis/game-core/core';
 import { usePlayer } from '../progress';
 import { useReminderScheduling } from '../reminders/runtime';
 import { startServices } from '../sync/runtime';

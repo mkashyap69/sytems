@@ -1,5 +1,5 @@
 import type { Account, FlushResult, GameEvent, HydrateResult } from '@stackopolis/api-client';
-import { initialState } from '@stackopolis/game-core';
+import { initialState } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { createAccountController } from '../account/controller';
 import { FakeAuth } from '../account/fake';

@@ -1,4 +1,4 @@
-import { levelStatuses, nextLevel, initialState, reduce } from '@stackopolis/game-core';
+import { levelStatuses, nextLevel, initialState, reduce } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import content from '../../generated/content.json';
 import { buildCurriculum, type BundleLike } from './curriculum';

@@ -8,6 +8,7 @@ import { community } from './client';
 import { attempt, type FailureView } from './failure';
 import { levelSave, sandboxSave, type SandboxRun } from './sandbox';
 import { FailureCard, Field, Message } from './ui';
+import { t } from '../i18n';
 
 type RunLike = Pick<SandboxRun, 'graph' | 'result' | 'evaluation'>;
 
@@ -42,17 +43,17 @@ export function SaveDesign({ run, levelId, defaultTitle, openLabel = 'Save this 
   if (saved) {
     return (
       <View style={{ gap: 6 }}>
-        <Message testID={`${testIDPrefix}-done`} tone="good" text="Saved to your gallery." />
-        <Btn testID={`${testIDPrefix}-gallery`} small tone="sand" label="Open my gallery" onPress={() => router.push('/gallery')} />
+        <Message testID={`${testIDPrefix}-done`} tone="good" text={t('community.saveDesign.savedToYourGallery')} />
+        <Btn testID={`${testIDPrefix}-gallery`} small tone="sand" label={t('community.saveDesign.openMyGallery')} onPress={() => router.push('/gallery')} />
       </View>
     );
   }
   if (!open) return <Btn testID={`${testIDPrefix}-open`} small tone="sand" label={openLabel} onPress={() => setOpen(true)} />;
   return (
     <View style={{ gap: 8, width: '100%', maxWidth: 420 }}>
-      <Field testID={`${testIDPrefix}-title`} label="Name this design" value={title} onChangeText={setTitle} maxLength={80} />
-      <Txt style={{ fontSize: 12, color: C.sub }}>Only you can see it until you share it from your gallery.</Txt>
-      <Btn testID={`${testIDPrefix}-submit`} small tone="good" label={busy ? 'Saving...' : 'Save to gallery'} disabled={busy || title.trim().length === 0} onPress={() => void save()} />
+      <Field testID={`${testIDPrefix}-title`} label={t('community.saveDesign.nameThisDesign')} value={title} onChangeText={setTitle} maxLength={80} />
+      <Txt style={{ fontSize: 12, color: C.sub }}>{t('community.saveDesign.onlyYouCanSeeIt')}</Txt>
+      <Btn testID={`${testIDPrefix}-submit`} small tone="good" label={busy ? t('community.saveDesign.saving') : t('community.saveDesign.saveToGallery')} disabled={busy || title.trim().length === 0} onPress={() => void save()} />
       {failure && <FailureCard failure={failure} testID={`${testIDPrefix}-failure`} />}
     </View>
   );

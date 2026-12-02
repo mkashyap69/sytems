@@ -8,6 +8,7 @@ import { attempt, type FailureView } from './failure';
 import { ReportButton } from './Report';
 import { sharedSummary } from './sandbox';
 import { CommunityFrame, FailureCard, Loader, Message, Row, useLoad } from './ui';
+import { t } from '../i18n';
 
 export function SharedScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -33,7 +34,7 @@ export function SharedScreen() {
   };
 
   return (
-    <CommunityFrame title="Shared design" testID="shared">
+    <CommunityFrame title={t('community.sharedScreen.sharedDesign')} testID="shared">
       <Loader state={state} onRetry={reload} testID="shared-loading">
         {(s) => {
           const sum = sharedSummary(s);
@@ -45,12 +46,12 @@ export function SharedScreen() {
                 <Txt testID="shared-byline" style={{ color: C.sub }}>{sum.byline}</Txt>
                 <Txt>{sum.counts}</Txt>
                 {sum.stats && <Txt testID="shared-stats">{sum.stats}</Txt>}
-                <Txt testID="shared-buildings" style={{ fontSize: 14, color: C.sub }}>{`Buildings: ${names.join(', ')}`}</Txt>
+                <Txt testID="shared-buildings" style={{ fontSize: 14, color: C.sub }}>{t('community.sharedScreen.buildings', { v1: names.join(', ') })}</Txt>
               </Card>
-              <Txt style={{ color: C.sub }}>Remix puts a copy in your gallery with a credit to the author, and opens it so you can change it and run it.</Txt>
+              <Txt style={{ color: C.sub }}>{t('community.sharedScreen.remixPutsACopyIn')}</Txt>
               <Row>
-                <Btn testID="shared-remix" label={busy ? 'Remixing...' : 'Remix this design'} tone="good" disabled={busy} onPress={() => void remix()} />
-                <Btn testID="shared-block" small tone="sand" label="Block this author" onPress={() => void block()} />
+                <Btn testID="shared-remix" label={busy ? t('community.sharedScreen.remixing') : t('community.sharedScreen.remixThisDesign')} tone="good" disabled={busy} onPress={() => void remix()} />
+                <Btn testID="shared-block" small tone="sand" label={t('community.sharedScreen.blockThisAuthor')} onPress={() => void block()} />
               </Row>
               <ReportButton testID="shared-report" target={{ targetType: 'blueprint', targetId: String(token) }} />
               <Message testID="shared-message" tone="good" text={message} />
@@ -59,7 +60,7 @@ export function SharedScreen() {
           );
         }}
       </Loader>
-      <Btn testID="shared-home" small tone="sand" label="Back to town" onPress={() => router.dismissTo('/')} />
+      <Btn testID="shared-home" small tone="sand" label={t('community.sharedScreen.backToTown')} onPress={() => router.dismissTo('/')} />
     </CommunityFrame>
   );
 }

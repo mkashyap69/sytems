@@ -2,6 +2,7 @@
 // admin progress dashboard in plain words.
 import type { TeamMember, TeamProgress, TeamSummary } from '@stackopolis/api-client';
 import { plural } from './social';
+import { t } from '../i18n';
 
 export const INVITE_PATH = '/team-invite';
 
@@ -47,10 +48,10 @@ export function memberLine(m: TeamMember): string {
 
 const DAY = 86_400_000;
 export function lastActive(at: string | null, now: number): string {
-  if (!at) return 'Not active yet';
+  if (!at) return t('community.teams.notActiveYet');
   const days = Math.floor((now - Date.parse(at)) / DAY);
-  if (!Number.isFinite(days) || days <= 0) return 'Active today';
-  return days === 1 ? 'Active yesterday' : `Active ${days} days ago`;
+  if (!Number.isFinite(days) || days <= 0) return t('community.teams.activeToday');
+  return days === 1 ? t('community.teams.activeYesterday') : t('community.teams.activeDaysAgo', { days });
 }
 
 export interface DashboardView {

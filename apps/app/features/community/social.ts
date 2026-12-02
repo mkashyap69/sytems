@@ -1,5 +1,6 @@
 // Friends and guilds, the pure parts: friend codes, plain-words rows, and the guild board.
 import type { Friend, Guild, GuildBoardRow } from '@stackopolis/api-client';
+import { k, t } from '../i18n';
 
 /** Friend and guild codes use letters and digits without look-alikes. Typed codes are cleaned up before sending. */
 export function normaliseCode(raw: string): string {
@@ -17,7 +18,17 @@ export function codeProblem(raw: string): string | null {
   return null;
 }
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const COUNT_KEYS = {
+  review: k('community.count.review'),
+  building: k('community.count.building'),
+  road: k('community.count.road'),
+  member: k('community.count.member'),
+  seat: k('community.count.seat'),
+  level: k('community.count.level'),
+  day: k('community.count.day'),
+} as const;
+/** "3 reviews": the count and the noun, in the active language. */
+export const plural = (n: number, noun: keyof typeof COUNT_KEYS): string => t(COUNT_KEYS[noun], { n });
 
 export interface FriendRow {
   id: string;
@@ -26,7 +37,7 @@ export interface FriendRow {
 }
 
 export function friendRow(f: Friend): FriendRow {
-  return { id: f.id, name: f.displayName, line: `${f.weeklyXp} XP this week, ${plural(f.streak, 'day')} streak` };
+  return { id: f.id, name: f.displayName, line: t('community.social.friendLine', { xp: f.weeklyXp, streak: f.streak }) };
 }
 
 /** Friends with the most XP this week first. */

@@ -1,7 +1,7 @@
 // Pure: Fast-Track Gates (docs/02 section 6). Which gate belongs to which chapter or world, what passing records, and what the
 // Path shows. A chapter gate covers one chapter; a world gate (no chapter) covers every chapter of the world. Capstone and boss
 // levels are never skipped: they stay open as ordinary levels (see neverTestedOut in progress/index.ts).
-import type { Curriculum, PlayerState } from '@stackopolis/game-core';
+import type { Curriculum, PlayerState } from '@stackopolis/game-core/core';
 
 export interface GateRef {
   id: string;

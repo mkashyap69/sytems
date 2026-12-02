@@ -1,5 +1,6 @@
 // Leagues, the pure parts: turns the server's answer (or its failure) into what the screen shows. No React.
 import type { ApiClient, CallResult, LeagueResponse } from '@stackopolis/api-client';
+import { t } from '../i18n';
 
 type LeagueApi = Pick<ApiClient, 'getLeague' | 'setLeagueOptIn'>;
 
@@ -15,12 +16,12 @@ export function weekEndsAt(weekStart: string): number {
 
 /** "2 days 4 hours left", "5 hours left", "Under an hour left", "The week is closing". */
 export function timeLeftLabel(ms: number): string {
-  if (ms <= 0) return 'The week is closing';
+  if (ms <= 0) return t('community.league.closing');
   const days = Math.floor(ms / DAY);
   const hours = Math.floor((ms % DAY) / HOUR);
-  if (days > 0) return `${days} ${days === 1 ? 'day' : 'days'} ${hours} ${hours === 1 ? 'hour' : 'hours'} left`;
-  if (hours > 0) return `${hours} ${hours === 1 ? 'hour' : 'hours'} left`;
-  return 'Under an hour left';
+  if (days > 0) return t('community.league.daysHoursLeft', { days, hours });
+  if (hours > 0) return t('community.events.hoursLeft', { n: hours });
+  return t('community.league.underHour');
 }
 
 export interface LeagueRowView {

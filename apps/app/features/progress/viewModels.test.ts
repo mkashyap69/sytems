@@ -1,4 +1,4 @@
-import { initialState, reduce, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { initialState, reduce, type GameEvent, type PlayerState } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { buildCurriculum, type BundleLike } from './curriculum';
 import { homeSummary, masteryCounts, masteryRows, pathView } from './viewModels';

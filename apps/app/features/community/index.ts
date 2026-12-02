@@ -16,3 +16,10 @@ export { TeamScreen } from './TeamScreen';
 export { TeamInviteScreen } from './TeamInviteScreen';
 export { YourDataScreen } from './YourDataScreen';
 export { SaveDesign } from './SaveDesign';
+// Engagement screens ride in this chunk: Daily Incident shares code with the events screens.
+export { DailyScreen } from '../engagement/DailyScreen';
+export { AchievementsScreen } from '../engagement/AchievementsScreen';
+export { ShopScreen } from '../engagement/ShopScreen';
+export { LeaguesScreen } from '../engagement/LeaguesScreen';
+export { ShareCard } from '../engagement/ShareCard';
+import '../../generated/i18n/ns/community';

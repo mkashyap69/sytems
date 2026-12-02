@@ -12,6 +12,8 @@ import { buildTown } from '../features/town/view';
 import { Btn, Card, Txt } from '../features/ui/kit';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
+import { t } from '../features/i18n';
+import '../generated/i18n/ns/town';
 
 export default function Town() {
   const router = useRouter();
@@ -52,13 +54,13 @@ export default function Town() {
 
   return (
     <TabScreen active="town" testID="town">
-      <Txt style={styles.h1}>Town</Txt>
-      <Txt testID="town-summary" style={styles.sub}>{`${lit} of ${town.buildings.length} buildings lit. Lit windows mean you have learned it.`}</Txt>
+      <Txt style={styles.h1}>{t('town.town')}</Txt>
+      <Txt testID="town-summary" style={styles.sub}>{t('town.ofBuildingsLitLitWindows', { lit, length: town.buildings.length })}</Txt>
 
       {flat ? (
         <TownMap town={town} onSelect={select} />
       ) : (
-        <View testID="town-3d" style={styles.canvas} accessibilityLabel="Block Town, 3D view. Use the Map view to browse levels as a list.">
+        <View testID="town-3d" style={styles.canvas} accessibilityLabel={t('town.blockTown3dViewUse')}>
           <LazyTownScene town={town} onSelect={select} />
         </View>
       )}
@@ -68,23 +70,23 @@ export default function Town() {
       <Card>
         {next ? (
           <>
-            <Txt testID="town-next" style={{ fontWeight: '700' }}>{`Pip is heading to: ${next.title}`}</Txt>
-            <Btn testID="town-go-next" small label="Go to that level" onPress={() => select(next.levelId)} />
+            <Txt testID="town-next" style={{ fontWeight: '700' }}>{t('town.pipIsHeadingTo', { title: next.title })}</Txt>
+            <Btn testID="town-go-next" small label={t('town.goToThatLevel')} onPress={() => select(next.levelId)} />
           </>
         ) : (
-          <Txt testID="town-next" style={{ fontWeight: '700' }}>Every building is lit. Pick any one to replay it.</Txt>
+          <Txt testID="town-next" style={{ fontWeight: '700' }}>{t('town.everyBuildingIsLitPick')}</Txt>
         )}
       </Card>
 
       {!flat && (
         <View testID="town-districts" style={{ gap: 6 }}>
           {town.districts.map((d) => (
-            <Txt key={d.id} style={styles.sub}>{`${d.title}: ${d.done} of ${d.total} lit${d.open ? '' : ' (not open yet)'}`}</Txt>
+            <Txt key={d.id} style={styles.sub}>{t('town.ofLit', { title: d.title, done: d.done, total: d.total, v4: d.open ? '' : ' (not open yet)' })}</Txt>
           ))}
         </View>
       )}
 
-      <Btn testID="town-view-toggle" tone="sand" small label={flat ? 'Show 3D view' : 'Show Map view'} onPress={() => setChoice(flat ? '3d' : 'map')} />
+      <Btn testID="town-view-toggle" tone="sand" small label={flat ? t('town.show3dView') : t('town.showMapView')} onPress={() => setChoice(flat ? '3d' : 'map')} />
     </TabScreen>
   );
 }

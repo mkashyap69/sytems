@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import type { TownBuilding, TownLayout } from './layout';
+import { t } from '../i18n';
 
 export function statusWord(b: TownBuilding): string {
   if (b.status === 'tested-out') return 'Tested out';
@@ -19,7 +20,7 @@ export function TownMap({ town, onSelect }: { town: TownLayout; onSelect: (level
         <View key={d.id} style={{ gap: 8 }} testID={`district-${d.id}`}>
           <View style={[styles.head, !d.open && { opacity: 0.6 }]}>
             <Txt style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>{d.title}</Txt>
-            <Txt testID={`district-progress-${d.id}`} style={{ color: '#fff', fontSize: 13 }}>{`${d.done} of ${d.total} lit`}</Txt>
+            <Txt testID={`district-progress-${d.id}`} style={{ color: '#fff', fontSize: 13 }}>{t('town.townMap.ofLit', { done: d.done, total: d.total })}</Txt>
           </View>
           {d.chapters.map((c) => (
             <View key={c.id} style={styles.chapter}>

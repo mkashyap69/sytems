@@ -6,6 +6,7 @@ import { IDLE_FRAME } from '../features/city/playback';
 import { FIRST_LEVEL_ID, useContent } from '../features/level/content';
 import { Txt } from '../features/ui/kit';
 import { C } from '../features/ui/theme';
+import { t } from '../features/i18n';
 
 const COLORS = { read: '#E8473B', write: '#2563EB' };
 
@@ -25,9 +26,9 @@ export default function MapScreen() {
     <View style={styles.root}>
       <MapView layout={layout} frame={IDLE_FRAME} width={Math.min(width, 900)} />
       <View style={styles.legend}>
-        <Row color={COLORS.read} label="Reads: look something up (solid red)" />
-        <Row color={COLORS.write} label="Writes: save something (solid blue)" />
-        <Row color={COLORS.read} label="Misses: shelf was empty, fetch from storeroom (dotted red)" />
+        <Row color={COLORS.read} label={t('common.map.readsLookSomethingUpSolid')} />
+        <Row color={COLORS.write} label={t('common.map.writesSaveSomethingSolidBlue')} />
+        <Row color={COLORS.read} label={t('common.map.missesShelfWasEmptyFetch')} />
       </View>
     </View>
   );

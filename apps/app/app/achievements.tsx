@@ -1,3 +1,3 @@
-import { AchievementsScreen } from '../features/engagement/AchievementsScreen';
+import { communityScreen } from '../features/community/lazy';
 
-export default AchievementsScreen;
+export default communityScreen('AchievementsScreen');

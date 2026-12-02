@@ -1,4 +1,4 @@
-import { streakInfo, type PlayerState } from '@stackopolis/game-core';
+import { streakInfo, type PlayerState } from '@stackopolis/game-core/core';
 
 /**
  * Differences between what the device shows (its own event log) and what the server derived.

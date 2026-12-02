@@ -1,6 +1,6 @@
 // Sharing a card as text. Pure of React; the platform pieces are injected so it can be tested.
 // There is no personal data in a payload (see game-core share.ts); this file only moves the text.
-import type { SharePayload } from '@stackopolis/game-core';
+import type { SharePayload } from '@stackopolis/game-core/share';
 
 export interface ShareEnv {
   /** The system share sheet (phones, and browsers that have navigator.share). Missing when unavailable. */

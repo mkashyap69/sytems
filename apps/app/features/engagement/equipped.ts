@@ -1,7 +1,7 @@
 // What the player has equipped: one block skin and one Pip hat. game-core only knows what is owned (inventory), so
 // the choice is a local preference. It is kept on this device; owning the item is checked again every time it is used.
 import { useSyncExternalStore } from 'react';
-import type { PlayerState } from '@stackopolis/game-core';
+import type { PlayerState } from '@stackopolis/game-core/core';
 import { getItem, setItem } from '../../platform/storage';
 
 export interface Equipped {

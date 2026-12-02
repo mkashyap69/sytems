@@ -10,22 +10,23 @@ import { community } from './client';
 import { attempt, type FailureView } from './failure';
 import { designCard, shareLink } from './sandbox';
 import { CommunityFrame, FailureCard, Loader, Message, Row, appOrigin, copyOrShare, useLoad } from './ui';
+import { t } from '../i18n';
 
 export function GalleryScreen() {
   const router = useRouter();
   const { state, reload } = useLoad(() => attempt(community.blueprints.list()), []);
   return (
-    <CommunityFrame title="Blueprint Gallery" testID="gallery">
-      <Txt style={{ color: C.sub }}>Your saved designs. Only you see them until you share one with a link.</Txt>
+    <CommunityFrame title={t('community.galleryScreen.blueprintGallery')} testID="gallery">
+      <Txt style={{ color: C.sub }}>{t('community.galleryScreen.yourSavedDesignsOnlyYou')}</Txt>
       <Row>
-        <Btn testID="gallery-new" small label="Build in the Sandbox" onPress={() => router.push('/sandbox')} />
+        <Btn testID="gallery-new" small label={t('community.galleryScreen.buildInTheSandbox')} onPress={() => router.push('/sandbox')} />
       </Row>
       <Loader state={state} onRetry={reload} testID="gallery-loading">
         {(list) =>
           list.length === 0 ? (
             <Card testID="gallery-empty">
-              <Txt style={{ fontWeight: '700' }}>No designs yet.</Txt>
-              <Txt style={{ color: C.sub }}>Build something in the Sandbox, or save a design after a level, and it shows up here.</Txt>
+              <Txt style={{ fontWeight: '700' }}>{t('community.galleryScreen.noDesignsYet')}</Txt>
+              <Txt style={{ color: C.sub }}>{t('community.galleryScreen.buildSomethingInTheSandbox')}</Txt>
             </Card>
           ) : (
             list.map((b) => <DesignRow key={b.id} b={b} onChanged={reload} />)
@@ -77,33 +78,33 @@ function DesignRow({ b, onChanged }: { b: BlueprintSummary; onChanged: () => voi
       <Txt testID={`design-title-${b.id}`} style={{ fontSize: 18, fontWeight: '800' }}>{card.title}</Txt>
       <Txt style={{ fontSize: 13, color: C.sub }}>{card.origin}</Txt>
       {card.stats && <Txt style={{ fontSize: 14 }}>{card.stats}</Txt>}
-      {card.remixedFrom && <Txt style={{ fontSize: 13, color: C.sub }}>{`Remixed from ${card.remixedFrom}`}</Txt>}
+      {card.remixedFrom && <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.galleryScreen.remixedFrom', { remixedFrom: card.remixedFrom })}</Txt>}
       <Txt testID={`design-status-${b.id}`} style={{ fontSize: 13, fontWeight: '700' }}>{card.status}</Txt>
       <Row>
-        <Btn testID={`design-open-${b.id}`} small label="Open and run" onPress={() => router.push(`/sandbox?from=${b.id}`)} />
+        <Btn testID={`design-open-${b.id}`} small label={t('community.galleryScreen.openAndRun')} onPress={() => router.push(`/sandbox?from=${b.id}`)} />
         {b.shared ? (
           <>
-            <Btn testID={`design-link-${b.id}`} small tone="sand" label="Get link" onPress={() => void share()} />
-            <Btn testID={`design-unshare-${b.id}`} small tone="sand" label="Stop sharing" onPress={() => void unshare()} />
-            <Btn testID={`design-review-${b.id}`} small tone="sand" label="Ask for a review" onPress={() => router.push(`/reviews?ask=${b.id}`)} />
+            <Btn testID={`design-link-${b.id}`} small tone="sand" label={t('community.galleryScreen.getLink')} onPress={() => void share()} />
+            <Btn testID={`design-unshare-${b.id}`} small tone="sand" label={t('community.galleryScreen.stopSharing')} onPress={() => void unshare()} />
+            <Btn testID={`design-review-${b.id}`} small tone="sand" label={t('community.galleryScreen.askForAReview')} onPress={() => router.push(`/reviews?ask=${b.id}`)} />
           </>
         ) : (
-          <Btn testID={`design-share-${b.id}`} small tone="sand" label="Share" disabled={b.hidden} onPress={() => void share()} />
+          <Btn testID={`design-share-${b.id}`} small tone="sand" label={t('community.galleryScreen.share')} disabled={b.hidden} onPress={() => void share()} />
         )}
         {confirmDelete ? (
           <>
-            <Btn testID={`design-delete-yes-${b.id}`} small tone="dark" label="Yes, delete it" onPress={() => void remove()} />
-            <Btn testID={`design-delete-no-${b.id}`} small tone="sand" label="Keep it" onPress={() => setConfirmDelete(false)} />
+            <Btn testID={`design-delete-yes-${b.id}`} small tone="dark" label={t('community.galleryScreen.yesDeleteIt')} onPress={() => void remove()} />
+            <Btn testID={`design-delete-no-${b.id}`} small tone="sand" label={t('community.galleryScreen.keepIt')} onPress={() => setConfirmDelete(false)} />
           </>
         ) : (
-          <Btn testID={`design-delete-${b.id}`} small tone="sand" label="Delete" onPress={() => setConfirmDelete(true)} />
+          <Btn testID={`design-delete-${b.id}`} small tone="sand" label={t('community.galleryScreen.delete')} onPress={() => setConfirmDelete(true)} />
         )}
       </Row>
-      {confirmDelete && <Txt style={{ fontSize: 13, color: C.sub }}>Deleting removes its share link and any review requests on it. This cannot be undone.</Txt>}
+      {confirmDelete && <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.galleryScreen.deletingRemovesItsShareLink')}</Txt>}
       {link && (
         <Row>
           <Txt testID={`design-link-text-${b.id}`} selectable style={{ fontSize: 13, flexShrink: 1 }}>{link}</Txt>
-          <Btn testID={`design-copy-${b.id}`} small tone="good" label="Copy link" onPress={() => void copy()} />
+          <Btn testID={`design-copy-${b.id}`} small tone="good" label={t('community.galleryScreen.copyLink')} onPress={() => void copy()} />
         </Row>
       )}
       <Message testID={`design-message-${b.id}`} text={message} tone="good" />

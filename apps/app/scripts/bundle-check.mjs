@@ -1,5 +1,5 @@
 // Fails if the JS Home needs on web is over budget, or pulls in a package that must stay lazy.
-// Usage: pnpm bundle:check [--skip-export]. The limit is 300 KB gzipped (routes sit near 290, leaving room for new features).
+// Usage: pnpm bundle:check [--skip-export]. The limit is 300 KB gzipped (routes sit near 290, leaving room for new features; the i18n and sprint work keeps them at about 287-289).
 import { analyze, exportWeb, kb, routeChunks } from './bundle-lib.mjs';
 
 const LIMIT = 300 * 1024;

@@ -1,4 +1,4 @@
-import type { GameEvent, PlayerState } from '@stackopolis/game-core';
+import type { GameEvent, PlayerState } from '@stackopolis/game-core/core';
 
 /** Async key-value storage (AsyncStorage, localStorage wrapper, in-memory...). */
 export interface KeyValueStorage {

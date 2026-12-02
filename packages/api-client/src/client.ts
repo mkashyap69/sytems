@@ -1,5 +1,5 @@
-import { initialState, replay } from '@stackopolis/game-core';
-import type { GameEvent, PlayerState } from '@stackopolis/game-core';
+import { initialState, replay } from '@stackopolis/game-core/core';
+import type { GameEvent, PlayerState } from '@stackopolis/game-core/core';
 import type {
   AccountExport,
   BlockTarget,

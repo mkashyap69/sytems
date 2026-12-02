@@ -5,3 +5,4 @@ export { RestoringBanner } from '../sync/RestoringBanner';
 export { ReminderBanner } from '../reminders/ReminderBanner';
 export { AccountSection } from '../account/AccountSection';
 export { ServicesHost } from './Host';
+import '../../generated/i18n/ns/services';

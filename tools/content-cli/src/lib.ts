@@ -29,10 +29,13 @@ export function findRepoRoot(start: string): string {
   }
 }
 
-function walk(dir: string, out: string[] = []): string[] {
+/** `skip` names directories to leave out at the top level (the base content leaves out `locales`, which holds per-locale bundles). */
+function walk(dir: string, out: string[] = [], skip: readonly string[] = []): string[] {
   for (const name of readdirSync(dir).sort()) {
     const full = join(dir, name);
-    if (statSync(full).isDirectory()) walk(full, out);
+    if (statSync(full).isDirectory()) {
+      if (!skip.includes(name)) walk(full, out);
+    }
     else if (name.endsWith(".yaml")) out.push(full);
   }
   return out;
@@ -190,10 +193,13 @@ export function checkLevelOrders(files: LoadedFile[]): string[] {
   return errors;
 }
 
-export function validateDir(contentDir: string): Report {
+/** A per-locale content bundle lives in content/locales/<code>/: the same tree of YAML files, translated, with the same ids. */
+export const LOCALES_DIR = "locales";
+
+export function validateDir(contentDir: string, opts: { skip?: readonly string[] } = {}): Report {
   const errors: string[] = [];
   const files: LoadedFile[] = [];
-  const paths = existsSync(contentDir) ? walk(contentDir) : [];
+  const paths = existsSync(contentDir) ? walk(contentDir, [], opts.skip ?? []) : [];
 
   for (const full of paths) {
     const rel = relative(contentDir, full);

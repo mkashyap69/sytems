@@ -1,4 +1,4 @@
-import { FREEZE_COST_BYTES, MAX_FREEZES, SHOP_FREEZE_ID, SHOP_ITEMS, initialState, reduce, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { FREEZE_COST_BYTES, MAX_FREEZES, SHOP_FREEZE_ID, SHOP_ITEMS, initialState, reduce, type GameEvent, type PlayerState } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { createEquippedStore, effectiveEquipped, parseEquipped, toggleEquip, NOTHING_EQUIPPED } from './equipped';
 import { rowsByCategory, shopRows } from './shopView';

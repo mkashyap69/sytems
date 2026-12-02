@@ -1,4 +1,4 @@
-import { initialState, reduce, type Curriculum } from '@stackopolis/game-core';
+import { initialState, reduce, type Curriculum } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { devOverride, levelAccess } from './guard';
 

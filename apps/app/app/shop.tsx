@@ -1,3 +1,3 @@
-import { ShopScreen } from '../features/engagement/ShopScreen';
+import { communityScreen } from '../features/community/lazy';
 
-export default ShopScreen;
+export default communityScreen('ShopScreen');

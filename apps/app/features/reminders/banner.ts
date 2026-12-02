@@ -1,5 +1,6 @@
 // Web has no push yet: the same plan shows as an in-app banner once a reminder's time has passed today.
-import { localDate, localTimeToMs, planNotifications, type PlannedNotification, type PlayerState } from '@stackopolis/game-core';
+import { localDate, localTimeToMs, type PlayerState } from '@stackopolis/game-core/core';
+import { planNotifications, type PlannedNotification } from '@stackopolis/game-core/notifications';
 import type { ReminderSettings } from './adapter';
 import { reminderCopy, type ReminderCopy } from './copy';
 

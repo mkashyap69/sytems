@@ -1,4 +1,4 @@
-import { initialState, replay, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { initialState, replay, type GameEvent, type PlayerState } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { createReminderAdapter, ID_PREFIX, reminderSettings, TRACKER_KEY, type NotificationsModule, type PermissionStatus, type ScheduledReminder } from './adapter';
 import { dueBanner } from './banner';

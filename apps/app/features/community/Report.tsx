@@ -6,6 +6,7 @@ import { Btn } from '../ui/kit';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
 import { FailureCard, Message, Row } from './ui';
+import { t } from '../i18n';
 
 export const REPORT_REASONS: readonly { id: ReportReason; label: string }[] = [
   { id: 'spam', label: 'Spam' },
@@ -36,10 +37,10 @@ export function ReportButton({ target, testID }: { target: ReportTarget; testID:
           {REPORT_REASONS.map((r) => (
             <Btn key={r.id} testID={`${testID}-${r.id}`} small tone="sand" label={r.label} onPress={() => void send(r.id)} />
           ))}
-          <Btn testID={`${testID}-cancel`} small tone="sand" label="Cancel" onPress={() => setOpen(false)} />
+          <Btn testID={`${testID}-cancel`} small tone="sand" label={t('community.report.cancel')} onPress={() => setOpen(false)} />
         </Row>
       ) : (
-        <Btn testID={testID} small tone="sand" label="Report" accessibilityHint="Tell us this post breaks the rules" onPress={() => setOpen(true)} />
+        <Btn testID={testID} small tone="sand" label={t('community.report.report')} accessibilityHint={t('community.report.tellUsThisPostBreaks')} onPress={() => setOpen(true)} />
       )}
       {failure && <FailureCard failure={failure} testID={`${testID}-failure`} />}
     </View>

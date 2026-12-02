@@ -1,4 +1,4 @@
-import { initialState, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { initialState, type GameEvent, type PlayerState } from '@stackopolis/game-core/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createSyncScheduler, DEFAULT_INTERVAL_MS, type SyncClientLike, type Timers } from './scheduler';
 import { serverDifferences } from './diff';

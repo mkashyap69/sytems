@@ -1,4 +1,4 @@
-import { buildAchievementCatalog, initialState, replay, type GameEvent } from '@stackopolis/game-core';
+import { buildAchievementCatalog, initialState, replay, type GameEvent } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { achievementCounts, achievementGrid, toastsFor, TOAST_WINDOW_MS } from './achievementsView';
 import { worldSizesOf } from '../progress/worlds';

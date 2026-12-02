@@ -4,7 +4,7 @@
 //  3. attach the new user's own client and queue that log into it (ids make this idempotent),
 //  4. sync.
 // Calls are queued, so two quick changes (sign out, then continue as guest) run in order.
-import type { GameEvent } from '@stackopolis/game-core';
+import type { GameEvent } from '@stackopolis/game-core/core';
 import type { ProfileSlots, SlotChange } from '../progress/namespace';
 import type { ClientSwitcher } from './switcher';
 import type { SyncReason } from './scheduler';

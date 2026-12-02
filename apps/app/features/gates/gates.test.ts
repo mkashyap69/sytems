@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, replay, type Curriculum, type GameEvent } from '@stackopolis/game-core';
+import { initialState, replay, type Curriculum, type GameEvent } from '@stackopolis/game-core/core';
 import { evaluateGate } from '@stackopolis/dojo/gate';
 import type { Gate } from '@stackopolis/content-schema';
 import { chaptersCovered, gateStatus, indexGates, nothingToSkip, testOutEvents } from './gates';

@@ -4,7 +4,7 @@
 //   drill:<drillId>  a Seven Doors drill (self-assessed)       ai:<capstoneId>  an AI mock interview
 //   gym:<drillId>    an estimation gym round                   boss:<levelId>   a boss level
 // Markers are never shown as concepts; the Profile lists real concepts only.
-import { allMastery, type GameEvent, type PlayerState } from '@stackopolis/game-core';
+import { allMastery, type GameEvent, type PlayerState } from '@stackopolis/game-core/core';
 import { markerOf, type MarkerKind } from './markers';
 import { overallReadiness, systemReadiness, type MasteryLabel, type Readiness, type ReadinessInput } from '@stackopolis/dojo/readiness';
 

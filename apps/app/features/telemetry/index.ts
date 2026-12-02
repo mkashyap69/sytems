@@ -1,18 +1,33 @@
-// The app's telemetry singleton. With no keys configured both vendors are off and this is a no-op.
+// The app's telemetry singleton. With no keys configured both vendors are off and this is a no-op. With keys, calls made before
+// the real implementation has loaded (./real, a separate chunk on web) are queued and replayed in order.
 import { config } from '../config/env';
-import { loadConsent, shareUsage } from './consent';
-import { createTelemetry, noopTelemetry } from './create';
-import { createPostHogBackend } from './posthog';
-import { createSentryBackend } from './sentry';
-import type { Telemetry, TelemetryBackend } from './types';
+import type { Telemetry } from './types';
 
 export * from './types';
 
-function build(): Telemetry {
-  const backends: TelemetryBackend[] = [];
-  if (config.posthogKey) backends.push(createPostHogBackend(config.posthogKey, config.posthogHost));
-  if (config.sentryDsn) backends.push(createSentryBackend(config.sentryDsn));
-  return backends.length === 0 ? noopTelemetry : createTelemetry({ backends, shareUsage, ready: loadConsent() });
+const noop: Telemetry = { track() {}, screen() {}, captureError() {} };
+
+function lazyTelemetry(): Telemetry {
+  let real: Telemetry | null = null;
+  const queue: ((t: Telemetry) => void)[] = [];
+  const run = (c: (t: Telemetry) => void) => {
+    if (real) c(real);
+    else queue.push(c);
+  };
+  void import('./real').then(
+    (m) => {
+      real = m.buildTelemetry();
+      for (const c of queue.splice(0)) c(real);
+    },
+    () => {
+      queue.length = 0;
+    },
+  );
+  return {
+    track: (e, p) => run((t) => t.track(e, p)),
+    screen: (n) => run((t) => t.screen(n)),
+    captureError: (e, c) => run((t) => t.captureError(e, c)),
+  };
 }
 
-export const telemetry: Telemetry = build();
+export const telemetry: Telemetry = config.posthogKey || config.sentryDsn ? lazyTelemetry() : noop;

@@ -3,6 +3,7 @@
 import type { CallResult, EventLeaderboard, EventSubmitResponse, SeasonalEvent } from '@stackopolis/api-client';
 import { puzzleFromServer, type DailyPuzzle } from '../engagement/daily';
 import { failureView } from './failure';
+import { t } from '../i18n';
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 const DAY = 86_400_000;
@@ -10,13 +11,13 @@ const HOUR = 3_600_000;
 
 export function timeLeft(endsAt: string, now: number): string {
   const ms = Date.parse(endsAt) - now;
-  if (!Number.isFinite(ms) || ms <= 0) return 'Closed';
+  if (!Number.isFinite(ms) || ms <= 0) return t('community.events.closed');
   if (ms >= DAY) {
     const d = Math.ceil(ms / DAY);
-    return `${d} ${d === 1 ? 'day' : 'days'} left`;
+    return t('community.events.daysLeft', { n: d });
   }
   const h = Math.max(1, Math.ceil(ms / HOUR));
-  return `${h} ${h === 1 ? 'hour' : 'hours'} left`;
+  return t('community.events.hoursLeft', { n: h });
 }
 
 /** What the reward is, in words. The server stores a loose object; unknown shapes read as a plain "Reward". */
@@ -70,7 +71,7 @@ export function eventCard(ev: SeasonalEvent, now: number): EventCard {
     reward: rewardText(ev.reward),
     minStars,
     joined: ev.joined,
-    mine: ev.me ? `${ev.me.stars} of 3 stars, ${Math.round(ev.me.costPerMonth)} per month, slowest orders ${Math.round(ev.me.p99Ms)} ms (${ev.me.attempts} ${ev.me.attempts === 1 ? 'try' : 'tries'})` : null,
+    mine: ev.me ? t('community.events.mine', { stars: ev.me.stars, cost: Math.round(ev.me.costPerMonth), p99: Math.round(ev.me.p99Ms), attempts: ev.me.attempts }) : null,
     playable: puzzle !== null && Date.parse(ev.endsAt) > now,
   };
 }
@@ -134,6 +135,6 @@ export function boardView(lb: EventLeaderboard, minStars = 1): BoardView {
     me,
     myRank: mine?.rank ?? null,
     empty: rows.length === 0 && !me,
-    rewardLine: lb.rewardEarned ? `Reward earned: ${reward}.` : lb.open ? `Earn ${minStars} ${minStars === 1 ? 'star' : 'stars'} or more to win ${reward}.` : 'This event is over.',
+    rewardLine: lb.rewardEarned ? t('community.events.rewardEarned', { reward }) : lb.open ? t('community.events.earnToWin', { minStars, reward }) : t('community.events.over'),
   };
 }

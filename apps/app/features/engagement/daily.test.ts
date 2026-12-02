@@ -1,6 +1,6 @@
 import { buildGraph, evaluate, simulate, type GraphSpec } from '@stackopolis/sim-engine';
 import type { CallResult, DailyIncidentLeaderboard, DailyIncidentPuzzle, DailyIncidentSubmitResponse } from '@stackopolis/api-client';
-import { buildSharePayload } from '@stackopolis/game-core';
+import { buildSharePayload } from '@stackopolis/game-core/share';
 import { describe, expect, it } from 'vitest';
 import {
   DAILY_PALETTE,

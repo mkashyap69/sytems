@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, replay, type GameEvent } from '@stackopolis/game-core';
+import { initialState, replay, type GameEvent } from '@stackopolis/game-core/core';
 import { bestScore, parseMarker, readinessInput, readinessView, systemOf } from './readiness';
 import { markerOf } from './markers';
 

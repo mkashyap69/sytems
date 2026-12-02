@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { Btn, Card, Txt } from '../../ui/kit';
 import { C } from '../../ui/theme';
 import { answer, formatClock, initRound, resultOf, scoredItems, startRound, tick, timeLeftSec } from './speedRoundView';
+import { t } from '../../i18n';
 
 interface Props {
   beat: SpeedRoundBeat;
@@ -47,10 +48,10 @@ export function SpeedRound({ beat, onAdvance, onAnswer }: Props) {
   if (state.phase === 'ready') {
     return (
       <View style={{ flex: 1, padding: 20, gap: 14, justifyContent: 'center' }}>
-        <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>SPEED ROUND</Txt>
-        <Txt style={{ fontSize: 22, fontWeight: '800' }}>{beat.prompt ?? 'Answer as many as you can.'}</Txt>
-        <Txt testID="sr-rules" style={{ color: C.sub, lineHeight: 22 }}>{`${beat.items.length} quick questions, ${beat.timeLimitSec} seconds. Every right answer scores 100 points, and time left adds a bonus if you stay accurate. 80% right passes.`}</Txt>
-        <Btn testID="sr-start" label="Start the clock" onPress={() => { const t = Date.now(); setNow(t); setState((s) => startRound(s, t)); }} />
+        <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.speedRound.speedRound')}</Txt>
+        <Txt style={{ fontSize: 22, fontWeight: '800' }}>{beat.prompt ?? t('level.speedRound.answerAsManyAsYou')}</Txt>
+        <Txt testID="sr-rules" style={{ color: C.sub, lineHeight: 22 }}>{t('level.speedRound.quickQuestionsSecondsEveryRigh', { length: beat.items.length, timeLimitSec: beat.timeLimitSec })}</Txt>
+        <Btn testID="sr-start" label={t('level.speedRound.startTheClock')} onPress={() => { const t = Date.now(); setNow(t); setState((s) => startRound(s, t)); }} />
       </View>
     );
   }
@@ -59,17 +60,17 @@ export function SpeedRound({ beat, onAdvance, onAnswer }: Props) {
     return (
       <View style={{ flex: 1, padding: 20, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt testID="sr-count" style={{ fontWeight: '700', color: C.sub }}>{`Item ${state.index + 1} of ${beat.items.length}`}</Txt>
-          <Txt testID="sr-clock" style={{ fontWeight: '800', color: left <= 10 ? C.badDark : C.ink }}>{`Time left ${formatClock(left)}`}</Txt>
+          <Txt testID="sr-count" style={{ fontWeight: '700', color: C.sub }}>{t('level.speedRound.itemOf', { v1: state.index + 1, length: beat.items.length })}</Txt>
+          <Txt testID="sr-clock" style={{ fontWeight: '800', color: left <= 10 ? C.badDark : C.ink }}>{t('level.speedRound.timeLeft', { v1: formatClock(left) })}</Txt>
         </View>
-        <View style={{ height: 10, borderRadius: 5, backgroundColor: C.sand, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityLabel="Time left" accessibilityValue={{ min: 0, max: beat.timeLimitSec, now: Math.round(left) }}>
+        <View style={{ height: 10, borderRadius: 5, backgroundColor: C.sand, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityLabel={t('level.speedRound.timeLeft2')} accessibilityValue={{ min: 0, max: beat.timeLimitSec, now: Math.round(left) }}>
           <View style={{ width: `${Math.round((left / beat.timeLimitSec) * 100)}%`, height: 10, backgroundColor: left <= 10 ? C.bad : C.primary }} />
         </View>
         {item.kind === 'trueFalse' ? (
           <>
             <Txt testID="sr-prompt" style={{ fontSize: 21, fontWeight: '700', lineHeight: 30 }}>{item.statement}</Txt>
-            <Btn testID="sr-true" tone="sand" label="True" onPress={() => respond(true)} />
-            <Btn testID="sr-false" tone="sand" label="False" onPress={() => respond(false)} />
+            <Btn testID="sr-true" tone="sand" label={t('level.speedRound.true')} onPress={() => respond(true)} />
+            <Btn testID="sr-false" tone="sand" label={t('level.speedRound.false')} onPress={() => respond(false)} />
           </>
         ) : (
           <>
@@ -87,27 +88,27 @@ export function SpeedRound({ beat, onAdvance, onAnswer }: Props) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>SPEED ROUND RESULT</Txt>
+        <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.speedRound.speedRoundResult')}</Txt>
         <Card testID="sr-result" style={{ borderBottomColor: r.passed ? C.good : C.bad }}>
-          <Txt style={{ fontSize: 26, fontWeight: '800', color: r.passed ? C.goodDark : C.badDark }}>{r.passed ? 'Passed' : 'Not yet'}</Txt>
-          <Txt testID="sr-score" style={{ fontSize: 18, fontWeight: '700' }}>{`${r.correct} of ${r.total} right (${Math.round(r.accuracy * 100)}%)`}</Txt>
-          <Txt testID="sr-points" style={{ lineHeight: 22 }}>{`${r.points} points: ${r.correct * 100} for answers + ${r.timeBonusPoints} time bonus.`}</Txt>
-          {state.timedOut && <Txt style={{ color: C.amberInk }}>Time ran out before the last answer.</Txt>}
+          <Txt style={{ fontSize: 26, fontWeight: '800', color: r.passed ? C.goodDark : C.badDark }}>{r.passed ? t('level.speedRound.passed') : t('level.speedRound.notYet')}</Txt>
+          <Txt testID="sr-score" style={{ fontSize: 18, fontWeight: '700' }}>{t('level.speedRound.ofRight', { correct: r.correct, total: r.total, v3: Math.round(r.accuracy * 100) })}</Txt>
+          <Txt testID="sr-points" style={{ lineHeight: 22 }}>{t('level.speedRound.pointsForAnswersTimeBonus', { points: r.points, v2: r.correct * 100, timeBonusPoints: r.timeBonusPoints })}</Txt>
+          {state.timedOut && <Txt style={{ color: C.amberInk }}>{t('level.speedRound.timeRanOutBeforeThe')}</Txt>}
         </Card>
         {beat.items.map((it) => {
           const ok = r.correctIds.includes(it.id);
           return (
             <Card key={it.id} testID={`sr-review-${it.id}`}>
-              <Txt style={{ fontWeight: '800', color: ok ? C.goodDark : C.badDark }}>{ok ? 'Right' : 'Missed'}</Txt>
+              <Txt style={{ fontWeight: '800', color: ok ? C.goodDark : C.badDark }}>{ok ? t('level.speedRound.right') : t('level.speedRound.missed')}</Txt>
               <Txt style={{ fontWeight: '700' }}>{it.kind === 'trueFalse' ? it.statement : it.question}</Txt>
-              <Txt style={{ color: C.sub }}>{`Answer: ${it.kind === 'trueFalse' ? (it.answer ? 'True' : 'False') : it.choices[it.answerIndex]}. ${it.explanation}`}</Txt>
+              <Txt style={{ color: C.sub }}>{t('level.speedRound.answer', { v1: it.kind === 'trueFalse' ? (it.answer ? 'True' : 'False') : it.choices[it.answerIndex], explanation: it.explanation })}</Txt>
             </Card>
           );
         })}
       </ScrollView>
       <View style={{ padding: 16, alignItems: 'center', gap: 8 }}>
-        <Btn testID="advance" tone="good" label="Continue" onPress={onAdvance} />
-        {!r.passed && <Btn testID="sr-retry" small tone="sand" label="Try the round again" onPress={() => { reported.current = false; setState(initRound()); }} />}
+        <Btn testID="advance" tone="good" label={t('level.speedRound.continue')} onPress={onAdvance} />
+        {!r.passed && <Btn testID="sr-retry" small tone="sand" label={t('level.speedRound.tryTheRoundAgain')} onPress={() => { reported.current = false; setState(initRound()); }} />}
       </View>
     </View>
   );

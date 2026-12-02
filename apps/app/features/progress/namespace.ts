@@ -8,7 +8,7 @@
 //  3. Signing out goes back to the guest slot; a new anonymous guest after that continues the same guest slot.
 //  4. A device from before slots existed (no guest record) hands its single log to the first account that signs in.
 // What belongs to whom is decided only here; sync follows the same ids (see features/sync/session.ts).
-import { dedupeEvents, type GameEvent } from '@stackopolis/game-core';
+import { dedupeEvents, type GameEvent } from '@stackopolis/game-core/core';
 import { EVENTS_KEY, saltKeyFor, type ProgressStore } from './store';
 
 export interface SlotStorage {

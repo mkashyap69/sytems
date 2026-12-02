@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { EstimateField } from '../estimate/EstimateField';
 import { scaleFor } from '../estimate/logScale';
 import { Btn, Card, Txt } from '../ui/kit';
+import { t } from '../i18n';
 
 interface Props {
   q: Q;
@@ -27,8 +28,8 @@ export function GateQuestionView({ q, onAnswer }: Props) {
     return (
       <View style={{ gap: 10 }}>
         <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.statement}</Txt>
-        <Btn testID="gq-true" tone="sand" label="True" onPress={() => onAnswer(true)} />
-        <Btn testID="gq-false" tone="sand" label="False" onPress={() => onAnswer(false)} />
+        <Btn testID="gq-true" tone="sand" label={t('practice.gateQuestion.true')} onPress={() => onAnswer(true)} />
+        <Btn testID="gq-false" tone="sand" label={t('practice.gateQuestion.false')} onPress={() => onAnswer(false)} />
       </View>
     );
   return (
@@ -37,7 +38,7 @@ export function GateQuestionView({ q, onAnswer }: Props) {
       <Card>
         <EstimateField id={`gq-${q.id}`} scale={scaleFor({ accepted: q.accepted })} unit={q.unit} value={guess} onChange={setGuess} />
       </Card>
-      <Btn testID="gq-answer" label="Answer" disabled={guess === null} onPress={() => guess !== null && onAnswer(guess)} />
+      <Btn testID="gq-answer" label={t('practice.gateQuestion.answer')} disabled={guess === null} onPress={() => guess !== null && onAnswer(guess)} />
     </View>
   );
 }

@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Pip } from '../characters/Pip';
 import { useFrame } from '../city/r3f';
-import { FLOOR_HEIGHT, type TownBuilding, type TownDistrict, type TownLayout } from './layout';
+import { FLOOR_HEIGHT } from './constants';
+import type { TownBuilding, TownDistrict, TownLayout } from './layout';
 
 export interface TownContentsProps {
   town: TownLayout;

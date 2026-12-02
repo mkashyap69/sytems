@@ -168,3 +168,50 @@ These are your calls. My recommendation is listed for each.
 3. Run the **Block Town 3D spike**, the **Map view spike** and the **sim engine v0**. Make the device-tier go/no-go call.
 4. Write the **concept graph for W0–W1** and the first 3 levels in YAML.
 5. Build the lesson player + 4 mission types and get one level playable end to end on all platforms.
+
+## 8. Implementation notes: Interview Sprint and localization
+
+### Interview Sprint (Phase 3, Pro)
+Code: the scheduler is pure and lives in `packages/dojo/src/sprint.ts` (tests in `packages/dojo/test/sprint.test.ts`). The screen is
+`apps/app/features/sprint` (route `/sprint`, inside the lazy practice chunk). Progress is never stored: it is read from the event log
+(`ReviewGraded`, `LevelCompleted`/`BeatAnswered`, `InterviewScored` with a `drill:`/`ai:` marker, `ChapterTestedOut`), so doing the work
+ticks the plan off. Only the plan choice (date, length) and a daily readiness snapshot are kept on the device. Access comes from
+`getEntitlements()` (`features.sprint_mode`); a guest is asked to sign in, a free player sees the Pro upsell, offline can retry, and a
+`pro_required` refusal is treated as the same upsell (the community `failureView` does the same for 402s).
+
+Scheduler rules (same input, same plan):
+1. The plan is the last 7, 14 or 30 days up to and including the interview date. If today is later than that start, it starts today and is
+   shorter. If the start is still ahead the status is `upcoming`. A past date is `expired`.
+2. Phases: build (concepts first, the first 60% of the days before the taper), sharpen (drills and mock interviews), taper (the day
+   before: light), interview (the last day: 4 cards and rest).
+3. Weak concepts are all concepts below "mastered", weakest first (ties by id). Build days take 1 to 3 each so the whole list is covered once;
+   sharpen days take 1 and keep cycling. Taper and interview days take none.
+4. Every day except the interview day has Morning Rounds (8 cards, 5 on the taper day).
+5. One practice item per non-final day: the weakest system first (untried counts as 0), rotating. Mock interviews with Wren replace the
+   drill on every third sharpen day and on the taper day.
+6. Gate attempts (open gates only): the gate covering the most weak concepts goes on day 3, then every third day, one per day, never on
+   the taper or interview day. Plans shorter than 5 days have none.
+7. A day has at most 5 tasks. The readiness trend compares the first and latest daily snapshot since the Sprint began.
+
+### Localization (decision 8)
+- `apps/app/features/i18n`: `t(key, params)` with ICU-style `{name}`, `{n, number}`, `{n, plural, =0 {..} one {# day} other {# days}}` and
+  `{x, select, ..}` (`icu.mjs`, using `Intl.PluralRules`); locale detection from `navigator.languages` / `Intl` (expo-localization is not a
+  dependency); `formatNumber`, `formatPercent`, `formatDate` through `Intl`; RTL through `dir`/`lang` on web and `I18nManager` on native
+  (`direction.ts`; native applies it at the next launch). The choice (System, English, Espanol, pseudo) is saved under
+  `stackopolis.locale.v1` and set on Profile. Changing it remounts the navigator so every `t()` call is re-read.
+- Strings live in `apps/app/locales/en.json` (flat keys, `namespace.component.slug`). `pnpm i18n:build` (part of `content:build`) splits
+  English by namespace into `generated/i18n/ns/<ns>.ts` modules that register themselves; each chunk imports only its namespaces (common is
+  eager, the rest ride with their route or lazy chunk). Other locales are one lazily loaded JSON each (`locales/es.json`); a missing key
+  falls back to English. `en-XA` is generated from English (accented, about 30% longer, wrapped in brackets so clipping shows).
+- Data tables that cannot call `t()` at import time use getters (`MASTERY_LABEL`, `GOAL_CHOICES`) or `k('key')` markers translated at render.
+- `pnpm --filter @stackopolis/app i18n:check` (CI check job) fails on missing keys, unused keys, raw text in JSX (allowlist in
+  `scripts/i18n-allowlist.json`), malformed ICU, and locale keys that do not exist in English or use different arguments. A key missing
+  in another locale only warns (`--strict` fails). `es.json` is machine translated and marked `_needsReview`.
+- Adding a language: copy `en.json` to `<code>.json`, translate, add the code to `features/i18n/locales.ts` and the loader in `index.ts`.
+
+### Per-locale content (lessons)
+Lesson YAML is not translated yet, but the compiler is ready: a folder `content/locales/<code>/` holds a full translated copy of the
+content tree (same ids, same schema). `pnpm content validate` checks each bundle; `compile-content.mjs` writes `generated/content.<code>.json`
+and `generated/content.locales.ts`; `loadContent()` merges the active language's bundle over the English one by id (kind by kind), so
+anything left out stays English. Nothing changes while the folder does not exist. Not done: partial bundles (overlay files that skip
+cross-reference checks) and translated level titles in the bundled content index.

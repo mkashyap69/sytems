@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { canPurchase, FREEZE_COST_BYTES, SHOP_FREEZE_ID } from '@stackopolis/game-core';
+import { canPurchase, FREEZE_COST_BYTES, SHOP_FREEZE_ID } from '@stackopolis/game-core/core';
 import { skinColor, skinStyle } from '../city/skin';
 import { record, usePlayer } from '../progress';
 import { Btn, Card, Txt } from '../ui/kit';
@@ -8,6 +8,7 @@ import { C } from '../ui/theme';
 import { equippedStore, toggleEquip, useEquipped } from './equipped';
 import { ScreenFrame } from './ScreenFrame';
 import { purchaseReason, rowsByCategory, shopRows, type ShopRow } from './shopView';
+import { t } from '../i18n';
 
 /** Three little blocks in the skin's colours, so you see what the town will look like. */
 function SkinPreview({ id }: { id: string }) {
@@ -63,11 +64,11 @@ export function ShopScreen() {
   };
 
   return (
-    <ScreenFrame title="Shop" testID="shop">
+    <ScreenFrame title={t('community.shopScreen.shop')} testID="shop">
       <Card>
-        <Txt style={{ color: C.sub, fontSize: 14 }}>Your Bytes</Txt>
-        <Txt testID="bytes-balance" accessibilityLabel={`${state.bytes} Bytes`} style={{ fontSize: 34, fontWeight: '800' }}>{String(state.bytes)}</Txt>
-        <Txt style={{ color: C.sub, fontSize: 14 }}>Earn Bytes by finishing levels, keeping streaks and unlocking achievements. Everything here is cosmetic or protects your streak; nothing changes how the game scores you.</Txt>
+        <Txt style={{ color: C.sub, fontSize: 14 }}>{t('community.shopScreen.yourBytes')}</Txt>
+        <Txt testID="bytes-balance" accessibilityLabel={t('community.shopScreen.bytes', { bytes: state.bytes })} style={{ fontSize: 34, fontWeight: '800' }}>{String(state.bytes)}</Txt>
+        <Txt style={{ color: C.sub, fontSize: 14 }}>{t('community.shopScreen.earnBytesByFinishingLevels')}</Txt>
       </Card>
       {message !== '' && <Txt testID="shop-message" accessibilityLiveRegion="polite" style={{ fontWeight: '700' }}>{message}</Txt>}
 
@@ -84,13 +85,13 @@ export function ShopScreen() {
                   <Txt style={{ color: C.sub, fontSize: 14 }}>{r.item.description}</Txt>
                   {r.holding && <Txt testID="freeze-holding" style={{ fontSize: 14, fontWeight: '700' }}>{r.holding}</Txt>}
                 </View>
-                <Txt style={{ fontWeight: '800' }}>{r.owned ? 'Owned' : `${r.item.priceBytes} Bytes`}</Txt>
+                <Txt style={{ fontWeight: '800' }}>{r.owned ? t('community.shopScreen.owned') : t('community.shopScreen.bytes2', { priceBytes: r.item.priceBytes })}</Txt>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 {r.owned ? (
-                  <Btn small testID={`equip-${r.item.id}`} tone={r.equipped ? 'dark' : 'primary'} selected={r.equipped} label={r.equipped ? 'Equipped (tap to take off)' : 'Equip'} onPress={() => equip(r)} />
+                  <Btn small testID={`equip-${r.item.id}`} tone={r.equipped ? 'dark' : 'primary'} selected={r.equipped} label={r.equipped ? t('community.shopScreen.equippedTapToTakeOff') : t('community.shopScreen.equip')} onPress={() => equip(r)} />
                 ) : (
-                  <Btn small testID={`buy-${r.item.id}`} tone={r.canBuy ? 'good' : 'sand'} label={r.item.id === SHOP_FREEZE_ID ? `Buy for ${FREEZE_COST_BYTES} Bytes` : `Buy for ${r.item.priceBytes} Bytes`} onPress={() => buy(r)} />
+                  <Btn small testID={`buy-${r.item.id}`} tone={r.canBuy ? 'good' : 'sand'} label={r.item.id === SHOP_FREEZE_ID ? t('community.shopScreen.buyForBytes', { FREEZE_COST_BYTES }) : t('community.shopScreen.buyForBytes2', { priceBytes: r.item.priceBytes })} onPress={() => buy(r)} />
                 )}
                 {!r.owned && r.reason && <Txt testID={`reason-${r.item.id}`} style={{ fontSize: 13, color: C.sub, flex: 1 }}>{r.reason}</Txt>}
               </View>
@@ -98,7 +99,7 @@ export function ShopScreen() {
           ))}
         </View>
       ))}
-      <Txt style={{ fontSize: 13, color: C.sub }}>Block skins recolour the town in the City view. Hats show on Pip in the City view. The flat Map view and the List keep the plain look. On phones Pip is a plain block for now, so hats show on the web.</Txt>
+      <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.shopScreen.blockSkinsRecolourTheTown')}</Txt>
     </ScreenFrame>
   );
 }

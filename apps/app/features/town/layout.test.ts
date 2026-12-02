@@ -1,4 +1,4 @@
-import type { Curriculum, LevelStatus } from '@stackopolis/game-core';
+import type { Curriculum, LevelStatus } from '@stackopolis/game-core/core';
 import { describe, expect, it } from 'vitest';
 import { CELL, floorsFor, layoutTown, MAX_FLOORS } from './layout';
 

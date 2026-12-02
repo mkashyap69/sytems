@@ -1,15 +1,21 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compile, findRepoRoot, uncoveredConcepts, validateDir } from "./lib.ts";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { compile, findRepoRoot, LOCALES_DIR, uncoveredConcepts, validateDir } from "./lib.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = findRepoRoot(here);
 const contentDir = join(root, "content");
 const cmd = process.argv[2];
 
+const dirArg = process.argv.indexOf("--dir");
+/** The tree to read: content/ (without locales/) by default, or one locale bundle with --dir. */
+const readDir = dirArg > 0 && process.argv[dirArg + 1] ? resolve(process.argv[dirArg + 1]!) : contentDir;
+const isBase = readDir === contentDir;
+
 function loadOrExit() {
-  const report = validateDir(contentDir);
+  const report = validateDir(readDir, isBase ? { skip: [LOCALES_DIR] } : {});
   if (report.errors.length) {
     for (const e of report.errors) console.error(e);
     process.exit(1);
@@ -21,6 +27,18 @@ switch (cmd) {
   case "validate": {
     const r = loadOrExit();
     console.log(`ok ${r.fileCount} files`);
+    // Every locale bundle must be a valid tree too (see docs/05-roadmap.md, "Per-locale content").
+    const localesRoot = join(contentDir, LOCALES_DIR);
+    if (isBase && existsSync(localesRoot)) {
+      for (const code of readdirSync(localesRoot).filter((n) => statSync(join(localesRoot, n)).isDirectory())) {
+        const lr = validateDir(join(localesRoot, code));
+        if (lr.errors.length) {
+          for (const e of lr.errors) console.error(`${LOCALES_DIR}/${code}/${e}`);
+          process.exit(1);
+        }
+        console.log(`ok ${lr.fileCount} files in ${LOCALES_DIR}/${code}`);
+      }
+    }
     break;
   }
   case "compile": {
@@ -43,6 +61,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.error("usage: content <validate|compile [--out <path>]|coverage>");
+    console.error("usage: content <validate|compile [--out <path>] [--dir <path>]|coverage>");
     process.exit(2);
 }

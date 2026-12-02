@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Btn, Card, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { CommunityFrame } from './ui';
+import { t } from '../i18n';
 
 interface Entry {
   id: string;
@@ -42,8 +43,8 @@ const SECTIONS: { heading: string; entries: Entry[] }[] = [
 export function CommunityHub() {
   const router = useRouter();
   return (
-    <CommunityFrame title="Community" testID="community">
-      <Txt style={{ color: C.sub }}>Everything here needs a connection. Without one, your levels and streak still work.</Txt>
+    <CommunityFrame title={t('community.communityHub.community')} testID="community">
+      <Txt style={{ color: C.sub }}>{t('community.communityHub.everythingHereNeedsAConnection')}</Txt>
       {SECTIONS.map((s) => (
         <Card key={s.heading} testID={`community-${s.heading.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
           <Txt style={{ fontWeight: '800', fontSize: 18 }}>{s.heading}</Txt>

@@ -1,6 +1,6 @@
 // Placement-lite: five quick questions drawn from the content bundle, mapped to a starting chapter. Pure.
 import type { Beat, Level } from '@stackopolis/content-schema';
-import type { Curriculum } from '@stackopolis/game-core';
+import type { Curriculum } from '@stackopolis/game-core/core';
 
 export interface PlacementQuestion {
   /** Level the question was taken from. */

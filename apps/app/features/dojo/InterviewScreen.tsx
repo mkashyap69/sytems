@@ -15,6 +15,7 @@ import {
   type Interview, type Problem,
 } from './interviewFlow';
 import { pct } from './readiness';
+import { t } from '../i18n';
 
 const okData = <T extends object>(res: CallResult<AiResponse<T>>): T | null => (res.ok && res.data.status === 'ok' ? (res.data as unknown as T) : null);
 
@@ -109,16 +110,16 @@ export function InterviewScreen({ capstone }: { capstone: string }) {
     <BoardCard pen={problem.kind === 'fallback' || problem.kind === 'quota' ? 'alert' : 'read'} title={problem.title.toUpperCase()} testID={`ai-problem-${problem.kind}`}>
       <Marker testID="ai-problem-body" style={{ fontSize: 16 }}>{problem.body}</Marker>
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        {problem.canRetry && retry.current && <BoardBtn testID="ai-retry" pen="write" label="Try again" onPress={() => retry.current?.()} />}
-        {problem.offerDrill && toDrill && <BoardBtn testID="ai-use-drill" pen="queue" label="Practice with the drill instead" onPress={toDrill} />}
+        {problem.canRetry && retry.current && <BoardBtn testID="ai-retry" pen="write" label={t('practice.interviewScreen.tryAgain')} onPress={() => retry.current?.()} />}
+        {problem.offerDrill && toDrill && <BoardBtn testID="ai-use-drill" pen="queue" label={t('practice.interviewScreen.practiceWithTheDrillInstead')} onPress={toDrill} />}
       </View>
     </BoardCard>
   );
 
   const top = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-      <Marker style={{ fontWeight: '800', fontSize: 14, color: BOARD.faint, flex: 1 }}>{`MOCK INTERVIEW: ${title.toUpperCase()}`}</Marker>
-      <BoardBtn testID="ai-exit" small pen="ink" label="Leave" onPress={() => router.dismissTo('/dojo')} />
+      <Marker style={{ fontWeight: '800', fontSize: 14, color: BOARD.faint, flex: 1 }}>{t('practice.interviewScreen.mockInterview', { v1: title.toUpperCase() })}</Marker>
+      <BoardBtn testID="ai-exit" small pen="ink" label={t('practice.interviewScreen.leave')} onPress={() => router.dismissTo('/dojo')} />
     </View>
   );
 
@@ -128,25 +129,25 @@ export function InterviewScreen({ capstone }: { capstone: string }) {
       <BoardScreen testID="ai-scorecard">
         <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
           {top}
-          <Marker style={{ fontSize: 28, fontWeight: '800' }}>Wren's scorecard</Marker>
-          <BoardCard pen="write" title="READINESS">
+          <Marker style={{ fontSize: 28, fontWeight: '800' }}>{t('practice.interviewScreen.wrenSScorecard')}</Marker>
+          <BoardCard pen="write" title={t('practice.interviewScreen.readiness')}>
             <Marker testID="ai-readiness" style={{ fontSize: 26, fontWeight: '800' }}>{`${pct(c.readiness)}: ${BAND_LABELS[readinessBand(c.readiness)]}`}</Marker>
           </BoardCard>
           {doorScores(c).map((d) => (
-            <BoardCard key={d.door} pen={d.score >= 2 ? 'queue' : d.score === 1 ? 'alert' : 'read'} title={`DOOR ${d.door}: ${d.name.toUpperCase()}`} testID={`ai-door-score-${d.door}`}>
+            <BoardCard key={d.door} pen={d.score >= 2 ? 'queue' : d.score === 1 ? 'alert' : 'read'} title={t('practice.interviewScreen.door', { door: d.door, v2: d.name.toUpperCase() })} testID={`ai-door-score-${d.door}`}>
               <Marker style={{ fontWeight: '800' }}>{`${d.score} of 3: ${RUBRIC_LABELS[d.score]}`}</Marker>
               {d.note ? <Marker style={{ fontSize: 15 }}>{d.note}</Marker> : null}
             </BoardCard>
           ))}
-          <BoardCard pen="queue" title="STRENGTHS">
+          <BoardCard pen="queue" title={t('practice.interviewScreen.strengths')}>
             {c.strengths.map((s, i) => <Marker key={i} style={{ fontSize: 15 }}>{`- ${s}`}</Marker>)}
           </BoardCard>
-          <BoardCard pen="alert" title="GAPS">
+          <BoardCard pen="alert" title={t('practice.interviewScreen.gaps')}>
             {c.gaps.map((s, i) => <Marker key={i} style={{ fontSize: 15 }}>{`- ${s}`}</Marker>)}
           </BoardCard>
           <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-            {toDrill && <BoardBtn testID="ai-to-drill" pen="queue" label="Drill the weak doors" onPress={toDrill} />}
-            <BoardBtn testID="ai-done" pen="write" filled label="Back to the Dojo" onPress={() => router.dismissTo('/dojo')} />
+            {toDrill && <BoardBtn testID="ai-to-drill" pen="queue" label={t('practice.interviewScreen.drillTheWeakDoors')} onPress={toDrill} />}
+            <BoardBtn testID="ai-done" pen="write" filled label={t('practice.interviewScreen.backToTheDojo')} onPress={() => router.dismissTo('/dojo')} />
           </View>
         </ScrollView>
       </BoardScreen>
@@ -158,14 +159,14 @@ export function InterviewScreen({ capstone }: { capstone: string }) {
       <BoardScreen testID="ai-intro">
         <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
           {top}
-          <Marker style={{ fontSize: 28, fontWeight: '800', lineHeight: 36 }}>Interview with Wren</Marker>
-          <Marker>{`Wren is a senior engineer who will interview you on: ${title}. You will walk through the seven doors, one at a time, answering in your own words. At the end you get a scorecard.`}</Marker>
-          <BoardCard pen="write" title="YOUR PLAN" testID="ai-plan">
+          <Marker style={{ fontSize: 28, fontWeight: '800', lineHeight: 36 }}>{t('practice.interviewScreen.interviewWithWren')}</Marker>
+          <Marker>{t('practice.interviewScreen.wrenIsASeniorEngineer', { title })}</Marker>
+          <BoardCard pen="write" title={t('practice.interviewScreen.yourPlan')} testID="ai-plan">
             <Marker testID="ai-plan-note" style={{ fontSize: 16 }}>{planNote(ent)}</Marker>
           </BoardCard>
           {problemCard}
-          <BoardBtn testID="ai-start" pen="write" filled disabled={busy} label={busy ? 'Wren is arriving...' : 'Start the interview'} onPress={() => void start()} />
-          {toDrill && !problem && <BoardBtn testID="ai-use-drill" pen="queue" label="Practice with the drill instead" onPress={toDrill} />}
+          <BoardBtn testID="ai-start" pen="write" filled disabled={busy} label={busy ? t('practice.interviewScreen.wrenIsArriving') : t('practice.interviewScreen.startTheInterview')} onPress={() => void start()} />
+          {toDrill && !problem && <BoardBtn testID="ai-use-drill" pen="queue" label={t('practice.interviewScreen.practiceWithTheDrillInstead')} onPress={toDrill} />}
         </ScrollView>
       </BoardScreen>
     );
@@ -175,43 +176,43 @@ export function InterviewScreen({ capstone }: { capstone: string }) {
     <BoardScreen testID="ai-chat">
       <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }} keyboardShouldPersistTaps="handled">
         {top}
-        <Marker testID="ai-door" style={{ fontWeight: '800' }}>{`Door ${doorNumber(iv.door)} of 7: ${doorName(iv.door)}`}</Marker>
-        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityLabel="Interview progress" accessibilityValue={{ min: 0, max: 7, now: iv.doorsDone }}>
+        <Marker testID="ai-door" style={{ fontWeight: '800' }}>{t('practice.interviewScreen.doorOf7', { v1: doorNumber(iv.door), v2: doorName(iv.door) })}</Marker>
+        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityLabel={t('practice.interviewScreen.interviewProgress')} accessibilityValue={{ min: 0, max: 7, now: iv.doorsDone }}>
           {Array.from({ length: 7 }, (_, i) => (
             <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, borderWidth: 2, borderColor: PEN.ink, backgroundColor: i < iv.doorsDone ? PEN.queue : i === doorNumber(iv.door) - 1 ? PEN.write : BOARD.paper }} />
           ))}
         </View>
         {iv.said.map((m, i) => (
           <View key={i} testID={m.who === 'wren' ? 'ai-wren' : 'ai-you'} style={{ gap: 2 }}>
-            <Marker pen={m.who === 'wren' ? 'write' : 'ink'} style={{ fontWeight: '800', fontSize: 13 }}>{m.who === 'wren' ? 'WREN SAYS' : 'YOU SAID'}</Marker>
+            <Marker pen={m.who === 'wren' ? 'write' : 'ink'} style={{ fontWeight: '800', fontSize: 13 }}>{m.who === 'wren' ? t('practice.interviewScreen.wrenSays') : t('practice.interviewScreen.youSaid')}</Marker>
             <Marker pen={m.who === 'wren' ? 'write' : 'ink'} style={{ lineHeight: 26 }}>{m.text}</Marker>
           </View>
         ))}
         {flags.map((f, i) => (
-          <BoardCard key={i} pen="alert" title="NOTE FROM WREN" testID="ai-flag">
+          <BoardCard key={i} pen="alert" title={t('practice.interviewScreen.noteFromWren')} testID="ai-flag">
             <Marker style={{ fontSize: 15 }}>{f}</Marker>
           </BoardCard>
         ))}
         {problemCard}
-        {iv.readyToFinish && <Marker testID="ai-ready" style={{ fontWeight: '800' }}>All seven doors are done. Ask for your scorecard.</Marker>}
+        {iv.readyToFinish && <Marker testID="ai-ready" style={{ fontWeight: '800' }}>{t('practice.interviewScreen.allSevenDoorsAreDone')}</Marker>}
         {!iv.readyToFinish && (
           <>
             <TextInput
               testID="ai-input"
-              accessibilityLabel="Your answer to Wren"
+              accessibilityLabel={t('practice.interviewScreen.yourAnswerToWren')}
               multiline
               value={draft}
               onChangeText={setDraft}
               editable={!busy}
-              placeholder="Answer Wren in your own words."
+              placeholder={t('practice.interviewScreen.answerWrenInYourOwn')}
               placeholderTextColor="#9AA0AD"
               style={{ minHeight: 110, borderWidth: 2.5, borderColor: PEN.ink, borderRadius: 12, padding: 12, fontSize: 18, lineHeight: 26, fontFamily: MARKER_FONT, color: PEN.write, backgroundColor: BOARD.paper, textAlignVertical: 'top' }}
             />
-            <BoardBtn testID="ai-send" pen="write" filled disabled={busy || draft.trim() === ''} label={busy ? 'Wren is thinking...' : 'Send to Wren'} onPress={() => void send()} />
-            {iv.turnsLeft !== null && <Marker testID="ai-turns" style={{ fontSize: 13, color: BOARD.faint }}>{`${iv.turnsLeft} answers left in this interview.`}</Marker>}
+            <BoardBtn testID="ai-send" pen="write" filled disabled={busy || draft.trim() === ''} label={busy ? t('practice.interviewScreen.wrenIsThinking') : t('practice.interviewScreen.sendToWren')} onPress={() => void send()} />
+            {iv.turnsLeft !== null && <Marker testID="ai-turns" style={{ fontSize: 13, color: BOARD.faint }}>{t('practice.interviewScreen.answersLeftInThisInterview', { turnsLeft: iv.turnsLeft })}</Marker>}
           </>
         )}
-        <BoardBtn testID="ai-finish" pen={iv.readyToFinish ? 'queue' : 'ink'} filled={iv.readyToFinish} disabled={busy || !youSaid} label={iv.readyToFinish ? 'Get my scorecard' : 'Stop here and get my scorecard'} onPress={() => void finish()} />
+        <BoardBtn testID="ai-finish" pen={iv.readyToFinish ? 'queue' : 'ink'} filled={iv.readyToFinish} disabled={busy || !youSaid} label={iv.readyToFinish ? t('practice.interviewScreen.getMyScorecard') : t('practice.interviewScreen.stopHereAndGetMy')} onPress={() => void finish()} />
       </ScrollView>
     </BoardScreen>
   );

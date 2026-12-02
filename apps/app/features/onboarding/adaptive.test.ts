@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Gate } from '@stackopolis/content-schema';
-import type { Curriculum } from '@stackopolis/game-core';
+import type { Curriculum } from '@stackopolis/game-core/core';
 import { buildPlan, chaptersOf, conceptChapters, isDone, nextAsk, respond, startOf } from './adaptive';
 
 const curriculum: Curriculum = [

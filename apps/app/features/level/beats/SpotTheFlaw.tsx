@@ -8,6 +8,7 @@ import { IDLE_FRAME } from '../../city/playback';
 import { BlockFace, Btn, Card, Txt } from '../../ui/kit';
 import { C } from '../../ui/theme';
 import { gradePicks, scoredAnswers, suspectsOf, targetKey, toggle } from './spotFlaw';
+import { t } from '../../i18n';
 
 interface Props {
   beat: SpotTheFlawBeat;
@@ -47,7 +48,7 @@ export function SpotTheFlaw({ beat, onAdvance, onAnswer }: Props) {
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <BlockFace name="Vex" size={44} />
             <Card style={{ flex: 1, padding: 12 }}>
-              <Txt testID="sf-vex" style={{ fontStyle: 'italic', lineHeight: 22 }}>{`Vex: "${beat.vexSays}"`}</Txt>
+              <Txt testID="sf-vex" style={{ fontStyle: 'italic', lineHeight: 22 }}>{t('level.spotTheFlaw.vex', { vexSays: beat.vexSays })}</Txt>
             </Card>
           </View>
         )}
@@ -56,7 +57,7 @@ export function SpotTheFlaw({ beat, onAdvance, onAnswer }: Props) {
             <MapView layout={layout} frame={IDLE_FRAME} width={width} marks={marks} onNode={revealed ? undefined : (id) => tap(`node:${id}`)} />
           </View>
         )}
-        {!revealed && <Txt style={{ color: C.sub }}>Tap anything that looks wrong. Tap again to take it back. Not everything odd is a flaw.</Txt>}
+        {!revealed && <Txt style={{ color: C.sub }}>{t('level.spotTheFlaw.tapAnythingThatLooksWrong')}</Txt>}
         <View style={{ gap: 8 }}>
           {suspects.map((s) => {
             const on = picked.has(s.key);
@@ -74,33 +75,33 @@ export function SpotTheFlaw({ beat, onAdvance, onAnswer }: Props) {
             );
           })}
         </View>
-        {!revealed && <Btn testID="sf-reveal" label={`Reveal the flaws (${picked.size} picked)`} disabled={picked.size === 0} onPress={reveal} />}
+        {!revealed && <Btn testID="sf-reveal" label={t('level.spotTheFlaw.revealTheFlawsPicked', { size: picked.size })} disabled={picked.size === 0} onPress={reveal} />}
 
         {revealed && (
           <View style={{ gap: 12 }} testID="sf-results">
-            <Txt testID="sf-score" style={{ fontWeight: '800', fontSize: 18 }}>{`You found ${grade.found.length} of ${beat.flaws.length} flaws${grade.wrongPicks.length ? `, and ${grade.wrongPicks.length} ${grade.wrongPicks.length === 1 ? 'pick was not a flaw' : 'picks were not flaws'}` : ''}.`}</Txt>
+            <Txt testID="sf-score" style={{ fontWeight: '800', fontSize: 18 }}>{t('level.spotTheFlaw.youFoundOfFlaws', { length: grade.found.length, length2: beat.flaws.length, v3: grade.wrongPicks.length ? `, and ${grade.wrongPicks.length} ${grade.wrongPicks.length === 1 ? 'pick was not a flaw' : 'picks were not flaws'}` : '' })}</Txt>
             {beat.flaws.map((f) => {
               const got = grade.found.includes(f.id);
               return (
                 <Card key={f.id} testID={`sf-flaw-${f.id}`} style={{ borderBottomColor: got ? C.good : C.bad }}>
-                  <Txt style={{ fontWeight: '800', color: got ? C.goodDark : C.badDark }}>{got ? 'Found' : 'Missed'}</Txt>
+                  <Txt style={{ fontWeight: '800', color: got ? C.goodDark : C.badDark }}>{got ? t('level.spotTheFlaw.found') : t('level.spotTheFlaw.missed')}</Txt>
                   <Txt style={{ fontSize: 17, fontWeight: '700' }}>{f.plain}</Txt>
-                  <Txt style={{ color: C.sub }}>{`Real term: ${f.real}`}</Txt>
+                  <Txt style={{ color: C.sub }}>{t('level.spotTheFlaw.realTerm', { real: f.real })}</Txt>
                   <Txt style={{ lineHeight: 22 }}>{f.explanation}</Txt>
-                  <Txt style={{ fontWeight: '700', color: C.goodDark, lineHeight: 22 }}>{`Fix: ${f.fix}`}</Txt>
+                  <Txt style={{ fontWeight: '700', color: C.goodDark, lineHeight: 22 }}>{t('level.spotTheFlaw.fix', { fix: f.fix })}</Txt>
                 </Card>
               );
             })}
             {grade.wrongPicks.map((w) => (
               <Card key={w.key} testID={`sf-wrong-${w.key}`} style={{ backgroundColor: '#FFF1C2' }}>
-                <Txt style={{ fontWeight: '800', color: C.amberInk }}>{`Not a flaw: ${suspects.find((s) => s.key === w.key)?.label ?? w.key}`}</Txt>
+                <Txt style={{ fontWeight: '800', color: C.amberInk }}>{t('level.spotTheFlaw.notAFlaw', { v1: suspects.find((s) => s.key === w.key)?.label ?? w.key })}</Txt>
                 <Txt style={{ lineHeight: 22 }}>{w.explanation}</Txt>
               </Card>
             ))}
           </View>
         )}
       </ScrollView>
-      <View style={{ padding: 16, alignItems: 'center' }}>{revealed && <Btn testID="advance" label="Continue" onPress={onAdvance} />}</View>
+      <View style={{ padding: 16, alignItems: 'center' }}>{revealed && <Btn testID="advance" label={t('level.spotTheFlaw.continue')} onPress={onAdvance} />}</View>
     </View>
   );
 }

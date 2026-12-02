@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { C, FONT } from './theme';
+import { t } from '../i18n';
 
 export function Txt({ style, ...rest }: React.ComponentProps<typeof Text>) {
   return <Text {...rest} style={[{ fontFamily: FONT, color: C.ink, fontSize: 16 }, style]} />;
@@ -70,7 +71,7 @@ export function Chip({ label, value, testID, tone }: { label: string; value: str
 /** Three stars as text glyphs (no SVG library on the Home path). The label carries the meaning for screen readers. */
 export function StarRow({ stars, size = 32, testID }: { stars: number; size?: number; testID?: string }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 4 }} testID={testID} accessible accessibilityLabel={`${stars} of 3 stars`}>
+    <View style={{ flexDirection: 'row', gap: 4 }} testID={testID} accessible accessibilityLabel={t('common.kit.of3Stars', { stars })}>
       {[0, 1, 2].map((i) => (
         <Text key={i} style={{ fontSize: size, lineHeight: size * 1.1, color: i < stars ? C.amber : '#E9E3D4' }} importantForAccessibility="no">
           {'\u2605'}

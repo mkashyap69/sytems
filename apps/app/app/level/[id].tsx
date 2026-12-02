@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIRST_LEVEL_ID, getLevel, getLevelTitle, useContent } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
-import { buildSharePayload, streakInfo, xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core';
+import { streakInfo, xpForLevel, XP_FOR_FINISHING, XP_PER_STAR } from '@stackopolis/game-core/core';
 import { LazyShareCard as ShareCard } from '../../features/engagement/LazyShareCard';
 import { isBossLevel, isCapstoneLevel } from '../../features/level/capstone';
 import { markerOf } from '../../features/dojo/markers';
@@ -20,6 +20,8 @@ import { curriculum, neverTestedOut, record, progress as progressStore, usePlaye
 import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';
 import { BlockFace, Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
 import { C } from '../../features/ui/theme';
+import { t } from '../../features/i18n';
+import '../../generated/i18n/ns/level';
 
 export default function LevelScreen() {
   const { id, dev } = useLocalSearchParams<{ id: string; dev?: string }>();
@@ -43,12 +45,12 @@ function NotYet({ previousId, nextId }: { previousId: string | null; nextId: str
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }} testID="level-locked">
       <BlockFace name="Wren" size={72} />
-      <Txt style={{ fontSize: 26, fontWeight: '800' }}>Not yet</Txt>
+      <Txt style={{ fontSize: 26, fontWeight: '800' }}>{t('level.id.notYet')}</Txt>
       <Txt style={{ fontSize: 18, textAlign: 'center', lineHeight: 26 }}>
-        {prevTitle ? `Finish "${prevTitle}" first, then this one opens.` : 'This level opens once the ones before it are done.'}
+        {prevTitle ? t('level.id.finishFirstThenThisOne', { prevTitle }) : t('level.id.thisLevelOpensOnceThe')}
       </Txt>
-      {nextId && <Btn testID="locked-go-next" label={`Go to: ${nextTitle}`} onPress={() => router.replace(`/level/${nextId}`)} />}
-      <Btn testID="locked-home" tone="sand" label="Back to town" onPress={() => router.dismissTo('/')} />
+      {nextId && <Btn testID="locked-go-next" label={t('level.id.goTo', { nextTitle })} onPress={() => router.replace(`/level/${nextId}`)} />}
+      <Btn testID="locked-home" tone="sand" label={t('level.id.backToTown')} onPress={() => router.dismissTo('/')} />
     </SafeAreaView>
   );
 }
@@ -57,8 +59,8 @@ function Missing({ id }: { id: string }) {
   const router = useRouter();
   return (
     <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-      <Txt>{`There is no level called "${id}".`}</Txt>
-      <Btn label="Back to town" onPress={() => router.dismissTo('/')} />
+      <Txt>{t('level.id.thereIsNoLevelCalled', { id })}</Txt>
+      <Btn label={t('level.id.backToTown')} onPress={() => router.dismissTo('/')} />
     </SafeAreaView>
   );
 }
@@ -139,8 +141,8 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
-        <Pressable testID="exit" accessibilityRole="button" accessibilityLabel="Leave the level" onPress={home} hitSlop={10}>
-          <Txt style={{ fontSize: 22, fontWeight: '800', color: C.sub }}>X</Txt>
+        <Pressable testID="exit" accessibilityRole="button" accessibilityLabel={t('level.id.leaveTheLevel')} onPress={home} hitSlop={10}>
+          <Txt style={{ fontSize: 22, fontWeight: '800', color: C.sub }}>{t('level.id.x')}</Txt>
         </Pressable>
         <View
           style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: C.sand, overflow: 'hidden' }}
@@ -150,7 +152,7 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
         >
           <View style={{ width: `${Math.round(progress * 100)}%`, height: 12, backgroundColor: C.good, borderRadius: 6 }} />
         </View>
-        <Chip testID="timer" label="Session" value={formatTimer(remaining)} />
+        <Chip testID="timer" label={t('level.id.session')} value={formatTimer(remaining)} />
       </View>
       {!state.finished && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
@@ -199,21 +201,21 @@ function Finish({ title, stars, onHome }: { title: string; stars: 0 | 1 | 2 | 3;
   const [sharing, setSharing] = useState(false);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }} testID="finish">
-      <Txt style={{ fontSize: 30, fontWeight: '800' }}>Level complete</Txt>
+      <Txt style={{ fontSize: 30, fontWeight: '800' }}>{t('level.id.levelComplete')}</Txt>
       <Txt style={{ color: C.sub }}>{title}</Txt>
       <StarRow stars={stars} size={56} testID="finish-stars" />
       <Card style={{ alignItems: 'center', minWidth: 260 }}>
         <Txt testID="xp" style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{`+${xpForLevel(stars)} XP`}</Txt>
-        <Txt style={{ color: C.sub, fontSize: 14 }}>{`${XP_PER_STAR} per star (${stars}) + ${XP_FOR_FINISHING} for finishing`}</Txt>
+        <Txt style={{ color: C.sub, fontSize: 14 }}>{t('level.id.perStarForFinishing', { XP_PER_STAR, stars, XP_FOR_FINISHING })}</Txt>
       </Card>
       {sharing && stars > 0 && (
         <View style={{ width: '100%', maxWidth: 420 }}>
-          <ShareCard payload={buildSharePayload({ kind: 'level-complete', levelTitle: title, stars: stars as 1 | 2 | 3, xp: xpForLevel(stars), streak: streakInfo(state, now).current })} />
+          <ShareCard input={{ kind: 'level-complete', levelTitle: title, stars: stars as 1 | 2 | 3, xp: xpForLevel(stars), streak: streakInfo(state, now).current }} />
         </View>
       )}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-        {stars > 0 && <Btn testID="share-level" small tone="sand" label={sharing ? 'Hide card' : 'Share this build'} onPress={() => setSharing((v) => !v)} />}
-        <Btn testID="back-to-town" label="Back to town" tone="good" onPress={onHome} />
+        {stars > 0 && <Btn testID="share-level" small tone="sand" label={sharing ? t('level.id.hideCard') : t('level.id.shareThisBuild')} onPress={() => setSharing((v) => !v)} />}
+        <Btn testID="back-to-town" label={t('level.id.backToTown')} tone="good" onPress={onHome} />
       </View>
     </View>
   );

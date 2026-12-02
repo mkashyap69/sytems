@@ -1,7 +1,7 @@
 import type { ApiClient, CallResult } from '@stackopolis/api-client';
 import { describe, expect, it, vi } from 'vitest';
 import { lazyApi } from './api';
-import { PRO_MESSAGE, attempt, failureView, type Failed } from './failure';
+import { proMessage, attempt, failureView, type Failed } from './failure';
 
 const fail = (over: Partial<Failed> & { reason: Failed['reason'] }): Failed => ({ ok: false, ...over }) as Failed;
 
@@ -16,7 +16,7 @@ describe('failureView', () => {
   });
   it('402 pro_required becomes the friendly upsell, whatever the server wrote', () => {
     const v = failureView(fail({ reason: 'rejected', error: 'pro_required', message: 'x' }));
-    expect(v).toEqual({ kind: 'upsell', message: PRO_MESSAGE, code: 'pro_required' });
+    expect(v).toEqual({ kind: 'upsell', message: proMessage(), code: 'pro_required' });
     expect(v.message).toMatch(/free forever/);
   });
   it('a used-up AI allowance also leads to Plans', () => {

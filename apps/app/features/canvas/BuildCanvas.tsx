@@ -19,6 +19,8 @@ import { usePlayback } from '../city/usePlayback';
 import { Btn, Chip, StarRow, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { describeGoal } from '../level/goals';
+import { t } from '../i18n';
+import '../../generated/i18n/ns/canvas';
 
 /** One finished run of the town. `graph` is the engine graph that was simulated (what a Daily Incident submits). */
 export interface BuildRun {
@@ -225,7 +227,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 6 }}>
         <Txt style={{ fontSize: 15, lineHeight: 21 }} testID="build-prompt">{prompt}</Txt>
-        {!hard && hint >= 0 && hints[hint] !== undefined && <Txt style={{ fontSize: 14, color: C.sub }} testID="hint">{`Hint: ${hints[hint]}`}</Txt>}
+        {!hard && hint >= 0 && hints[hint] !== undefined && <Txt style={{ fontSize: 14, color: C.sub }} testID="hint">{t('canvas.buildCanvas.hint', { v1: hints[hint] })}</Txt>}
       </View>
 
       <View
@@ -258,7 +260,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
             <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 4 }}>
               <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
                 {(['city', 'map', 'list'] as const).map((v) => (
-              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? 'City' : v === 'map' ? 'Map' : 'List'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
+              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? t('canvas.buildCanvas.city') : v === 'map' ? t('canvas.buildCanvas.map') : t('canvas.buildCanvas.list')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
             ))}
               </View>
             </View>
@@ -281,7 +283,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
           <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
           <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
             {(['city', 'map', 'list'] as const).map((v) => (
-              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? 'City' : v === 'map' ? 'Map' : 'List'} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
+              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? t('canvas.buildCanvas.city') : v === 'map' ? t('canvas.buildCanvas.map') : t('canvas.buildCanvas.list')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
             ))}
           </View>
           </View>
@@ -289,10 +291,10 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
 
         {showBanner && (
           <View testID="map-banner" style={{ position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: C.card, borderRadius: 14, padding: 10, gap: 8, borderWidth: 1, borderColor: C.line }}>
-            <Txt style={{ fontSize: 14, fontWeight: '700' }}>This phone works best in Map view</Txt>
+            <Txt style={{ fontSize: 14, fontWeight: '700' }}>{t('canvas.buildCanvas.thisPhoneWorksBestIn')}</Txt>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Btn testID="banner-switch" small tone="primary" label="Switch" onPress={() => { answerMapBanner(); setView('map'); }} />
-              <Btn testID="banner-keep" small tone="sand" label="Keep City" onPress={answerMapBanner} />
+              <Btn testID="banner-switch" small tone="primary" label={t('canvas.buildCanvas.switch')} onPress={() => { answerMapBanner(); setView('map'); }} />
+              <Btn testID="banner-keep" small tone="sand" label={t('canvas.buildCanvas.keepCity')} onPress={answerMapBanner} />
             </View>
           </View>
         )}
@@ -300,17 +302,17 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
         <View style={{ position: 'absolute', top: 58, left: 10, gap: 6 }} pointerEvents="none">
           {showChips && (
             <>
-              <Chip testID="chip-p99" label="Slowest 1 in 100 (p99)" value={`${Math.round(f.p99)} ms`} tone={f.p99 > 200 ? 'bad' : undefined} />
-              <Chip testID="chip-errors" label="Failed orders" value={`${(f.errorRate * 100).toFixed(1)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
-              <Chip testID="chip-pips" label="Pips on the road" value={String(f.pipCount)} />
+              <Chip testID="chip-p99" label={t('canvas.buildCanvas.slowest1In100P99')} value={`${Math.round(f.p99)} ms`} tone={f.p99 > 200 ? 'bad' : undefined} />
+              <Chip testID="chip-errors" label={t('canvas.buildCanvas.failedOrders')} value={`${(f.errorRate * 100).toFixed(1)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
+              <Chip testID="chip-pips" label={t('canvas.buildCanvas.pipsOnTheRoad')} value={String(f.pipCount)} />
             </>
           )}
         </View>
 
         {view !== 'list' && (
         <View style={{ position: 'absolute', top: 58, right: 10, gap: 4, alignItems: 'flex-end' }} pointerEvents="none">
-          <Legend color="#E8473B" label="Reads (red)" />
-          <Legend color="#2563EB" label="Writes (blue)" />
+          <Legend color="#E8473B" label={t('canvas.buildCanvas.readsRed')} />
+          <Legend color="#2563EB" label={t('canvas.buildCanvas.writesBlue')} />
         </View>
         )}
       </View>
@@ -319,7 +321,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
         <View style={{ padding: 12, gap: 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>
           {view !== 'list' && (
             <>
-              <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub }}>PALETTE</Txt>
+              <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub }}>{t('canvas.buildCanvas.palette')}</Txt>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {palette.map((k) => {
                   const d = kindDef(k);
@@ -344,14 +346,14 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
                 })}
               </View>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                {selected && <Btn testID="place-here" small tone="good" label={`Place ${kindDef(selected).plain}`} onPress={place} />}
+                {selected && <Btn testID="place-here" small tone="good" label={t('canvas.buildCanvas.place', { plain: kindDef(selected).plain })} onPress={place} />}
                 <Btn
                   testID="connect-toggle"
                   small
                   tone={connecting ? 'primary' : 'sand'}
                   selected={connecting}
-                  label={connecting ? 'Done connecting' : 'Connect'}
-                  accessibilityHint="Tap the building a road starts from, then the building it ends at"
+                  label={connecting ? t('canvas.buildCanvas.doneConnecting') : t('canvas.buildCanvas.connect')}
+                  accessibilityHint={t('canvas.buildCanvas.tapTheBuildingARoad')}
                   onPress={() => {
                     setConnecting((c) => !c);
                     setSelected(null);
@@ -360,7 +362,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
                     setNote(!connecting && !hard ? 'Tap the building the road starts from, then the one it ends at. Tap a road you built again to cut it.' : '');
                   }}
                 />
-                {pickedNode && pickedIsMine && <Btn testID="remove-selected" small tone="sand" label={`Remove ${nodeById(canvas, pickedNode)?.plainName ?? 'building'}`} onPress={() => doRemove(pickedNode)} />}
+                {pickedNode && pickedIsMine && <Btn testID="remove-selected" small tone="sand" label={t('canvas.buildCanvas.remove', { v1: nodeById(canvas, pickedNode)?.plainName ?? 'building' })} onPress={() => doRemove(pickedNode)} />}
               </View>
             </>
           )}
@@ -368,7 +370,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
           {!hard && showMissing && (
             <View testID="missing-list" style={{ gap: 2 }}>
               {missing.length === 0 ? (
-                <Txt style={{ fontSize: 14, color: C.sub }}>Nothing obvious is missing. Run rush hour to find out.</Txt>
+                <Txt style={{ fontSize: 14, color: C.sub }}>{t('canvas.buildCanvas.nothingObviousIsMissingRun')}</Txt>
               ) : (
                 missing.map((m, i) => (
                   <Txt key={i} style={{ fontSize: 14, color: C.sub }}>{`- ${m}`}</Txt>
@@ -377,12 +379,12 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
             </View>
           )}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Btn testID="run" label="Run rush hour" tone="good" disabled={!engine} onPress={runIt} style={{ flex: 1, minWidth: 160 }} />
-            <Btn testID="undo" small tone="sand" disabled={!canUndo(canvas)} label="Undo" onPress={doUndo} />
-            <Btn testID="redo" small tone="sand" disabled={!canRedo(canvas)} label="Redo" onPress={doRedo} />
-            {!hard && missingFor && <Btn testID="missing-btn" small tone="sand" selected={showMissing} label={showMissing ? 'Hide what is missing' : 'What is missing?'} onPress={() => setShowMissing((v) => !v)} />}
-            {!hard && hints.length > 0 && <Btn testID="hint-btn" small tone="sand" label="Hint" onPress={() => setHint((h) => (h + 1) % hints.length)} />}
-            {allowHard && <Btn testID="hard-toggle" small tone={hard ? 'dark' : 'sand'} selected={hard} label={hard ? 'Hard Mode: On' : 'Hard Mode: Off'} accessibilityHint="Hides hints and the missing list for a Hard Mode badge" onPress={() => setHard((h) => !h)} />}
+            <Btn testID="run" label={t('canvas.buildCanvas.runRushHour')} tone="good" disabled={!engine} onPress={runIt} style={{ flex: 1, minWidth: 160 }} />
+            <Btn testID="undo" small tone="sand" disabled={!canUndo(canvas)} label={t('canvas.buildCanvas.undo')} onPress={doUndo} />
+            <Btn testID="redo" small tone="sand" disabled={!canRedo(canvas)} label={t('canvas.buildCanvas.redo')} onPress={doRedo} />
+            {!hard && missingFor && <Btn testID="missing-btn" small tone="sand" selected={showMissing} label={showMissing ? t('canvas.buildCanvas.hideWhatIsMissing') : t('canvas.buildCanvas.whatIsMissing')} onPress={() => setShowMissing((v) => !v)} />}
+            {!hard && hints.length > 0 && <Btn testID="hint-btn" small tone="sand" label={t('canvas.buildCanvas.hint2')} onPress={() => setHint((h) => (h + 1) % hints.length)} />}
+            {allowHard && <Btn testID="hard-toggle" small tone={hard ? 'dark' : 'sand'} selected={hard} label={hard ? t('canvas.buildCanvas.hardModeOn') : t('canvas.buildCanvas.hardModeOff')} accessibilityHint={t('canvas.buildCanvas.hidesHintsAndTheMissing')} onPress={() => setHard((h) => !h)} />}
           </View>
         </View>
       )}
@@ -390,12 +392,12 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
       {phase === 'running' && (
         <View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>
           <View style={{ flex: 1, gap: 6 }}>
-            <Txt style={{ fontWeight: '700' }}>Rush hour is running</Txt>
+            <Txt style={{ fontWeight: '700' }}>{t('canvas.buildCanvas.rushHourIsRunning')}</Txt>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: C.line, overflow: 'hidden' }}>
               <View style={{ width: `${Math.round(f.progress * 100)}%`, height: 8, backgroundColor: C.primary }} />
             </View>
           </View>
-          <Btn testID="skip" small tone="sand" label="Skip" onPress={skip} />
+          <Btn testID="skip" small tone="sand" label={t('canvas.buildCanvas.skip')} onPress={skip} />
         </View>
       )}
 
@@ -404,21 +406,21 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
           <ScrollView contentContainerStyle={{ padding: 14, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Txt style={{ fontSize: 20, fontWeight: '800', color: run.evaluation.passed ? C.goodDark : C.badDark }} testID="result-title">
-                {run.evaluation.passed ? 'Rush hour handled' : 'Rush hour got the better of the town'}
+                {run.evaluation.passed ? t('canvas.buildCanvas.rushHourHandled') : t('canvas.buildCanvas.rushHourGotTheBetter')}
               </Txt>
               <StarRow stars={run.evaluation.stars} size={26} testID="stars" />
             </View>
-            {hard && run.evaluation.passed && <Txt testID="hard-badge" style={{ fontSize: 14, fontWeight: '800', color: C.goodDark }}>Hard Mode badge earned: no hints, no missing list.</Txt>}
+            {hard && run.evaluation.passed && <Txt testID="hard-badge" style={{ fontSize: 14, fontWeight: '800', color: C.goodDark }}>{t('canvas.buildCanvas.hardModeBadgeEarnedNo')}</Txt>}
             {run.evaluation.results.map((r, i) => {
               const g = describeGoal(r);
               return (
                 <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }} testID={`goal-${i}`}>
-                  <Txt style={{ fontWeight: '800', width: 44, color: g.passed ? C.goodDark : C.badDark }}>{g.passed ? 'Pass' : 'Fail'}</Txt>
-                  <Txt style={{ flex: 1, fontSize: 14 }}>{`${g.label}. Result: ${g.actual}`}</Txt>
+                  <Txt style={{ fontWeight: '800', width: 44, color: g.passed ? C.goodDark : C.badDark }}>{g.passed ? t('canvas.buildCanvas.pass') : t('canvas.buildCanvas.fail')}</Txt>
+                  <Txt style={{ flex: 1, fontSize: 14 }}>{t('canvas.buildCanvas.result', { label: g.label, actual: g.actual })}</Txt>
                 </View>
               );
             })}
-            <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub, marginTop: 4 }}>WHAT HAPPENED</Txt>
+            <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub, marginTop: 4 }}>{t('canvas.buildCanvas.whatHappened')}</Txt>
             {run.lines.map((l, i) => (
               <Txt key={i} style={{ fontSize: 14, lineHeight: 20 }} testID="explain-line">{l}</Txt>
             ))}

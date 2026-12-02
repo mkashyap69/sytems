@@ -1,7 +1,8 @@
 // Turns game-core's planNotifications into scheduled local notifications. The notifications module (expo-notifications on
 // native) is injected behind a small interface, so this is tested with a fake. Only notifications whose id starts with
 // ID_PREFIX are ever touched.
-import { localDate, planNotifications, type NotificationPrefs, type PlannedNotification, type PlayerState } from '@stackopolis/game-core';
+import { localDate, type PlayerState } from '@stackopolis/game-core/core';
+import { planNotifications, type NotificationPrefs, type PlannedNotification } from '@stackopolis/game-core/notifications';
 import { reminderCopy } from './copy';
 import { EMPTY_TRACKER, markOpened, parseTracker, resetOnActivity, resolveDue, setPlanned, type TrackerState } from './tracker';
 

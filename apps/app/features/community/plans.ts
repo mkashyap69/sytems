@@ -2,7 +2,7 @@
 // where an Upgrade button goes. Purchases happen in the store or on the checkout page; the server webhook updates the
 // entitlement, so this app only reads it.
 import type { Entitlements, Feature } from '@stackopolis/api-client';
-import { MAX_FREEZES } from '@stackopolis/game-core';
+import { MAX_FREEZES } from '@stackopolis/game-core/core';
 
 export interface PlanRow {
   title: string;

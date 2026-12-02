@@ -7,6 +7,7 @@ import { community } from './client';
 import { attempt, type FailureView } from './failure';
 import { teamCard, tokenFromInput } from './teams';
 import { CommunityFrame, FailureCard, Field, Loader, useLoad } from './ui';
+import { t } from '../i18n';
 
 export function TeamsScreen() {
   const router = useRouter();
@@ -24,23 +25,23 @@ export function TeamsScreen() {
   };
 
   return (
-    <CommunityFrame title="Teams" testID="teams">
-      <Txt style={{ color: C.sub }}>For a company or study group. Admins invite people and see how the team is doing.</Txt>
+    <CommunityFrame title={t('community.teamsScreen.teams')} testID="teams">
+      <Txt style={{ color: C.sub }}>{t('community.teamsScreen.forACompanyOrStudy')}</Txt>
       <Loader state={state} onRetry={reload} testID="teams-loading">
         {(teams) =>
           teams.length === 0 ? (
             <Card testID="teams-empty">
-              <Txt style={{ color: C.sub }}>You are not in a team yet.</Txt>
+              <Txt style={{ color: C.sub }}>{t('community.teamsScreen.youAreNotInA')}</Txt>
             </Card>
           ) : (
-            teams.map((t) => {
-              const c = teamCard(t);
+            teams.map((team) => {
+              const c = teamCard(team);
               return (
                 <Card key={c.id} testID={`team-${c.id}`}>
                   <Txt testID={`team-name-${c.id}`} style={{ fontSize: 20, fontWeight: '800' }}>{c.name}</Txt>
                   <Txt style={{ color: C.sub }}>{`${c.role}, ${c.line}`}</Txt>
                   <Txt style={{ fontSize: 13, color: C.sub }}>{c.plan}</Txt>
-                  <Btn testID={`team-open-${c.id}`} small label={c.isAdmin ? 'Open team and dashboard' : 'Open team'} onPress={() => router.push(`/team/${c.id}`)} />
+                  <Btn testID={`team-open-${c.id}`} small label={c.isAdmin ? t('community.teamsScreen.openTeamAndDashboard') : t('community.teamsScreen.openTeam')} onPress={() => router.push(`/team/${c.id}`)} />
                 </Card>
               );
             })
@@ -48,15 +49,15 @@ export function TeamsScreen() {
         }
       </Loader>
       <Card testID="team-create-card">
-        <Txt style={{ fontWeight: '800' }}>Create a team</Txt>
-        <Field testID="team-create-name" label="Team name" value={name} onChangeText={setName} maxLength={60} />
-        <Btn testID="team-create" small tone="good" label="Create team" onPress={() => void create()} />
+        <Txt style={{ fontWeight: '800' }}>{t('community.teamsScreen.createATeam')}</Txt>
+        <Field testID="team-create-name" label={t('community.teamsScreen.teamName')} value={name} onChangeText={setName} maxLength={60} />
+        <Btn testID="team-create" small tone="good" label={t('community.teamsScreen.createTeam')} onPress={() => void create()} />
         {failure && <FailureCard failure={failure} testID="team-create-failure" />}
       </Card>
       <Card testID="team-join-card">
-        <Txt style={{ fontWeight: '800' }}>Join with an invite</Txt>
-        <Field testID="team-join-input" label="Paste the invite link" value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} />
-        <Btn testID="team-join" small label="Open invite" disabled={pasted.trim() === ''} onPress={() => router.push(`/team-invite/${encodeURIComponent(tokenFromInput(pasted))}`)} />
+        <Txt style={{ fontWeight: '800' }}>{t('community.teamsScreen.joinWithAnInvite')}</Txt>
+        <Field testID="team-join-input" label={t('community.teamsScreen.pasteTheInviteLink')} value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} />
+        <Btn testID="team-join" small label={t('community.teamsScreen.openInvite')} disabled={pasted.trim() === ''} onPress={() => router.push(`/team-invite/${encodeURIComponent(tokenFromInput(pasted))}`)} />
       </Card>
     </CommunityFrame>
   );

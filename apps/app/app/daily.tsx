@@ -1,3 +1,3 @@
-import { DailyScreen } from '../features/engagement/DailyScreen';
+import { communityScreen } from '../features/community/lazy';
 
-export default DailyScreen;
+export default communityScreen('DailyScreen');

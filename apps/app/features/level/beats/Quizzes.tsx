@@ -4,6 +4,7 @@ import { gradeQuiz, gradeSequence, gradeSort, shuffledOrder } from '../scoring';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Btn, Card, Txt } from '../../ui/kit';
 import { C } from '../../ui/theme';
+import { t } from '../../i18n';
 
 type Of<T extends Beat['type']> = Extract<Beat, { type: T }>;
 interface Props<T extends Beat['type']> {
@@ -23,7 +24,7 @@ const Shell = ({ children, footer }: { children: React.ReactNode; footer: React.
 function Feedback({ ok, text }: { ok: boolean; text: string }) {
   return (
     <Card style={{ backgroundColor: ok ? '#E6F6EC' : '#FDE4E1' }}>
-      <Txt style={{ fontWeight: '800', color: ok ? C.goodDark : C.badDark }}>{ok ? 'Right' : 'Not quite'}</Txt>
+      <Txt style={{ fontWeight: '800', color: ok ? C.goodDark : C.badDark }}>{ok ? t('level.quizzes.right') : t('level.quizzes.notQuite')}</Txt>
       <Txt style={{ lineHeight: 23 }}>{text}</Txt>
     </Card>
   );
@@ -34,9 +35,9 @@ export function Gremlin({ beat, onAdvance }: Props<'gremlinAttack'>) {
   const [picked, setPicked] = useState<number | null>(null);
   const ok = picked !== null && beat.options[picked]!.correct;
   return (
-    <Shell footer={picked !== null && <Btn testID="advance" label="Continue" onPress={onAdvance} />}>
+    <Shell footer={picked !== null && <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />}>
       <Card style={{ borderBottomColor: C.bad }}>
-        <Txt style={{ fontWeight: '800', color: C.badDark, fontSize: 13 }}>GREMLIN ATTACK</Txt>
+        <Txt style={{ fontWeight: '800', color: C.badDark, fontSize: 13 }}>{t('level.quizzes.gremlinAttack')}</Txt>
         <Txt style={{ fontSize: 18, lineHeight: 26 }}>{beat.event}</Txt>
       </Card>
       <Txt style={{ fontSize: 20, fontWeight: '700' }}>{beat.question}</Txt>
@@ -59,21 +60,21 @@ export function Gremlin({ beat, onAdvance }: Props<'gremlinAttack'>) {
 export function Tradeoff({ beat, onAdvance }: Props<'tradeoffDuel'>) {
   const [picked, setPicked] = useState<number | null>(null);
   return (
-    <Shell footer={picked !== null && <Btn testID="advance" label="Continue" onPress={onAdvance} />}>
+    <Shell footer={picked !== null && <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />}>
       <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.prompt}</Txt>
       {beat.options.map((o, i) => (
         <Card key={i} style={picked === i ? { borderBottomColor: C.primary } : undefined}>
           <Txt style={{ fontSize: 18, fontWeight: '800' }}>{o.label}</Txt>
           {o.pros.map((p, j) => (
-            <Txt key={`p${j}`} style={{ color: C.goodDark }}>{`Pro: ${p}`}</Txt>
+            <Txt key={`p${j}`} style={{ color: C.goodDark }}>{t('level.quizzes.pro', { p })}</Txt>
           ))}
           {o.cons.map((p, j) => (
-            <Txt key={`c${j}`} style={{ color: C.badDark }}>{`Con: ${p}`}</Txt>
+            <Txt key={`c${j}`} style={{ color: C.badDark }}>{t('level.quizzes.con', { p })}</Txt>
           ))}
-          <Btn testID={`duel-${i}`} small label={picked === i ? 'Chosen' : 'Choose this'} tone={picked === i ? 'primary' : 'sand'} disabled={picked !== null} onPress={() => setPicked(i)} />
+          <Btn testID={`duel-${i}`} small label={picked === i ? t('level.quizzes.chosen') : t('level.quizzes.chooseThis')} tone={picked === i ? 'primary' : 'sand'} disabled={picked !== null} onPress={() => setPicked(i)} />
         </Card>
       ))}
-      {picked !== null && <Feedback ok={picked === beat.bestOption} text={`Best here: ${beat.options[beat.bestOption]!.label}. ${beat.explanation}`} />}
+      {picked !== null && <Feedback ok={picked === beat.bestOption} text={t('level.quizzes.bestHere', { label: beat.options[beat.bestOption]!.label, explanation: beat.explanation })} />}
     </Shell>
   );
 }
@@ -93,13 +94,13 @@ export function Quiz({ beat, onAdvance, onAnswer }: Props<'quiz'>) {
     onAnswer?.(correct);
   };
   const footer = !answered ? null : ok ? (
-    <Btn testID="advance" label="Continue" onPress={onAdvance} />
+    <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />
   ) : (
-    <Btn testID="retry" label="Try again" tone="dark" onPress={() => setPicked(null)} />
+    <Btn testID="retry" label={t('level.quizzes.tryAgain')} tone="dark" onPress={() => setPicked(null)} />
   );
   return (
     <Shell footer={footer}>
-      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>QUICK QUESTION</Txt>
+      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.quizzes.quickQuestion')}</Txt>
       <Txt testID="quiz-question" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.question}</Txt>
       {beat.choices.map((c, i) => {
         const isRight = ok && i === beat.answerIndex;
@@ -117,7 +118,7 @@ export function Quiz({ beat, onAdvance, onAnswer }: Props<'quiz'>) {
       })}
       {answered && (
         <View testID="quiz-feedback">
-          <Feedback ok={ok} text={ok ? beat.explanation : `That one is not it. ${beat.explanation}`} />
+          <Feedback ok={ok} text={ok ? beat.explanation : t('level.quizzes.thatOneIsNotIt', { explanation: beat.explanation })} />
         </View>
       )}
     </Shell>
@@ -161,18 +162,18 @@ export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
   };
   const rightCount = result?.filter(Boolean).length ?? 0;
   const footer = solved ? (
-    <Btn testID="advance" label="Continue" onPress={onAdvance} />
+    <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />
   ) : result ? (
-    <Btn testID="retry" label="Try again" tone="dark" onPress={retry} />
+    <Btn testID="retry" label={t('level.quizzes.tryAgain')} tone="dark" onPress={retry} />
   ) : (
-    <Btn testID="check" label="Check" disabled={!done} onPress={check} />
+    <Btn testID="check" label={t('level.quizzes.check')} disabled={!done} onPress={check} />
   );
 
   return (
     <Shell footer={footer}>
-      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>SORT IT</Txt>
+      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.quizzes.sortIt')}</Txt>
       <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.prompt}</Txt>
-      {!result && <Txt style={{ color: C.sub }}>{selected === null ? 'Tap an item, then tap the bucket it belongs in.' : 'Now tap a bucket.'}</Txt>}
+      {!result && <Txt style={{ color: C.sub }}>{selected === null ? t('level.quizzes.tapAnItemThenTap') : t('level.quizzes.nowTapABucket')}</Txt>}
 
       {inPool.length > 0 && (
         <View testID="sort-pool" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -198,7 +199,7 @@ export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
             key={b}
             testID={`sort-bucket-${bi}`}
             accessibilityRole="button"
-            accessibilityLabel={`Bucket ${b}`}
+            accessibilityLabel={t('level.quizzes.bucket', { b })}
             onPress={() => place(b)}
             style={{
               borderRadius: 16,
@@ -240,8 +241,8 @@ export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
             ok={solved}
             text={
               solved
-                ? `Every item is in the right bucket. ${beat.items.map((it) => `${it.text}: ${it.bucket}`).join('. ')}.`
-                : `${rightCount} of ${beat.items.length} are right. The ones marked "Not here" go back to the pool so you can try them again.`
+                ? t('level.quizzes.everyItemIsInThe', { v1: beat.items.map((it) => `${it.text}: ${it.bucket}`).join('. ') })
+                : t('level.quizzes.ofAreRightTheOnes', { rightCount, length: beat.items.length })
             }
           />
         </View>
@@ -273,22 +274,22 @@ export function SequenceIt({ beat, onAdvance, onAnswer }: Props<'sequenceIt'>) {
     setResult(null);
   };
   const footer = solved ? (
-    <Btn testID="advance" label="Continue" onPress={onAdvance} />
+    <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />
   ) : result ? (
-    <Btn testID="retry" label="Try again" tone="dark" onPress={retry} />
+    <Btn testID="retry" label={t('level.quizzes.tryAgain')} tone="dark" onPress={retry} />
   ) : (
-    <Btn testID="check" label="Check" disabled={!full} onPress={check} />
+    <Btn testID="check" label={t('level.quizzes.check')} disabled={!full} onPress={check} />
   );
 
   return (
     <Shell footer={footer}>
-      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>SEQUENCE IT</Txt>
+      <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.quizzes.sequenceIt')}</Txt>
       <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.prompt}</Txt>
-      {!result && <Txt style={{ color: C.sub }}>Tap the steps in the order they happen.</Txt>}
+      {!result && <Txt style={{ color: C.sub }}>{t('level.quizzes.tapTheStepsInThe')}</Txt>}
 
       <Card testID="sequence-order" style={{ gap: 8, minHeight: 64 }}>
-        <Txt style={{ fontWeight: '800' }}>Your order</Txt>
-        {order.length === 0 && <Txt style={{ color: C.sub }}>Nothing yet.</Txt>}
+        <Txt style={{ fontWeight: '800' }}>{t('level.quizzes.yourOrder')}</Txt>
+        {order.length === 0 && <Txt style={{ color: C.sub }}>{t('level.quizzes.nothingYet')}</Txt>}
         {order.map((step, pos) => {
           const verdict = result ? (result[pos] ? 'right' : 'wrong') : null;
           return (
@@ -299,11 +300,11 @@ export function SequenceIt({ beat, onAdvance, onAnswer }: Props<'sequenceIt'>) {
             >
               <Txt style={{ fontWeight: '800' }}>{`${pos + 1}.`}</Txt>
               <Txt style={{ flex: 1 }}>{beat.steps[step]}</Txt>
-              {verdict && <Txt style={{ fontWeight: '800', color: verdict === 'right' ? C.goodDark : C.badDark }}>{verdict === 'right' ? 'Right' : 'Not here'}</Txt>}
+              {verdict && <Txt style={{ fontWeight: '800', color: verdict === 'right' ? C.goodDark : C.badDark }}>{verdict === 'right' ? t('level.quizzes.right') : t('level.quizzes.notHere')}</Txt>}
             </View>
           );
         })}
-        {!result && order.length > 0 && <Btn testID="undo" small tone="sand" label="Undo" onPress={() => setOrder((o) => o.slice(0, -1))} />}
+        {!result && order.length > 0 && <Btn testID="undo" small tone="sand" label={t('level.quizzes.undo')} onPress={() => setOrder((o) => o.slice(0, -1))} />}
       </Card>
 
       {!solved && (
@@ -320,7 +321,7 @@ export function SequenceIt({ beat, onAdvance, onAnswer }: Props<'sequenceIt'>) {
         <View testID="sequence-feedback">
           <Feedback
             ok={solved}
-            text={solved ? 'Right. That is the order these steps happen in, start to finish.' : 'Some steps are in the wrong place. The first ones that are right stay, and you place the rest again.'}
+            text={solved ? t('level.quizzes.rightThatIsTheOrder') : t('level.quizzes.someStepsAreInThe')}
           />
         </View>
       )}

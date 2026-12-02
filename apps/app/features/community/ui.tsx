@@ -7,6 +7,7 @@ import { ScreenFrame } from '../engagement/ScreenFrame';
 import { Btn, Card, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import type { Attempt, FailureView } from './failure';
+import { t } from '../i18n';
 
 export { ScreenFrame as CommunityFrame };
 
@@ -47,9 +48,9 @@ export function FailureCard({ failure, onRetry, testID = 'failure' }: { failure:
     <Card testID={testID} style={{ backgroundColor: failure.kind === 'upsell' ? '#EAF1FF' : '#FFF1C2' }}>
       <Txt testID={`${testID}-message`} accessibilityLiveRegion="polite" style={{ fontWeight: '700' }}>{failure.message}</Txt>
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        {failure.kind === 'sign-in' && <Btn testID={`${testID}-sign-in`} small tone="sand" label="Go to Profile to sign in" onPress={() => router.push('/profile')} />}
-        {failure.kind === 'upsell' && <Btn testID={`${testID}-plans`} small label="See Plans" onPress={() => router.push('/plans')} />}
-        {(failure.kind === 'offline' || failure.kind === 'error') && onRetry && <Btn testID={`${testID}-retry`} small tone="sand" label="Try again" onPress={onRetry} />}
+        {failure.kind === 'sign-in' && <Btn testID={`${testID}-sign-in`} small tone="sand" label={t('community.ui.goToProfileToSign')} onPress={() => router.push('/profile')} />}
+        {failure.kind === 'upsell' && <Btn testID={`${testID}-plans`} small label={t('community.ui.seePlans')} onPress={() => router.push('/plans')} />}
+        {(failure.kind === 'offline' || failure.kind === 'error') && onRetry && <Btn testID={`${testID}-retry`} small tone="sand" label={t('community.ui.tryAgain')} onPress={onRetry} />}
       </View>
     </Card>
   );
@@ -57,7 +58,7 @@ export function FailureCard({ failure, onRetry, testID = 'failure' }: { failure:
 
 /** Shows loading, the failure card, or the loaded content. */
 export function Loader<T>({ state, onRetry, children, testID = 'loading' }: { state: Loaded<T>; onRetry?: () => void; children: (data: T) => React.ReactNode; testID?: string }) {
-  if (state.status === 'loading') return <Txt testID={testID} style={{ color: C.sub }}>Loading...</Txt>;
+  if (state.status === 'loading') return <Txt testID={testID} style={{ color: C.sub }}>{t('community.ui.loading')}</Txt>;
   if (state.status === 'failed') return <FailureCard failure={state.failure} {...(onRetry ? { onRetry } : {})} />;
   return <>{children(state.data)}</>;
 }

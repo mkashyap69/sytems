@@ -4,6 +4,8 @@ import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-sv
 import { C, FONT } from '../ui/theme';
 import { COLORS, mapViewBox, routeFor, type Layout, type LayoutNode } from './layout';
 import type { Frame } from './playback';
+import { t } from '../i18n';
+import '../../generated/i18n/ns/map';
 
 const VIEW_W = 100;
 const VIEW_H = 70;
@@ -53,7 +55,7 @@ export interface MapViewProps {
 
 /** The same live system as a flat metro map: trains per line, load rings on stations. */
 export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks, width }: MapViewProps) {
-  const [t, setT] = useState(0);
+  const [clock, setT] = useState(0);
   useEffect(() => {
     let raf = 0;
     let last = 0;
@@ -95,7 +97,7 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
   const h = (width * box.h) / VIEW_W;
   return (
     <View style={{ width, height: h }}>
-      <Svg width={width} height={h} viewBox={`0 ${box.y0} ${VIEW_W} ${box.h}`} accessibilityLabel="Transit map of the town">
+      <Svg width={width} height={h} viewBox={`0 ${box.y0} ${VIEW_W} ${box.h}`} accessibilityLabel={t('map.mapView.transitMapOfTheTown')}>
         <Rect x={0} y={box.y0} width={VIEW_W} height={box.h} fill={C.bg} />
 
         {layout.edges.map((e) => {
@@ -119,7 +121,7 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
         })}
         {layout.edges.some((e) => e.miss) && cache && db && (
           <SvgText x={(cache.mx + db.mx) / 2 + 3} y={(cache.my + db.my) / 2 - 1} fontSize={2.4} fontFamily={FONT} fill={COLORS.read}>
-            misses
+            {t('map.mapView.misses')}
           </SvgText>
         )}
 
@@ -163,7 +165,7 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
               )}
               {over && (
                 <SvgText x={n.mx} y={n.my + (above ? -13.2 : 14)} fontSize={2.3} fontWeight="700" fontFamily={FONT} fill={C.amberInk} textAnchor="middle">
-                  Overloaded
+                  {t('map.mapView.overloaded')}
                 </SvgText>
               )}
             </G>
@@ -176,7 +178,7 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
             <G key={lot.id} onPress={onLot ? () => onLot(lot.kind) : undefined} testID={`map-lot-${lot.kind}`}>
               <Circle cx={lot.mx} cy={lot.my} r={5.2} fill={active ? 'rgba(43,181,168,0.25)' : 'rgba(43,181,168,0.08)'} stroke={C.teal} strokeWidth={active ? 1.4 : 0.8} strokeDasharray="1.6 1.2" />
               <SvgText x={lot.mx} y={lot.my - 0.4} fontSize={2} fontWeight="700" fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
-                Free lot
+                {t('map.mapView.freeLot')}
               </SvgText>
               <SvgText x={lot.mx} y={lot.my + 2.3} fontSize={1.9} fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
                 {lot.plainName}
@@ -186,7 +188,7 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
         })}
 
         {trains.map((tr, i) => {
-          const p = pointAt(tr.pts, tr.offset + t * tr.speed);
+          const p = pointAt(tr.pts, tr.offset + clock * tr.speed);
           return <Rect key={i} x={p.x - 1.1} y={p.y - 1.1} width={2.2} height={2.2} rx={0.5} fill="#fff" stroke={tr.color} strokeWidth={0.7} />;
         })}
       </Svg>

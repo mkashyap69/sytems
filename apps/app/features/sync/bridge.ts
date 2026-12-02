@@ -1,6 +1,6 @@
 // A tiny seam between the progress store and sync, so the store never imports sync code (or the other way round).
 // Sync loads after first paint; events recorded before it registers are held and handed over when it does.
-import type { GameEvent } from '@stackopolis/game-core';
+import type { GameEvent } from '@stackopolis/game-core/core';
 
 type Listener = (event: GameEvent) => void;
 let listener: Listener | null = null;

@@ -8,6 +8,8 @@ import { Btn, Card, StarRow, Txt } from '../features/ui/kit';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
 import { Pressable } from 'react-native';
+import { t } from '../features/i18n';
+import '../generated/i18n/ns/path';
 
 const STATUS_LABEL = { locked: 'Locked', unlocked: 'Ready', completed: 'Completed', 'tested-out': 'Tested out' } as const;
 
@@ -28,26 +30,26 @@ export default function Path() {
   );
   return (
     <TabScreen active="path" testID="path">
-      <Txt style={styles.h1}>Path</Txt>
+      <Txt style={styles.h1}>{t('path.path')}</Txt>
       {worlds.map((w) => (
         <View key={w.id} style={{ gap: 10 }} testID={`world-${w.id}`}>
           <View style={[styles.worldHead, !w.open && { opacity: 0.6 }]}>
             <Txt style={{ fontSize: 13, fontWeight: '700', color: '#fff' }}>{w.id.toUpperCase()}</Txt>
             <Txt style={{ fontSize: 19, fontWeight: '800', color: '#fff' }}>{w.title}</Txt>
-            {!w.open && <Txt style={{ color: '#fff', fontSize: 13 }}>Finish the world before this one to open it</Txt>}
-            {w.testedOut && <Txt testID={`tested-out-${w.id}`} style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>Tested out: you showed you already know this world</Txt>}
+            {!w.open && <Txt style={{ color: '#fff', fontSize: 13 }}>{t('path.finishTheWorldBeforeThis')}</Txt>}
+            {w.testedOut && <Txt testID={`tested-out-${w.id}`} style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{t('path.testedOutYouShowedYou')}</Txt>}
           </View>
           {w.gateId && !w.testedOut && w.open && (
-            <Btn testID={`testout-world-${w.id}`} small tone="sand" label={`Test out of ${w.title}`} accessibilityHint="Takes a short quiz that can skip this whole world" onPress={() => router.push(`/gate/${w.gateId}`)} />
+            <Btn testID={`testout-world-${w.id}`} small tone="sand" label={t('path.testOutOf', { title: w.title })} accessibilityHint={t('path.takesAShortQuizThat')} onPress={() => router.push(`/gate/${w.gateId}`)} />
           )}
           {w.chapters.map((ch) => (
             <Card key={ch.id} style={{ gap: 8 }}>
               <View style={styles.between}>
                 <Txt style={{ fontWeight: '800' }}>{ch.title}</Txt>
-                <Txt style={{ fontSize: 13, color: C.sub }}>{ch.testedOut ? `Tested out, ${ch.done} of ${ch.total}` : `${ch.done} of ${ch.total}`}</Txt>
+                <Txt style={{ fontSize: 13, color: C.sub }}>{ch.testedOut ? t('path.testedOutOf', { done: ch.done, total: ch.total }) : `${ch.done} of ${ch.total}`}</Txt>
               </View>
               {ch.gateId && !ch.testedOut && ch.done < ch.total && (
-                <Btn testID={`testout-${ch.id}`} small tone="sand" label="Test out of this chapter" onPress={() => router.push(`/gate/${ch.gateId}`)} />
+                <Btn testID={`testout-${ch.id}`} small tone="sand" label={t('path.testOutOfThisChapter')} onPress={() => router.push(`/gate/${ch.gateId}`)} />
               )}
               {ch.levels.map((l) => (
                 <LevelRow key={l.id} level={l} />
@@ -75,7 +77,7 @@ function LevelRow({ level }: { level: PathLevel }) {
       style={[styles.level, !playable && { opacity: 0.5 }, level.status === 'unlocked' && { borderColor: C.primary, borderWidth: 2 }]}
     >
       <View style={[styles.mark, { backgroundColor: done ? C.good : level.status === 'unlocked' ? C.primary : C.sandDark }]}>
-        <Txt style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{done ? 'OK' : level.status === 'locked' ? '--' : 'Go'}</Txt>
+        <Txt style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{done ? t('path.ok') : level.status === 'locked' ? '--' : t('path.go')}</Txt>
       </View>
       <View style={{ flex: 1 }}>
         <Txt style={{ fontWeight: '700' }}>{level.title}</Txt>

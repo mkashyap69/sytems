@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { morningRounds, XP_PER_REVIEW, type CardState } from '@stackopolis/game-core';
+import { morningRounds, XP_PER_REVIEW, type CardState } from '@stackopolis/game-core/core';
 import { contentIndex, getConcept, useContent } from '../features/level/content';
 import { built, progress, record, usePlayer } from '../features/progress';
 import { buildQuestion, gradeAnswer, siblingsFor, type Question } from '../features/review/question';
@@ -11,8 +11,10 @@ import { Btn, Card, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
+import { t } from '../features/i18n';
+import '../generated/i18n/ns/review';
 
-const ALL_CONCEPT_IDS = Object.keys(contentIndex.concept).sort();
+const ALL_CONCEPT_IDS = [...contentIndex.conceptIds].sort();
 
 function makeQuestion(card: CardState, index: number): Question | null {
   const concept = getConcept(card.conceptId);
@@ -42,11 +44,11 @@ export default function Review() {
 
   return (
     <TabScreen active="review" testID="review">
-      <Txt style={styles.h1}>Morning Rounds</Txt>
+      <Txt style={styles.h1}>{t('review.morningRounds')}</Txt>
       {!round ? null : round.cards.length === 0 ? (
         <Card testID="review-empty">
-          <Txt style={{ fontWeight: '700' }}>Nothing to review. Come back tomorrow.</Txt>
-          <Txt style={styles.sub}>Cards from the levels you finish come back after a day, then after longer gaps.</Txt>
+          <Txt style={{ fontWeight: '700' }}>{t('review.nothingToReviewComeBack')}</Txt>
+          <Txt style={styles.sub}>{t('review.cardsFromTheLevelsYou')}</Txt>
         </Card>
       ) : (
         <Rounds roundId={round.id} cards={round.cards} />
@@ -81,9 +83,9 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
   if (done) {
     return (
       <Card testID="review-done">
-        <Txt style={{ fontSize: 20, fontWeight: '800' }}>Rounds done</Txt>
-        <Txt style={styles.sub}>{`${cards.length} ${cards.length === 1 ? 'card' : 'cards'} reviewed, +${cards.length * XP_PER_REVIEW} XP`}</Txt>
-        <Btn testID="review-home" label="Back home" tone="good" onPress={() => router.replace('/')} />
+        <Txt style={{ fontSize: 20, fontWeight: '800' }}>{t('review.roundsDone')}</Txt>
+        <Txt style={styles.sub}>{t('review.reviewedXp', { count: cards.length, xp: cards.length * XP_PER_REVIEW })}</Txt>
+        <Btn testID="review-home" label={t('review.backHome')} tone="good" onPress={() => router.replace('/')} />
       </Card>
     );
   }
@@ -109,11 +111,11 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
   };
 
   return (
-    <View style={{ gap: 12 }} testID="review-card" accessibilityLabel={`Card ${index + 1} of ${cards.length}`}>
-      <ProgressBar fraction={index / cards.length} label="Round progress" />
-      <Txt testID="review-count" style={styles.sub}>{`Card ${index + 1} of ${cards.length}`}</Txt>
+    <View style={{ gap: 12 }} testID="review-card" accessibilityLabel={t('review.cardOf', { v1: index + 1, length: cards.length })}>
+      <ProgressBar fraction={index / cards.length} label={t('review.roundProgress')} />
+      <Txt testID="review-count" style={styles.sub}>{t('review.cardOf', { v1: index + 1, length: cards.length })}</Txt>
       <Card>
-        <Txt style={styles.sub}>{q.mode === 'choice' ? 'Which idea is this?' : 'Do you remember the real term for this?'}</Txt>
+        <Txt style={styles.sub}>{q.mode === 'choice' ? t('review.whichIdeaIsThis') : t('review.doYouRememberTheReal')}</Txt>
         <Txt testID="review-prompt" style={{ fontSize: 19, lineHeight: 27, fontWeight: '600' }}>{q.prompt}</Txt>
       </Card>
 
@@ -136,7 +138,7 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
       {q.mode === 'recall' && !answer && !revealed && (
         <Btn
           testID="review-reveal"
-          label="Show the real term"
+          label={t('review.showTheRealTerm')}
           onPress={() => {
             responseMs.current = Date.now() - shownAt.current;
             setRevealed(true);
@@ -146,13 +148,13 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
       {q.mode === 'recall' && revealed && !answer && (
         <View style={{ gap: 10 }}>
           <Card style={{ backgroundColor: '#EEF3FF' }}>
-            <Txt style={styles.sub}>The real term</Txt>
+            <Txt style={styles.sub}>{t('review.theRealTerm')}</Txt>
             <Txt testID="review-term" style={{ fontSize: 20, fontWeight: '800' }}>{q.term}</Txt>
           </Card>
-          <Txt style={styles.sub}>Did you have it?</Txt>
+          <Txt style={styles.sub}>{t('review.didYouHaveIt')}</Txt>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Btn testID="review-recall" label="Recall" tone="good" style={{ flex: 1 }} onPress={() => grade(true, null)} />
-            <Btn testID="review-forgot" label="Forgot" tone="sand" style={{ flex: 1 }} onPress={() => grade(false, null)} />
+            <Btn testID="review-recall" label={t('review.recall')} tone="good" style={{ flex: 1 }} onPress={() => grade(true, null)} />
+            <Btn testID="review-forgot" label={t('review.forgot')} tone="sand" style={{ flex: 1 }} onPress={() => grade(false, null)} />
           </View>
         </View>
       )}
@@ -160,10 +162,10 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
       {answer && (
         <View style={{ gap: 10 }}>
           <Card style={{ backgroundColor: answer.correct ? '#E6F6EC' : '#FDE4E1' }}>
-            <Txt testID="review-feedback" style={{ fontWeight: '800' }}>{answer.correct ? 'Right' : 'Not this time'}</Txt>
-            <Txt testID="review-reveal-term">{`The real term: ${q.term}`}</Txt>
+            <Txt testID="review-feedback" style={{ fontWeight: '800' }}>{answer.correct ? t('review.right') : t('review.notThisTime')}</Txt>
+            <Txt testID="review-reveal-term">{t('review.theRealTerm2', { term: q.term })}</Txt>
           </Card>
-          <Btn testID="review-next" label={index + 1 >= cards.length ? 'Finish' : 'Next card'} onPress={next} />
+          <Btn testID="review-next" label={index + 1 >= cards.length ? t('review.finish') : t('review.nextCard')} onPress={next} />
         </View>
       )}
     </View>

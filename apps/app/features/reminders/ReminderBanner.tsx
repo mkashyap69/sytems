@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Btn, Card, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { useReminderBanner } from './runtime';
+import { t } from '../i18n';
 
 export function ReminderBanner() {
   const router = useRouter();
@@ -14,8 +15,8 @@ export function ReminderBanner() {
       <Txt accessibilityLiveRegion="polite" style={{ fontWeight: '800' }}>{banner.title}</Txt>
       <Txt style={{ fontSize: 14, color: C.sub }}>{banner.body}</Txt>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Btn testID="reminder-dismiss" small tone="sand" label="Not now" onPress={dismiss} />
-        {banner.kind === 'review-due' && <Btn testID="reminder-go" small label="Review" onPress={() => router.replace('/review')} />}
+        <Btn testID="reminder-dismiss" small tone="sand" label={t('services.reminderBanner.notNow')} onPress={dismiss} />
+        {banner.kind === 'review-due' && <Btn testID="reminder-go" small label={t('services.reminderBanner.review')} onPress={() => router.replace('/review')} />}
       </View>
     </Card>
   );

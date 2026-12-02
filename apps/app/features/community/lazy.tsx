@@ -2,6 +2,7 @@
 // whole community UI loads as one async chunk and none of it lands in the first-paint bundle.
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Text, View } from 'react-native';
+import { t } from '../i18n';
 
 type Chunk = typeof import('./index');
 
@@ -11,7 +12,7 @@ const load = (): Promise<Chunk> => (pending ??= import('./index'));
 function Loading() {
   return (
     <View testID="community-loading" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4EFE6' }}>
-      <Text style={{ color: '#5B5963', fontSize: 14 }}>Loading...</Text>
+      <Text style={{ color: '#5B5963', fontSize: 14 }}>{t('community.lazy.loading')}</Text>
     </View>
   );
 }
@@ -36,6 +37,18 @@ export function SaveDesign(props: SaveProps) {
   return (
     <Suspense fallback={null}>
       <InnerSave {...props} />
+    </Suspense>
+  );
+}
+
+const InnerShare = lazy(() => load().then((m) => ({ default: m.ShareCard })));
+type ShareProps = React.ComponentProps<Chunk['ShareCard']>;
+
+/** A share card, loaded when it is first shown. */
+export function ShareCard(props: ShareProps) {
+  return (
+    <Suspense fallback={null}>
+      <InnerShare {...props} />
     </Suspense>
   );
 }

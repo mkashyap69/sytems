@@ -8,6 +8,7 @@ import { SaveDesign } from '../../community/lazy';
 import { Btn } from '../../ui/kit';
 import { getLevelTitle } from '../content';
 import type { Stars } from '../reducer';
+import { t } from '../../i18n';
 
 interface Props {
   beat: BuildBeat;
@@ -47,12 +48,12 @@ export function Build({ beat, levelId, onResult, onAdvance }: Props) {
       renderResultActions={(run, tryAgain) => (
         <>
           {run.evaluation.passed ? (
-            <Btn testID="continue" tone="good" label="Continue" onPress={onAdvance} />
+            <Btn testID="continue" tone="good" label={t('level.build.continue')} onPress={onAdvance} />
           ) : (
-            <Btn testID="try-again" label="Try again" onPress={tryAgain} />
+            <Btn testID="try-again" label={t('level.build.tryAgain')} onPress={tryAgain} />
           )}
-          {run.evaluation.passed && <Btn small tone="sand" testID="run-again" label="Adjust and run again" onPress={tryAgain} />}
-          {run.evaluation.passed && levelId && <SaveDesign run={run} levelId={levelId} defaultTitle={`${getLevelTitle(levelId) ?? 'Level'} (my design)`.slice(0, 80)} openLabel="Save this design" testIDPrefix="level-save" />}
+          {run.evaluation.passed && <Btn small tone="sand" testID="run-again" label={t('level.build.adjustAndRunAgain')} onPress={tryAgain} />}
+          {run.evaluation.passed && levelId && <SaveDesign run={run} levelId={levelId} defaultTitle={`${getLevelTitle(levelId) ?? 'Level'} (my design)`.slice(0, 80)} openLabel={t('level.build.saveThisDesign')} testIDPrefix="level-save" />}
         </>
       )}
     />

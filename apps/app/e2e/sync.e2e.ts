@@ -179,6 +179,9 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
       [...repo.events.values()].some((r) => r.event.type === 'DailyGoalChanged' && (r.event as { dailyGoalMinutes?: number }).dailyGoalMinutes === 15),
     );
     expect(allSentIds().length).toBeGreaterThan(afterGoal);
+    // Reloading the instant the server has the event can beat the client recording the acknowledgement, which would resend the
+    // event on purpose (the server ignores repeats). Wait for the client to show nothing pending before the next start.
+    await until('goal change acknowledged', async () => /^Synced/.test(await tid('sync-status').innerText()));
     await page.reload({ waitUntil: 'load' });
     await tid('sync-status').waitFor();
     await new Promise((r) => setTimeout(r, 1500));

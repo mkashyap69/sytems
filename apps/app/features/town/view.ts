@@ -1,5 +1,5 @@
 // Glue between the player's state and the pure Town layout. No React.
-import { conceptMastery, levelStatuses, nextLevel, type Curriculum, type PlayerState } from '@stackopolis/game-core';
+import { conceptMastery, levelStatuses, nextLevel, type Curriculum, type PlayerState } from '@stackopolis/game-core/core';
 import { MASTERY_ORDER } from '../progress/viewModels';
 import { layoutTown, type TownLayout } from './layout';
 
