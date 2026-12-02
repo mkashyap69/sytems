@@ -1,0 +1,261 @@
+[
+  {
+    "step": 1,
+    "title": "First launch and onboarding (hook, why, goal, placement, reminder)",
+    "route": "/",
+    "status": "pass",
+    "note": "6 placement questions"
+  },
+  {
+    "step": 2,
+    "title": "First level played to completion (story, pictures, sequence, gremlin, duel)",
+    "route": "/level/w0.order-slip",
+    "status": "pass",
+    "note": "+50 XP, 3 of 3 stars"
+  },
+  {
+    "step": 3,
+    "title": "Build level: place the ready shelf, run it, see the result and stars",
+    "route": "/level/w1.ready-shelf",
+    "status": "pass",
+    "note": "fail then pass, 2 of 3 stars"
+  },
+  {
+    "step": 4,
+    "title": "Home: streak, daily goal, XP, next level, due reviews",
+    "route": "/",
+    "status": "pass",
+    "note": "streak 1, Goal met: 90 XP today"
+  },
+  {
+    "step": 5,
+    "title": "Town: 3D view (or its low-power fallback) and the lit buildings",
+    "route": "/town",
+    "status": "pass",
+    "note": "flat town map (fallback)"
+  },
+  {
+    "step": 6,
+    "title": "Map view: the same system as a flat metro map",
+    "route": "/map",
+    "status": "pass",
+    "note": "5 stops on the map"
+  },
+  {
+    "step": 7,
+    "title": "Path: finished levels are marked, the next one is ready",
+    "route": "/path",
+    "status": "pass",
+    "note": "both finished levels show Completed"
+  },
+  {
+    "step": 8,
+    "title": "Nightly session: Start session runs the focus timer",
+    "route": "/",
+    "status": "pass",
+    "note": "Session time left 11:58"
+  },
+  {
+    "step": 9,
+    "title": "Daily Incident: play today's puzzle, post the score, see the leaderboard",
+    "route": "/daily",
+    "status": "pass",
+    "note": "Your rank: #2"
+  },
+  {
+    "step": 10,
+    "title": "Achievements: unlocked ones with dates and Bytes",
+    "route": "/achievements",
+    "status": "pass",
+    "note": "3 of 21 unlocked"
+  },
+  {
+    "step": 11,
+    "title": "Shop: buy and equip a hat with Bytes",
+    "route": "/shop",
+    "status": "pass",
+    "note": "added 9 past practice days to have Bytes to spend; beret bought for 40 Bytes (130 to 90) and equipped"
+  },
+  {
+    "step": 12,
+    "title": "Leagues: opt in, standings with eight other players",
+    "route": "/leagues",
+    "status": "pass",
+    "note": "Localhost league, Rank 5"
+  },
+  {
+    "step": 13,
+    "title": "Sign in (fake): save progress with email, sync status says Synced",
+    "route": "/profile",
+    "status": "pass",
+    "note": "450 XP in total; 11/47"
+  },
+  {
+    "step": 14,
+    "title": "Second device: a fresh browser signs in and shows the same progress",
+    "route": "/profile",
+    "status": "pass",
+    "note": "device two shows 450 XP in total and the same levels"
+  },
+  {
+    "step": 15,
+    "title": "Interview Dojo: Seven Doors drill with scorecard and model answers",
+    "route": "/dojo",
+    "status": "pass",
+    "note": "readiness 71%: Getting ready"
+  },
+  {
+    "step": 16,
+    "title": "Estimation gym: log-scale guesses with feedback",
+    "route": "/dojo",
+    "status": "pass",
+    "note": "2 of 3 in the right range."
+  },
+  {
+    "step": 17,
+    "title": "Fast-Track Gate: test out of World 0",
+    "route": "/path",
+    "status": "pass",
+    "note": "passed with 100%, W0 marked tested out"
+  },
+  {
+    "step": 18,
+    "title": "AI: Teach Pip explanation graded (checked on the API; the app has no screen for it yet)",
+    "route": "/ai/teach-pip",
+    "status": "pass",
+    "note": "score 0.8, 4 of 5 criteria met"
+  },
+  {
+    "step": 19,
+    "title": "AI: build hint (checked on the API; the in-app Hint button uses authored hints)",
+    "route": "/ai/hint",
+    "status": "pass",
+    "note": "Look at where the slow orders wait. A ready shelf (a cache) between the kitchen and the storeroom co"
+  },
+  {
+    "step": 20,
+    "title": "AI: mock interview with Wren through to the scorecard",
+    "route": "/dojo/interview/url-shortener",
+    "status": "pass",
+    "note": "scorecard: 64%: Getting ready"
+  },
+  {
+    "step": 21,
+    "title": "Interview Sprint as a free player: the Pro upsell, no planner",
+    "route": "/sprint",
+    "status": "pass",
+    "note": "upsell shown, planner hidden"
+  },
+  {
+    "step": 22,
+    "title": "Grant Pro through the mock, then plan a 7-day Sprint",
+    "route": "/sprint",
+    "status": "pass",
+    "note": "6 days to go; Interview readiness: 38%"
+  },
+  {
+    "step": 23,
+    "title": "Plans: shows the player has Pro",
+    "route": "/plans",
+    "status": "pass",
+    "note": "You have Stackopolis Pro"
+  },
+  {
+    "step": 24,
+    "title": "Community and gallery: browse seeded designs and share one",
+    "route": "/gallery",
+    "status": "pass",
+    "note": "2 designs; shared as /shared/lmu6y0PHFhEJAgoxQWauBs..."
+  },
+  {
+    "step": 25,
+    "title": "Open a design shared by another player and remix it",
+    "route": "/shared/demo-shared-design-maya-0001",
+    "status": "pass",
+    "note": "remix opened in the sandbox, crediting Maya"
+  },
+  {
+    "step": 26,
+    "title": "Sandbox on a phone screen: build, test against a scenario and save to the gallery",
+    "route": "/sandbox",
+    "status": "pass",
+    "note": "320 per month, slowest orders 2000 ms, 33.3% failed"
+  },
+  {
+    "step": 27,
+    "title": "Sandbox on a tall screen (390x1500): the same build, test and save",
+    "route": "/sandbox",
+    "status": "pass",
+    "note": "320 per month, slowest orders 2000 ms, 33.3% failed"
+  },
+  {
+    "step": 28,
+    "title": "Seasonal event: play Winter Rush, post, see the leaderboard",
+    "route": "/events",
+    "status": "pass",
+    "note": "on the board"
+  },
+  {
+    "step": 29,
+    "title": "Friends: a friend is listed, a request is accepted, my friend code shows",
+    "route": "/friends",
+    "status": "pass",
+    "note": "Maya listed; accepted a request from Noor"
+  },
+  {
+    "step": 30,
+    "title": "Teams: create a team, invite needs a plan, then an invite link",
+    "route": "/teams",
+    "status": "pass",
+    "note": "invite refused without a plan, then a one-time link after the team plan"
+  },
+  {
+    "step": 31,
+    "title": "Profile: switch the language to Spanish and back",
+    "route": "/profile",
+    "status": "pass",
+    "note": "Shop button read \"Tienda\" in Spanish"
+  },
+  {
+    "step": 32,
+    "title": "Morning Rounds: two days later, cards are due and get reviewed",
+    "route": "/review",
+    "status": "pass",
+    "note": "8 cards reviewed"
+  },
+  {
+    "step": 33,
+    "title": "Your data: export a JSON file, then delete the account",
+    "route": "/your-data",
+    "status": "pass",
+    "note": "exported 5 designs and the progress log; account deleted"
+  },
+  {
+    "step": 34,
+    "title": "Desktop: Home and Town",
+    "route": "/",
+    "status": "pass",
+    "note": "Home and Town load at 1280x800"
+  },
+  {
+    "step": 35,
+    "title": "Desktop: Path and Interview Dojo",
+    "route": "/path",
+    "status": "pass",
+    "note": "Path and Dojo load"
+  },
+  {
+    "step": 36,
+    "title": "Desktop: Community hub, Plans and Events",
+    "route": "/community",
+    "status": "pass",
+    "note": "Community, Plans and Events load"
+  },
+  {
+    "step": 37,
+    "title": "No unexpected console errors or page errors during the journey",
+    "route": "*",
+    "status": "pass",
+    "note": ""
+  }
+]

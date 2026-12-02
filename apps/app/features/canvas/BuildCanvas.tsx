@@ -1,7 +1,7 @@
 import type { Evaluation, Graph, GraphSpec, SimResult } from '@stackopolis/sim-engine';
 import { useEngine, type Engine } from '../engine/load';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { PipMood } from '../characters/pipFaces';
 import { LazyCityScene as CityScene } from '../city/LazyCityScene';
 import { kindDef } from './kinds';
@@ -60,6 +60,10 @@ type ViewKind = 'city' | 'map' | 'list';
 
 export function BuildCanvas({ starter, palette, prompt, hints = [], execute, missing: missingFor, allowHard = true, seed, onResult, renderResultActions }: BuildCanvasProps) {
   const engine = useEngine();
+  const win = useWindowDimensions();
+  // Many parts, or a narrow screen: the palette is one scrolling strip so the town keeps room.
+  const compactPalette = palette.length > 5 || (win.width < 500 && palette.length > 3);
+  const minViewH = Math.round(win.height * 0.4);
   const [canvas, setCanvas] = useState<CanvasState>(() => createSeeded(starter, palette, seed));
   const [view, setView] = useState<ViewKind>('city');
   const [selected, setSelected] = useState<string | null>(null);
@@ -225,13 +229,13 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 6 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 6, flexShrink: 1 }}>
         <Txt style={{ fontSize: 15, lineHeight: 21 }} testID="build-prompt">{prompt}</Txt>
         {!hard && hint >= 0 && hints[hint] !== undefined && <Txt style={{ fontSize: 14, color: C.sub }} testID="hint">{t('canvas.buildCanvas.hint', { v1: hints[hint] })}</Txt>}
       </View>
 
       <View
-        style={{ flex: 1, backgroundColor: view === 'city' ? '#DDEBF2' : C.bg, overflow: 'hidden' }}
+        style={{ flex: 1, flexShrink: 0, minHeight: minViewH, backgroundColor: view === 'city' ? '#DDEBF2' : C.bg, overflow: 'hidden' }}
         onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         onTouchStart={(e) => {
           if (Platform.OS !== 'web') return; // native: CityScene owns the touch camera and the pinch to Map
@@ -318,11 +322,17 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
       </View>
 
       {phase === 'build' && (
-        <View style={{ padding: 12, gap: 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>
+        <View style={{ padding: 12, gap: compactPalette ? 6 : 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>
           {view !== 'list' && (
             <>
               <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub }}>{t('canvas.buildCanvas.palette')}</Txt>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <ScrollView
+                horizontal={compactPalette}
+                testID="palette-strip"
+                showsHorizontalScrollIndicator={false}
+                style={compactPalette ? { flexGrow: 0 } : undefined}
+                contentContainerStyle={compactPalette ? { gap: 8, paddingRight: 8 } : { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+              >
                 {palette.map((k) => {
                   const d = kindDef(k);
                   const full = spec.nodes.filter((n) => n.kind === k).length >= MAX_PER_KIND;
@@ -344,7 +354,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
                     />
                   );
                 })}
-              </View>
+              </ScrollView>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 {selected && <Btn testID="place-here" small tone="good" label={t('canvas.buildCanvas.place', { plain: kindDef(selected).plain })} onPress={place} />}
                 <Btn
