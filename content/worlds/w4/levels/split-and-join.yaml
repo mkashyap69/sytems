@@ -1,0 +1,121 @@
+kind: level
+id: w4.split-and-join
+order: 2
+world: w4
+chapter: tables-and-relations
+title: "Split and join"
+plainTitle: "Normalization, joins and when to copy on purpose"
+concepts: [normalization, sql-joins]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Bo moved house. I fixed the address on 38 orders. The 39th was missed, so now the same Bo lives in two places."
+      - speaker: Wren
+        text: "When one fact is written in many places, the places drift apart. Write each fact once, and join the pages when you need them together."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "If Bo's address is on every order, changing it means finding every order. Miss one and the ledger disagrees with itself."
+      - plain: "So keep the address once, on Bo's customer line. Each order holds only Bo's number."
+      - plain: "Tidy rule one: one value per cell. 'Lemon, mint, ice' in a single cell cannot be counted or searched cleanly. Give each item its own line."
+      - plain: "Tidy rule two and three: every column must describe the whole line's number, and nothing but that number."
+      - plain: "To read an order with Bo's name, ask the clerk to match the pages by number. That is a join."
+      - plain: "Sometimes a copy is wise. A receipt should keep the price and name as they were that day, even if they change later."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Splitting facts so each is written once is tidying the ledger."
+        reveal:
+          term: tidy-ledger
+          definition: "Normalization organizes tables so each fact is stored once. 1NF: one value per cell. 2NF: every column depends on the whole key. 3NF: columns depend on the key and nothing but the key."
+      - plain: "Matching two pages by their numbers is matching by number."
+        reveal:
+          term: match-by-number
+          definition: "A join combines rows from two tables where their keys match. An INNER JOIN keeps only rows that match on both sides."
+      - plain: "A match that keeps every line from the left page, even with no partner, is keeping all the left lines."
+        reveal:
+          term: keep-all-left-lines
+          definition: "A LEFT JOIN keeps every row from the left table, and fills the right side with NULL where nothing matches."
+      - plain: "Copying a fact on purpose to avoid a match is a deliberate copy."
+        reveal:
+          term: deliberate-copy
+          definition: "Denormalization stores redundant data to make reads cheaper or to keep history. The cost is that every copy must be kept in step or accepted as a snapshot."
+  - beat: play
+    type: spotTheFlaw
+    title: "Vex's order table"
+    prompt: "Vex designed the Orders and Customers pages and says they are perfectly tidy. Tap the three columns that break the tidy rules."
+    vexSays: "Everything is on one line, so no joins, no waiting. What could go wrong?"
+    settings:
+      - { id: items-cell, label: "Orders: items", value: "'lemonade, mint, ice' all in one cell" }
+      - { id: address-on-order, label: "Orders: customer_address", value: "Copied onto every order line" }
+      - { id: zip-and-city, label: "Customers: zip_code and city", value: "Both stored on each customer; the city follows from the zip code" }
+      - { id: order-number, label: "Orders: order_id", value: "Unique number, the primary key" }
+      - { id: unit-price, label: "Order lines: unit_price", value: "The price on the day of sale, copied from the menu" }
+      - { id: created-at, label: "Orders: created_at", value: "The time the order was placed" }
+    flaws:
+      - id: list-in-cell
+        kind: other
+        target: { setting: items-cell }
+        plain: "You cannot count or search the items cleanly, and adding one means rewriting the whole cell."
+        real: "Breaks first normal form"
+        explanation: "A cell should hold one value. A list hides several facts in one place."
+        fix: "Give each item its own row in an order_items table, pointing at the order's number."
+      - id: repeated-address
+        kind: other
+        target: { setting: address-on-order }
+        plain: "Bo moves, and old orders still show the old address, or half of them get updated."
+        real: "Update anomaly: one fact stored in many rows"
+        explanation: "The address belongs to the customer, not to each order."
+        fix: "Keep the address once on the Customers page and join when needed."
+      - id: city-from-zip
+        kind: other
+        target: { setting: zip-and-city }
+        plain: "Change a zip code and forget the city, and the line says something impossible."
+        real: "Breaks third normal form (a transitive dependency)"
+        explanation: "The city depends on the zip code, not directly on the customer, so two columns can disagree."
+        fix: "Put zip codes in their own small table with the city, or store just the zip code."
+    decoys:
+      - target: { setting: order-number }
+        explanation: "Fine. A unique, stable primary key is exactly what a tidy table has."
+      - target: { setting: unit-price }
+        explanation: "Fine, and deliberate. A receipt must keep the price that was true on the day, so this copy is a snapshot, not a mistake."
+      - target: { setting: created-at }
+        explanation: "Fine. It describes the order itself and nothing else."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Mayor asks for a list of every customer with their order count. The report joins Customers to Orders with an INNER JOIN. It shows 4,100 customers, but the Customers page holds 5,000."
+    question: "Why are 900 customers missing, and what fixes it?"
+    options:
+      - text: "They never ordered, so no order matched. An INNER JOIN drops them. Use a LEFT JOIN from Customers, and count orders as zero."
+        correct: true
+      - text: "The join ran too fast and skipped some rows."
+        correct: false
+      - text: "Those customers were deleted when the join ran."
+        correct: false
+    explanation: "An inner join keeps only matches. Customers with no orders have no partner, so they vanish. A left join keeps all the left rows and fills the missing side with NULL. Always ask which side of a join must keep all its rows."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The receipt page is opened 2,000 times a second and joins four tables for a customer's name and item names. Keep it fully tidy, or copy the names onto the order at purchase time?"
+    options:
+      - label: "Stay fully tidy and join every time"
+        pros: ["Each fact lives in one place, so edits are simple", "No copies to keep in step"]
+        cons: ["Four joins on every hot read", "A renamed item would change old receipts"]
+      - label: "Copy names onto the order when it is placed"
+        pros: ["One row read per receipt, with no joins", "Old receipts keep what was true that day"]
+        cons: ["Names are stored in many places", "A typo in the source is not fixed in old copies"]
+    bestOption: 1
+    explanation: "Start tidy: it is safer and easier to change. Copy on purpose when a read is hot or when history matters, as it does for receipts. The cost of a copy is that you decide who keeps it in step, or declare it a snapshot that never changes."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Write each fact once. One value per cell, columns that depend on the whole key and nothing else."
+      - "A join puts pages back together: INNER keeps matches only, LEFT keeps every left line."
+      - "Copy data on purpose when reads are hot or history matters, and own the cost."
+    interviewCard:
+      question: "What is normalization, and when would you denormalize?"
+      answer: "Normalization removes redundancy so each fact is stored once and updates cannot contradict themselves. 1NF is atomic values, one per cell. 2NF removes columns that depend on only part of a composite key. 3NF removes columns that depend on another non-key column, so every column depends on the key, the whole key and nothing but the key. The benefit is correct updates with no update, insert or delete anomalies. The cost is joins. I denormalize deliberately when a read path is hot and joins dominate its latency, or when I need a snapshot, such as the price on an order line. I then document who keeps copies in sync, or accept that they are historical. In analytics, wide denormalized tables are normal, because the data is written once."
+    sayItLikeAPro: "Normalize by default, denormalize on purpose for hot reads or history, and say who keeps the copy in step."
+    cliffhanger: "The ledger is tidy and the joins work. But Pip's lookup for Bo's orders now takes four seconds, because the clerk reads every page to find him."

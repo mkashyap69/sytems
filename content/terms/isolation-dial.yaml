@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "isolation-dial",
+  "plain": "Isolation dial",
+  "real": "Isolation levels",
+  "oneLiner": "READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ and SERIALIZABLE, each allowing fewer anomalies at more cost."
+}

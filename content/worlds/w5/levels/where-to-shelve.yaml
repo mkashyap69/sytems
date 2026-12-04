@@ -1,0 +1,154 @@
+"kind": "level"
+"id": "w5.where-to-shelve"
+"order": 1
+"world": "w5"
+"chapter": "ready-shelf"
+"title": "Where to put the shelf"
+"plainTitle": "Shelves all along the journey"
+"concepts":
+  - "cache-layers"
+  - "redis-vs-memcached"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "Every guest asks for the same lemonade menu and the same top ten drinks, and every time a Kitchen walks to the Storeroom to fetch them."
+      - "speaker": "Wren"
+        "text": "A shelf of ready answers fixes that. But a shelf can stand in many places along a guest's journey, and each place has its own good and bad side."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The guest's own bag can hold a copy. No trip at all. But it is private, and you cannot reach in to change it."
+      - "plain": "A kiosk on the guest's street can hold copies for everyone nearby. Fast for them, and the Kitchen is not bothered."
+      - "plain": "A shelf by the Kitchen door can hold whole pages. One shelf in front of many Kitchens protects them all."
+      - "plain": "A Kitchen can also keep a small note in its own pocket. That is the fastest of all, but twenty Kitchens have twenty pockets, and they drift apart."
+      - "plain": "One big shared shelf in the middle of the town serves every Kitchen. It is one place to restock, and one extra short walk."
+      - "plain": "Even the Storeroom keeps its busiest items near the door of its own accord."
+      - "plain": "The nearer the copy is to the guest, the faster it is. The farther it is, the easier it is to keep fresh."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The shared shelf in the middle of town is a town shelf."
+        "reveal":
+          "term": "town-shelf"
+          "definition": "A cache shared by all app servers, such as Redis or Memcached. About 0.5 to 1 ms away, and one place to invalidate."
+      - "plain": "The note in a Kitchen's own pocket is a pocket note."
+        "reveal":
+          "term": "pocket-note"
+          "definition": "A cache inside each app server's memory. Nanosecond reads, but every instance holds its own copy, so copies can disagree."
+      - "plain": "The shelf by the Kitchen door that serves whole pages is a door shelf."
+        "reveal":
+          "term": "door-shelf"
+          "definition": "A cache such as Varnish or Nginx in front of the app servers that stores whole responses and shields them from repeat requests."
+      - "plain": "A shelf that holds jars with only a label is the plain shelf."
+        "reveal":
+          "term": "plain-shelf"
+          "definition": "A simple, multi-threaded in-memory key-value cache. No persistence, very predictable, easy to shard by key."
+      - "plain": "A shelf that also holds trays, lists and scoreboards, and can write itself into a notebook, is the tray shelf."
+        "reveal":
+          "term": "tray-shelf"
+          "definition": "An in-memory store with strings, hashes, lists, sets, sorted sets, atomic operations, optional persistence and replication."
+  - "beat": "play"
+    "type": "followPip"
+    "title": "Follow Pip down the shelves"
+    "prompt": "Pip carries a request for the top-ten drinks. The first time, nobody has a copy. Follow the trip, and see how many shelves it passes before it reaches the Storeroom."
+    "graph":
+      "nodes":
+        - { "id": "pip-street", "kind": "client", "plainName": "Pip's street", "realName": "Client" }
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server" }
+        - { "id": "town-shelf", "kind": "cache", "plainName": "Town shelf", "realName": "Distributed cache" }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database" }
+      "edges":
+        - { "from": "pip-street", "to": "kiosk" }
+        - { "from": "kiosk", "to": "kitchen" }
+        - { "from": "kitchen", "to": "town-shelf" }
+        - { "from": "town-shelf", "to": "storeroom" }
+    "request":
+      "kind": "read"
+      "plain": "Pip asks for the top-ten drinks list, which nobody has cached yet."
+    "path":
+      - "pip-street"
+      - "kiosk"
+      - "kitchen"
+      - "town-shelf"
+      - "storeroom"
+    "hops":
+      - "at": "pip-street"
+        "question": "Pip checks the bag first. What does it find, and who is next?"
+        "options":
+          - "kiosk"
+          - "storeroom"
+        "explanation": "The browser has no copy yet, so the request leaves the bag and goes toward the nearest kiosk."
+        "latencySoFarMs": 0
+      - "at": "kiosk"
+        "question": "The kiosk looks on its own shelf. What happens on a miss?"
+        "options":
+          - "kitchen"
+          - "town-shelf"
+        "explanation": "The kiosk has no copy of this one, so it asks the Kitchen behind it. The first guest in a district always pays this trip."
+        "latencySoFarMs": 2
+      - "at": "kitchen"
+        "question": "The Kitchen could cook it from scratch. What does it try first?"
+        "options":
+          - "town-shelf"
+          - "storeroom"
+        "explanation": "A good Kitchen asks the shared town shelf before bothering the Storeroom, since a hit is about 1 ms."
+        "latencySoFarMs": 14
+      - "at": "town-shelf"
+        "question": "The town shelf is empty on this item. What happens now?"
+        "options":
+          - "storeroom"
+          - "kitchen"
+        "explanation": "A miss goes on to the Storeroom. The Kitchen will put the answer on the shelf afterwards, so the next guest gets a hit."
+        "latencySoFarMs": 15
+      - "at": "storeroom"
+        "question": "The Storeroom answers. How long has the trip taken?"
+        "explanation": "A full miss walks through every layer and costs the most. Every later guest should be answered earlier, by the kiosk or the shelf."
+        "latencySoFarMs": 31
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Two prices for one drink"
+    "event": "The Kitchens each keep a pocket note of drink prices, with ten-minute memory. The owner changes the price of lemonade. For ten minutes, Kitchen 3 shows the old price and Kitchen 7 shows the new one."
+    "question": "What is the lesson, and what would you do about it?"
+    "options":
+      - "text": "Pocket notes are private copies, so they drift apart. Use short lifetimes, or keep shared things on the town shelf where there is one place to update."
+        "correct": true
+      - "text": "Pocket notes should never be used at all, since any cache can show old data."
+        "correct": false
+      - "text": "The Kitchens should talk to each other all the time to keep notes identical."
+        "correct": false
+    "explanation": "An in-process cache is the fastest layer, with reads in nanoseconds, but each instance has its own copy, so invalidation is eventual and total memory is multiplied by the fleet size. Use it for tiny, hot, slow-changing values with a short TTL, such as configuration, and put anything that must be consistent on a shared cache."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "You need a shared shelf for the town. Pure caching of profiles and pages, nothing else, with very high volume and simple operations. Later you may want leaderboards and rate limits too. Which shelf do you pick?"
+    "options":
+      - "label": "Tray shelf (Redis)"
+        "pros":
+          - "Sorted sets, counters and atomic scripts fit leaderboards and rate limits"
+          - "Replication, failover and optional persistence"
+        "cons":
+          - "More features to learn and to misuse"
+          - "Mostly single-threaded per shard, so scale by adding shards"
+      - "label": "Plain shelf (Memcached)"
+        "pros":
+          - "Simple and multi-threaded, predictable at large size"
+          - "Easy to shard by key from the client"
+        "cons":
+          - "Only plain key-value pairs"
+          - "No persistence or built-in replication"
+    "bestOption": 0
+    "explanation": "Either works for pure caching, and Memcached is a fine choice for a huge, simple cache. Because you may later want sorted sets, atomic counters and failover, Redis is the common default. Neither is a database, so treat the cache as disposable: a lost shelf should cost speed, not data."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Shelves can stand in the bag, at the kiosk, by the door, in a Kitchen's pocket, or in the town."
+      - "Nearer shelves are faster but harder to keep fresh and identical."
+      - "A shared town shelf, Redis or Memcached, is the usual place for results that many Kitchens need."
+    "interviewCard":
+      "question": "Where can you cache in a web system, and how do Redis and Memcached differ?"
+      "answer": "Layers from the user inward: the browser cache, a CDN, a reverse proxy cache such as Varnish or Nginx, an in-process cache in each app instance, a distributed cache, and the database's own buffer pool. Each layer cuts load on the next, and each adds a staleness path. In-process reads take nanoseconds but every instance holds its own copy, so I use it only for tiny, hot, slow-changing values with short TTLs. A distributed cache costs about 0.5 to 1 ms per hit and gives one place to invalidate. Memcached is a simple multi-threaded key-value cache, with client-side sharding and no persistence. Redis adds data structures such as sorted sets, atomic operations and Lua scripts, replication, failover and optional persistence, so it also serves counters, leaderboards and rate limits. One Redis shard does roughly 100,000 simple operations per second. Either way, the cache is rebuildable, never the source of truth."
+    "sayItLikeAPro": "Closer copies are faster, shared copies are fresher, and a cache must always be safe to lose."
+    "cliffhanger": "A shelf is only useful if the right things are on it. Who stocks it, and when do we tell the Storeroom about changes?"

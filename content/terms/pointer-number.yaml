@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "pointer-number",
+  "plain": "Pointer number",
+  "real": "Foreign key",
+  "oneLiner": "A column that must match a primary key in another table, so links cannot point nowhere."
+}

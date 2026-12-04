@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "sync-async-replication"
+"title": "Synchronous, asynchronous and semi-synchronous replication"
+"plainTitle": "Wait for the copy, or not"
+"summary": "In sync replication the leader waits for the copy before saying done. In async it does not. Semi-sync waits for just one copy."
+"prerequisites":
+  - "leader-follower-replication"
+"interviewNotes": "Asynchronous: the leader commits and acknowledges immediately; lowest latency and the leader stays available if followers are down; if the leader dies, the most recent writes may be lost (replication lag worth of data). Synchronous: the leader waits for follower acknowledgement; no loss on leader failure, but each write pays the follower round trip, and one slow or dead follower blocks writes. Semi-synchronous: wait for at least one of N followers, so a copy exists elsewhere without waiting for all. Quorum-based systems and Raft/Paxos ack after a majority. Across regions, sync costs tens to a hundred milliseconds per write."
+"depth":
+  "plain": "Does the head librarian wait until the branch confirms the new page before telling you it is saved? If yes, nothing is lost, but every save is slower, and a closed branch blocks saving. If no, saves are fast, but a fire at head office can lose the last few pages."
+  "builder": "With asynchronous replication, the main database says done as soon as it has written the change, and sends it to the copies afterwards. It is fast, but if it fails, the last few changes may exist nowhere else. With synchronous replication, it waits until a copy has the change too. That is safer but slower, and if the copy is down, writing may stop. Semi-synchronous waits for one copy only, a common middle path."
+  "interview": "I choose by the cost of losing data versus the cost of latency. Async is the default for read-scaling replicas: the commit is local, lag is typically milliseconds, and I accept losing that window on a failure of the leader if I can tolerate a recovery point of seconds. For money or other must-not-lose data, I use semi-sync or a quorum commit: wait for one replica in another zone, adding about 1 to 2 ms within a region, so a single failure loses nothing and a slow follower does not block writes because another can take over the acknowledgement. Fully synchronous to every follower is rare, since the slowest node sets write latency and one failure halts writes."

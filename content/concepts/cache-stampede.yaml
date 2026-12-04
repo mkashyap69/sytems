@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "cache-stampede"
+"title": "Cache stampede"
+"plainTitle": "Everyone rushes the empty shelf"
+"summary": "When a popular item expires, many requests miss at once and all hit the database together. Locks, request coalescing, early refresh and TTL jitter prevent it."
+"prerequisites":
+  - "cache-invalidation"
+"interviewNotes": "Also called thundering herd or dogpile. Causes: a hot key expires, or a cold or restarted cache. Defences: request coalescing or single-flight (one request rebuilds while others wait or get the stale value); a lock or lease on the key; early or probabilistic refresh before expiry; serving stale while revalidating; TTL jitter so keys created together do not expire together; pre-warming after a restart. Measure the peak database load on a miss storm, not just the average."
+"depth":
+  "plain": "The popular jar runs out at noon. A thousand guests all see the empty spot and all run to the storeroom at once. The storeroom is flattened. A better plan: one runner fetches the jar while everyone else waits, or the shelf is restocked before it empties."
+  "builder": "A stampede happens when a popular cached item expires and many requests find it missing at the same moment. They all ask the database for the same thing, and the database falls over. Fixes: let only one request rebuild the item while the rest wait or use the old copy, refresh popular items a little before they expire, and add a random bit to expiry times so lots of items do not expire together."
+  "interview": "For a hot key that costs 200 ms to rebuild at 5,000 requests per second, an expiry means about 1,000 concurrent rebuilds against a database that may handle a few hundred queries per second. My defences, in order: single-flight per key inside each app instance, a short distributed lock or lease for cross-instance coalescing, serving stale-while-revalidate so users never wait, probabilistic early refresh so one request refreshes just before expiry, and TTL jitter of about 10 to 20 percent to desynchronise related keys. After a deploy or cache restart I pre-warm the top keys instead of letting the herd do it, and I load-test with the cache emptied."

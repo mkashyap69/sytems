@@ -1,0 +1,127 @@
+kind: level
+id: w6.try-try-again
+order: 3
+world: w6
+chapter: delivery-promises
+title: "Try, try again"
+plainTitle: "Retry shelves, failed-ticket boxes and poison tickets"
+concepts: [retries-backoff-dlq]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "One ticket on the rail has a smudged address. Every cook picks it up, fails, and puts it back. The tickets behind it cannot move."
+      - speaker: Wren
+        text: "You know polite retries from World 3 and the box of failed tickets from the back room. Now we use both well on a busy rail."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Some failures are passing. The email shop is down for ten seconds. Trying again later will work, so the ticket goes to a retry shelf and waits."
+      - plain: "Each wait is longer than the last, with a little randomness, so a hundred cooks do not all come back at the same second."
+      - plain: "Other failures never pass. A ticket with a smudged address will fail on the hundredth try as it did on the first. It is a poison ticket."
+      - plain: "Count the tries. After five, stop and put the ticket in the box of failed tickets, with a note about why."
+      - plain: "Someone must watch that box. A growing box means a bug, or a broken partner. An unwatched box is just a place where jobs go to vanish."
+      - plain: "When the cause is fixed, put the tickets back on the rail. They run again, so they must be repeat-proof."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A shelf where failed tickets wait a growing time before returning is a retry shelf."
+        reveal:
+          term: retry-shelf
+          definition: "A delayed retry queue, or a message with a growing delay. It spaces retries with backoff and jitter, and keeps the main queue moving."
+      - plain: "A ticket that can never succeed is a poison ticket."
+        reveal:
+          term: poison-ticket
+          definition: "A poison message fails every time, for example with invalid data. Without an attempt limit it loops forever, or blocks an ordered partition."
+      - plain: "The box where hopeless tickets go for people to look at is the box of failed tickets."
+        reveal:
+          term: dead-ticket-box
+          definition: "A dead-letter queue holds messages that failed too many times, with the reason and attempt count. Alert on its depth and look at it often."
+      - plain: "Moving tickets from that box back to the rail, once fixed, is putting them back on the rail."
+        reveal:
+          term: put-back-on-rail
+          definition: "DLQ redrive replays dead messages through the main queue after a fix. The handlers must be idempotent, because some may have partly run before."
+  - beat: play
+    type: sortIt
+    title: "Retry, or the box?"
+    prompt: "Sort each failure by what the back room should do next."
+    buckets: ["Retry later, with a growing wait", "Straight to the box of failed tickets"]
+    items:
+      - text: "The Storeroom timed out for ten seconds during a deploy"
+        bucket: "Retry later, with a growing wait"
+      - text: "The email provider answered 503 service unavailable"
+        bucket: "Retry later, with a growing wait"
+      - text: "The partner said 429 with 'Retry-After: 30'"
+        bucket: "Retry later, with a growing wait"
+      - text: "The ticket body is not valid JSON"
+        bucket: "Straight to the box of failed tickets"
+      - text: "The email address does not exist (a hard bounce)"
+        bucket: "Straight to the box of failed tickets"
+      - text: "The ticket has already failed five times"
+        bucket: "Straight to the box of failed tickets"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slips one poison ticket into an ordered lane. The cook fails on it, retries at once and fails again. Nothing behind it can move, and the lane's lag grows for three hours."
+    question: "How do you unblock it, and keep it from happening again?"
+    options:
+      - text: "Cap attempts, wait with backoff between tries, then move the ticket to the box of failed tickets with the reason, alert on the box, and let the lane carry on."
+        correct: true
+      - text: "Retry the ticket forever, because every ticket matters."
+        correct: false
+      - text: "Throw the ticket away without recording it, so nothing blocks."
+        correct: false
+    explanation: "A poison message must leave the main path. An attempt cap with backoff separates a passing glitch from a hopeless case. The box keeps the evidence so a person can fix the bug and put it back. Dropping silently loses data, and infinite retries block everything behind it."
+  - beat: choose
+    type: estimationSprint
+    title: "How many tries, how many wasted?"
+    scenario: "A consumer handles 2,000 messages a second. 0.1 percent are poison messages that can never succeed. Retries start at a 2 second wait, doubling each time, for 5 retries."
+    prompt: "Estimate the cost of retries and of a missing limit."
+    givens:
+      - { label: "Traffic", value: "2,000 messages a second" }
+      - { label: "Poison share", value: "0.1 percent" }
+      - { label: "Backoff", value: "2 seconds, doubling, 5 retries" }
+    quantities:
+      - id: total-wait
+        plainLabel: "Total waiting before a poison ticket reaches the box"
+        label: "Cumulative backoff"
+        unit: "seconds"
+        answer: 62
+        accepted: { min: 31, max: 124 }
+        scale: { min: 1, max: 10000 }
+        steps:
+          - "The waits are 2, 4, 8, 16 and 32 seconds."
+          - "2 + 4 + 8 + 16 + 32 = 62 seconds, before jitter."
+      - id: hot-loop
+        plainLabel: "Tries per minute on one poison ticket with no wait, if each try takes 50 ms"
+        label: "Retry loop without backoff"
+        unit: "attempts"
+        answer: 1200
+        accepted: { min: 600, max: 2400 }
+        scale: { min: 10, max: 100000 }
+        steps:
+          - "One try takes 50 ms, so 20 tries fit in a second."
+          - "20 x 60 seconds is 1,200 pointless tries in a minute, per poison ticket."
+      - id: box-size
+        plainLabel: "Tickets in the box after one hour"
+        label: "Dead-letter queue growth"
+        unit: "messages"
+        answer: 7200
+        accepted: { min: 3600, max: 14400 }
+        scale: { min: 10, max: 10000000 }
+        steps:
+          - "0.1 percent of 2,000 a second is 2 poison tickets a second."
+          - "2 a second x 3,600 seconds is 7,200 tickets in an hour, so someone must be alerted."
+    rememberThis: "Retries: cap the count, back off with jitter, send hopeless messages to a dead-letter queue, and alert on it. Never retry forever."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Retry passing failures later, with growing, jittered waits. Never retry hopeless ones."
+      - "After a few tries, a poison ticket goes to the box of failed tickets with the reason, so the lane keeps moving."
+      - "Watch the box, fix the cause, then put tickets back on the rail, which only works if the job is repeat-proof."
+    interviewCard:
+      question: "How do you handle a poison message?"
+      answer: "A poison message fails deterministically, for example from a schema violation or a bug on one input, so retrying cannot help and in an ordered partition it blocks everything behind it. I classify errors: transient ones, such as timeouts, 503 and 429, are retried with exponential backoff and jitter, honouring Retry-After. Permanent ones, such as validation failures and hard bounces, go straight to a dead-letter queue. I cap attempts, typically 3 to 5, tracked in a header or by the broker's receive count, and then route to the DLQ with the original payload, error and attempt count. For ordered streams I use a retry topic with a delay or a parking lot topic, so the main partition keeps flowing. I alert when DLQ depth or age rises, build a redrive tool to replay after a fix, and keep handlers idempotent because a replay may repeat work. Without a cap, 1,200 pointless attempts a minute on one message can waste capacity and hide the real problem."
+    sayItLikeAPro: "Classify errors, cap attempts, back off with jitter, dead-letter with context, alert, redrive after the fix."
+    cliffhanger: "The rail keeps moving, but the cooks are slower than the rail is long. What happens when work arrives faster than it leaves, day after day?"

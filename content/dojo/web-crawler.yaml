@@ -1,0 +1,126 @@
+kind: dojoDrill
+id: dojo.web-crawler
+system: "Web crawler"
+plainSystem: "A polite robot that reads the whole public web and keeps its copy fresh"
+concepts: [url-frontier, crawl-dedup, crawl-freshness, dns-ttl, queue-decoupling, retries-backoff-dlq]
+level: w6.capstone-web-crawler
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a web crawler?"
+    plainPrompt: "Ask the Mayor what the library wants to read, how fresh it must be, and what manners are required."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Purpose: feed a search index, a data set for machine learning, or archiving? That sets how fresh and how complete it must be."
+      - "Scope: the whole public web or a list of domains; HTML only, or also images, PDF and JavaScript-rendered pages?"
+      - "Scale: 1 billion pages a month, with an average page of about 100 KB, and 10 billion URLs known."
+      - "Politeness and legality: obey robots.txt, identify the crawler, limit the load per site, respect crawl-delay."
+      - "Freshness: news within an hour, most pages within weeks. Out of scope: ranking, indexing and the search UI."
+    checklist:
+      - { id: purpose, text: "Asks what the crawl feeds and how fresh it must be", weight: 2, mustHave: true }
+      - { id: scope, text: "Clarifies content types, domains and JavaScript pages", weight: 1 }
+      - { id: scale, text: "Asks for or assumes scale in pages and bytes", weight: 2 }
+      - { id: manners, text: "Raises robots.txt and politeness", weight: 2 }
+      - { id: out-of-scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate fetch rate, bandwidth and storage."
+    plainPrompt: "How many pages a second, how fast must the downloads be, and how big are the lists and the library?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "1 billion pages a month over about 2.6 million seconds is about 385 pages a second. Design for 2 to 3 times that, for peaks and re-fetches."
+      - "At 100 KB a page, that is about 38 MB a second inbound, about 310 megabits a second, spread across many machines and regions."
+      - "Raw storage is 1 billion x 100 KB = 100 TB a month. Compressed it is about 30 to 40 TB, kept in object storage."
+      - "URL store: 10 billion x 100 bytes is about 1 TB. A Bloom filter at 10 bits per URL is 12.5 GB for a 1 percent false positive rate."
+      - "Politeness sets the width: at one request per host per second, 385 pages a second needs at least 385 hosts in flight, so the crawl must be broad."
+    checklist:
+      - { id: rate, text: "Converts pages per month to pages per second", weight: 2, mustHave: true }
+      - { id: bandwidth, text: "Computes bandwidth from rate and page size", weight: 2 }
+      - { id: storage, text: "Estimates storage for pages and for URLs", weight: 2 }
+      - { id: bloom-size, text: "Sizes a Bloom filter or the seen set", weight: 1 }
+      - { id: hosts, text: "Notes that politeness requires many hosts in parallel", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the interfaces between the crawler's parts and to its consumers."
+    plainPrompt: "What does a fetcher ask for, what does it hand back, and how do the readers get the pages?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Frontier API: add(url, priority, source) and next(worker id) returning a batch of URLs that are ready, each from a different host, with a lease so a crashed worker's URLs return."
+      - "Fetch result record: url, final url after redirects, status, headers (ETag, Last-Modified), content hash, fetch time, and a pointer to the stored body."
+      - "Downstream consumers read from a stream of fetched-page events, so the indexer is decoupled from the crawler."
+      - "Seeds and rules are managed through an admin API: seed lists, per-domain policy overrides, a blocklist."
+      - "The fetcher identifies itself with a User-Agent that has a contact URL, and sends conditional GETs for revisits."
+    checklist:
+      - { id: frontier-api, text: "Defines how workers get URLs and report back, with leases", weight: 2, mustHave: true }
+      - { id: result, text: "Defines the fetch result record", weight: 2 }
+      - { id: downstream, text: "Publishes fetched pages to a stream for consumers", weight: 1 }
+      - { id: admin, text: "Offers seeds, per-domain policy and blocklist controls", weight: 1 }
+      - { id: user-agent, text: "Identifies the crawler and uses conditional requests", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data stores and what is kept for each URL."
+    plainPrompt: "What goes on each page's card, where do the pages live, and how do we remember what we have seen?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "URL metadata store: normalized URL hash as the key, then host, last fetch time, next due time, ETag, content hash, change history, status, depth. About 100 bytes of key and state per URL, 1 TB for 10 billion, sharded by host hash in a wide-column or key-value store."
+      - "Page bodies go to object storage, compressed, keyed by content hash, which also removes exact duplicates."
+      - "Seen filter: a sharded Bloom filter in memory at 10 bits per URL, with the metadata store as the source of truth, rebuilt periodically."
+      - "robots.txt cache per host with a 24 hour expiry, and a DNS cache with TTL-based expiry."
+      - "Frontier state: per-host queues with next-allowed fetch time, held in a sharded store with a priority index."
+    checklist:
+      - { id: url-record, text: "Describes the per-URL record and its key", weight: 2, mustHave: true }
+      - { id: bodies, text: "Stores page bodies in object storage, possibly by content hash", weight: 2 }
+      - { id: seen-structure, text: "Chooses a seen structure and sizes it", weight: 2 }
+      - { id: caches, text: "Caches robots.txt and DNS", weight: 1 }
+      - { id: shard-host, text: "Shards by host so politeness state stays local", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the to-visit list, the fetchers, the parser and the lists that stop repeat visits."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Seeds enter the URL frontier. The frontier has a front stage of priority queues and a back stage of one queue per host, with a ready-time heap, so politeness is enforced in one place."
+      - "Fetcher workers, sharded by host hash, take ready URLs, check the cached robots.txt, resolve the host through a local DNS cache, fetch with timeouts, and write the body to object storage."
+      - "A parser extracts links, canonicalizes them, checks the Bloom filter and metadata store, and sends only new URLs to the frontier with a priority."
+      - "A content-hash check drops exact duplicates. Fetched-page events go to a stream for indexers."
+      - "A recrawl scheduler picks URLs that are due, by change rate and importance, and feeds them back to the frontier. Failures retry with backoff and then go to a DLQ."
+    checklist:
+      - { id: boxes, text: "Shows frontier, fetchers, parser, seen filter, and storage", weight: 2, mustHave: true }
+      - { id: two-stage, text: "Explains the two-stage frontier and per-host queues", weight: 3 }
+      - { id: loop, text: "Shows the loop from parsing links back into the frontier", weight: 2 }
+      - { id: robots-dns, text: "Places robots.txt and DNS caching on the fetch path", weight: 1 }
+      - { id: recrawl, text: "Includes a recrawl scheduler", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on politeness, deduplication and traps."
+    plainPrompt: "How do we stay polite at huge scale, never revisit by accident, and not get lost in a maze?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Politeness: each host has a queue and a next-allowed time. Fetchers own hosts by hash, so there is no cross-machine locking. The delay is max(robots crawl-delay, a default such as 1 second, 10 times the last response time), and the crawler backs off on 429 and 5xx. A heap of hosts ordered by next-allowed time gives the next ready URL in logarithmic time."
+      - "URL dedup: canonicalize first (lowercase host, drop fragments and tracking parameters, resolve dot segments, sort query parameters), then a Bloom filter with 7 hash functions at about 10 bits per URL. False positives skip about 1 percent of new URLs, which is acceptable, and there are no false negatives, so there are no repeat visits from the filter."
+      - "Content dedup: a SHA-256 hash of the normalized body catches exact copies. SimHash with a Hamming distance of 3 catches near-duplicates, such as pages that differ by a timestamp."
+      - "Traps: cap depth (for example 15), URL length (2,000 characters) and pages per host per day, detect repeating path patterns, and lower the priority of hosts that yield low-value pages."
+      - "DNS: a local caching resolver with TTL expiry, because a lookup of 10 to 100 ms per page would dominate at 400 pages a second."
+    checklist:
+      - { id: politeness, text: "Explains how per-host delay is enforced without global locks", weight: 3, mustHave: true }
+      - { id: bloom, text: "Explains the Bloom filter trade-off, sizing and false positives", weight: 3 }
+      - { id: canonical, text: "Canonicalizes URLs before checking", weight: 2 }
+      - { id: content-dup, text: "Handles duplicate and near-duplicate content", weight: 2 }
+      - { id: traps, text: "Describes how to escape crawler traps", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, with a bad site, or after a worker crash?"
+    plainPrompt: "What if we must read ten times faster, a site returns garbage, or half the fetchers vanish?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is about 4,000 pages a second and 400 MB a second. Add fetchers and regions, shard the frontier and metadata store further, and add more machines in parallel. Politeness still limits any single host, so breadth is the lever."
+      - "A worker crash: the frontier hands URLs out with a lease, so URLs from a dead worker return after it expires. Hosts reassign by hash, and politeness state is rebuilt conservatively."
+      - "A hostile or broken site: very large bodies are cut off by size limits, slow servers by timeouts, redirect loops by a hop limit, and hosts with many failures are slowed or blocked for a time."
+      - "Frontier or Bloom filter loss: rebuild the filter from the metadata store, which is the source of truth, while the crawl continues with a higher duplicate rate for a while."
+      - "Monitor fetch rate, error rate per host, frontier age and size, freshness lag, duplicate rate and robots.txt violations, which must be zero. Revisit: JavaScript rendering for dynamic pages and smarter prioritization."
+    checklist:
+      - { id: scale-out, text: "Scales fetchers, frontier and stores for 10 times the load", weight: 2 }
+      - { id: lease, text: "Recovers from worker crashes with leases", weight: 2, mustHave: true }
+      - { id: bad-sites, text: "Protects against huge, slow and looping responses", weight: 2 }
+      - { id: rebuild, text: "Explains how to rebuild lost filters from the source of truth", weight: 1 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }

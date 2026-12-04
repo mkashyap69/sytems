@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "strike-through",
+  "plain": "Strike-through",
+  "real": "Soft delete",
+  "oneLiner": "Marking a row as deleted with a flag instead of removing it, so it can be restored or audited."
+}

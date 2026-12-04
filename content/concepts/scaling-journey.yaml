@@ -1,0 +1,14 @@
+"kind": "concept"
+"id": "scaling-journey"
+"title": "From one user to ten million"
+"plainTitle": "The growth story of one stand"
+"summary": "Systems grow in a familiar order: one box, split the database, add balancing and caching, add replicas and a CDN, then shard and spread across regions. Each step fixes the current bottleneck."
+"prerequisites":
+  - "capacity-planning"
+  - "autoscaling"
+  - "partitioning-vs-sharding"
+"interviewNotes": "Typical path: (1) single server with app and database, (2) separate the database and web tier, (3) add a load balancer and a second stateless app server, sessions in a shared store, (4) add a cache and move static files to object storage plus CDN, (5) add read replicas, (6) autoscale the app tier, (7) move slow work to queues, (8) shard the database when writes or size exceed a primary, (9) go multi-region, with monitoring, logging and automation throughout. At each step: measure, find the bottleneck, apply the smallest fix, and note the new problems it creates. Do not build for 10 million users on day one."
+"depth":
+  "plain": "A stand starts with one cook. When the line gets long, you fix the slowest part first: a bigger counter, a second kitchen, a shelf of ready food, branch kiosks, copies of the ledger, then wings. Each fix reveals the next slowest part."
+  "builder": "Almost every large system grew in the same order. Start with everything on one machine. Then put the database on its own machine. Add more app servers behind a load balancer. Add a cache and a CDN. Add copies of the database for reading. Later, split the database into shards and place copies in several regions. At each step you fix whatever is slowest now."
+  "interview": "I tell it as a sequence of bottlenecks, with a rough number at each step. Up to about 1,000 users one box is fine. At about 10,000 I separate the database and add a second app server behind a load balancer. At about 100,000 I add a cache, a CDN and read replicas, which together cut origin and database reads by 90 percent or more. Around 1 million users I add autoscaling, queues for slow work, and monitoring. Beyond that, writes dominate, so I shard by user id, and for 10 million users and latency across continents I add regions with data placement rules. At each step I name what I measured, what broke first, and what the fix costs in complexity."

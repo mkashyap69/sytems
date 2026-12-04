@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "time-goes-backwards"
+"plain": "Time going backwards"
+"real": "Monotonic reads violation"
+"oneLiner": "Successive reads hit different replicas and a later one shows older data. Fix by pinning a user to one replica."

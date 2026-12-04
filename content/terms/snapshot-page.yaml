@@ -1,0 +1,5 @@
+kind: term
+id: snapshot-page
+plain: "Snapshot page"
+real: "Snapshot"
+oneLiner: "A saved copy of the state at some point in the event history, so replay starts from there instead of from the beginning."

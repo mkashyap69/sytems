@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ledger-clerk",
+  "plain": "Ledger clerk",
+  "real": "Database management system (DBMS)",
+  "oneLiner": "Software that stores, finds, protects and shares data so an app does not manage the files itself."
+}

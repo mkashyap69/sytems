@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "deadlocks",
+  "title": "Deadlocks",
+  "plainTitle": "The shelf standoff",
+  "summary": "A deadlock is a circle of transactions each waiting for a lock another holds. The database aborts one, and the app must retry.",
+  "prerequisites": [
+    "locking-strategies"
+  ],
+  "interviewNotes": "Cause: transactions take the same locks in different orders. The database detects the cycle (or times out) and aborts one victim with an error. Prevention: lock rows in a consistent order, keep transactions short, avoid user interaction inside a transaction, use appropriate indexes (fewer locked rows). Always retry aborted transactions.",
+  "depth": {
+    "plain": "Ana holds shelf A and waits for shelf B. Bo holds B and waits for A. Neither will ever move, so the clerk tears up one deal.",
+    "builder": "Two transactions each hold a lock the other needs. The database notices the circle and kills one of them with an error, and the application should retry it. The best prevention is to take locks in the same order everywhere, for example the lower account id first, and to keep deals short.",
+    "interview": "I design for deadlocks instead of assuming they will not happen: consistent lock ordering, short transactions, indexes that narrow locked rows, and retry with backoff on the deadlock error code. I use the database's deadlock logs to find the two statements involved."
+  }
+}

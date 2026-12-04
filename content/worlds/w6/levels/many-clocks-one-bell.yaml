@@ -1,0 +1,133 @@
+kind: level
+id: w6.many-clocks-one-bell
+order: 2
+world: w6
+chapter: jobs-and-schedules
+title: "Many clocks, one bell"
+plainTitle: "Cron at scale, leader-elected schedulers, fan-out and fan-in"
+concepts: [distributed-schedulers]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The nightly sales report now covers a hundred stores and takes four hours on one machine. The machine crashes twice a month, and the report is missing the next day."
+      - speaker: Wren
+        text: "You know chores on the wall clock, and that only one Kitchen should ring the bell. Now the chore is big, and the bell-ringer can fall ill."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A lone bell-ringer is a single point of failure. If they are sick, nobody rings the bell, and the chore silently never happens."
+      - plain: "So several staff stand ready, but one wears the lease badge. Only the holder rings the bell. The badge expires after a few seconds unless it is renewed."
+      - plain: "If the holder faints, the badge runs out and another picks it up. The bell is rung once, and a faint costs a few seconds, not a night."
+      - plain: "The bell does not do the chore itself. It only puts a ticket on the rail. The back-room crew does the work, so the bell-ringer stays light."
+      - plain: "A big chore is cut into pieces. One ticket for each store, spread over the crew. That is splitting the pile, and the pieces run side by side."
+      - plain: "Someone must gather the pieces. When the last one is done, the report is stitched together. If one piece is lost, the stitcher must know, or it waits forever."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one staff member chosen to ring the bell is the bell ringer."
+        reveal:
+          term: bell-ringer
+          definition: "A leader-elected scheduler: many instances run, one is the leader. Only the leader schedules, and a failover picks a new one."
+      - plain: "The badge that must be renewed to keep the job is the lease badge."
+        reveal:
+          term: lease-badge
+          definition: "A lease is a lock with an expiry, renewed by the holder. A crashed holder loses it on time. Add a fencing token so a late old holder cannot do harm."
+      - plain: "Cutting a big chore into many tickets is splitting the pile."
+        reveal:
+          term: split-the-pile
+          definition: "Fan-out turns one job into many parallel jobs, such as one per store or per shard. It cuts the wall-clock time at the cost of more coordination."
+      - plain: "Collecting the pieces into one result is gathering the pieces."
+        reveal:
+          term: gather-the-pieces
+          definition: "Fan-in combines results when all pieces finish. It needs a counter or a barrier, a timeout for missing pieces, and idempotent pieces."
+  - beat: play
+    type: sequenceIt
+    title: "A night with a faint"
+    prompt: "Put the nightly sales report in order, including a bell-ringer who faints."
+    steps:
+      - "Three schedulers stand ready, and one holds the lease badge and is the bell ringer."
+      - "At 02:00 UTC the holder puts one 'start the report for this date' ticket on the rail."
+      - "A planner splits it into 100 tickets, one for each store, and sets a counter to 100."
+      - "The crew handles the store tickets side by side. Each one is safe to repeat, and each lowers the counter."
+      - "The bell ringer faints at 02:10, and its badge expires. Another scheduler takes the badge and checks nothing is missed."
+      - "The counter reaches zero, and the last store ticket triggers one 'gather' ticket that builds the report."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's scheduler"
+    prompt: "Vex says: 'Every server runs the report on a timer, with a lock. Done!' Tap what is wrong."
+    vexSays: "The whole thing is solid. It even has a lock."
+    settings:
+      - { id: lease-length, label: "How long the lock lasts", value: "5 seconds, never renewed, while the job runs for 4 hours" }
+      - { id: run-key, label: "What identifies a run", value: "Nothing: each run starts fresh" }
+      - { id: fan-in, label: "When the final report builds", value: "After all 100 store tickets finish, with no time limit" }
+      - { id: clock, label: "Which clock decides when to run", value: "Each server's local time zone" }
+      - { id: missed, label: "If the whole schedule is missed", value: "No alert: someone must notice the report is absent" }
+      - { id: work-place, label: "Where the 4-hour work happens", value: "On the crew, as 100 tickets" }
+      - { id: lock-store, label: "Where the lock lives", value: "In the shared database, checked by every server each minute" }
+    flaws:
+      - id: short-lease
+        kind: other
+        target: { setting: lease-length }
+        plain: "The lock lapses after 5 seconds, and a second server starts the report while the first still runs."
+        real: "Lease shorter than the job and not renewed"
+        explanation: "When the lease expires, the system thinks the holder is gone. Two runs overlap."
+        fix: "Keep the lease short, such as 10 to 30 seconds, but renew it with a heartbeat. Better still, let the scheduler only enqueue and let crews do the long work."
+      - id: no-run-key
+        kind: other
+        target: { setting: run-key }
+        plain: "If a run is repeated after a crash, nothing says 'this date is already done', so results are doubled."
+        real: "No run identity or idempotency key"
+        explanation: "At-least-once triggers repeat runs sometimes. Without a key, a repeat is a duplicate."
+        fix: "Name each run by its schedule date, such as report-2026-12-04, and make writes keyed by that name."
+      - id: forever-wait
+        kind: other
+        target: { setting: fan-in }
+        plain: "If one store ticket is lost or fails forever, the report waits forever and never appears."
+        real: "Fan-in with no timeout or failure handling"
+        explanation: "A barrier that needs every piece will block on any missing piece."
+        fix: "Add a deadline, retry failed pieces, send hopeless ones to the box of failed tickets, and publish a partial result with a warning."
+      - id: local-clock
+        kind: other
+        target: { setting: clock }
+        plain: "Servers in different zones disagree about 'two in the morning', and daylight-saving changes skip or repeat the run."
+        real: "Local-time scheduling"
+        explanation: "Local time shifts twice a year and differs between machines."
+        fix: "Schedule in UTC, and compute the run date from one source."
+      - id: silent-miss
+        kind: other
+        target: { setting: missed }
+        plain: "If the schedule never fires, nobody is told until a manager asks where the report is."
+        real: "No dead-man's-switch alert"
+        explanation: "The usual failure of scheduled work is silence."
+        fix: "Emit a heartbeat on every run and alert if one is missing, or the run runs late."
+    decoys:
+      - target: { setting: work-place }
+        explanation: "Fine. Fanning the work out to a crew keeps the scheduler light and makes the four hours much shorter."
+      - target: { setting: lock-store }
+        explanation: "Reasonable at this scale. A database row with an expiry works as a lease, and many teams use a lock service or the platform's scheduler when it grows."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How should the team make sure each tick fires once across ten app servers?"
+    options:
+      - label: "A dedicated, leader-elected scheduler that only enqueues jobs"
+        pros: ["One place decides what runs when, so it is easy to see and debug", "Workers stay simple, and the scheduler can be tiny and highly available"]
+        cons: ["You must run and monitor the scheduler and its leader election", "A failover takes a few seconds, during which ticks may be late"]
+      - label: "Every app server runs the timer and tries to grab a lock for each tick"
+        pros: ["No extra service to run", "Any server can take over at once"]
+        cons: ["Every server wakes and contends for each tick", "Logic is spread across servers, so it is harder to see and to change"]
+    bestOption: 0
+    explanation: "A small dedicated scheduler keeps the decision in one place, and lets the heavy work move to crews. A lock per tick is fine for a handful of jobs. Both need run keys, idempotent jobs and a missed-run alert."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "One bell-ringer wears the lease badge, which expires if they faint, so the bell is rung once."
+      - "The bell only puts a ticket on the rail. Crews do the work, in pieces, and one gatherer combines the results."
+      - "Name each run, schedule in UTC, add a deadline to the gather step, and alert when a run is missed."
+    interviewCard:
+      question: "How do you run cron jobs reliably across many servers, and handle big scheduled jobs?"
+      answer: "I separate scheduling from execution. A small scheduler, either leader-elected via a lease in etcd, ZooKeeper or a database row, or the platform's own, such as Kubernetes CronJobs or a workflow engine like Airflow or Temporal, decides when something is due and enqueues a job named by schedule and date, so a repeated tick is idempotent. The lease is short, renewed by heartbeat, and protected by a fencing token so a paused old leader cannot act. Workers run the job. For a big job I fan out into shards, one task per store or key range, tracked by a counter or a workflow, then fan in with a final aggregation step that has a deadline, retries for failed tasks and a dead-letter path for hopeless ones. Schedules are in UTC with jitter to avoid every team's job hitting the database at the same minute, with overlap protection that skips a tick if the last run is still active. I emit a heartbeat per run and alert on a missing or late one, because silence is the usual failure."
+    sayItLikeAPro: "One leased scheduler enqueues named runs, workers fan out and fan in with a deadline, UTC, and a missed-run alert."
+    cliffhanger: "The Post Office now moves work well. Next it learns to shout news instead of passing around orders: events."

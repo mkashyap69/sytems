@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "storage-types",
+  "title": "Block, file and object storage",
+  "plainTitle": "The bare floor, the filing room and the lockers",
+  "summary": "Block storage is a raw disk for one machine, file storage is a shared file system, and object storage keeps whole items by key over HTTP.",
+  "prerequisites": [
+    "persistence",
+    "speed-ladder"
+  ],
+  "interviewNotes": "Block (EBS): lowest latency, attached to one machine, for database and OS volumes. File (NFS, EFS): shared directories and paths, POSIX semantics. Object (S3, GCS, Azure Blob): flat key namespace in buckets, HTTP API, cheap, virtually unlimited, high durability (about 11 nines), tens of ms latency, objects are replaced not edited.",
+  "depth": {
+    "plain": "A bare floor the building arranges itself, a shared filing room with folders, or self-storage lockers with a name for each item. Each fits a different job.",
+    "builder": "Block storage is a virtual hard disk for one machine, used by databases. File storage is a shared drive many machines can open, with folders and paths. Object storage stores whole files under a name in a bucket and is accessed over the web. It is cheap and huge, but you replace an object, you do not edit it.",
+    "interview": "I map workloads to types: databases and boot volumes on block, shared working directories on file, and user content, backups, logs and data lakes on object storage. I design around object storage semantics: whole-object writes, flat keys, eventual listing quirks in older systems, and per-request latency."
+  }
+}

@@ -1,0 +1,14 @@
+kind: concept
+id: distributed-schedulers
+title: Distributed schedulers, fan-out and fan-in
+plainTitle: One bell for many Kitchens
+summary: A schedule must fire exactly once across many servers, and a crash must not cause a missed night. A leased scheduler puts one named job on the rail, and the crew splits and gathers the work.
+prerequisites:
+- cron-jobs
+- task-queues-priorities
+- idempotency-keys
+interviewNotes: Separate scheduling from execution. A small scheduler, leader-elected by a lease (etcd, ZooKeeper, DB row with expiry) or the platform's own (Kubernetes CronJob, Airflow, Temporal), enqueues a job named by schedule and date, so repeats are idempotent. Lease short with heartbeat renewal and a fencing token. Fan-out into shard tasks tracked by a counter or workflow; fan-in with a deadline, retries and dead-letter for missing pieces. UTC, jitter, overlap protection, heartbeat per run and alert on a missing run.
+depth:
+  plain: One bell-ringer holds a badge that must be renewed. If they faint, the badge runs out and another takes it, so the bell rings once. Big chores are split among crews and gathered at the end.
+  builder: 'On many servers, only one should start each scheduled run. Use a lease: a lock that expires unless renewed, so a crashed holder frees it. The scheduler only enqueues a job named by its date, and workers do the heavy work. For a big job, split it into small tasks that run in parallel, and gather the results at the end, with a deadline in case a piece never arrives.'
+  interview: I keep the scheduler small and highly available, either leader-elected with a lease and fencing token, or a managed workflow engine, and it only enqueues jobs keyed by schedule and date, so a duplicate tick is a no-op. Workers run the job. Big jobs fan out into shards tracked by a counter or workflow state, and fan in with an aggregation step that has a deadline, retries and a dead-letter path, and can publish a partial result. I schedule in UTC, add jitter so teams do not all start at the top of the hour, skip overlapping runs, and emit a heartbeat per run, alerting on a missing one, because the failure mode of cron is silence.

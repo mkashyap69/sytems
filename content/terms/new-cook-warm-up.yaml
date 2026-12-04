@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "new-cook-warm-up"
+"plain": "New-cook warm-up"
+"real": "Cold start"
+"oneLiner": "The time before a new instance or function serves at full speed: boot, load code, open connections and fill caches."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "few-favourites"
+"plain": "The few favourites"
+"real": "80/20 popularity (working set)"
+"oneLiner": "A small share of items gets most of the requests, so caching the hot fifth can serve about 80 percent of reads. The working set is the data touched in a window."

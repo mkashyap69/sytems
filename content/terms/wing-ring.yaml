@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "wing-ring"
+"plain": "Wing ring"
+"real": "Consistent hashing"
+"oneLiner": "Servers and keys are hashed onto a ring and each key belongs to the next server clockwise. Adding or removing a server moves only about 1/N of the keys."

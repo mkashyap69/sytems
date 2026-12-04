@@ -1,0 +1,19 @@
+{
+  "kind": "concept",
+  "id": "sql-vs-nosql",
+  "title": "SQL versus NoSQL",
+  "plainTitle": "Which cabinet should we buy?",
+  "summary": "Choose by access patterns, consistency needs, scale and schema flexibility. Relational is a strong default, and NoSQL fits specific measured needs.",
+  "prerequisites": [
+    "relational-model",
+    "key-value-stores",
+    "document-databases",
+    "wide-column-stores"
+  ],
+  "interviewNotes": "Relational: ACID transactions, joins, constraints and ad hoc queries; one node with replicas covers most systems (tens of TB, thousands of writes per second). NoSQL: key-value or wide-column for very high write rates and horizontal scale on known key-based queries; document for flexible aggregates; graph, time-series, search, vector for those shapes. Trade-off: give up joins, ad hoc queries and often multi-record transactions. Use polyglot persistence with one source of truth per piece of data. These are tendencies: PostgreSQL has JSON, DynamoDB has transactions.",
+  "depth": {
+    "plain": "Ask four questions in order: what will we ask for, which promises must hold, how big will it grow, and how fixed is the shape. Most stands start with a plain ledger.",
+    "builder": "Relational databases give flexible queries, joins and strong transactions. NoSQL stores give scale and speed for questions you plan ahead, and often looser guarantees. Start from your queries and promises, not from fashion. Many systems use both, each for the part it fits.",
+    "interview": "I start from access patterns and consistency needs, default to a relational database, and move to NoSQL only when I can name a number: write rate, data size or latency that one relational node cannot meet. I avoid the myths that NoSQL cannot be consistent and that SQL cannot scale, and I design for one source of truth per piece of data."
+  }
+}

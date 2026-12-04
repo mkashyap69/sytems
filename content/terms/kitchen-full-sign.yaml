@@ -1,0 +1,5 @@
+kind: term
+id: kitchen-full-sign
+plain: "Kitchen-full sign"
+real: "Backpressure"
+oneLiner: "A signal that tells senders to slow down or stop because the system downstream is full, so the queue does not grow without end."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "wait-for-one"
+"plain": "Wait for one"
+"real": "Semi-synchronous replication"
+"oneLiner": "The leader waits for at least one follower, so a second copy exists without waiting for them all."

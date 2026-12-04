@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "locking-strategies",
+  "title": "Locking strategies and lost updates",
+  "plainTitle": "Reserved signs and version stamps",
+  "summary": "A lost update happens when two read-change-write cycles overwrite each other. Prevent it with a pessimistic lock, an optimistic version check, or one atomic update.",
+  "prerequisites": [
+    "isolation-levels"
+  ],
+  "interviewNotes": "Pessimistic: SELECT FOR UPDATE locks the row on read; no wasted retries, but waiting and deadlock risk; best under high contention. Optimistic: version column, UPDATE ... WHERE id = ? AND version = ?, retry if zero rows changed; no locks, best when conflicts are rare. Atomic: UPDATE stock SET count = count - 1 WHERE count > 0. Keep locked sections short.",
+  "depth": {
+    "plain": "Either hang a reserved sign on the shelf before you read it, or note the version and say 'change this only if it is still version 7'. If the version moved, read again and retry.",
+    "builder": "Pessimistic locking takes a lock when you read, so others wait. Optimistic locking takes no lock, but saves with a check that the version is unchanged, and retries if not. Waiting is better when collisions are common. Retrying is better when they are rare. A single atomic UPDATE can often replace both.",
+    "interview": "I choose by contention. Rare conflicts, such as profile edits: optimistic version column. A hot row, such as inventory in a flash sale: a short row lock or a single atomic conditional UPDATE. I make retries part of the code path, bound them, and keep locked sections short. For multi-row invariants I lock in a consistent order."
+  }
+}

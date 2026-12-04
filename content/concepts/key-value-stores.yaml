@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "key-value-stores",
+  "title": "Key-value stores",
+  "plainTitle": "Numbered hooks",
+  "summary": "A key-value store maps a key to a value with get, put and delete. It is extremely fast and scales out, but you can only query by key.",
+  "prerequisites": [
+    "database",
+    "hashing"
+  ],
+  "interviewNotes": "Examples: Redis, Memcached, DynamoDB used simply, etcd. Single-digit-millisecond latency. Good for sessions, caches, counters, feature flags. Weak: no queries on values unless secondary indexes exist; modeling must start from access patterns. Partition by key hash for scale.",
+  "depth": {
+    "plain": "Numbered hooks: hand over a number and get back whatever hangs there. It is very fast, but you cannot ask 'which coats are blue?'.",
+    "builder": "You store a value under a key and fetch it by that key, so lookups are a single hop, and data spreads across machines by hashing the key. The trade-off is that you cannot ask questions about the values unless you maintain extra keys or indexes.",
+    "interview": "I pick a key-value store for sessions, caches, counters, rate limiting and any access that is always by one key at high rates. I partition by key hash, watch for hot keys, and keep any second lookup path (such as by email) as an explicit secondary index or second key I maintain."
+  }
+}

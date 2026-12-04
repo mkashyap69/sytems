@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "write-both-at-once"
+"plain": "Write both at once"
+"real": "Write-through"
+"oneLiner": "Each write goes to the cache and the database before it returns. Reads stay fresh, but writes are slower."

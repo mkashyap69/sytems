@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "normalization",
+  "title": "Normalization",
+  "plainTitle": "Tidying the ledger",
+  "summary": "Normalization stores each fact once, so edits cannot contradict themselves. Denormalization copies data on purpose to speed up reads or keep history.",
+  "prerequisites": [
+    "relational-model"
+  ],
+  "interviewNotes": "1NF: atomic values, no lists in a cell. 2NF: no column depends on only part of a composite key. 3NF: no column depends on another non-key column, so every column depends on the key, the whole key and nothing but the key. Benefit: no update, insert or delete anomalies. Cost: joins. Denormalize for hot reads or snapshots such as the price on an order line, and say who keeps copies in step.",
+  "depth": {
+    "plain": "Write each fact in one place. If Bo's address is on every order, a move means fixing every order, and one will be missed. Keep the address once and point to it.",
+    "builder": "Normal forms remove redundancy in steps. First normal form: one value per cell. Second: columns depend on the whole key. Third: columns depend on the key and nothing else. Splitting tables means you need joins to read them together. Sometimes you copy data back on purpose, such as keeping the price on an order line as it was on the day.",
+    "interview": "I normalize to 3NF by default for transactional data, because it prevents update anomalies and keeps writes cheap. I denormalize deliberately where a measured hot read is dominated by joins, or where history matters (price at purchase). I document the owner of each copy and how it is kept in sync. In analytics, wide denormalized tables are normal, since data is written once."
+  }
+}

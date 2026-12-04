@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "spare-kitchens"
+"plain": "Spare kitchens"
+"real": "N+1 / N+2 headroom"
+"oneLiner": "Running enough instances that the fleet still handles peak load after losing one or two, or a whole zone."

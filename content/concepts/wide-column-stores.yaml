@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "wide-column-stores",
+  "title": "Wide-column stores",
+  "plainTitle": "The giant sorted ledger",
+  "summary": "A wide-column store groups rows by a partition key and sorts them by a clustering key, spreading huge write volumes across many nodes.",
+  "prerequisites": [
+    "key-value-stores"
+  ],
+  "interviewNotes": "Examples: Cassandra, HBase, Bigtable, ScyllaDB. Partition key picks the node; clustering key sorts rows within a partition; reads by partition plus range are cheap. Built on LSM trees for write throughput. Model one table per query; no joins; avoid unbounded partitions and hot partitions. Tunable consistency in Cassandra.",
+  "depth": {
+    "plain": "A giant ledger split into wings by a key, with lines sorted inside each wing. 'Bo's messages, newest first' is one walk. It takes enormous numbers of writes, and in return you give up joins.",
+    "builder": "Rows with the same partition key live together on the same nodes, sorted by the clustering key. A query that names the partition key and a range reads one sorted slice. The system spreads writes across many machines. You design the tables around your queries, usually one table per query.",
+    "interview": "I choose wide-column for time series, messages, feeds and event logs where the access pattern is known: by partition, ordered by time. I bound partition size (for example by bucketing by day), avoid hot partitions, denormalize into one table per query, and accept eventual or tunable consistency and no ad hoc queries."
+  }
+}

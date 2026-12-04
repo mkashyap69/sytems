@@ -1,0 +1,5 @@
+kind: term
+id: post-and-forget
+plain: "Post and forget"
+real: "At-most-once delivery"
+oneLiner: "A message is sent once and never retried. It may be lost, but it is never repeated. Fine for things like a lost location ping."

@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "mvcc",
+  "title": "MVCC",
+  "plainTitle": "Time-travel pages",
+  "summary": "Multi-version concurrency control keeps several versions of a row, so readers see a snapshot and do not block writers.",
+  "prerequisites": [
+    "isolation-levels"
+  ],
+  "interviewNotes": "Each transaction sees a snapshot of committed versions as of its start (or statement start). Writers create new row versions; readers keep reading old ones, so readers do not block writers and vice versa. Cost: old versions take space and need cleanup (VACUUM in PostgreSQL, purge in InnoDB), and long-running transactions hold old versions alive, causing bloat.",
+  "depth": {
+    "plain": "The clerk keeps old versions of a line for a while. A cook reading mid-deal sees the page as it was when the deal began, and never waits for the writers.",
+    "builder": "With MVCC an update does not overwrite the row in place: it writes a new version and marks the old one as replaced. Each transaction sees only the versions that were committed when it started. Readers never wait for writers. A background cleanup removes versions that nobody can see any more.",
+    "interview": "I mention MVCC as the reason readers and writers do not block each other in PostgreSQL, InnoDB and Oracle. The operational costs are bloat and cleanup: long-running transactions and idle-in-transaction sessions prevent old versions being removed, so I keep transactions short and monitor autovacuum and the oldest transaction age."
+  }
+}

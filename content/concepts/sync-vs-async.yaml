@@ -1,0 +1,13 @@
+kind: concept
+id: sync-vs-async
+title: Synchronous vs asynchronous work
+plainTitle: Wait for the answer, or drop it off
+summary: A call can hold the line until the answer arrives, or hand the work over and carry on. Anything slow, flaky or not needed for the reply belongs in the second kind.
+prerequisites:
+- background-jobs
+- timeouts-retries
+interviewNotes: 'Keep synchronous only what the caller needs before it can continue: validation, payment, inventory reservation. Make slow, unreliable or non-urgent work asynchronous: email, analytics, thumbnails, loyalty points. Latency becomes validate plus write plus enqueue instead of the sum of every dependency. Async isolates failures and enables retries. Costs: eventual consistency, more infrastructure, at-least-once delivery so consumers must be idempotent, harder debugging.'
+depth:
+  plain: A counter that does five jobs while you stand there is slow. A counter that does the one job you need, and hands the rest to the back room, is fast. The price is that the other jobs finish a little later.
+  builder: A synchronous call blocks until the result is ready, so total time is the sum of every step, and one slow dependency slows everything. An asynchronous call hands a message to a queue and returns, and a consumer does the work later. Keep the steps that protect money and stock in the request, and move email, reports and points to the queue. Tell the user honestly that some things arrive later.
+  interview: I decide per step by asking whether the caller needs the result to continue or must see the failure now. Charging and reserving stock stay synchronous. Receipts, points and analytics go async through a queue, so a down email provider does not fail checkout and p99 latency stops depending on every dependency. I return 201 or 202 with a status URL, make consumers idempotent because delivery is at-least-once, and monitor queue age. The costs are eventual consistency in the UI, more moving parts, and harder end-to-end tracing, which I handle with correlation ids.

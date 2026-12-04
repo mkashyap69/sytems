@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "many-spots-per-wing"
+"plain": "Many spots per wing"
+"real": "Virtual nodes"
+"oneLiner": "Each physical server owns many points on the ring, which smooths load and lets a new server take small slices from many neighbours."

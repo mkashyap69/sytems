@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "who-and-when-stamps",
+  "plain": "Who-and-when stamps",
+  "real": "Audit columns",
+  "oneLiner": "Columns such as created_at, updated_at and created_by that record when and by whom a row changed."
+}

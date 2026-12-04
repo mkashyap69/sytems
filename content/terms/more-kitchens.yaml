@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "more-kitchens"
+"plain": "More kitchens"
+"real": "Horizontal scaling (scale out)"
+"oneLiner": "Adding more servers behind a load balancer. Capacity grows almost in a line, and one crash costs only a share of traffic."

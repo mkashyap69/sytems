@@ -1,0 +1,5 @@
+kind: term
+id: signed-receipt
+plain: "Signed receipt"
+real: "Acknowledgment (ack)"
+oneLiner: "A reader tells the broker a message is done. Without it, the broker assumes the message was not handled and sends it again."

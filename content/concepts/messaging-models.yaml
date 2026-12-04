@@ -1,0 +1,12 @@
+kind: concept
+id: messaging-models
+title: Queue, pub/sub and stream
+plainTitle: Three kinds of mailboxes
+summary: A queue gives each message to one reader, pub/sub gives a copy to every subscriber, and a stream keeps an ordered log that readers can replay. Choose by who needs the message, and when.
+prerequisites:
+- queue-decoupling
+interviewNotes: 'Queue: point-to-point, competing consumers, each message processed by one consumer then deleted; for tasks. Pub/sub: each subscriber gets its own copy; for broadcasting events; plain topics do not replay for late subscribers. Stream: durable ordered append-only log with retention; consumers track offsets; replay and many independent readers; ordering per partition. Costs: queues serve one reader per message, pub/sub forgets, streams need partition, retention and offset operations.'
+depth:
+  plain: A private mailbox gives each note to one reader. A town crier tells everyone signed up. A chronicle writes everything down, so readers can come late and read from the start.
+  builder: Use a queue for work that must be done once, like sending an email, and add consumers to go faster. Use pub/sub to tell many services about one event, where each gets its own copy. Use a stream when readers may join later, need to replay, or need events in order per key. Many brokers offer more than one style, so check what a product really does.
+  interview: Queue versus pub/sub versus stream is decided by consumption semantics. Queues are competing consumers with per-message acknowledgment and deletion, best for task distribution. Pub/sub fans out a message to every subscription, often one queue per subscriber, for broadcasting events. A log like Kafka retains messages by time or size and lets each consumer group track its own offset, so late joiners can replay, ordering holds per partition, and throughput is high through sequential IO. I pick a stream when I need replay, multiple independent consumers or event sourcing, and a queue when I only need work distribution with retries and delays.

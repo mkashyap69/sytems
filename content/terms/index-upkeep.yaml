@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "index-upkeep",
+  "plain": "Index upkeep",
+  "real": "Index write and storage cost",
+  "oneLiner": "Every index must be updated on each write and takes disk and memory, so index for real queries only."
+}

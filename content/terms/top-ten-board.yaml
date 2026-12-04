@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "top-ten-board"
+"plain": "Top-ten board"
+"real": "Precomputed aggregate (materialised view)"
+"oneLiner": "A separate store, updated from change events, that already holds the answer to a cross-shard question such as top-N or global counts."

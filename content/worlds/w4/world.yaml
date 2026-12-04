@@ -1,0 +1,23 @@
+kind: world
+id: w4
+title: "The Warehouse"
+order: 4
+chapters:
+  - id: why-not-files
+    title: "Why not just files?"
+  - id: tables-and-relations
+    title: "Tables and relations"
+  - id: finding-things-fast
+    title: "Finding things fast"
+  - id: keeping-promises
+    title: "Keeping promises"
+  - id: nosql-family
+    title: "The NoSQL family"
+  - id: storing-big-stuff
+    title: "Storing big stuff"
+  - id: modeling-questions
+    title: "Modeling for the questions you will ask"
+  - id: url-shortener
+    title: "Capstone: Design a URL Shortener"
+  - id: pastebin
+    title: "Capstone: Design Pastebin"

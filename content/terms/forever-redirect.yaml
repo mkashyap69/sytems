@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "forever-redirect",
+  "plain": "Forever redirect",
+  "real": "HTTP 301",
+  "oneLiner": "A permanent redirect that browsers and search engines cache, so later visits skip your servers."
+}

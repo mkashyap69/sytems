@@ -1,0 +1,5 @@
+kind: term
+id: grab-limit
+plain: "Grab limit"
+real: "Prefetch limit"
+oneLiner: "The most unacknowledged messages a consumer may hold at once. It stops a push system from flooding a slow consumer."

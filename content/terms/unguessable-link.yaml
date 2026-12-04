@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "unguessable-link",
+  "plain": "Unguessable link",
+  "real": "Capability URL (random ID)",
+  "oneLiner": "A long random ID that grants access to whoever holds the link, so truly private data also needs sign-in."
+}

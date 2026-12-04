@@ -1,0 +1,175 @@
+kind: level
+id: w4.capstone-pastebin
+order: 1
+world: w4
+chapter: pastebin
+title: "Capstone: Design Pastebin"
+plainTitle: "A noticeboard where notes of any size vanish on schedule"
+concepts: [pastebin-design, paste-expiry]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The cooks keep pasting recipes and error messages into chat. I want a noticeboard: paste any text, get a link, share it. Some notes should vanish after an hour."
+      - speaker: Wren
+        text: "Here the lockers and the ledger finally work together. Big text in the lockers, small label cards in the ledger, and a sweeper for notes past their date."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A note can be small or huge, up to a limit. The note itself goes into a locker. The ledger keeps a label card: its name, owner, size, date made and date to vanish."
+      - plain: "A note is never edited. A new version is a new note with a new name. That makes copies safe to keep on kiosks all over town."
+      - plain: "The note's name is a long random code. For an unlisted note, the code is the key. Nobody can guess it, so nobody can find it."
+      - plain: "On a visit, the Kitchen checks the label card first. Past its date, the answer is 'gone', even if the locker still holds it."
+      - plain: "A sweeper crew walks the label cards every few minutes and empties lockers whose date has passed. A shelf rule in the lockers is the safety net."
+      - plain: "Without limits, one visitor could drop a thousand giant notes. A turnstile limits how many notes each visitor makes, and each note has a size cap."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The date after which a note disappears is a self-destruct date."
+        reveal:
+          term: self-destruct-date
+          definition: "An expiry time stored with the record (expires_at, or a TTL). The service refuses expired items on read, and a background job deletes them for good."
+      - plain: "The crew that empties expired lockers is a sweeper crew."
+        reveal:
+          term: sweeper-crew
+          definition: "A scheduled cleanup job that finds expired rows, deletes their objects and then their metadata. Lazy checks on read give correctness, and the sweep reclaims space."
+      - plain: "A link nobody can guess, which works as the key itself, is an unguessable link."
+        reveal:
+          term: unguessable-link
+          definition: "A capability URL: a long random ID (for example 128 bits, or at least 8 to 10 base62 characters) that grants access to whoever holds it. Anyone with the link can read it, so truly private notes also need sign-in."
+  - beat: play
+    type: followPip
+    title: "Follow a paste to the reader"
+    prompt: "Pip opens a paste that thousands of cooks have already read. Follow the request from the reader's street to the note, and watch where the time goes."
+    graph:
+      nodes:
+        - { id: reader, kind: client, plainName: "Reader", realName: "Client" }
+        - { id: kiosk, kind: cdn, plainName: "Street Kiosk", realName: "CDN" }
+        - { id: kitchen, kind: server, plainName: "Paste Kitchen", realName: "App server" }
+        - { id: lockers, kind: objectStore, plainName: "Locker Hall", realName: "Object storage" }
+      edges:
+        - { from: reader, to: kiosk, latencyMs: 15 }
+        - { from: kiosk, to: kitchen, latencyMs: 20 }
+        - { from: kitchen, to: lockers, latencyMs: 2 }
+    request: { kind: read, plain: "Pip opens a paste by its link" }
+    path: [reader, kiosk, kitchen, lockers]
+    hops:
+      - at: reader
+        question: "Pip clicks the link. Which building does the request meet first?"
+        options: [kiosk, kitchen, lockers]
+        explanation: "The street kiosk is closest. A note never changes, so popular ones can be handed out from the kiosk without any trip inward."
+        latencySoFarMs: 0
+      - at: kiosk
+        question: "The kiosk does not have this note yet. Where does Pip go next?"
+        options: [kitchen, lockers]
+        explanation: "On a miss the kiosk asks the Paste Kitchen, never the lockers directly. The Kitchen checks the label card first: does it exist, is it past its date, may this reader see it?"
+        latencySoFarMs: 16
+        latencyChoices: [2, 16, 160]
+      - at: kitchen
+        question: "The label card says the note is live and public. Where is the text itself?"
+        options: [lockers, kiosk]
+        explanation: "The note's bytes are in the lockers under the key on the label card. The Kitchen fetches them, and tells the kiosk how long it may keep a copy, never longer than the note's remaining life."
+        latencySoFarMs: 49
+        latencyChoices: [5, 49, 490]
+      - at: lockers
+        question: "The note is back. Why will the next 1,000 readers be faster?"
+        explanation: "The kiosk now holds a copy, and answers close to the reader. Reads far outnumber writes, and notes never change, so copies are safe. The only care is the copy's lifetime, which must not outlast the note."
+        latencySoFarMs: 69
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's noticeboard"
+    prompt: "Vex built the noticeboard in a weekend. Tap the four settings that will hurt later."
+    vexSays: "Bytes in the database, a nightly cleanup, a seven-day kiosk copy for speed, and no limits so everyone is happy."
+    settings:
+      - { id: body-storage, label: "Where the note's text is saved", value: "As a column in the ledger row, next to the label fields" }
+      - { id: expiry-rule, label: "How expiry works", value: "A cleanup runs once a night. Reads do not check the date" }
+      - { id: kiosk-ttl, label: "How long kiosks keep a copy", value: "Seven days for every note, even one that expires in an hour" }
+      - { id: limits, label: "Limits on creating notes", value: "None: any size, any number per minute" }
+      - { id: id-scheme, label: "How a note is named", value: "A random 10-character base62 code" }
+      - { id: immutability, label: "Editing a note", value: "Not allowed. A change makes a new note with a new code" }
+    flaws:
+      - id: blob-in-db
+        kind: other
+        target: { setting: body-storage }
+        plain: "The ledger swells with note text. Backups drag, the disk fills, and tiny label lookups slow down."
+        real: "Blobs stored in the database instead of object storage"
+        explanation: "Metadata is small and queried. Note text is large, bulky and only fetched by key."
+        fix: "Store the text in object storage under a key, and keep a label row in the database."
+      - id: late-expiry
+        kind: other
+        target: { setting: expiry-rule }
+        plain: "A note that should vanish in an hour stays readable until the night sweep, up to a day later."
+        real: "Expiry enforced only by a batch job"
+        explanation: "A sweep reclaims space but cannot be the access control. Secrets pasted by mistake stay exposed."
+        fix: "Check expires_at on every read, and return 404 or 410. Let the sweeper and a lifecycle rule reclaim space afterwards."
+      - id: long-kiosk-copy
+        kind: staleReads
+        target: { setting: kiosk-ttl }
+        plain: "After the note expires or is deleted, kiosks keep handing out the copy for days."
+        real: "CDN cache lifetime longer than the object's lifetime"
+        explanation: "A cache is allowed to serve a copy until its TTL ends, regardless of what the origin now says."
+        fix: "Send Cache-Control max-age no longer than the time left before expiry, and purge on deletion for sensitive pastes."
+      - id: no-limits
+        kind: noRateLimit
+        target: { setting: limits }
+        plain: "One visitor can fill the lockers with giant notes, and spammers can post endlessly."
+        real: "No rate limit and no size cap"
+        explanation: "Public write endpoints are abused fast, with spam, malware and leaked secrets."
+        fix: "Cap note size (for example 1 to 10 MB), apply a token bucket per user and IP, and scan or report abuse."
+    decoys:
+      - target: { setting: id-scheme }
+        explanation: "Fine. 62^10 is about 8 times 10^17, so a code is not guessable and clashes are very rare. A unique rule still catches the rare clash."
+      - target: { setting: immutability }
+        explanation: "Fine, and helpful. Immutable notes can be cached everywhere without invalidation worries."
+  - beat: choose
+    type: estimationSprint
+    title: "Size the noticeboard"
+    scenario: "Pastebin gets 1 million new pastes a day. Readers open each paste about 10 times on average, spread across the day. An average paste is 10 KB, and pastes are kept for up to five years."
+    prompt: "Estimate the traffic and the storage. Rough numbers are fine."
+    givens:
+      - { label: "New pastes", value: "1 million a day" }
+      - { label: "Reads per paste", value: "about 10" }
+      - { label: "Average paste", value: "10 KB" }
+      - { label: "Seconds in a day", value: "about 86,000" }
+    quantities:
+      - id: write-qps
+        label: "Average writes per second"
+        plainLabel: "New notes per second"
+        unit: "per second"
+        answer: 12
+        accepted: { min: 8, max: 24 }
+        steps:
+          - "1 million a day divided by about 86,000 seconds is about 12 a second."
+      - id: read-qps
+        label: "Average reads per second"
+        plainLabel: "Notes opened per second"
+        unit: "per second"
+        answer: 120
+        accepted: { min: 80, max: 240 }
+        steps:
+          - "10 reads per paste gives 10 million reads a day, about 120 a second."
+          - "At peak, perhaps 3 to 5 times that. A kiosk takes most of it."
+      - id: blob-tb
+        label: "Blob storage over five years"
+        plainLabel: "Locker space for five years of notes"
+        unit: "TB"
+        answer: 18
+        accepted: { min: 10, max: 36 }
+        steps:
+          - "1 million pastes a day times 365 days times 5 years is about 1.8 billion pastes."
+          - "At 10 KB each that is 18 billion KB, or about 18 TB. Metadata at about 200 bytes each adds only about 360 GB."
+    rememberThis: "The traffic is small, and the storage is the big number. That is why the text belongs in cheap object storage, not the database."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Text goes to lockers, a small label card to the ledger, and the label carries the self-destruct date."
+      - "Enforce expiry on every read, sweep to reclaim space, and keep kiosk copies no longer lived than the note."
+      - "Limit size and creation rate, name notes with unguessable codes, and cache hard because notes never change."
+    interviewCard:
+      question: "Design Pastebin."
+      answer: "Clarify: create a text paste up to about 10 MB, get a link, read it, optional expiry (default never, up to a limit), public or unlisted, no editing. Scale: 1 million new pastes a day is about 12 writes per second, reads at 10 times are about 120 per second, and 10 KB each for five years is about 18 TB, so the blobs go to object storage and the metadata, at about 360 GB, to a database. API: POST /pastes returns an ID and URL, GET /{id} returns the text, DELETE with an owner token. Data: metadata row with id, owner, size, content type, language, visibility, created_at, expires_at and object key. IDs: random 8 to 10 base62 characters (62^8 is 2 times 10^14) with a unique constraint and retry. Write path: validate size, rate limit, store the object, then the metadata row, so no row points to a missing object. Read path: CDN, then app server, which checks the metadata (cached) for existence and expiry and then fetches from object storage. Expiry: lazy check on read, a sweeper job deleting the object and row, and a lifecycle rule as a backstop. Cache-Control max-age is the shorter of a day and the time left. Abuse: token bucket per IP and user, size cap, scanning and reports. Failure: object storage and the database are replicated across zones, and the CDN serves hot pastes during an origin outage."
+    sayItLikeAPro: "Blob in object storage, metadata in the database, expiry checked on read and swept later, and cache lifetime never longer than the note's."
+    cliffhanger: "Warehouse finished. The ledger is safe, the lockers are full and the stand is a hit. Then a celebrity posts about the lemonade, and traffic grows a thousandfold overnight. Welcome to Rush Hour."

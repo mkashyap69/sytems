@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "multi-leader-replication"
+"title": "Multi-leader replication and write conflicts"
+"plainTitle": "Two head librarians in two cities"
+"summary": "With several leaders, each region accepts writes locally. That gives low latency and survives a region loss, but the same record may be edited in two places at once."
+"prerequisites":
+  - "failover-promotion"
+"interviewNotes": "Used for multi-region active-active setups, offline-capable clients and collaborative editing. Writes are accepted locally and replicated asynchronously to other leaders, so a conflict arises when two leaders change the same record before seeing each other's change. Resolution: last write wins (simple, loses data, depends on clocks), merge by field, application-specific rules, version vectors that detect concurrency, or CRDTs that merge by design. Avoid conflicts by routing each record to a home region. Adds complexity: conflict detection, auto-incrementing keys, constraints and triggers behave surprisingly. Leaderless databases are covered in World 7."
+"depth":
+  "plain": "Put a head librarian in each city so writing is fast locally. Trouble: both edit the same page the same hour. Someone must decide whose version wins, or combine them. The simplest cure is to give each page one home city."
+  "builder": "Multi-leader replication lets several databases accept writes, usually one per region, and share changes with each other. People write to their nearest region, so it is quick, and a lost region does not stop writing elsewhere. The problem is conflicts: two people may change the same record at the same time in two regions. You need a rule for settling it, or a design that keeps each record in one home region."
+  "interview": "I reach for multi-leader only when I need local writes in several regions or offline editing, because conflicts are a permanent cost. Mitigation comes first: give each entity a home region so most writes never conflict, then handle the rest. Last-write-wins is easy but silently discards writes and relies on clocks that can drift by many milliseconds, so I use it only for low-value data. For richer data I use per-field merges, version vectors to detect concurrent edits, or CRDTs for counters, sets and text. If a business rule needs a single order, such as unique usernames or inventory limits, those operations need a single leader or consensus."

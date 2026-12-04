@@ -1,0 +1,5 @@
+kind: term
+id: put-back-on-rail
+plain: "Put back on the rail"
+real: "DLQ redrive"
+oneLiner: "After the cause is fixed, messages in the dead-letter queue are moved back to the main queue to be processed again."

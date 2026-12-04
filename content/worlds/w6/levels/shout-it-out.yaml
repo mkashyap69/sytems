@@ -1,0 +1,102 @@
+kind: level
+id: w6.shout-it-out
+order: 1
+world: w6
+chapter: thinking-in-events
+title: "Shout it out"
+plainTitle: "Events, thin and full notices, and changing a notice safely"
+concepts: [event-driven-architecture, event-versioning]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The order Kitchen knows about billing, delivery, loyalty and analytics. Each time we add a team, the Kitchen's code grows a new phone call."
+      - speaker: Post Master
+        text: "Stop phoning each one. Shout what happened, and let anyone who cares listen. The Kitchen need not know who they are."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Today the Kitchen calls billing, then delivery, then loyalty. To add a fifth team, the Kitchen must change. The Kitchen knows too much."
+      - plain: "Instead, the Kitchen shouts: order 42 was placed. The crier tells everyone signed up. Teams join without touching the Kitchen."
+      - plain: "A shout is about something that already happened. A request, such as 'please send this receipt', is a different thing. It is for one receiver."
+      - plain: "A thin notice says only 'order 42 changed'. Listeners walk back to ask what changed. Small, but each shout becomes many trips."
+      - plain: "A full notice carries the whole order. Listeners keep their own copy and never call back. Larger, and copies can go stale, but teams work even if the Kitchen is down."
+      - plain: "Once many listeners depend on a notice, its shape is a promise. Rename one field carelessly, and five teams break. So notices carry an edition number, and changes are checked against a rulebook."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A notice of something that already happened is a shout of what happened."
+        reveal:
+          term: shout-what-happened
+          definition: "An event is a past-tense fact, such as OrderPlaced. The producer does not know or wait for consumers, which is what makes the system loosely coupled."
+      - plain: "A request for one named receiver to do something is a please-do-this."
+        reveal:
+          term: please-do-this
+          definition: "A command targets one handler and may be rejected. Events say what happened, commands say what should happen. Mixing them up couples services."
+      - plain: "A shout with only an id is a thin notice."
+        reveal:
+          term: thin-notice
+          definition: "Event notification: small, and always fresh since listeners fetch current state. But many listeners calling back can overload the source, and they fail when it is down."
+      - plain: "A shout with all the details is a full notice."
+        reveal:
+          term: full-notice
+          definition: "Event-carried state transfer: listeners build their own local copy. It decouples availability, at the cost of bigger events, stale copies and wider spread of private data."
+      - plain: "The shared book that records the exact shape of every notice is the notice rulebook."
+        reveal:
+          term: notice-rulebook
+          definition: "A schema registry stores Avro, Protobuf or JSON schemas by version and rejects a change that would break existing consumers, such as removing a required field."
+      - plain: "The number on each notice that says which shape it uses is the notice edition."
+        reveal:
+          term: notice-edition
+          definition: "Event versioning: add optional fields, never reuse or rename; for a breaking change publish a new version beside the old one until every reader has moved."
+  - beat: play
+    type: speedRound
+    title: "Event or command?"
+    prompt: "Answer as many as you can before the clock runs out."
+    timeLimitSec: 50
+    items:
+      - { kind: pickOne, id: orderplaced, question: "Which name is an event?", choices: ["OrderPlaced", "PlaceOrder", "SendReceipt"], answerIndex: 0, explanation: "Events are past-tense facts. PlaceOrder and SendReceipt ask something to be done.", concept: event-driven-architecture }
+      - { kind: trueFalse, id: producer-knows, statement: "With events, the producer must know every service that listens.", answer: false, explanation: "The producer only publishes. Listeners subscribe on their own, which is the point.", concept: event-driven-architecture }
+      - { kind: trueFalse, id: command-many, statement: "A command is normally aimed at one receiver that may refuse it.", answer: true, explanation: "A command names the work and the handler. An event does not.", concept: event-driven-architecture }
+      - { kind: pickOne, id: thin-fetch, question: "A thin notice carries only an id. What must the listener do?", choices: ["Call the source for details", "Guess the details", "Ignore it"], answerIndex: 0, explanation: "A thin notice triggers a callback to get the current state.", concept: event-driven-architecture }
+      - { kind: trueFalse, id: full-down, statement: "With full notices, a listener can keep working while the source service is down.", answer: true, explanation: "It already has the data it needs in its own copy.", concept: event-driven-architecture }
+      - { kind: pickOne, id: rename, question: "Which change to an event is safe for existing readers?", choices: ["Rename customerId to userId", "Add a new optional field", "Change a number to a text"], answerIndex: 1, explanation: "Adding an optional field is compatible. Renames and type changes break readers.", concept: event-versioning }
+      - { kind: trueFalse, id: registry, statement: "A schema registry can reject a new event shape that would break current readers.", answer: true, explanation: "Compatibility checks run when a schema is registered, before bad data is published.", concept: event-versioning }
+      - { kind: pickOne, id: breaking, question: "A breaking change is needed. What is the safest path?", choices: ["Publish v2 beside v1 until all readers move", "Change it Friday and tell people", "Delete v1 at once"], answerIndex: 0, explanation: "Run both editions side by side, move readers over, then retire the old one.", concept: event-versioning }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The orders team renames the field customerId to userId in the OrderPlaced notice, since the new name is clearer. They deploy on a Friday. Billing, delivery and analytics all crash on a missing field, and thousands of notices pile up unread."
+    question: "What should have happened?"
+    options:
+      - text: "Add the new field and keep the old one for a while (an additive change), check the change against the rulebook, and retire the old name only after every reader has moved."
+        correct: true
+      - text: "Send the other teams an email after the deploy."
+        correct: false
+      - text: "Stop listeners from reading the notice and make them call the orders team's API instead."
+        correct: false
+    explanation: "A notice is a public contract. Compatible changes, such as adding optional fields, are safe. A breaking rename needs a transition period with both names, enforced by a registry check, so nothing breaks at once. Emailing afterward, or removing the notice, does not fix the contract."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The delivery team needs the order's address and items whenever an order is placed. Should the notice be thin or full?"
+    options:
+      - label: "Thin: only the order id, and delivery calls back"
+        pros: ["Small notices, and always the latest data", "Private details do not spread to every listener"]
+        cons: ["Delivery fails whenever the order service is down or slow", "A burst of notices becomes a burst of callbacks to the order service"]
+      - label: "Full: the notice carries address and items"
+        pros: ["Delivery works even if the order service is down", "No callbacks, so the source is not hit by every listener"]
+        cons: ["Bigger notices, and delivery's copy can go stale", "Personal data is now copied to every listener, and the shape is a stronger contract"]
+    bestOption: 1
+    explanation: "When a listener must keep working through the source's outages, a full notice is a good fit. When data is large, secret or changes fast, a thin notice and a callback is better. Many teams send a medium notice: the ids and the fields most listeners need."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Shout what happened and let anyone listen. The sender does not know who they are."
+      - "A thin notice is small and fresh but causes callbacks. A full notice survives outages but copies data."
+      - "A notice is a public promise: change it by adding, check it in a rulebook, and run old and new editions side by side."
+    interviewCard:
+      question: "What is event-driven architecture, and how do you evolve events safely?"
+      answer: "Services publish events, immutable facts such as OrderPlaced, to a broker, and other services react. This decouples teams in time and knowledge, since the producer does not know its consumers, and it makes adding a consumer cheap. Events are distinct from commands, which target one handler. An event can be a notification, with just ids, so consumers call back for state, which keeps events small and fresh but couples availability and can overload the source. Or it can be event-carried state transfer, with enough data for consumers to keep a local copy, which isolates failures but duplicates data and creates staleness. Because many consumers depend on an event, its schema is an API. I use Avro or Protobuf with a schema registry enforcing backward and forward compatibility: add optional fields with defaults, never rename or retype, and for a breaking change publish a v2 topic or event type alongside v1 and migrate consumers before retiring it. Consumers are tolerant readers that ignore unknown fields. The costs are eventual consistency, harder debugging across services, and the need for tracing with correlation ids."
+    sayItLikeAPro: "Publish past-tense facts, choose thin or full per consumer need, and version events like a public API."
+    cliffhanger: "A shout tells what happened, but what if the shouts were the only record of the shop? Some banks keep nothing else."

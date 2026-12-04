@@ -1,0 +1,13 @@
+kind: concept
+id: delivery-guarantees
+title: Delivery guarantees
+plainTitle: How many times will a note arrive?
+summary: At-most-once may lose a message, at-least-once may repeat it, and exactly-once delivery across a network is not on offer. The practical answer is at-least-once plus an idempotent consumer.
+prerequisites:
+- queue-decoupling
+- idempotency-keys
+interviewNotes: 'At-most-once: ack before processing; crash loses message. At-least-once: ack after processing; crash causes redelivery, duplicates; default in SQS, RabbitMQ and Kafka consumers. Exactly-once delivery is not achievable over an unreliable network because sender cannot tell lost message from lost ack. Exactly-once processing equals at-least-once plus idempotent consumers: message id in a table with a unique constraint, written in the same transaction as the effect. Kafka transactions give atomic read-process-write inside Kafka only. Pass derived idempotency keys to external services.'
+depth:
+  plain: Sign for the note first and it may be lost. Sign after and it may come twice. So accept twice, and make the second one change nothing.
+  builder: A consumer can acknowledge before it works, which risks losing the job on a crash, or after, which risks doing it twice. Most systems choose after. To make a repeat harmless, store each message's id with the result in one step, and on a repeat return the stored result. This is the same idea as the idempotency key from World 3.
+  interview: 'The three guarantees differ in when the ack happens relative to the effect. Exactly-once delivery cannot exist across a network, because after a timeout the sender cannot know whether the message or its ack was lost. So I build effectively-once: at-least-once delivery, plus a consumer that records the message id in the same transaction as the business effect under a unique constraint. For effects outside my database, such as a payment, I pass a derived idempotency key. Inside Kafka, idempotent producers and transactions give atomic consume-transform-produce. The costs are a dedup store with a retention window and discipline in every handler.'

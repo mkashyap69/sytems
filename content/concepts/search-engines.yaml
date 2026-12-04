@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "search-engines",
+  "title": "Search engines and inverted indexes",
+  "plainTitle": "The word index",
+  "summary": "A search engine keeps an inverted index from each word to the documents containing it, and adds ranking, filters and typo tolerance. It is usually a derived copy.",
+  "prerequisites": [
+    "indexes"
+  ],
+  "interviewNotes": "Examples: Elasticsearch, OpenSearch, Solr, Lucene. Analysis (tokenizing, stemming), inverted index, relevance scoring (TF-IDF, BM25), facets, fuzzy matching. Near-real-time, eventually consistent with the source database, populated by a stream, outbox or batch. Not a primary store: keep the master in a database and be able to rebuild the index.",
+  "depth": {
+    "plain": "The index at the back of a book, but for every word in every document: 'lemon' lists all the pages that mention it. It can also rank pages by how well they match.",
+    "builder": "The engine splits text into words and records which documents contain each word. A search looks up the words and combines the lists, then ranks the results. Because it is built from the main database, a new item shows up a little late, and the index can always be rebuilt.",
+    "interview": "I treat the search index as a derived, rebuildable view: the database is the source of truth, a change stream or outbox keeps the index updated, and I monitor indexing lag. For small catalogs I start with the database's built-in full-text search, and add a search engine when relevance, facets or scale justify another cluster."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ledger-rules",
+  "plain": "Ledger rules",
+  "real": "Integrity constraints",
+  "oneLiner": "Checks such as types, NOT NULL, UNIQUE and foreign keys that the database enforces on every write."
+}

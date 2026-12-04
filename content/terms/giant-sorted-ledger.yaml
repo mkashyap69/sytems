@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "giant-sorted-ledger",
+  "plain": "Giant sorted ledger",
+  "real": "Wide-column store",
+  "oneLiner": "A store that groups rows by a partition key and sorts them by a clustering key, for huge write volumes."
+}

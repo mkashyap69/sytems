@@ -1,0 +1,96 @@
+kind: level
+id: w4.rows-and-keys
+order: 1
+world: w4
+chapter: tables-and-relations
+title: "Rows and keys"
+plainTitle: "Tables, primary keys, foreign keys and SQL basics"
+concepts: [relational-model, sql-basics]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The clerk gave me a stack of blank pages. I wrote 'Bo, 3 lemons, Tuesday' on one and 'Bo, mint' on another. Which Bo is which?"
+      - speaker: Wren
+        text: "That is the problem to solve. Every thing needs its own number, and pages that talk about each other must point by number, not by name."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "One kind of page per kind of thing: a Customers page, an Orders page. Each page has the same columns on every line."
+      - plain: "Each line on a page is one thing: one customer, one order. The columns say what to write: name, lemons, day."
+      - plain: "Every line gets a number that no other line on its page ever uses. It names that line for good."
+      - plain: "An order does not copy the customer. It holds the customer's number. The clerk will refuse a number that has no customer."
+      - plain: "You talk to the clerk in one fixed language. 'Show me orders with more than five lemons, newest first' has a precise written form."
+      - plain: "The same language adds a line, changes a line, or removes one. Four verbs cover almost everything."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A page with fixed columns is a ledger page."
+        reveal:
+          term: ledger-page
+          definition: "A table holds one kind of thing in rows and columns. The set of tables, columns and types is the schema."
+      - plain: "One line on the page is a ledger line."
+        reveal:
+          term: ledger-line
+          definition: "A row is one record in a table, such as one order. A column is one attribute shared by every row, such as lemons."
+      - plain: "The number that names one line, with no repeats, is the unique number."
+        reveal:
+          term: unique-number
+          definition: "A primary key uniquely identifies each row in a table. It cannot be NULL or repeat, and the database builds an index on it."
+      - plain: "The number on an order that points to a customer is the pointer number."
+        reveal:
+          term: pointer-number
+          definition: "A foreign key is a column that must match a primary key in another table, or be empty. The database refuses values that point nowhere."
+      - plain: "The fixed language for asking the clerk is ledger language."
+        reveal:
+          term: ledger-language
+          definition: "SQL: SELECT reads rows, INSERT adds, UPDATE changes and DELETE removes. WHERE filters, ORDER BY sorts and LIMIT keeps the first few."
+  - beat: play
+    type: sortIt
+    title: "Label the ledger"
+    prompt: "Look at this ledger. Customers: number 7, name Bo. Orders: number 1042, customer 7, lemons 3. Sort each piece into what it is."
+    buckets: ["Table", "Row", "Column", "Primary key", "Foreign key"]
+    items:
+      - { text: "The whole Orders page", bucket: "Table" }
+      - { text: "Order 1042: customer 7, lemons 3, Tuesday", bucket: "Row" }
+      - { text: "The 'lemons' entry that every order has", bucket: "Column" }
+      - { text: "The order number 1042, which no other order uses", bucket: "Primary key" }
+      - { text: "The 'customer 7' on order 1042, which points to Bo", bucket: "Foreign key" }
+      - { text: "The whole Customers page", bucket: "Table" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Bo asks to close the account. A cook deletes Bo from the Customers page. Twelve orders still say 'customer 7'. Next week the monthly report crashes on orders that belong to nobody."
+    question: "What should have stopped this?"
+    options:
+      - text: "A foreign key on orders. The database would refuse the delete, or deliberately cascade it, or the stand would mark Bo as closed instead of deleting."
+        correct: true
+      - text: "A longer name column, so the page has more room."
+        correct: false
+      - text: "A rule that cooks must always check the Orders page by eye first."
+        correct: false
+    explanation: "Orphan rows appear when pointers can break. A foreign key makes the database enforce the link. You then choose what a delete does: RESTRICT (refuse), CASCADE (delete the orders too, rarely right for money records) or SET NULL. Many teams simply mark the customer inactive."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "What should name each customer: their email address, or a generated number?"
+    options:
+      - label: "Email address as the primary key"
+        pros: ["Already unique and meaningful", "No extra column to generate"]
+        cons: ["People change email addresses, and every order pointing at it must change too", "Longer keys make every index and every foreign key bigger"]
+      - label: "A generated number, with email as a separate unique column"
+        pros: ["Never changes, so pointers stay valid", "Small and fast to compare and index"]
+        cons: ["One more column to carry around", "Numbers mean nothing to a human reading a report"]
+    bestOption: 1
+    explanation: "A primary key should be stable, unique and small. Real-world facts like names and emails change, so keep them as ordinary columns (with a UNIQUE rule) and let a surrogate number do the pointing. Later in this world we compare kinds of generated IDs."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A table holds one kind of thing: rows are records, columns are attributes."
+      - "A primary key names each row for good. A foreign key points at another table's row, and the database refuses broken pointers."
+      - "SQL is the language: SELECT, INSERT, UPDATE and DELETE, with WHERE to choose rows."
+    interviewCard:
+      question: "Explain primary keys, foreign keys and what the relational model gives you."
+      answer: "The relational model stores facts in tables of rows and typed columns. A primary key uniquely identifies a row, is never NULL, and is backed by an index. A foreign key is a column that must match a primary key in another table, so the database enforces referential integrity and you decide what a delete does: restrict, cascade or set null. I prefer a small, stable surrogate key (a bigint or a UUID) over a natural key such as an email, because natural keys change and bloat every index that points at them, and I keep the natural key as a UNIQUE column. SQL is declarative: I say which rows I want with SELECT and WHERE, and the planner decides how to fetch them."
+    sayItLikeAPro: "Stable surrogate primary keys, foreign keys for integrity, and natural keys kept as unique columns."
+    cliffhanger: "The ledger is tidy, but the Orders page repeats Bo's whole address on every line. Bo moves house, and some orders show the old one."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "letter-reading-host"
+"plain": "Letter-reading Host"
+"real": "Layer 7 load balancer"
+"oneLiner": "Understands HTTP: routes by host, path, header or cookie, ends TLS, and retries. Costs more CPU and a little latency."

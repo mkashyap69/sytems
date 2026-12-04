@@ -1,0 +1,12 @@
+kind: concept
+id: acks-visibility-ordering
+title: Acknowledgments, visibility timeouts, dedup and ordering
+plainTitle: Signed receipts and borrow windows
+summary: A worker borrows a message, then acknowledges it. If no ack arrives before the borrow window ends, the message returns. Brokers can drop repeats and keep order, but only within limits.
+prerequisites:
+- delivery-guarantees
+interviewNotes: 'Consumer receives a message, broker hides it for a visibility timeout (SQS default 30 s), ack deletes it, lapse makes it visible again. Set timeout above p99 job time, extend by heartbeat, keep handlers idempotent. Broker dedup by message id within a window (SQS FIFO: 5 minutes) is not a substitute for a consumer-side idempotency table. Ordering: standard queues best-effort; FIFO queues or partitions order per group or key. Global ordering serializes processing; order per key. A failing message can delay others in its group.'
+depth:
+  plain: A cook borrows a ticket and it is hidden from others for a while. If the cook signs a receipt, the ticket is torn up. If time runs out, the ticket reappears for another cook.
+  builder: The borrow window must be longer than the job, or two workers will do the same job. Long jobs can extend the window as they go. A seen list may drop repeats, but only for a limited time, so the job must still be safe to repeat. For order, keep a strict line per key, such as per customer, not across the whole town.
+  interview: 'Visibility timeout is a lease on a message. I set it above p99 runtime with a heartbeat extension, because a timeout shorter than the job guarantees duplicates. Broker deduplication, such as SQS FIFO''s 5 minute window or Kafka''s idempotent producer, only covers producer retries, so consumers still keep an idempotency table. Ordering costs parallelism: I use FIFO per message group or partition key, such as order id, and accept that one failing message blocks later ones in its group, which is why I cap retries and dead-letter.'

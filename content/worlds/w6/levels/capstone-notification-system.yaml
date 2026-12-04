@@ -1,0 +1,203 @@
+kind: level
+id: w6.capstone-notification-system
+order: 1
+world: w6
+chapter: capstone-notification-system
+title: "Capstone: the notification system"
+plainTitle: "Design the town's messenger"
+concepts: [notification-system, provider-failover]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Every shop in town wants to reach its customers: receipts, delivery alerts, login codes and sales. I want one messenger service for all of them, that never spams, never loses a login code and never sends the same thing twice."
+      - speaker: Wren
+        text: "This is the chapter's exam. Rails, lanes, retries, repeat-proofing and backups, all in one design, with a customer's inbox at stake."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Shops do not talk to phones or inboxes. They hand a request to the messenger: tell this customer their parcel is out. The messenger decides how."
+      - plain: "First it checks the customer's preference card: which ways, which topics, no messages at night. Then it fills in the right letter template, in the customer's language."
+      - plain: "A login code and a sale are not the same. Codes go in an urgent lane with their own crew. Promotions go in a bulk lane, and can wait or be spread over hours."
+      - plain: "Each request carries a stamp, so a retry or a double click sends one message, not two. And no customer gets more than a few promotions a day."
+      - plain: "The messenger hands the letter to a courier company: one for email, one for texts, two for phones. Their limits are real, so the messenger paces itself."
+      - plain: "If a courier company falters, switch to a spare. And write every step in a receipt book, so support can say exactly what happened to any message."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A customer's own choices about what, where and when are on their preference card."
+        reveal:
+          term: preference-card
+          definition: "User preferences hold channels, topics, quiet hours and opt-outs. Check them at send time, not just when a campaign is planned, and always honor unsubscribes."
+      - plain: "A fill-in-the-blanks letter is a letter template."
+        reveal:
+          term: letter-template
+          definition: "Templates keep the words out of the code: one per channel and language, versioned, with variables filled at send time. Check them with tests, since a bad template reaches everyone."
+      - plain: "Stamping each request so repeats are ignored is the order-number stamp."
+        reveal:
+          term: order-number-stamp
+          definition: "An idempotency key on each notification request, such as order-42-shipped, so retries and double events produce one send."
+      - plain: "Switching to a backup courier company when the main one falters is a spare courier."
+        reveal:
+          term: spare-courier
+          definition: "Provider failover uses health checks and a circuit breaker to send through a second provider. Keep both warm, and watch costs and sender reputation."
+      - plain: "The book that records what happened to every letter is the receipt book."
+        reveal:
+          term: receipt-book
+          definition: "Delivery tracking stores status per message, from provider callbacks and bounce reports. It drives retries, support answers and the removal of dead addresses and tokens."
+  - beat: play
+    type: build
+    title: "Build the messenger's back room"
+    prompt: "Events arrive at 400 a second, and in a sale they jump to about four times that for eight seconds. The Delivery Log can take 1,000 writes a second. Put a Ticket Rail between the messenger and the Delivery Log, with two crews: one for pushes and one for emails."
+    starter:
+      nodes:
+        - { id: shops, kind: client, plainName: "Shops and events", realName: "Producers" }
+        - { id: messenger, kind: server, plainName: "Messenger", realName: "Notification service", capacityRps: 5000 }
+        - { id: delivery-log, kind: database, plainName: "Delivery Log", realName: "Delivery tracking store", capacityRps: 1000 }
+      edges:
+        - { from: shops, to: messenger }
+        - { from: messenger, to: delivery-log }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 10 }
+    scenario:
+      readRps: 0
+      writeRps: 400
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 8, multiplier: 4 }
+    solution:
+      nodes:
+        - { id: send-rail, kind: queue, plainName: "Ticket Rail", realName: "Message queue" }
+        - { id: push-crew, kind: worker, plainName: "Push crew", realName: "Push sender workers", capacityRps: 500 }
+        - { id: email-crew, kind: worker, plainName: "Email crew", realName: "Email sender workers", capacityRps: 500 }
+      edges:
+        - { from: messenger, to: send-rail }
+        - { from: send-rail, to: push-crew }
+        - { from: send-rail, to: email-crew }
+        - { from: push-crew, to: delivery-log }
+        - { from: email-crew, to: delivery-log }
+    hints:
+      - "The messenger hangs a ticket on the rail and answers the shop at once. The crews do the sending."
+      - "Both crews need a road from the rail and a road to the Delivery Log. Together they should clear more than the sale's peak, or at least catch up quickly."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's messenger"
+    prompt: "Vex says: 'One rail, one email company, and we just send everything. Done!' Tap what is wrong."
+    vexSays: "It is simple, and simple is good."
+    settings:
+      - { id: dedupe, label: "Repeat requests", value: "Every request that arrives is sent, even if it is the same one twice" }
+      - { id: provider, label: "Email courier companies", value: "One company, and no backup" }
+      - { id: prefs, label: "When opt-outs are checked", value: "Only when a campaign is planned, days before it sends" }
+      - { id: lanes, label: "Login codes and promotions", value: "Share one rail and one crew" }
+      - { id: retry, label: "When a send fails", value: "Try again at once, again and again, until it works" }
+      - { id: user-cap, label: "Promotions per customer", value: "At most 3 a day, counted per customer" }
+      - { id: status, label: "How delivery status is learned", value: "From the courier company's callbacks, which may arrive twice or late" }
+    flaws:
+      - id: no-dedupe
+        kind: other
+        target: { setting: dedupe }
+        plain: "A retry or a double event sends the same push twice. Customers get two 'your parcel is out' alerts."
+        real: "No idempotency key"
+        explanation: "At-least-once queues and retrying shops repeat requests."
+        fix: "Give each request a key, such as event id plus channel, and store it with the send result. Drop a repeat inside the window."
+      - id: one-provider
+        kind: other
+        target: { setting: provider }
+        plain: "If the one email company has an outage, every login code and receipt stops until it returns."
+        real: "Single provider, no failover"
+        explanation: "Providers have outages and rate limits, and email is how people reset passwords."
+        fix: "Add a second provider, health-check both, and fail over with a circuit breaker. Keep both warm."
+      - id: stale-prefs
+        kind: other
+        target: { setting: prefs }
+        plain: "A customer who opts out on Monday still gets Tuesday's promotion, because the list was made last week."
+        real: "Opt-out checked at plan time, not send time"
+        explanation: "Preferences change, and ignoring them breaks trust and, for marketing, the law."
+        fix: "Check preferences and quiet hours at send time, with a short cache, and always honor unsubscribes."
+      - id: shared-lane
+        kind: other
+        target: { setting: lanes }
+        plain: "A 10-million-customer promotion fills the rail, and login codes arrive an hour late."
+        real: "No priority isolation"
+        explanation: "Bulk work starves urgent work when they share capacity."
+        fix: "Use separate queues and crews per priority class, spread bulk sends over time, and alert on the oldest ticket per lane."
+      - id: hot-retry
+        kind: other
+        target: { setting: retry }
+        plain: "When the courier slows, the messenger doubles the load with instant retries, and the courier rate-limits everyone."
+        real: "Immediate unbounded retries"
+        explanation: "Retries without backoff turn a short problem into a long one and burn the provider's rate limit."
+        fix: "Retry only transient failures, with exponential backoff and jitter, cap attempts, and then dead-letter."
+    decoys:
+      - target: { setting: user-cap }
+        explanation: "Fine. A per-customer cap on promotions protects customers from bugs and keeps the sender's reputation healthy. Login codes sit outside it."
+      - target: { setting: status }
+        explanation: "Fine. Provider callbacks are how delivery is learned. Treat them as at-least-once and possibly out of order, and update status by version."
+  - beat: choose
+    type: estimationSprint
+    title: "Size the messenger"
+    scenario: "The town has 50 million customers and sends 100 million notifications a day, mostly pushes and emails. Sales and campaigns can reach ten times the average rate. Each delivery record is about 200 bytes and is kept for 30 days."
+    prompt: "Estimate the load and storage."
+    givens:
+      - { label: "Per day", value: "100 million notifications" }
+      - { label: "Peak factor", value: "10 times the average" }
+      - { label: "Campaign size", value: "10 million messages, sent at 10,000 a second" }
+      - { label: "Delivery record", value: "200 bytes, kept 30 days" }
+    quantities:
+      - id: avg-rate
+        plainLabel: "Notifications a second on an average day"
+        label: "Average send rate"
+        unit: "per second"
+        answer: 1157
+        accepted: { min: 600, max: 2300 }
+        scale: { min: 10, max: 1000000 }
+        steps:
+          - "A day has 86,400 seconds, about 100,000 as a rule of thumb."
+          - "100 million / 86,400 is about 1,160 a second."
+      - id: peak-rate
+        plainLabel: "Notifications a second at the busiest time"
+        label: "Peak send rate"
+        unit: "per second"
+        answer: 11570
+        accepted: { min: 6000, max: 23000 }
+        scale: { min: 100, max: 10000000 }
+        steps:
+          - "Peak is 10 times the average."
+          - "10 x 1,157 is about 11,600 a second, so the queue and crews must handle about 12,000 a second."
+      - id: campaign-time
+        plainLabel: "How long a 10 million message campaign takes at 10,000 a second"
+        label: "Campaign duration"
+        unit: "seconds"
+        answer: 1000
+        accepted: { min: 500, max: 2000 }
+        scale: { min: 10, max: 100000 }
+        steps:
+          - "10,000,000 / 10,000 = 1,000 seconds."
+          - "About 17 minutes, which is why bulk goes in its own lane and urgent codes must not wait behind it."
+      - id: log-size
+        plainLabel: "Disk for 30 days of delivery records"
+        label: "Delivery log storage"
+        unit: "GB"
+        answer: 600
+        accepted: { min: 300, max: 1200 }
+        scale: { min: 1, max: 100000 }
+        steps:
+          - "100 million x 200 bytes = 20 GB a day."
+          - "20 GB x 30 days = 600 GB, fine for a sharded store, and cheap to archive."
+    rememberThis: "100 million a day is about 1,200 a second on average, and about 12,000 at a 10x peak. Size for the peak, and give urgent work its own lane."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Shops send requests, not messages. The messenger checks the preference card, fills the template and picks a lane by priority."
+      - "Stamp every request, back off on retries, dead-letter the hopeless ones, and cap sends per customer."
+      - "Keep a spare courier company, and write every step in the receipt book."
+    interviewCard:
+      question: "Design a notification system."
+      answer: "Clarify: channels (push, SMS, email, in-app), triggered versus bulk, scale, delivery guarantees, preferences and compliance. Scale: 100 million per day is about 1,200 per second on average and 12,000 at a 10x peak. Flow: services call an API with a template id, recipient, data and an idempotency key. The service validates, checks preferences and per-user caps, renders the template per locale, and enqueues. Queues are split by priority, urgent such as OTPs and bulk such as marketing, and by channel, each with its own worker pool, so a campaign cannot delay a login code. Workers call providers: APNs and FCM for push, Twilio-style SMS and SES-style email gateways, paced by per-provider rate limits. Failures are retried with exponential backoff and jitter for transient errors, after which a message goes to a DLQ. Provider failover uses health checks and a circuit breaker to a second provider. Dedup uses the idempotency key stored with the result. Delivery tracking records statuses from provider callbacks into a store of about 200 bytes per message, 600 GB for 30 days, and invalid tokens and hard bounces are pruned. Bulk sends are spread to avoid thundering herds. I monitor queue age per lane, provider error rate and delivery rate."
+    sayItLikeAPro: "API with idempotency keys, preferences at send time, priority lanes, backoff, provider failover, and delivery tracking."
+    cliffhanger: "The messenger sends. Now the town wants to learn, not speak: a crawler that reads the whole web. First, a lesson in rivers of data."

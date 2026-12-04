@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "restock-early"
+"plain": "Restock early"
+"real": "Refresh-ahead"
+"oneLiner": "The cache reloads popular entries shortly before they expire, so readers never wait for a miss."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "vanished-entry"
+"plain": "Vanished entry"
+"real": "Read-your-writes violation"
+"oneLiner": "A user writes, then reads from a lagging replica and does not see their own change. Fix by reading recent own writes from the leader or from a caught-up replica."

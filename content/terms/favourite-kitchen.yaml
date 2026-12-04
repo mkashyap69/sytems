@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "favourite-kitchen"
+"plain": "Favourite kitchen"
+"real": "Sticky sessions"
+"oneLiner": "The balancer sends a user to the same server every time, usually by cookie or IP hash. It hides state that should be shared and makes load uneven."

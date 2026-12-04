@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "time-ordered-tickets",
+  "plain": "Time-ordered tickets",
+  "real": "Time-sortable IDs (UUIDv7, ULID, Snowflake)",
+  "oneLiner": "IDs with a timestamp in the high bits, generated anywhere and still sorting roughly by creation time."
+}

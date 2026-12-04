@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "lookup-book-wings"
+"plain": "Lookup-book wings"
+"real": "Directory (lookup) sharding"
+"oneLiner": "A table maps each key to its shard. Very flexible and easy to rebalance, but the directory is a dependency that must be fast and highly available."

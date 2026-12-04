@@ -1,0 +1,13 @@
+kind: concept
+id: backpressure-lag
+title: Backpressure and consumer lag
+plainTitle: Kitchen full, please wait
+summary: If work arrives faster than it leaves, a queue only hides the problem as delay. Watch lag and the age of the oldest message, and push back on senders when the rail is full.
+prerequisites:
+- queue-decoupling
+- retries-backoff-dlq
+interviewNotes: 'Lag is the gap between log end and committed offset, in messages or seconds; also track age of the oldest message, the user-visible delay. Responses in order: find cause (slow dependency, bad deploy), scale consumers up to partition count, speed up handlers with batching, shed or defer low-priority work. Backpressure upstream: bounded queues that reject with 429 or 503, pull consumers, producer rate limits. Autoscale on lag with cooldown. Unbounded queues turn overload into silent delay while error rates look healthy.'
+depth:
+  plain: A rail is only a cushion. When tickets arrive faster than they leave, the pile just keeps growing. A kitchen-full sign makes senders slow down before it is too late.
+  builder: 'Error rates can look fine while a queue grows, so watch lag and the oldest message''s age. Fix the drain: add consumers, speed up the slow step, or roll back a bad deploy. If you cannot, bound the queue and make senders slow down, retry later or drop low-value work. A bigger queue is not a fix.'
+  interview: 'Overload in a queued system shows up as lag and message age, not errors, so I alert on those. At 1,000 arrivals per second against 600 per second of capacity the backlog grows by 400 per second. My response order: find the cause, scale consumers within the partition count, speed up handlers with batching, then shed or defer low-priority work. I apply backpressure with bounded queues returning 429 or 503, pull-based consumption, and producer-side rate limits, and I autoscale on lag with a cooldown. An unbounded queue only converts an outage into a delayed, larger one.'

@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "cache-layers"
+"title": "Where to cache"
+"plainTitle": "Shelves at every step of the journey"
+"summary": "Data can be cached in the browser, at a CDN, in a reverse proxy, inside the app, in a shared cache, or by the database itself. Closer is faster but harder to keep fresh."
+"prerequisites":
+  - "cache"
+  - "http-caching"
+"interviewNotes": "Browser cache (zero network, per user, controlled by Cache-Control); CDN (shared by region, near users, best for static and public content); reverse proxy cache such as Varnish or Nginx (shields the app); in-process cache (nanoseconds, per instance, so copies differ and memory is shared with the app); distributed cache such as Redis or Memcached (about 0.5 to 1 ms, shared, one place to invalidate); database buffer pool (the database keeps hot pages in memory). Each layer multiplies savings and multiplies staleness paths. Cache the most expensive-to-compute, most-read and slowest-changing data."
+"depth":
+  "plain": "A guest can find a copy of the dish in many places: in their own bag, at a kiosk on the street, on a shelf by the door, in the kitchen's own hands, on the big shared shelf, or already pulled out in the storeroom. The nearer the copy, the faster. The farther the copy, the easier to keep fresh."
+  "builder": "A cache can sit at every step of a request. The browser keeps its own copy. A CDN near the user keeps a shared copy. A reverse proxy in front of the app can keep pages. The app can keep a small private map in its own memory, which is the fastest but differs between servers. A shared cache such as Redis is one place all servers use. Even the database caches hot data in memory. Each layer removes load from the next one, but each can also show old data."
+  "interview": "I design the layers from the outside in and name what each is for: browser and CDN for static and public content, an in-process cache for tiny, hot, rarely changing values such as configuration, and a distributed cache for shared computed results like user profiles or rendered fragments. An in-process cache has nanosecond reads but each instance holds its own copy, so invalidation is eventual and the total memory is multiplied by the fleet size. A distributed cache costs a round trip of roughly 0.5 to 1 ms and is the one place to invalidate. Every layer needs its own TTL and invalidation story, so I add layers only where the hit ratio justifies the extra staleness."

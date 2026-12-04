@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "first-in-first-out"
+"plain": "First in, first out"
+"real": "FIFO eviction"
+"oneLiner": "Evict the entry that was inserted first, regardless of use. Simple, but ignores usefulness."

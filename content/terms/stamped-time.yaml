@@ -1,0 +1,5 @@
+kind: term
+id: stamped-time
+plain: "Stamped time"
+real: "Event time"
+oneLiner: "When the thing actually happened, as recorded on the event. It is stable and gives correct answers, but events can arrive late or out of order."

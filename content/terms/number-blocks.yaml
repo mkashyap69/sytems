@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "number-blocks",
+  "plain": "Number blocks",
+  "real": "Range allocation (key-generation service)",
+  "oneLiner": "A central store hands each server a block of IDs to use locally, so there are no clashes and no per-request coordination."
+}

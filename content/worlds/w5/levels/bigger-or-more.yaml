@@ -1,0 +1,131 @@
+"kind": "level"
+"id": "w5.bigger-or-more"
+"order": 1
+"world": "w5"
+"chapter": "bigger-or-more"
+"title": "Bigger or more?"
+"plainTitle": "One huge kitchen, or many ordinary ones"
+"concepts":
+  - "vertical-horizontal-scaling"
+  - "scale-cube"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "A famous baker posted a photo of our lemonade this morning. Orders went up a thousand times. The Kitchen is on fire, and the line reaches the next town."
+      - "speaker": "Wren"
+        "text": "Welcome to Rush Hour. One kitchen can only cook so fast. We have two ways to grow, and the choice matters for years."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Way one: swap the stove for a bigger one with more burners. Nothing else changes. But there is a biggest stove you can buy, and it costs a fortune."
+      - "plain": "Way two: open a second Kitchen next to the first and share the orders. Open a third, a tenth. The only limit is how many you can run."
+      - "plain": "Two Kitchens bring a bonus. If one catches fire, the other keeps cooking. One big Kitchen is still one fire away from closing."
+      - "plain": "Sharing orders needs a Host at the gate, who sends each guest to a free Kitchen."
+      - "plain": "There is a catch. If your first Kitchen remembers you in its own head, the Host must always send you back there. That ruins the sharing."
+      - "plain": "So the Kitchens must forget. Everything they need to know about you goes in one shared notebook that every Kitchen can read."
+      - "plain": "Growing can go three ways. Copy the whole Kitchen. Give each job its own Kitchen. Or give each neighbourhood its own Kitchen and its own storeroom."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Swapping in a bigger stove is growing upward."
+        "reveal":
+          "term": "bigger-kitchen"
+          "definition": "Giving one server more CPU, memory or disk. Simple, but it has a ceiling and is still a single point of failure."
+      - "plain": "Opening more ordinary Kitchens is growing sideways."
+        "reveal":
+          "term": "more-kitchens"
+          "definition": "Adding more servers behind a load balancer. Capacity grows almost in a line, and one crash costs only a share of traffic."
+      - "plain": "The shared notebook holds what Kitchens must remember."
+        "reveal":
+          "term": "shared-notebook"
+          "definition": "Sessions and other per-user state kept in a shared store such as Redis, so any server can serve any request."
+      - "plain": "Copy it, split it by job, or split it by neighbourhood: three ways to grow."
+        "reveal":
+          "term": "three-ways-to-grow"
+          "definition": "X: clone identical instances. Y: split by function into services. Z: split by data, so each copy owns a slice, as in sharding."
+      - "plain": "The Host who shares out the guests is the Host gate."
+        "reveal":
+          "term": "host-gate"
+          "definition": "A load balancer spreads incoming requests across servers so none is swamped, and skips servers that are down."
+  - "beat": "play"
+    "type": "build"
+    "title": "Open a second Kitchen"
+    "prompt": "Customers send 800 requests a second, but one Kitchen can cook only 500. Add a Host gate and a second Kitchen so both share the load. Let customers reach the Host gate, and the Host reach both Kitchens."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen-a", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 500 }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 1500 }
+      "edges":
+        - { "from": "kitchen-a", "to": "storeroom" }
+    "palette":
+      - "loadBalancer"
+      - "server"
+    "goals":
+      - { "p99LatencyMs": { "max": 300 } }
+      - { "errorRate": { "max": 0.02 } }
+      - { "readPathIncludes": { "kind": "loadBalancer" } }
+    "scenario":
+      "readRps": 720
+      "writeRps": 80
+      "curve": "steady"
+      "durationSec": 24
+    "solution":
+      "nodes":
+        - { "id": "gate", "kind": "loadBalancer", "plainName": "Host gate", "realName": "Load balancer" }
+        - { "id": "kitchen-b", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "gate" }
+        - { "from": "gate", "to": "kitchen-a" }
+        - { "from": "gate", "to": "kitchen-b" }
+        - { "from": "kitchen-b", "to": "storeroom" }
+    "hints":
+      - "Customers should reach the Host gate, not a Kitchen directly."
+      - "Each Kitchen needs its own road to the Storeroom. The first one already has one."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Logged out at random"
+    "event": "After the second Kitchen opens, the Gremlin watches. Customers log in at Kitchen A, where their name is remembered in its own memory. The Host sends their next tap to Kitchen B, which has never heard of them."
+    "question": "What is going wrong, and what is the usual fix?"
+    "options":
+      - "text": "The Kitchens keep each login in their own memory. Move it to a shared notebook, so any Kitchen can serve anyone."
+        "correct": true
+      - "text": "The Host is too slow. Replace it with a bigger Host."
+        "correct": false
+      - "text": "Customers should be sent to Kitchen A forever, and Kitchen B should only help during the night."
+        "correct": false
+    "explanation": "A Kitchen that remembers you forces the Host to send you back to it, which uneven-loads the Kitchens and loses your login if it closes. Put sessions in a shared store, or in a signed token the customer carries, and the Kitchens become interchangeable. Statelessness comes before scaling out. It costs one extra lookup, about 1 ms, to the shared store."
+  - "beat": "choose"
+    "type": "sortIt"
+    "prompt": "Three ways to grow, the cube. Sort each plan into the way it grows."
+    "buckets":
+      - "Copy the whole Kitchen"
+      - "Split by job"
+      - "Split by neighbourhood"
+    "items":
+      - "text": "Run ten identical copies of the order service behind the Host"
+        "bucket": "Copy the whole Kitchen"
+      - "text": "Photos get their own service, apart from login"
+        "bucket": "Split by job"
+      - "text": "Users A to M live on one database, N to Z on another"
+        "bucket": "Split by neighbourhood"
+      - "text": "Add a fourth app server before the evening peak"
+        "bucket": "Copy the whole Kitchen"
+      - "text": "Image resizing runs on separate machines with more CPU"
+        "bucket": "Split by job"
+      - "text": "Each country gets its own storeroom"
+        "bucket": "Split by neighbourhood"
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Bigger is simple but has a ceiling and one fire can close it. More is harder but lasts, and survives a failure."
+      - "Servers must forget. Keep state in a shared place so any Kitchen can serve anyone."
+      - "Grow in order of cost: copy first, split by job when needs differ, split the data last."
+    "interviewCard":
+      "question": "Explain vertical versus horizontal scaling, and when you would pick each."
+      "answer": "Vertical scaling gives one machine more CPU, memory or disk. It needs no code changes and is the cheapest first move, but it has a hard ceiling, gets expensive at the top and remains a single point of failure. Horizontal scaling adds identical machines behind a load balancer, so capacity grows roughly linearly and losing one machine loses only a share of traffic. It requires stateless servers: sessions go to Redis or a signed token, uploads to object storage, background work to a queue. I scale up first while it is easy, then scale out for capacity or availability, with at least 2 to 3 instances across zones and 30 to 50 percent headroom. Databases are the hard part: replicas for reads, then sharding for writes. On the scale cube, X is cloning, Y is splitting by function and Z is splitting by data."
+    "sayItLikeAPro": "Scale up while it is cheap, scale out when it is not enough or when I need to survive a failure, and keep the servers stateless."
+    "cliffhanger": "Two Kitchens need a Host to share the guests. But how does the Host decide who goes where, and how does it know a Kitchen has caught fire?"

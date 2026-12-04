@@ -1,0 +1,12 @@
+kind: concept
+id: batch-vs-stream
+title: Batch vs stream processing and windows
+plainTitle: Nightly tally or running tally
+summary: 'Batch processes a bounded pile on a schedule, and stream processing handles events as they flow. A stream is cut into time windows: fixed boxes, sliding slices or activity-based sessions.'
+prerequisites:
+- event-streams
+interviewNotes: 'Batch: bounded data, high throughput, simple recovery by rerun, hours of delay. Stream: unbounded events, seconds of delay, continuous operation and state. Choose by freshness need. Windows: tumbling (fixed, non-overlapping, each event in one), sliding (size and slide, each event in size/slide windows, catches boundary patterns), session (per key, closed by inactivity gap, merges on late bridging events). Hybrid: stream for fast approximate results, batch to reconcile.'
+depth:
+  plain: A nightly tally adds up the whole day in one sitting. A running tally updates as entries flow by. Because a river never ends, you add up slices of time, called windows.
+  builder: Batch jobs are simple and efficient but answers are late. Stream jobs give fresh answers but run all day and keep state. A stream has no end, so you compute over windows. Fixed boxes count each event once. Sliding windows overlap, so a burst across a boundary is still caught. Session windows follow a user's activity and close after a quiet gap.
+  interview: 'I choose batch or stream from the freshness requirement, since each step toward real time costs more operations. Tumbling windows are cheap and exact for fixed buckets. Sliding windows of size S and slide D put each event in S divided by D windows, which costs more state but catches rules such as five uses in any ten minutes. Session windows are keyed by user with an inactivity gap and can merge. I often run both: a stream job for immediate approximate numbers and a batch job to reconcile, which is the lambda or kappa trade-off in practice.'

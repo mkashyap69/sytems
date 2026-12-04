@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "head-ledger"
+"plain": "Head ledger"
+"real": "Leader (primary)"
+"oneLiner": "The database node that accepts all writes and sends its changes to followers."

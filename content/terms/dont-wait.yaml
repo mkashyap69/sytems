@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "dont-wait"
+"plain": "Do not wait"
+"real": "Asynchronous replication"
+"oneLiner": "The leader commits and acknowledges immediately, then ships changes. Fast and always available, but recent writes can be lost if the leader fails."

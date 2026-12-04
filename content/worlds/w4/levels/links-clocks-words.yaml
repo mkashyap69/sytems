@@ -1,0 +1,106 @@
+kind: level
+id: w4.links-clocks-words
+order: 2
+world: w4
+chapter: nosql-family
+title: "Links, clocks and words"
+plainTitle: "Graph, time-series, search and vector databases"
+concepts: [graph-databases, time-series-databases, search-engines, vector-databases]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Customers keep asking for odd things. 'Who else bought from people I know?' 'How many orders per minute, all day?' 'Find the dish with lemon in the name.' 'Show me something similar to this cake.'"
+      - speaker: Wren
+        text: "A ledger can fake each of those, slowly. Four more cabinets are built for exactly these shapes."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A map of people and their links. 'Friends of friends of Bo' is a short walk along the lines, however big the town is."
+      - plain: "A logbook of readings, each stamped with a time, only ever added at the end. You ask 'between 2 and 3 pm', and old pages are squashed or thrown away."
+      - plain: "The index at the back of a book, but for every word in every document: 'lemon' lists all the pages that mention it. Finding words is instant."
+      - plain: "It also ranks the pages by how well they match, and can forgive typos. But it is a helper copy, not the master ledger."
+      - plain: "A shelf organised by meaning, not alphabet. Every item is turned into a long list of numbers, and similar items end up close together."
+      - plain: "You hand over a cake photo's numbers, and the shelf returns its nearest neighbours. Fast, but approximate: close enough, not exact."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The map of things and their links is a web of links."
+        reveal:
+          term: web-of-links
+          definition: "A graph database stores nodes and relationships and walks them quickly, such as friends of friends or recommendations. Examples: Neo4j, Neptune. Deep relationship queries are cheap, but it is a niche choice."
+      - plain: "The logbook stamped by time is a logbook by time."
+        reveal:
+          term: logbook-by-time
+          definition: "A time-series database stores timestamped points, optimized for appends, time-range queries, downsampling and automatic expiry (retention). Examples: InfluxDB, TimescaleDB, Prometheus."
+      - plain: "The word-to-pages list is a word index."
+        reveal:
+          term: word-index
+          definition: "An inverted index maps each term to the documents that contain it. A search engine such as Elasticsearch, OpenSearch or Solr adds text analysis, relevance ranking (such as BM25), filters and typo tolerance."
+      - plain: "The shelf organised by meaning is a nearest-neighbours shelf."
+        reveal:
+          term: nearest-neighbours-shelf
+          definition: "A vector database stores embeddings and finds the closest ones to a query vector, usually with an approximate index (such as HNSW) that trades a little accuracy for speed. It powers semantic search and retrieval for AI."
+  - beat: play
+    type: build
+    title: "Add the card catalog"
+    prompt: "Customers type words into the search box, and about half of all lookups are searches. The Storeroom can only answer 500 requests a second and is drowning at 720. Add a Card Catalog (a search index) that answers the searches, so the Storeroom keeps up."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 2000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 500 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [searchIndex]
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: searchIndex }
+    scenario: { readRps: 700, writeRps: 20, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: card-catalog, kind: searchIndex, plainName: "Card Catalog", realName: "Search index", config: { share: 0.5 } }
+      edges:
+        - { from: kitchen, to: card-catalog }
+    hints:
+      - "The Kitchen asks the Card Catalog about word searches, and the Storeroom about everything else."
+      - "Connect the Kitchen to the Card Catalog. The catalog does not need to reach the Storeroom."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The baker adds a new dish, 'Mint Lemonade', to the Storeroom. Customers search 'mint' for an hour and do not find it. The Gremlin has also been busy: an intern suggests deleting the Storeroom since the Card Catalog holds everything."
+    question: "Why is the dish missing, and why is the intern wrong?"
+    options:
+      - text: "The catalog is a derived copy, filled a little behind the Storeroom, so new data appears after a delay or a failed update. The Storeroom stays the master record, and the catalog can be rebuilt from it."
+        correct: true
+      - text: "Searches are random, so some dishes are never found. The Storeroom is not needed if the catalog is big enough."
+        correct: false
+      - text: "The catalog copies the Storeroom instantly, so the dish must be missing from the Storeroom."
+        correct: false
+    explanation: "A search index is built from the primary data, usually by an update stream or a periodic sync, so it is eventually consistent and can fall behind. Treat it as rebuildable, keep the real record in a database with proper durability and transactions, and watch the lag."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand's menu has 50,000 items, and customers search by name and description. Add a dedicated search engine, or use the database's built-in text search?"
+    options:
+      - label: "Use the database's built-in full-text search"
+        pros: ["No new system to run, secure or keep in sync", "Results are always as fresh as the data"]
+        cons: ["Fewer ranking and typo-tolerance features", "Heavy search traffic competes with orders for the same database"]
+      - label: "Add a dedicated search engine"
+        pros: ["Rich ranking, typo tolerance, facets and scaling", "Takes search load off the main database"]
+        cons: ["Another cluster to run and sync, with a lag", "Overkill for a small, simple catalog"]
+    bestOption: 0
+    explanation: "Fifty thousand items is small. Start with the database's own full-text index, and move to a search engine when you need better ranking, faceting, or a volume the database cannot handle. Every extra system must pay for itself."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A web of links (graph) wins at relationships, a logbook by time at readings over time, a word index at text search, and a nearest-neighbours shelf at similarity."
+      - "Search indexes and vector stores are usually derived copies. Keep the master record in a real database and expect some lag."
+      - "Choose by the question you ask, and do not add a new cabinet until a simpler one fails."
+    interviewCard:
+      question: "When would you pick a graph, time-series, search or vector database?"
+      answer: "Graph: relationship-heavy queries such as friends of friends, fraud rings or recommendations, where joins several hops deep would be costly in SQL. Time-series: append-mostly, timestamped data such as metrics and sensor readings, with range queries, downsampling and retention policies, in InfluxDB, TimescaleDB or Prometheus. Search engine: full-text search on an inverted index that maps terms to documents, with relevance ranking such as BM25, filters, facets and typo tolerance, in Elasticsearch or OpenSearch. Vector database: embeddings with approximate nearest-neighbour search such as HNSW, for semantic search and retrieval in AI. The pattern for search and vectors is the same: the primary database stays the source of truth, a stream or outbox updates the derived index, the index is eventually consistent and rebuildable, and I monitor the lag. For modest data I try the built-in features of the main database first."
+    sayItLikeAPro: "Primary database as the source of truth, with search and vector indexes as rebuildable, eventually consistent copies."
+    cliffhanger: "Under every cabinet sits a storage engine that decides how data lands on disk. Two designs fight for the job, and the choice changes how fast the cabinet writes."

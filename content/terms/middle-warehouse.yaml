@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "middle-warehouse"
+"plain": "Middle warehouse"
+"real": "Origin shield (tiered cache)"
+"oneLiner": "A cache layer between the edges and the origin, so a miss across many edges becomes one origin request. Adds a hop on a miss."

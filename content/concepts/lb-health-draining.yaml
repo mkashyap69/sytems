@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "lb-health-draining"
+"title": "Health checks and connection draining"
+"plainTitle": "Noticing sick kitchens and letting them finish"
+"summary": "A balancer must notice a failed server and stop sending it traffic, and must let a server being removed finish what it started."
+"prerequisites":
+  - "load-balancing-algorithms"
+"interviewNotes": "Active health checks: the balancer probes /healthz every few seconds and marks a server out after N failures and back in after M successes. Passive checks: watch real errors and timeouts and eject outliers. Shallow checks verify the process; deep checks verify dependencies but can cascade (a database blip marks every server unhealthy). Connection draining (deregistration delay): stop new requests, let in-flight requests finish up to a timeout, usually 30 to 300 seconds, then remove. Slow start ramps traffic to a new instance so it can warm up."
+"depth":
+  "plain": "A host who keeps sending guests to a closed kitchen is no help. So the host knocks on each kitchen door every few seconds. If there is no answer, skip it. And when a kitchen closes for the night, let it finish the plates already on the counter first."
+  "builder": "A health check is a small request the balancer sends to every server, such as GET /healthz, every few seconds. After a few failures the server is taken out of rotation, and after a few successes it comes back. Connection draining is the polite version of removal: the server gets no new requests, but keeps serving the ones in progress until they finish or a timeout passes. Without draining, every deploy cuts customers off mid-request."
+  "interview": "I use a shallow liveness check so a slow dependency does not take every instance out at once, plus a separate readiness check for startup and warm-up. Thresholds trade speed for flapping: a 5 second interval with 3 failures to eject means about 15 seconds of bad traffic after a crash, so I add passive outlier detection and client retries on idempotent calls to cover that gap. Draining with a timeout slightly above my longest normal request, plus slow start for new instances, makes rolling deploys invisible. I also cap how many instances can be ejected at once so a bad check cannot empty the pool."

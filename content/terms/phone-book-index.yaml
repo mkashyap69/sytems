@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "phone-book-index",
+  "plain": "Phone-book index",
+  "real": "Composite index",
+  "oneLiner": "An index sorted on several columns in order, so ties in the first column are sorted by the second."
+}

@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "photo-pipeline"
+"title": "Object storage and thumbnail pipeline"
+"plainTitle": "The warehouse and the photo-resizing room"
+"summary": "Original photos go in cheap object storage. A background job makes smaller versions, and the CDN serves those, not the originals."
+"prerequisites":
+  - "presigned-uploads"
+  - "cdn-purge-origin-shield"
+"interviewNotes": "Object storage (S3, GCS) stores immutable blobs cheaply and durably (eleven nines of durability claimed by major providers) with high throughput but higher latency than a database, tens of milliseconds. Store the bytes there and only a key and metadata in the database. After upload, a worker or serverless function creates several renditions (for example 150 px, 640 px, 1080 px and WebP or AVIF), writes them under new keys, and marks the photo ready. Serve renditions through a CDN with immutable keys. Use a queue to buffer upload bursts; make the job idempotent so retries are safe. Lifecycle rules move cold originals to cheaper tiers."
+"depth":
+  "plain": "The warehouse holds the originals in huge cheap shelves. A resizing room makes small versions, and the kiosks hand out those small versions. The kitchen only keeps a note saying where each photo lives."
+  "builder": "Photos are big, so they do not belong in the database. They go in object storage, which is huge, cheap and safe, and the database keeps only a short note about each one. When a photo arrives, a background worker makes smaller copies such as thumbnails. Pages then show the small copies through the CDN, which is far faster and cheaper than serving the original every time."
+  "interview": "I put bytes in object storage and keep metadata, such as owner, key, dimensions, status and created time, in the database, roughly 200 to 500 bytes per photo versus megabytes for the file. Thumbnails are produced asynchronously by a queue and workers, so a burst of uploads delays thumbnails, not the upload response, and the job is idempotent with a deterministic output key so retries do not duplicate. I produce a few sizes and modern formats, store them under immutable keys, and serve through the CDN so the origin sees only misses. Cold originals move to infrequent-access tiers, and I keep a path to regenerate renditions from the original when I change sizes."

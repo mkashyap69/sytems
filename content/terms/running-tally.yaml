@@ -1,0 +1,5 @@
+kind: term
+id: running-tally
+plain: "Running tally"
+real: "Stream processing"
+oneLiner: "Each event is handled as it arrives, and results update continuously, in seconds. It needs always-on workers and care with state."

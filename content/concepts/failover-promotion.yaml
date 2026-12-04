@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "failover-promotion"
+"title": "Failover and promotion"
+"plainTitle": "Choosing a new head librarian"
+"summary": "When the leader fails, a follower is promoted to take its place. Doing it automatically, and avoiding two leaders at once, is the hard part."
+"prerequisites":
+  - "sync-async-replication"
+"interviewNotes": "Steps: detect failure (heartbeats and timeouts; too short causes false alarms), choose the most up-to-date follower, promote it, repoint writers and other followers, and turn the old leader into a follower when it returns (it may have unreplicated writes that must be discarded or reconciled). Risks: split brain (two leaders accept writes), lost writes with async replication, and failover storms from a flaky network. Prevent split brain with a consensus-based election, quorum, or fencing tokens and STONITH. Typical automated failover takes 10 to 60 seconds. Managed databases (RDS Multi-AZ, Aurora, Patroni) automate this."
+"depth":
+  "plain": "The head librarian collapses. Branches must agree quickly on who takes over, pick the branch with the newest copy, and tell everyone. If the old librarian walks back in thinking she is still in charge, two people write in two ledgers. That is split brain."
+  "builder": "Failover means promoting a copy to be the new main database when the old one fails. The system has to notice the failure, pick the copy that is most up to date, and tell every app where to write now. The dangerous case is when the old main database was only slow, and comes back believing it is still in charge. Then two databases accept writes. Good systems make the old one step down, or block it from writing."
+  "interview": "I automate failover with a consensus-backed coordinator, such as Patroni with etcd or the managed equivalent, rather than hand-rolled scripts, and I tune detection so a 5 to 10 second blip does not trigger a promotion that costs 30 seconds of downtime. Choose the follower with the highest replicated log position, and fence the old leader so it cannot accept writes, using a lease, a fencing token or a forced shutdown. With async replication the promoted follower may be missing the last few writes, my recovery point, so for critical data I use semi-sync. Clients need retry and reconnect logic, and I rehearse failover regularly, because untested failover tends to fail."

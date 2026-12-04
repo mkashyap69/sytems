@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "bloom-filters",
+  "title": "Bloom filters",
+  "plainTitle": "The not-here checklist",
+  "summary": "A Bloom filter is a small bit array that says 'definitely not present' or 'maybe present', so reads can skip work.",
+  "prerequisites": [
+    "hashing"
+  ],
+  "interviewNotes": "k hash functions set k bits per key. Lookup: all k bits set means maybe present, any unset means definitely absent. No false negatives; false-positive rate tunable by bits per key (about 10 bits per key gives roughly 1 percent). Cannot delete (unless counting variant). Used per SSTable in LSM trees, in caches to avoid negative lookups, and in crawlers.",
+  "depth": {
+    "plain": "A quick checklist that says 'definitely not here' without opening the file. Sometimes it says 'maybe', and then you look.",
+    "builder": "To add a key, hash it several ways and set those bits. To check, hash again: if any bit is empty, the key is definitely not there. If all are set, it is probably there, with a small chance of a false alarm. It is tiny compared with the data, so it saves many wasted disk reads.",
+    "interview": "I mention Bloom filters wherever negative lookups are expensive, especially LSM reads where each SSTable has one. I give the rule of thumb of about 10 bits per key for about 1 percent false positives, state that there are never false negatives, and note that plain Bloom filters do not support deletes."
+  }
+}

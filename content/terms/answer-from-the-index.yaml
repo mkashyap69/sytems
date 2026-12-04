@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "answer-from-the-index",
+  "plain": "Answer from the index",
+  "real": "Covering index",
+  "oneLiner": "An index containing every column a query needs, so the table is never visited (an index-only scan)."
+}

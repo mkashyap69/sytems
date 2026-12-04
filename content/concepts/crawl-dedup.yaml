@@ -1,0 +1,13 @@
+kind: concept
+id: crawl-dedup
+title: 'Crawler deduplication: URLs, Bloom filters and content hashes'
+plainTitle: The seen-before list and the bouncer's checklist
+summary: Most links lead to places already visited. Normalize addresses, check a compact seen filter, and fingerprint page text to catch copies, while limiting depth to escape traps.
+prerequisites:
+- url-frontier
+- hashing
+interviewNotes: 'Canonicalize URLs (lowercase host, strip fragments and tracking parameters, resolve relative paths). Seen-URL check: exact set too large (10B x 100 B = 1 TB); Bloom filter about 10 bits per item for 1 percent false positives (12.5 GB for 10B), never a false negative, a few new URLs skipped; shard it and back with a persistent store. Content hash (SHA-256) for exact duplicates, SimHash for near-duplicates. Crawler traps: cap depth, URL length and pages per host, detect repeating patterns.'
+depth:
+  plain: 'Before visiting an address, ask the bouncer''s checklist: definitely new, or maybe seen. A short fingerprint of each page''s text catches copies at different addresses.'
+  builder: 'Keep a record of visited URLs. Ten billion exact strings is about a terabyte, so use a Bloom filter: a small bit-array that never forgets a visited URL, and rarely says ''seen'' for a new one, so a few pages are skipped. Clean addresses first so trivial differences do not count as new pages. Hash page content to find copies, and set limits to avoid endless generated pages.'
+  interview: I canonicalize URLs, then test them against a sharded Bloom filter sized at about 10 bits per URL for a 1 percent false positive rate, 12.5 GB for 10 billion, with a persistent store behind it for recovery and a periodic rebuild as it fills. False positives skip a small share of new pages, which is acceptable for a crawl, and false negatives never occur. Content-level dedup uses a SHA-256 hash for exact copies and SimHash for near-duplicates, which also reduces storage. Crawler traps get depth, length and per-host caps, pattern detection, and falling priority for low-yield hosts.

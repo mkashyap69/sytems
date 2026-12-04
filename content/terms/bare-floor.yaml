@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "bare-floor",
+  "plain": "Bare floor",
+  "real": "Block storage",
+  "oneLiner": "A raw virtual disk attached to one machine, with low latency, used for databases and operating systems."
+}

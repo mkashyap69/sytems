@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "city-wings"
+"plain": "City wings"
+"real": "Geographic sharding"
+"oneLiner": "Data is placed by user region, for latency and data-residency rules. Populations differ, so regions may be uneven."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "one-number-every-city"
+"plain": "One number for every city"
+"real": "Anycast"
+"oneLiner": "Many sites announce the same IP address, and the network sends each user to the nearest. Fails over in seconds when a site stops announcing."

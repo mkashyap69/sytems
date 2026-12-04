@@ -1,0 +1,112 @@
+"kind": "level"
+"id": "w5.fresh-or-fast"
+"order": 4
+"world": "w5"
+"chapter": "ready-shelf"
+"title": "Fresh or fast?"
+"plainTitle": "Keeping the shelf in step with the Storeroom"
+"concepts":
+  - "cache-invalidation"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The owner raised the price of lemonade, but the shelf still says the old one. Guests are paying the old price, and the owner is not happy."
+      - "speaker": "Wren"
+        "text": "There is an old joke that the two hard things in computing are naming and throwing out old copies. It is a joke because it is true. Let us do it carefully."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Easiest: give every jar an expiry date. After that it is thrown out and fetched fresh. It can be stale until then, but never for long."
+      - "plain": "Better for must-be-fresh jars: when the Storeroom changes, the cook also throws out the jar on the shelf. The next guest fetches the new one."
+      - "plain": "Neat trick: put a version in the jar's name, like price-v7. When the price changes, the cook asks for price-v8. The old jar is simply never asked for again and expires by itself."
+      - "plain": "For many shelves at once, the Storeroom can announce every change on a loudspeaker, and each shelf throws out what it hears about."
+      - "plain": "Beware the slow runner. A cook reads the old price from the Storeroom. The owner changes the price and the shelf is cleared. Then the slow cook arrives and puts the old price back on the shelf."
+      - "plain": "That is why expiry dates stay on even when you throw jars out by hand. They are the safety net."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Letting the jar expire by itself is the simple way. It is expiry only."
+        "reveal":
+          "term": "expiry-only"
+          "definition": "Entries expire after a fixed time. Simple, and staleness is bounded by the TTL, but data can be old until then."
+      - "plain": "Throwing out the shelf's copy when the Storeroom changes is throw out on change."
+        "reveal":
+          "term": "throw-out-on-change"
+          "definition": "Delete or update the cached entry whenever the database changes. Fresh, but ordering mistakes can leave a stale value behind."
+      - "plain": "Putting a version in the jar's name is a versioned label."
+        "reveal":
+          "term": "versioned-label"
+          "definition": "Include a version or content hash in the key, such as user:42:v7. A change makes a new key, so old entries are never read and expire."
+      - "plain": "Announcing every change to every shelf is a change announcement."
+        "reveal":
+          "term": "change-announcement"
+          "definition": "Changes in the database are published as events, and caches and indexes subscribe and clear the matching entries."
+  - "beat": "play"
+    "type": "sortIt"
+    "title": "Which freshness tool?"
+    "prompt": "Sort each case to the best way of keeping its copies fresh."
+    "buckets":
+      - "Expiry only"
+      - "Throw out on change"
+      - "Versioned label"
+      - "Change announcement"
+    "items":
+      - "text": "A trending-drinks list that may be a minute old"
+        "bucket": "Expiry only"
+      - "text": "A user changes their display name and must see it immediately"
+        "bucket": "Throw out on change"
+      - "text": "The site's stylesheet, rebuilt with every release"
+        "bucket": "Versioned label"
+      - "text": "A price change must reach the page cache, the search catalog and the recommendations shelf"
+        "bucket": "Change announcement"
+      - "text": "A weather widget on the home page"
+        "bucket": "Expiry only"
+      - "text": "A product image that gets replaced, while old pages still link to it"
+        "bucket": "Versioned label"
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "The slow cook"
+    "event": "A slow cook starts a read: shelf empty, so it fetches the old price, 3 dollars, from the Storeroom. Meanwhile the owner changes the price to 4 dollars, and the update clears the shelf. Then the slow cook puts its old 3-dollar jar on the shelf."
+    "question": "What do guests see, and what saves the day?"
+    "options":
+      - "text": "The shelf shows 3 dollars, although the truth is 4, until the jar expires. A short expiry date, or a versioned label, limits the damage."
+        "correct": true
+      - "text": "Nothing, because clearing the shelf on change always works."
+        "correct": false
+      - "text": "The Storeroom will automatically correct the shelf within a millisecond."
+        "correct": false
+    "explanation": "The race is real: delete-on-write can lose against a slow reader that read before the write and fills after the delete. Defences: always keep a TTL as a backstop, order the update as database first then delete, version the keys so a stale write cannot overwrite a newer one, or delay a second delete a moment later. Accept that perfect agreement between cache and database is not free, and choose a staleness budget."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "A user profile page is cached. Edits must show up quickly for the owner, but a minute of staleness for everyone else is fine. What do you do?"
+    "options":
+      - "label": "Throw out on change, plus a short expiry date"
+        "pros":
+          - "The owner sees edits at once"
+          - "The expiry date repairs any missed or racy deletes"
+        "cons":
+          - "Every write must also touch the cache"
+          - "A race can still leave a stale jar until it expires"
+      - "label": "Expiry only, five minutes"
+        "pros":
+          - "Nothing to maintain on writes"
+          - "Simple to reason about"
+        "cons":
+          - "The owner may see old data for up to five minutes and think the edit failed"
+          - "Shortening it raises database load"
+    "bestOption": 0
+    "explanation": "Combine the two. Delete on write makes the common case fresh, and the TTL is the net that catches races and missed deletes. For derived data that many systems depend on, add change events. Never rely on a single mechanism for freshness."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Four tools keep a shelf fresh: expiry dates, throwing out on change, versioned labels and change announcements."
+      - "Throwing out on change can race with a slow reader, so keep the expiry date as a safety net."
+      - "Perfect freshness is not free. Decide how stale each thing may be."
+    "interviewCard":
+      "question": "How do you keep a cache consistent with the database, and what goes wrong?"
+      "answer": "I combine delete-on-write with a TTL backstop. Order matters: update the database first, then delete the key, because deleting first lets a reader refill the old value in between. Even then a slow reader can read the old row, lose a race against the writer's delete, and re-insert the stale value, which the TTL bounds. For stronger guarantees I use versioned keys, with a version from the row or a counter, so a stale write cannot overwrite a newer one, and for assets, content-hashed names so nothing needs invalidating. For derived data across several caches and indexes, I invalidate from change events (CDC), accepting seconds of delay. I state a staleness budget per data type, for example 5 seconds for profiles, and I do not cache things like balances that need exact reads."
+    "sayItLikeAPro": "Delete on write with a TTL net, version keys where I can, and agree a staleness budget up front."
+    "cliffhanger": "Freshness is handled. But a shelf has its own disasters: empty at the worst moment, asked for things that do not exist, or one jar everyone wants at once."

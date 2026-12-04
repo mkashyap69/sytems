@@ -1,0 +1,5 @@
+kind: term
+id: tally-notebook
+plain: "Tally notebook"
+real: "Stateful stream processing"
+oneLiner: "The processor remembers things across events, such as running counts per card. That state must be saved and restored if it fails."

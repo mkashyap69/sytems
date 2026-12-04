@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "least-picked-out"
+"plain": "Least picked goes"
+"real": "LFU (least frequently used)"
+"oneLiner": "Evict the entry used least often. Keeps stable favourites, but needs ageing so old favourites can leave."

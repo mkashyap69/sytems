@@ -1,0 +1,5 @@
+kind: term
+id: lane-reshuffle
+plain: "Lane reshuffle"
+real: "Rebalancing"
+oneLiner: "When consumers join, leave or crash, partitions are reassigned among the group. Reading pauses briefly, so avoid needless restarts."

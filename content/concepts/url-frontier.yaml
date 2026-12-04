@@ -1,0 +1,14 @@
+kind: concept
+id: url-frontier
+title: The URL frontier and crawl politeness
+plainTitle: The to-visit list and the polite visitor
+summary: A crawler keeps a ranked list of pages to fetch, split into a line per website, so that each site gets one visitor at a time with a pause between visits, after reading its house rules.
+prerequisites:
+- queue-decoupling
+- task-queues-priorities
+- dns-ttl
+interviewNotes: 'Frontier has a front stage of priority queues (importance, change rate) and a back stage of one queue per host. Fetchers take one URL at a time per host and wait a per-host delay; shard fetchers by host hash so one worker owns a host''s politeness state. Fetch and cache robots.txt per host, refresh daily, obey disallow and crawl-delay; clear user-agent; back off on slow responses or errors. DNS cache with own resolver. Timeouts, retries with backoff, DLQ. Scale: 1 billion pages a month is about 400 per second; at 100 KB about 40 MB per second.'
+depth:
+  plain: The to-visit list has a line for every website and a rank for every page. Visitors go one at a time to each site, pause between visits, and read the sign of house rules first.
+  builder: 'A crawler starts with seed pages, extracts links and adds new ones to a frontier. The frontier decides what is fetched next: important pages first, but never more than one request at a time to a site, with a delay. Before fetching from a site, read its robots.txt. Cache DNS answers so each page does not cost a lookup.'
+  interview: 'I design the frontier in two stages: prioritizers feed a front set of priority queues, and a back stage of per-host queues with a ready-time heap enforces politeness. Fetchers are sharded by host hash so one worker owns each host''s delay and robots.txt cache. At 400 pages per second, the limit is not raw speed but breadth: with a one second delay per host, I need at least 400 hosts in flight. I respect crawl-delay, back off on 429 and 5xx, run a local caching resolver because DNS lookups of 10 to 100 ms would otherwise dominate, and use timeouts and a dead-letter path for hosts that never respond.'

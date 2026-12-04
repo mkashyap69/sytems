@@ -1,0 +1,5 @@
+kind: term
+id: oldest-ticket-age
+plain: "Oldest ticket age"
+real: "Age of the oldest message"
+oneLiner: "How long the oldest waiting message has been in the queue. It is the clearest sign a consumer is stuck, which depth alone can hide."

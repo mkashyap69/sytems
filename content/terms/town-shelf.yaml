@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "town-shelf"
+"plain": "Town shelf"
+"real": "Distributed cache"
+"oneLiner": "A cache shared by all app servers, such as Redis or Memcached. About 0.5 to 1 ms away, and one place to invalidate."

@@ -1,0 +1,5 @@
+kind: term
+id: revisit-schedule
+plain: "Revisit schedule"
+real: "Recrawl policy"
+oneLiner: "Pages are revisited at a rate matched to how often they change and how much they matter. News is revisited hourly and archives rarely."

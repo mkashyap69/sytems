@@ -1,0 +1,122 @@
+"kind": "level"
+"id": "w5.host-gate-rules"
+"order": 1
+"world": "w5"
+"chapter": "traffic-cop"
+"title": "The traffic cop"
+"plainTitle": "How the Host reads guests and picks a Kitchen"
+"concepts":
+  - "l4-l7-load-balancing"
+  - "load-balancing-algorithms"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The Host sends guests to the Kitchens in turn. But one Kitchen got three giant catering orders, and its line is now an hour long while the others stand idle."
+      - "speaker": "Wren"
+        "text": "Taking turns is fair only when every order is the same size. The Host needs better rules, and maybe better eyes."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "A Host can be quick and blunt. He glances at the envelope: which street, which door. He never opens it. He can send thousands of guests a minute."
+      - "plain": "Or the Host can open the letter and read it. A photo order goes to the photo Kitchen, a login to the login Kitchen. That is smarter, but slower and costs more effort."
+      - "plain": "Rule one is taking turns: Kitchen 1, Kitchen 2, Kitchen 3, and again. Fair when all orders are alike."
+      - "plain": "Rule two is bigger Kitchens get bigger shares, since a big Kitchen can handle more."
+      - "plain": "Rule three is the shortest line. Send the next guest to the Kitchen with the fewest unfinished orders. It copes with a mix of quick and slow orders."
+      - "plain": "Rule four is the fastest Kitchen lately. Rule five is the guest's number decides the Kitchen, so the same guest always returns to the same one."
+      - "plain": "Rule six puts the Kitchens on a ring. A guest goes to the next Kitchen around the ring, so adding a Kitchen only moves a few guests."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The Host who glances at the envelope only sees the address."
+        "reveal":
+          "term": "envelope-host"
+          "definition": "Routes TCP or UDP connections by IP address and port without reading the request. Very fast, millions of connections, cannot see URLs or cookies."
+      - "plain": "The Host who opens and reads the letter can route by what it says."
+        "reveal":
+          "term": "letter-reading-host"
+          "definition": "Understands HTTP: routes by host, path, header or cookie, ends TLS, and retries. Costs more CPU and a little latency."
+      - "plain": "Taking turns around the Kitchens is the simplest rule."
+        "reveal":
+          "term": "take-turns-rule"
+          "definition": "Send each new request to the next server in the list, in order. Fine for equal servers and similar requests."
+      - "plain": "Sending the next guest to the shortest line is a smarter rule."
+        "reveal":
+          "term": "shortest-line-rule"
+          "definition": "Send each new request to the server with the fewest unfinished requests. Handles uneven request lengths well."
+      - "plain": "Letting the guest's number pick the Kitchen keeps them in one place."
+        "reveal":
+          "term": "guest-number-rule"
+          "definition": "Hash the client address to pick a server, so the same client usually returns to the same one. Uneven behind shared addresses."
+      - "plain": "Putting the Kitchens on a ring means a new Kitchen moves only a few guests."
+        "reveal":
+          "term": "kitchen-ring"
+          "definition": "Servers and keys sit on a ring, and each key goes to the next server. Adding or removing a server moves only about 1/N of keys."
+  - "beat": "play"
+    "type": "sortIt"
+    "title": "Which rule fits?"
+    "prompt": "Match each situation to the Host rule that fits best."
+    "buckets":
+      - "Taking turns"
+      - "Shortest line"
+      - "Bigger Kitchens get bigger shares"
+      - "Kitchen ring"
+    "items":
+      - "text": "Five identical Kitchens, and every order takes about the same time"
+        "bucket": "Taking turns"
+      - "text": "Some orders take 5 ms and some take 5 seconds"
+        "bucket": "Shortest line"
+      - "text": "One Kitchen has twice the burners of the others"
+        "bucket": "Bigger Kitchens get bigger shares"
+      - "text": "A fleet of shelf machines, where the same item should always go to the same machine and machines come and go"
+        "bucket": "Kitchen ring"
+      - "text": "A slow long-running report is now stuck on one Kitchen"
+        "bucket": "Shortest line"
+      - "text": "A new Kitchen with a bit more power joins for a trial"
+        "bucket": "Bigger Kitchens get bigger shares"
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Three giant orders"
+    "event": "The Host takes turns. The Gremlin slips three huge catering orders into the line. Each one takes ten seconds. By luck they all land on Kitchen 2."
+    "question": "What happens, and which rule would have helped?"
+    "options":
+      - "text": "Kitchen 2 falls behind while the others idle, because turns ignore how busy a Kitchen is. The shortest-line rule sends new guests elsewhere."
+        "correct": true
+      - "text": "Nothing, because taking turns spreads work evenly over time."
+        "correct": false
+      - "text": "The Host should open every letter to find the large ones, and refuse them."
+        "correct": false
+    "explanation": "Round robin spreads requests evenly by count, not by effort. When a few requests are very heavy, one server can pile up while others idle. Least connections, or least outstanding requests, adapts to real load. A cheap, strong default is to pick two Kitchens at random and send the guest to the shorter line."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "You run a food-photo site. You want /photos on the photo Kitchens and /login on the login Kitchens, and you want to end TLS at the gate. Which Host fits?"
+    "options":
+      - "label": "Letter-reading Host (Layer 7)"
+        "pros":
+          - "Can route by path, header or cookie"
+          - "Can end TLS, retry and add logging in one place"
+        "cons":
+          - "Costs more CPU and about 0.5 to 2 ms per request"
+          - "Holds two connections per request"
+      - "label": "Envelope-glancing Host (Layer 4)"
+        "pros":
+          - "Very fast, millions of connections"
+          - "Works for any protocol and can keep a fixed address"
+        "cons":
+          - "Cannot see paths, so no routing by URL"
+          - "Cannot retry or rewrite requests"
+    "bestOption": 0
+    "explanation": "To route by path and end TLS you must read the request, so Layer 7. Many big systems stack both: a fast Layer 4 front with a fixed address fans out to a fleet of Layer 7 Hosts, which then route to the Kitchens. Choose the cheapest Host that can see what your decision needs."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "A Layer 4 Host reads only the envelope. A Layer 7 Host reads the letter and can route by what it says."
+      - "Taking turns is fair only for equal orders. The shortest line copes with uneven ones."
+      - "Guest-number rules keep guests in place, and a ring makes adding Kitchens cheap."
+    "interviewCard":
+      "question": "How does a load balancer work? Compare L4 and L7, and the main algorithms."
+      "answer": "A load balancer is a reverse proxy that spreads requests over a pool of servers and skips unhealthy ones. L4 balancers route TCP or UDP connections by IP and port: very fast, millions of connections, any protocol, but blind to URLs and cookies. L7 balancers understand HTTP, so they route by host, path or header, end TLS, retry idempotent calls, add observability and support canary releases, at roughly 0.5 to 2 ms and more CPU. A common pattern is L4 in front of a fleet of L7 proxies. Algorithms: round robin for equal servers and similar requests; weighted for mixed sizes; least connections or least outstanding requests when request cost varies; power of two choices as a cheap robust default; IP hash for crude affinity, which is uneven behind NATs; and consistent hashing when locality matters, such as cache fleets, where it moves about 1/N of keys on a resize instead of nearly all."
+    "sayItLikeAPro": "L7 for smart routing, least outstanding requests for stateless HTTP, and consistent hashing only where locality pays."
+    "cliffhanger": "The Host can send guests anywhere, but what if a Kitchen has quietly caught fire? And what if the Host himself calls in sick?"

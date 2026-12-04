@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "surprise-line",
+  "plain": "Surprise line",
+  "real": "Phantom read",
+  "oneLiner": "Re-running a query in one transaction and getting extra rows that another transaction committed."
+}

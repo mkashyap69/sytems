@@ -1,0 +1,5 @@
+kind: term
+id: numbered-volumes
+plain: "Numbered volumes"
+real: "Partitions"
+oneLiner: "A topic is split into ordered logs that can live on different machines. More partitions allow more parallel readers and writers."

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "locker-pass",
+  "plain": "Locker pass",
+  "real": "Presigned URL",
+  "oneLiner": "A signed, time-limited link giving direct access to a single object."
+}

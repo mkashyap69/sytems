@@ -1,0 +1,14 @@
+"kind": "concept"
+"id": "capacity-planning"
+"title": "Capacity planning with back-of-envelope math"
+"plainTitle": "How many kitchens do we need?"
+"summary": "Turn users into requests per second, requests into servers, and data into storage and bandwidth, then add headroom for peaks and failures."
+"prerequisites":
+  - "peak-vs-average"
+  - "requests-per-second"
+  - "data-sizes"
+"interviewNotes": "Steps: daily active users times actions per user per day gives requests per day; divide by 86,400 (about 100,000) for average per second; multiply by a peak factor of 2 to 5 (more for events). Servers needed is peak requests per second divided by requests per second one instance handles at about 50 to 70 percent utilisation, plus N+1 or N+2 for failure. Storage is items per day times size times retention times replication factor. Bandwidth is requests per second times response size. Read to write ratio decides replicas and caches. Always state assumptions, round generously, and sanity-check against known anchors (one app server about 500 to 2,000 requests per second for simple endpoints; one Redis about 100,000 operations per second; one SQL primary about thousands to low tens of thousands of simple queries per second)."
+"depth":
+  "plain": "Count the guests, turn guests into orders a second, turn orders into kitchens. Then plan for the busiest minute, and for one kitchen being closed. A rough number you can defend beats a perfect number you cannot find."
+  "builder": "Capacity planning is simple multiplication. Take the number of daily users, multiply by how many things each does, and divide by about 100,000 seconds in a day to get requests per second. Multiply by 3 or so for the busiest time. Then divide by how many requests one server can do, and add one or two spare servers. Do the same for storage and network."
+  "interview": "I do it in a fixed order and say my assumptions aloud: 10 million DAU at 20 requests each is 200 million per day, about 2,300 per second average, and 7,000 at a peak factor of 3. At 1,000 requests per second per instance, run at 60 percent, one instance serves about 600, so the peak needs about 12, plus 2 for failure and a zone loss, so 15 across 3 zones. Storage: 2 million photos per day at 2 MB original is 4 TB per day, about 1.4 PB per year before replication, and bandwidth at 7,000 requests per second times 200 KB is about 1.4 GB per second, mostly served by the CDN. I then compare each result with a single-machine ceiling to see where each tier breaks first."

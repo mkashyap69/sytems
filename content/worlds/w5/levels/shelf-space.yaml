@@ -1,0 +1,161 @@
+"kind": "level"
+"id": "w5.shelf-space"
+"order": 3
+"world": "w5"
+"chapter": "ready-shelf"
+"title": "How big a shelf?"
+"plainTitle": "What to throw out, and how much room you need"
+"concepts":
+  - "cache-eviction-sizing"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The shelf is full, and new jars keep arriving. Whatever we throw out might be the one a guest wants next."
+      - "speaker": "Wren"
+        "text": "There is a rule for what to throw out, and a trick for how big the shelf needs to be. The trick is that guests are not fair: a few jars get most of the orders."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Rule one: throw out the jar nobody has touched for the longest time. It was useful once, but maybe not now."
+      - "plain": "Rule two: throw out the jar picked the fewest times. Steady favourites stay, but a new hit takes a while to earn its place."
+      - "plain": "Rule three: throw out the oldest arrival, no matter what. Simple, but it can throw out the best seller."
+      - "plain": "Whatever the rule, stamp every jar with an expiry date, so even a jar nobody touches cannot sit there stale forever."
+      - "plain": "Here is the trick. In most towns a fifth of the jars get four fifths of the orders. A shelf with room for only that fifth answers most guests."
+      - "plain": "Count the jars guests touch in a normal day. That is the working set. A shelf about the size of the hot part of it does most of the work."
+      - "plain": "More shelf helps less and less. Going from half the hot jars to all of them helps a lot, and then doubling the shelf adds almost nothing."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Throwing out the jar untouched the longest is oldest-touch-out."
+        "reveal":
+          "term": "oldest-touch-out"
+          "definition": "Evict the entry that was used longest ago. A strong general default, but one big scan can flush the useful items."
+      - "plain": "Throwing out the jar picked the fewest times is least-picked-out."
+        "reveal":
+          "term": "least-picked-out"
+          "definition": "Evict the entry used least often. Keeps stable favourites, but needs ageing so old favourites can leave."
+      - "plain": "Throwing out the oldest arrival whatever happens is first-in-first-out."
+        "reveal":
+          "term": "first-in-first-out"
+          "definition": "Evict the entry that was inserted first, regardless of use. Simple, but ignores usefulness."
+      - "plain": "Stamping each jar with an expiry date is a shelf-life stamp."
+        "reveal":
+          "term": "shelf-life-stamp"
+          "definition": "How long an answer may be remembered before it must be looked up again."
+      - "plain": "The few jars that get most orders are the favourites."
+        "reveal":
+          "term": "few-favourites"
+          "definition": "A small share of items gets most of the requests, so caching the hot fifth can serve about 80 percent of reads. The working set is the data touched in a window."
+  - "beat": "play"
+    "type": "configPuzzle"
+    "title": "Size the shelf"
+    "prompt": "The Kitchen sees 1,800 reads a second, but the Storeroom can only answer 500. Choose how much of the menu fits on the shelf (what share of reads it can answer). Keep errors under 5 percent and p99 under 250 ms."
+    "graph":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 3000 }
+        - { "id": "shelf", "kind": "cache", "plainName": "Ready shelf", "realName": "Cache", "config": { "hitRatioTarget": 0.5, "warmupTauSec": 0.5 } }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "kitchen" }
+        - { "from": "kitchen", "to": "shelf" }
+        - { "from": "shelf", "to": "storeroom" }
+    "controls":
+      - "id": "shelf-size"
+        "plainLabel": "How much of the menu fits on the shelf"
+        "label": "Cache size (hit ratio it reaches)"
+        "target":
+          "node": "shelf"
+          "setting": "hitRatioTarget"
+        "values":
+          - { "label": "A tiny shelf: answers about 50% of reads", "value": 0.5 }
+          - { "label": "A small shelf: about 70%", "value": 0.7 }
+          - { "label": "A medium shelf: about 85%", "value": 0.85 }
+          - { "label": "A big shelf: about 95%", "value": 0.95 }
+        "start": 0.5
+    "goals":
+      - { "p99LatencyMs": { "max": 250 } }
+      - { "errorRate": { "max": 0.05 } }
+    "scenario":
+      "readRps": 1800
+      "writeRps": 0
+      "curve": "steady"
+      "durationSec": 24
+    "reference":
+      - { "control": "shelf-size", "value": 0.85 }
+    "hints":
+      - "The Storeroom must see fewer than about 400 reads a second, so the shelf must answer most of them."
+      - "Each jump in size helps less than the one before. Pick the smallest shelf that is safe."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "The big report"
+    "event": "The shelf uses oldest-touch-out. A report job suddenly reads every item in the catalogue once, all one million of them. The next morning, guests ask for the usual top drinks."
+    "question": "What happens to the shelf, and why?"
+    "options":
+      - "text": "The one-time scan pushed the real favourites out, and the shelf is full of items nobody will ask for again. The first wave of guests hits an empty shelf."
+        "correct": true
+      - "text": "Nothing, because oldest-touch-out keeps whatever is popular."
+        "correct": false
+      - "text": "The shelf grows to hold the whole catalogue automatically."
+        "correct": false
+    "explanation": "Recency-based eviction treats a one-time scan as 'recently used'. Fixes: run scans through a path that bypasses the cache, use an LFU or scan-resistant policy, or give the cache an admission rule so one-hit items do not displace proven favourites. This is also why you should watch the hit ratio and the eviction rate after any bulk job."
+  - "beat": "choose"
+    "type": "estimationSprint"
+    "title": "How big should the shelf be?"
+    "scenario": "A photo app has 10 million photo records. Each cached record, with its owner name and thumbnail address, is about 1 KB. About one fifth of the records get most of the reads."
+    "prompt": "Estimate the room for a shelf that holds the hot fifth, with a little spare."
+    "givens":
+      - "label": "Photo records"
+        "value": "10,000,000"
+      - "label": "Size of one cached record"
+        "value": "1 KB"
+      - "label": "Share of records that are hot"
+        "value": "20 percent"
+    "quantities":
+      - "id": "hot-records"
+        "label": "Hot records"
+        "plainLabel": "How many jars are the favourites"
+        "unit": "records"
+        "answer": 2000000
+        "accepted":
+          "min": 1000000
+          "max": 4000000
+        "steps":
+          - "20 percent of 10 million is 2 million records."
+      - "id": "shelf-gb"
+        "label": "Cache memory for the hot set"
+        "plainLabel": "Shelf room for the favourites"
+        "unit": "GB"
+        "answer": 2
+        "accepted":
+          "min": 1
+          "max": 4
+        "steps":
+          - "2 million records times 1 KB is 2 GB."
+          - "Add about 20 to 50 percent for overhead and spare, so plan on 3 to 4 GB of memory."
+      - "id": "db-load-percent"
+        "label": "Database reads left at an 80 percent hit ratio"
+        "plainLabel": "How much of the traffic still reaches the Storeroom"
+        "unit": "percent of reads"
+        "answer": 20
+        "accepted":
+          "min": 10
+          "max": 40
+        "steps":
+          - "Reads that miss the cache are 100 minus 80, which is 20 percent."
+          - "At a 95 percent hit ratio, only 5 percent would arrive, a fourfold drop."
+    "rememberThis": "Database load is (1 minus hit ratio) times reads. Going from 90 to 99 percent hit ratio cuts database reads tenfold."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "A full shelf must throw something out: the longest untouched, the least picked, or the oldest. Every jar also gets an expiry date."
+      - "A few jars get most of the orders, so a shelf the size of the hot part does most of the work."
+      - "Size from the working set, and watch the hit ratio, because more shelf helps less and less."
+    "interviewCard":
+      "question": "How do you size a cache and choose an eviction policy?"
+      "answer": "Size from the working set rather than the whole dataset. With 10 million records of 1 KB, the total is 10 GB, but if the hot 20 percent serve about 80 percent of reads, a 2 GB hot set plus 50 percent overhead is a 3 to 4 GB cache that should reach a hit ratio of roughly 80 to 95 percent. I confirm with the measured hit ratio against cache size, which flattens, and watch evictions per second: many evictions and a low hit ratio mean it is too small or the pattern defeats the policy. Policy: LRU, or an approximation as Redis does, is my default; LFU for stable popularity and scan-heavy workloads; FIFO is simple but ignores usefulness. A TTL on everything bounds staleness. Database load is (1 minus hit ratio) times reads, so moving from 90 to 99 percent cuts it tenfold."
+    "sayItLikeAPro": "Size from the hot set, default to LRU with a TTL, and judge it by hit ratio and eviction rate."
+    "cliffhanger": "A shelf that is full of fresh jars is good. But a shelf can also be full of stale ones. How do we keep it in step with the Storeroom?"

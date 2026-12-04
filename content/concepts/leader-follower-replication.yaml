@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "leader-follower-replication"
+"title": "Leader-follower replication and read replicas"
+"plainTitle": "A master ledger and its copies"
+"summary": "One database (the leader) takes all writes and sends a stream of changes to followers that serve reads. Reads scale; writes still go through one place."
+"prerequisites":
+  - "database"
+  - "cache"
+"interviewNotes": "The leader (primary) records changes in a log (WAL, binlog) and followers replay it. Followers (read replicas) serve read traffic, run reports and backups, and stand by for failover. Reads scale roughly with the number of replicas; writes do not scale because every follower must apply every write. Useful when reads outnumber writes, typically 10 to 1 or more. Costs: replication lag, stale reads, more machines, and the application must route reads and writes differently."
+"depth":
+  "plain": "The head librarian keeps the master ledger and writes every change. Branch libraries get a copy of each change and let guests read. Ten branches can serve ten times the readers, but all new entries still go through the head librarian."
+  "builder": "In leader-follower replication, one database accepts every write and sends each change to one or more copies. The copies answer reads, so a thousand readers can be spread over several copies. This is a good fit for apps where people read much more than they write. It does not help with writes, because every copy still has to apply every change."
+  "interview": "Replicas are my first scaling step for the data tier, because most products are 90 to 99 percent reads. With one primary and, say, 3 replicas, read capacity roughly quadruples while write capacity is unchanged, and every replica must keep up with the full write stream, so replicas fall behind if the write rate is high or a replica is undersized. Replicas also give me backups without hurting the primary, analytics isolation and a promotion target for failover. The costs are lag and routing: the application must send writes to the leader and tolerate stale reads from followers, which I handle with the techniques for read-your-writes."

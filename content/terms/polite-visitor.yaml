@@ -1,0 +1,5 @@
+kind: term
+id: polite-visitor
+plain: "Polite visitor"
+real: "Crawl politeness"
+oneLiner: "At most one request at a time to a site, with a pause between requests, so the crawler never overloads the site it reads."

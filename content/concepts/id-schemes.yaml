@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "id-schemes",
+  "title": "ID schemes",
+  "plainTitle": "Counting, random and time-ordered tickets",
+  "summary": "Auto-increment IDs are small but central and guessable. UUIDv4 is random and scatters index inserts. Time-sortable IDs such as UUIDv7 give both.",
+  "prerequisites": [
+    "relational-model",
+    "indexes"
+  ],
+  "interviewNotes": "Auto-increment: compact, ordered, index-friendly; needs one counter; guessable; hard across shards. UUIDv4: 128 random bits, generated anywhere, unguessable; random order scatters B-tree inserts, hurting cache locality, and takes 16 bytes. Time-sortable (UUIDv7 per RFC 9562, ULID, Snowflake 64-bit): timestamp in high bits, generated anywhere, roughly ordered; reveals creation time; clock skew can reorder. Deeper treatment in the distributed systems world. Authorize every request regardless of ID.",
+  "depth": {
+    "plain": "Counting tickets, 1, 2, 3, are small but need one counter. Random tickets can be made anywhere but scatter. Time-ordered tickets can be made anywhere and still land in order.",
+    "builder": "A counter gives short, tidy numbers, but every building must ask one place for the next, and anyone can guess the next one. A random ID can be made by any server without asking, but the new rows land all over the index. An ID that starts with the time can be made anywhere and still lands near the end of the index.",
+    "interview": "For a single database I accept auto-increment and expose a separate public ID if guessing matters. For sharded or multi-writer systems I choose time-sortable IDs (UUIDv7, ULID or Snowflake) for coordination-free generation with index-friendly inserts, and I note the trade-offs: bigger keys than integers, creation time visible, and clock quality."
+  }
+}

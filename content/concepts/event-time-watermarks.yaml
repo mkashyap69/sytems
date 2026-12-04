@@ -1,0 +1,13 @@
+kind: concept
+id: event-time-watermarks
+title: Event time, watermarks and stateful stream processing
+plainTitle: Late letters and save points
+summary: Streams should be counted by when events happened, not when they arrived. A watermark says how long to wait for stragglers, and checkpoints save state so a crash does not double count.
+prerequisites:
+- batch-vs-stream
+- delivery-guarantees
+interviewNotes: 'Event time is the event''s own timestamp; processing time is the processor''s clock. Mobile clients, retries and partitions cause lateness and disorder, so aggregate by event time. Watermark at T asserts no more events up to T are expected, usually max event time minus a lateness bound; window fires when it passes the end. Late events: drop, side output, or allowed lateness with updated results. Stateful operators keep per-key state, in RocksDB locally; checkpoints store state with source offsets (Flink barrier snapshots), giving exactly-once state. External sinks need transactional or idempotent writes. Reconcile with batch.'
+depth:
+  plain: A letter is stamped when written, and arrives later. Count by the stamp, and decide how long to wait for stragglers. Every few seconds the clerk saves the notebook and the page number together, so a faint costs nothing.
+  builder: Event time is when something happened, and processing time is when you saw it. Counting by event time gives right answers but means waiting for late events. A watermark is the processor's estimate that nothing older is coming, so windows can close. Events that arrive after that can be dropped, set aside, or used to correct the result. State, such as running counts, is saved in checkpoints with the input position.
+  interview: I aggregate by event time and rely on watermarks, usually the highest seen event time minus a lateness bound that trades latency against completeness, and I allow some lateness with updated results plus a side output for stragglers. Stateful operators hold keyed state locally and checkpoint it with source offsets, so recovery rewinds the source and restores state, which gives exactly-once effect on state. Sinks must be transactional or idempotent for end-to-end exactly-once. A batch reconciliation fixes very late data. I monitor watermark lag, checkpoint duration and state size.

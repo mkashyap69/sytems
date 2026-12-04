@@ -1,0 +1,5 @@
+kind: term
+id: keep-the-diary
+plain: "Keep-the-diary post office"
+real: "Distributed log broker"
+oneLiner: "A broker that appends messages to partitioned, replicated logs and keeps them for a set time. Consumers track their own offsets. Example: Kafka."

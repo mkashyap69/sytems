@@ -1,0 +1,13 @@
+kind: concept
+id: event-driven-architecture
+title: Event-driven architecture
+plainTitle: Shout what happened
+summary: Services publish facts about what happened, and others react. The sender does not know who listens. An event can be thin, only an id, or full, carrying the data listeners need.
+prerequisites:
+- messaging-models
+- delivery-guarantees
+interviewNotes: 'Events are immutable past-tense facts, distinct from commands aimed at one handler. Decouples teams; adding a consumer is cheap. Event notification (thin): small and fresh, but consumers call back, coupling availability and loading the source. Event-carried state transfer (full): consumers keep local copies and survive source outages, at the cost of larger events, staleness and spread of private data. Costs: eventual consistency, harder tracing (use correlation ids), implicit contracts.'
+depth:
+  plain: Instead of phoning each team, the Kitchen shouts that an order was placed. Anyone who cares listens. The Kitchen does not need to know who they are.
+  builder: An event says what already happened, such as OrderPlaced. A command asks one receiver to do something. A thin event carries only an id, and listeners ask for details. A full event carries the data, so listeners keep their own copy and work even if the source is down. Thin is small and fresh. Full is more independent but can go stale.
+  interview: 'I model events as immutable facts and keep commands separate, since commands couple a sender to one handler. Notification events carry ids and keep payloads small and fresh, but make consumers call back, so availability is coupled and bursts become callback storms. Event-carried state transfer lets consumers keep a local replica, which isolates failures but duplicates data, can go stale and spreads personal data. I often send a middle path: identifiers plus the fields most consumers need. The trade-off of the whole style is eventual consistency and harder debugging, which I address with correlation ids, tracing and consumer lag dashboards.'

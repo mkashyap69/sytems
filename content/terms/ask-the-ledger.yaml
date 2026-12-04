@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ask-the-ledger",
+  "plain": "Asking the ledger",
+  "real": "Query",
+  "oneLiner": "A question put to the database, such as all orders over five lemons from Tuesday."
+}

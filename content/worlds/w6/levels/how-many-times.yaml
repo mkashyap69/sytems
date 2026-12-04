@@ -1,0 +1,98 @@
+kind: level
+id: w6.how-many-times
+order: 1
+world: w6
+chapter: delivery-promises
+title: "How many times?"
+plainTitle: "At-most-once, at-least-once and effectively once"
+concepts: [delivery-guarantees]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A ticket for 'charge the card' went missing. Then a ticket for 'send the receipt' came twice, and one customer got two. Which is worse?"
+      - speaker: Post Master
+        text: "It depends on the ticket. A post office can promise only so much. Learn what it promises, and what you must add yourself."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Pip hands a note to a courier. A crash can strike at three moments: before the note is delivered, after it is delivered but before the courier is paid, or after."
+      - plain: "Option one: the courier signs for the note first, then delivers it. If the courier faints on the way, the note is lost. It never arrives twice."
+      - plain: "Option two: the courier delivers first, and signs after. If the courier faints before signing, the post office sends the note again. It may arrive twice."
+      - plain: "Option three, exactly once, sounds best. But across a road, no one can know whether a courier fainted before or after delivering. The doubt cannot be removed."
+      - plain: "So the sensible shop takes option two, then makes repeats harmless. Stamp every ticket with a number. If a stamped ticket arrives twice, the second is ignored."
+      - plain: "That gives the effect of exactly once: the note may come twice, but the result happens once. The price is a stamp book to keep, and the care to use it."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Sign for the note first, then deliver it: post and forget."
+        reveal:
+          term: post-and-forget
+          definition: "At-most-once delivery: acknowledge before processing. A crash loses the message, but it never repeats. Fits lossy data such as metrics or location pings."
+      - plain: "Deliver first and sign after: keep sending until signed for."
+        reveal:
+          term: keep-sending-until-signed
+          definition: "At-least-once delivery: acknowledge after processing. A crash causes a redelivery, so a message can arrive twice. It is the default in most queues and logs."
+      - plain: "The hope that every note arrives exactly one time is the exactly-once dream."
+        reveal:
+          term: exactly-once-dream
+          definition: "Exactly-once delivery over an unreliable network is not generally possible. Systems like Kafka offer it only within their own transactions, not for outside effects such as email."
+      - plain: "A note that may come twice, but changes things only once, is once in effect."
+        reveal:
+          term: once-in-effect
+          definition: "Effectively-once means at-least-once delivery plus an idempotent consumer, using a message id or the order-number stamp, so repeated processing gives one result."
+  - beat: play
+    type: sortIt
+    title: "Which promise fits?"
+    prompt: "Sort each job by the delivery promise it needs."
+    buckets: ["Post and forget (at-most-once)", "Keep sending until signed (at-least-once)", "Once in effect (at-least-once plus a stamp)"]
+    items:
+      - text: "A courier's location, sent every two seconds"
+        bucket: "Post and forget (at-most-once)"
+      - text: "A page-view counter where losing a few is fine"
+        bucket: "Post and forget (at-most-once)"
+      - text: "Delete a user's expired session (deleting twice is harmless)"
+        bucket: "Keep sending until signed (at-least-once)"
+      - text: "Refresh a cached copy of a menu"
+        bucket: "Keep sending until signed (at-least-once)"
+      - text: "Charge a card for an order"
+        bucket: "Once in effect (at-least-once plus a stamp)"
+      - text: "Add 100 loyalty points for a purchase"
+        bucket: "Once in effect (at-least-once plus a stamp)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A back-room cook charges Pip's card, then crashes before signing for the ticket. The Post Office sends the ticket again. A second cook charges the card a second time."
+    question: "What stops the double charge?"
+    options:
+      - text: "Make the charge repeat-proof: store the ticket's unique id with the result in the same step, and on a repeat return the saved result without charging."
+        correct: true
+      - text: "Sign for the ticket before charging, so it is never sent again."
+        correct: false
+      - text: "Ask the post office to promise exactly-once delivery."
+        correct: false
+    explanation: "Signing first swaps duplicate charges for lost ones, and a crash would leave Pip unbilled. Exactly-once delivery is not on offer across a network. A stamp stored with the result, in one step, makes a repeat harmless. This is the idempotency key from World 3, now on the consumer's side."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Billing must never charge twice or lose a charge. Which approach?"
+    options:
+      - label: "Chase exactly-once delivery"
+        pros: ["Sounds simple for consumers", "Some systems offer it inside their own boundaries"]
+        cons: ["It stops at the edge of the system, and the card provider is outside", "Usually costs more latency and care, and is easy to misread"]
+      - label: "At-least-once with an idempotent consumer"
+        pros: ["Works across any network and any outside service", "Easy to test: replay the same ticket twice and compare"]
+        cons: ["Needs a stamp table and a safe way to store it with the result", "Every consumer must be written with repeats in mind"]
+    bestOption: 1
+    explanation: "Accept at-least-once and make every consumer safe to repeat. Pass the same key to outside services, such as the payment provider, so a crash between charging and recording still cannot charge twice."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Sign first and you may lose a note. Sign last and you may get it twice."
+      - "True exactly-once across a network is not on offer. Use at-least-once plus a stamp."
+      - "Pick the promise by the job: lossy pings can forget, money needs once in effect."
+    interviewCard:
+      question: "At-most-once, at-least-once, exactly-once: how do you get exactly-once processing?"
+      answer: "At-most-once acknowledges before processing, so a crash loses messages, and it never duplicates. At-least-once acknowledges after processing, so a crash causes redelivery and duplicates, and it is the default in SQS, RabbitMQ and Kafka consumers. Exactly-once delivery is not achievable across an unreliable network, because a sender cannot distinguish a lost message from a lost acknowledgment. What systems offer is exactly-once processing, which is at-least-once plus idempotence. Inside Kafka, idempotent producers and transactions give atomic read-process-write between topics. For external effects I make the consumer idempotent: a message id or business key in a table with a unique constraint, written in the same transaction as the effect, so a repeat returns the stored result. Downstream calls such as payments get a derived idempotency key. The costs are a dedup store, its retention window, and discipline that every handler tolerates repeats."
+    sayItLikeAPro: "At-least-once plus idempotent consumers is the effectively-once recipe; exactly-once delivery across a network is a myth."
+    cliffhanger: "A stamp book fixes repeats. But notes can also come out of order, or be handed to two cooks at once. How does the post office keep track?"

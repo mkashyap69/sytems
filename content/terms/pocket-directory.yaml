@@ -1,0 +1,5 @@
+kind: term
+id: pocket-directory
+plain: "Pocket directory"
+real: "DNS cache"
+oneLiner: "The crawler keeps recent name-to-address answers in memory, so it does not ask the city directory for every page of the same site."

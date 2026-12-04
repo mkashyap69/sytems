@@ -1,0 +1,5 @@
+kind: term
+id: to-visit-list
+plain: "To-visit list"
+real: "URL frontier"
+oneLiner: "The crawler's queue of pages still to fetch, split by site and ordered by priority, so each site is visited politely and important pages come first."

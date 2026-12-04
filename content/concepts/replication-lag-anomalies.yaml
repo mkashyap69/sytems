@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "replication-lag-anomalies"
+"title": "Replication lag and its anomalies"
+"plainTitle": "When the branch copy is behind"
+"summary": "Replicas trail the leader. This can show users their own update missing, or make data jump backwards. Read-your-writes and monotonic reads fix the worst cases."
+"prerequisites":
+  - "sync-async-replication"
+"interviewNotes": "Lag: usually milliseconds, but seconds or more under heavy writes, long transactions, or a slow replica. Anomalies: read-your-writes violation (post a comment, refresh, it is gone); monotonic reads violation (see a newer state, then an older one from a lagging replica); consistent prefix violation (see an answer before its question). Fixes: read your own recent writes from the leader (for a short window, or for the user's own profile); sticky routing of a user to one replica; read from a replica only if its lag is below a threshold or it has reached a log position (LSN) the client saw; pass a version token. Monitor lag and fail reads over to the leader when it grows."
+"depth":
+  "plain": "You write a new page in the head ledger and walk to the branch to check it. The branch has not received it yet. Your page seems lost. Worse, one branch shows the new page and the next shows the old. Fixes: for a minute after you write, read from the head ledger, and always use the same branch."
+  "builder": "Replication lag is the delay between a change on the main database and its appearance on a copy. Usually tiny, but sometimes it grows. Then a user may save a change and not see it, or refresh and see older data than before. Two simple fixes: for a short time after a user writes, send that user's reads to the main database, and keep each user on the same copy so time does not go backwards for them."
+  "interview": "I name three anomalies and their fixes. Read-your-writes: after a write, route that user's reads to the leader for a window longer than typical lag, say 5 to 10 seconds, or compare the replica's log position against the position returned by the write. Monotonic reads: pin a session to one replica, for example by hashing the user id, so reads never go back in time. Consistent prefix: keep causally related writes in one partition or order. I alert on replica lag, and have the router stop sending reads to a replica beyond a threshold such as 1 to 5 seconds. For data where staleness is unacceptable, like account balances, reads go to the leader by design."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "branch-delay"
+"plain": "Branch delay"
+"real": "Replication lag"
+"oneLiner": "How long changes take to reach a replica. Usually milliseconds, but it grows with heavy writes or a slow replica. Monitor and alert on it."

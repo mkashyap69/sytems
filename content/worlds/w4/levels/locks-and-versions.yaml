@@ -1,0 +1,95 @@
+kind: level
+id: w4.locks-and-versions
+order: 3
+world: w4
+chapter: keeping-promises
+title: "Locks, versions and standoffs"
+plainTitle: "Lost updates, pessimistic and optimistic locking, MVCC and deadlocks"
+concepts: [locking-strategies, mvcc, deadlocks]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Two cooks edited Bo's order at the same time. Ana added mint and Bo's cook added ice. Only the ice survived."
+      - speaker: Wren
+        text: "Whoever saved last wiped the other. There are two ways to stop it: put up a reserved sign first, or notice afterwards that someone got there before you."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Reserved sign: before reading the shelf, the cook hangs a sign on it. Others who want it wait until the sign comes down."
+      - plain: "Safe, but cooks wait in line, and a sign left up too long blocks everybody."
+      - plain: "Version stamp: nobody puts up a sign. Each line has a version number. A cook says 'change this line, but only if it is still version 7'."
+      - plain: "If someone else changed it, the version is now 8 and the change is refused. The cook reads again and retries."
+      - plain: "The clerk also keeps old versions of a line for a while. A cook reading mid-deal sees the page as it was when the deal started, and never has to wait for writers."
+      - plain: "A standoff: Ana holds shelf A and waits for shelf B. Bo holds B and waits for A. Neither will ever move."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "One cook's change wiping out another's is an overwritten count."
+        reveal:
+          term: overwritten-count
+          definition: "A lost update: two transactions read the same value, both change it, and the second write overwrites the first without seeing it."
+      - plain: "The sign hung before reading is a reserved sign."
+        reveal:
+          term: reserved-sign
+          definition: "Pessimistic locking takes a lock when reading, for example SELECT ... FOR UPDATE, so others wait. Safe under heavy contention, but blocks and can deadlock."
+      - plain: "The check 'only if it is still version 7' is a version stamp."
+        reveal:
+          term: version-stamp
+          definition: "Optimistic locking keeps a version column and updates with WHERE version = ?. If zero rows change, someone else won and you retry. No waiting, good when collisions are rare."
+      - plain: "Keeping old copies of a line so readers never wait is time-travel pages."
+        reveal:
+          term: time-travel-pages
+          definition: "MVCC (multi-version concurrency control) keeps several versions of each row. Readers see a snapshot and do not block writers, and writers do not block readers. Old versions are cleaned up later (VACUUM in PostgreSQL)."
+      - plain: "Two cooks each waiting for the other's shelf is a shelf standoff."
+        reveal:
+          term: shelf-standoff
+          definition: "A deadlock: transactions wait in a circle for each other's locks. The database detects it and aborts one, which must be retried. Lock in a consistent order to avoid it."
+  - beat: play
+    type: sequenceIt
+    title: "A version-stamped edit"
+    prompt: "Put these steps in order for an optimistic update that retries when it loses a collision."
+    steps:
+      - "Read Bo's order and note its version, 7."
+      - "Work out the new order in the cook's head: add mint."
+      - "Ask the clerk: save this change, but only if the version is still 7, and then set it to 8."
+      - "The clerk reports how many lines it changed."
+      - "If zero lines changed, someone else got there first: read the order again and redo the edit."
+      - "If one line changed, the edit is saved and nobody's work was overwritten."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Pip moves money between tills. Ana moves 10 coins from till A to till B and locks A first, then B. At the same moment Bo moves 5 coins from till B to till A, and locks B first, then A. Both freeze. After a second the database aborts one of the deals."
+    question: "How should the warehouse prevent this standoff, and what must the app do?"
+    options:
+      - text: "Always lock tills in the same order, such as the lower till number first. Keep deals short. And retry the deal the database aborts."
+        correct: true
+      - text: "Make the lock timeout very long, so each cook can wait for the other."
+        correct: false
+      - text: "Remove all locks, so nobody can wait."
+        correct: false
+    explanation: "A circle of waiting needs two cooks taking shelves in opposite order. If everyone takes them in the same order, a circle cannot form. Short deals shrink the chance. The database breaks a standoff by aborting one deal, so the application must be ready to try again. Removing locks brings the lost updates back."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Five hundred shoppers fight for the last 20 lemons in a flash sale. Which approach suits the hot shelf?"
+    options:
+      - label: "Optimistic version stamps"
+        pros: ["No waiting and no locks held", "Excellent when collisions are rare, such as profile edits"]
+        cons: ["Under heavy contention most attempts lose and retry, wasting work", "Every caller needs retry code"]
+      - label: "Reserved sign (a row lock) or one atomic decrement"
+        pros: ["Shoppers take turns, so no work is wasted on retries", "An atomic UPDATE ... SET count = count - 1 WHERE count > 0 is short and simple"]
+        cons: ["Waiting lengthens when the shelf is hot", "Long-held locks can cause deadlocks"]
+    bestOption: 1
+    explanation: "Choose by how often collisions happen. Rare: version stamps are cheap and lock-free. Frequent on one row: let them take turns with a short lock or a single atomic update. Whatever you choose, keep the locked section as short as you can."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A lost update happens when two cooks read, change and write the same line. Prevent it with a sign, a version stamp or one atomic update."
+      - "MVCC keeps old versions so readers never block writers. Old versions are cleaned later."
+      - "Prevent standoffs by locking in the same order and keeping deals short. Retry the deal the database aborts."
+    interviewCard:
+      question: "Compare pessimistic and optimistic locking, and explain MVCC and deadlocks."
+      answer: "A lost update is two read-modify-write cycles overwriting each other. Pessimistic locking takes a row lock on read, with SELECT FOR UPDATE, so others wait. It is right when contention is high, because there are no wasted retries, but locks add waiting and deadlock risk. Optimistic locking adds a version column and updates with WHERE id = ? AND version = ?. If zero rows change I retry. It holds no locks and suits rare conflicts, but under heavy contention most attempts fail. For counters, a single atomic UPDATE with SET count = count - 1 WHERE count > 0 is simplest. MVCC keeps multiple row versions, so readers see a consistent snapshot without blocking writers. The cost is storage for old versions and background cleanup such as VACUUM. A deadlock is a cycle of lock waits. The database detects it, aborts one transaction, and the app must retry. I avoid deadlocks by locking rows in a consistent order and keeping transactions short."
+    sayItLikeAPro: "Optimistic when collisions are rare, locks or atomic updates when they are common, a consistent lock order always, and retries for aborted deals."
+    cliffhanger: "The ledger is safe and fast, as long as everything fits in tidy tables. But the stand now sells to the whole district, and some things do not fit on a ledger page at all."

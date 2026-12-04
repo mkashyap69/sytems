@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "access-pattern-modeling",
+  "title": "Access-pattern-first modeling",
+  "plainTitle": "Questions first",
+  "summary": "In key-based stores, list your queries first, then design keys so each query is one cheap read. The partition key spreads load, and the sort key gives order.",
+  "prerequisites": [
+    "sql-vs-nosql"
+  ],
+  "interviewNotes": "Process: enumerate access patterns with frequency and latency; choose partition key (high cardinality, spreads traffic, in every query) and sort key (ordering and ranges); add secondary indexes or duplicate items for other patterns; denormalize since there are no joins. Anti-patterns: scans, hot partitions from time or status keys, unbounded partitions. New access patterns can force new indexes or data copies.",
+  "depth": {
+    "plain": "In a ledger you model the facts and ask anything later. In big key-based cabinets you model the questions, and the keys decide everything.",
+    "builder": "Write down each question the app will ask. Pick a wing key that picks a spread of wings, and a sort key that puts lines in the order you want. If a new question comes later, you add an index or a second copy keyed for it. There are no joins, so related data is copied together.",
+    "interview": "I run the same checklist for DynamoDB, Cassandra or Bigtable: access patterns first, partition key with high cardinality and no hot values (not the date or a status), sort key matched to range and order queries, secondary indexes or duplicated items for the rest, and awareness of the extra write cost and eventual consistency of indexes."
+  }
+}

@@ -1,0 +1,5 @@
+kind: term
+id: back-room-crew
+plain: "Back-room crew"
+real: "Worker pool"
+oneLiner: "A fixed or scaling group of workers that share one queue. Its size sets how many jobs run at once, and it can be sized per kind of job."

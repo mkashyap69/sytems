@@ -1,0 +1,141 @@
+kind: level
+id: w4.capstone-url-shortener
+order: 1
+world: w4
+chapter: url-shortener
+title: "Capstone: Design a URL Shortener"
+plainTitle: "A post office for very short addresses"
+concepts: [short-code-generation, redirect-status-codes, url-shortener-design]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "I am printing 50,000 flyers. The web address is a monster, three lines long. I want a tiny code that sends people to the right page, and I want to count how many scan it."
+      - speaker: Wren
+        text: "A short-address post office. It looks small, but it uses the whole warehouse: keys, a quick shelf, the right redirect, and a plan for clashes and abuse."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A short code is just a number written with 62 symbols: a to z, A to Z and 0 to 9. Seven symbols give about 3.5 trillion codes."
+      - plain: "Three ways to make codes. Take the next number in line. Pick a random one and check it is free. Or stamp the long address and keep the first seven symbols."
+      - plain: "A fingerprint of two different addresses can match when cut short. A clash would send one visitor to the wrong page, so you must check."
+      - plain: "Next-number is clash-free, if the Kitchens do not all ask one counter every time. Each Kitchen takes a block of 1,000 numbers and uses them up alone."
+      - plain: "The record is tiny: code, long address, made-on, expires-on. It is only ever looked up by code, so the warehouse stays simple."
+      - plain: "On every visit the post office answers 'go here instead'. A permanent answer is remembered by browsers. A temporary one brings them back each time, so you can count."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The number written with 62 symbols is a short code."
+        reveal:
+          term: short-code
+          definition: "A base62 string (0-9, a-z, A-Z). Seven characters give 62^7, about 3.5 trillion, codes, which is more than enough for billions of links."
+      - plain: "Giving each Kitchen its own block of numbers is number blocks."
+        reveal:
+          term: number-blocks
+          definition: "Range allocation, or a key-generation service: a central store hands each app server a block of IDs, such as 1,000, to use locally. No clashes and no per-request coordination. Shuffle or encrypt the number so codes are not guessable in order."
+      - plain: "Checking that a random code is free before using it is a clash check."
+        reveal:
+          term: clash-check
+          definition: "A collision check: insert with a unique rule on the code, and retry with a new one if it already exists. Needed whenever codes are random or come from a truncated hash."
+      - plain: "An answer that browsers remember forever is a forever redirect."
+        reveal:
+          term: forever-redirect
+          definition: "HTTP 301 Moved Permanently. Browsers and search engines cache it, so later visits skip your servers. It is fast, but you cannot count those visits or change the destination easily."
+      - plain: "An answer that sends visitors back each time is a come-back redirect."
+        reveal:
+          term: come-back-redirect
+          definition: "HTTP 302 (or 307) is a temporary redirect and is not cached by default. Every visit reaches your servers, so you can count clicks and change the target, at the cost of more load and latency."
+  - beat: play
+    type: build
+    title: "Put the ready shelf in front"
+    prompt: "Printed flyers bring 3,000 redirects a second, and the Storeroom can only answer 1,000. Almost every visit asks for one of a few hot links. Put a Ready Shelf (cache) between the Kitchen and the Storeroom so the redirect stays fast."
+    starter:
+      nodes:
+        - { id: visitors, kind: client, plainName: "Visitors", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Redirect Kitchen", realName: "App server", capacityRps: 5000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Link database", capacityRps: 1000 }
+      edges:
+        - { from: visitors, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [cache]
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.02 }
+      - readPathIncludes: { kind: cache }
+    scenario: { readRps: 3000, writeRps: 40, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: hot-links, kind: cache, plainName: "Ready shelf", realName: "Cache", config: { hitRatioTarget: 0.9, warmupTauSec: 0.5 } }
+      edges:
+        - { from: kitchen, to: hot-links }
+        - { from: hot-links, to: storeroom }
+    hints:
+      - "Reads outnumber writes about 100 to 1, and a few links get most of the visits. That is perfect for a shelf."
+      - "Place the shelf on the road from the Kitchen to the Storeroom."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's short-address plan"
+    prompt: "Vex says: 'Done in an afternoon!' Tap the three weak spots in the design."
+    vexSays: "Fingerprint the address, take seven symbols, save it. Anyone can add any address. Every click reads the database."
+    settings:
+      - { id: code-method, label: "How a code is made", value: "First 7 characters of the long address's hash, with no check for clashes" }
+      - { id: create-rules, label: "Who may create links", value: "Anyone, any address, any number per minute, with no checks" }
+      - { id: read-path, label: "How a redirect finds the address", value: "Every click reads the link database directly" }
+      - { id: storage-shape, label: "How links are stored", value: "One table, primary key = code, holding code, long address, created and expiry times" }
+      - { id: code-length, label: "Code length", value: "7 base62 characters" }
+      - { id: reserved, label: "Custom names", value: "Names such as 'admin' and 'login' are reserved and refused" }
+    flaws:
+      - id: hash-clash
+        kind: other
+        target: { setting: code-method }
+        plain: "Two different addresses can get the same code. The second silently overwrites the first, or visitors land on the wrong page."
+        real: "Hash truncation without collision handling"
+        explanation: "Seven characters is a short fingerprint. With billions of links, clashes are certain to happen, not just possible."
+        fix: "Insert with a unique rule on the code and retry on a clash, or give each Kitchen blocks of numbers, which cannot clash."
+      - id: open-door
+        kind: noRateLimit
+        target: { setting: create-rules }
+        plain: "Anyone can mass-produce links to scams and malware, and the stand's name lends them trust."
+        real: "No abuse prevention or creation rate limit"
+        explanation: "A link shortener hides the destination, which makes it attractive to spammers and phishers."
+        fix: "Rate limit creation per user and IP, validate the address format and scheme, and check addresses against a block list or scanning service."
+      - id: db-every-click
+        kind: other
+        target: { setting: read-path }
+        plain: "Thousands of clicks a second on a few hot links all go to the Storeroom."
+        real: "No cache on a read-heavy path"
+        explanation: "Reads are around 100 times writes, and popularity is very skewed, so the same few records are read again and again."
+        fix: "Put a cache in front of the database, with a TTL, and fall back to the database on a miss."
+    decoys:
+      - target: { setting: storage-shape }
+        explanation: "Fine. Every read is a lookup by code, so a table keyed by code, or a key-value store, is exactly right at this size."
+      - target: { setting: code-length }
+        explanation: "Fine. Seven base62 characters give 3.5 trillion codes, far above the 6 billion links in five years."
+      - target: { setting: reserved }
+        explanation: "Fine. Reserving names stops custom aliases from colliding with real routes of the service."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The Mayor wants a click count for each flyer, and may later change where a link points. Which redirect should the post office use?"
+    options:
+      - label: "301, the forever redirect"
+        pros: ["Browsers and search engines remember it, so repeat visits are instant and cost no server load", "Passes search ranking to the target"]
+        cons: ["Repeat visits never reach you, so clicks go uncounted", "Changing the target later is unreliable, because browsers keep the old one"]
+      - label: "302, the come-back redirect"
+        pros: ["Every click reaches you, so counting and changing targets work", "Expired or blocked links stop working at once"]
+        cons: ["More traffic and a little more latency for each visit", "The cache and database must carry every click"]
+    bestOption: 1
+    explanation: "When analytics, expiry or editing matter, use 302 (or 307) and absorb the load with a cache. Use 301 only for links that are truly permanent and uncounted. You can also send a short Cache-Control with the 301 if you want a middle path."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Seven base62 characters give 3.5 trillion codes. Make them with number blocks or a random code plus a clash check, never a bare truncated hash."
+      - "Reads outnumber writes about 100 to 1, so a cache on the redirect path does most of the work. The data is one tiny record keyed by code."
+      - "Use a 302 to count clicks and allow expiry or changes. Add creation limits and address checks against abuse."
+    interviewCard:
+      question: "Design a URL shortener."
+      answer: "Clarify: create short links, redirect, expiry, optional custom alias, click analytics. Scale: 100 million new links a month is about 40 writes per second, reads at 100 times are 4,000 per second, peak maybe 12,000 per second. Storage: 500 bytes times 6 billion links over 5 years is about 3 TB. API: POST /links returns a code, GET /{code} answers 302 with Location, and 404 or 410 for unknown or expired codes. Data: one record per code, with the long URL, created time, expiry and owner, keyed by code in a key-value store or a table with a primary key on code. Codes: 7 base62 characters, 3.5 trillion possibilities. Servers take blocks of 1,000 IDs from a counter service and encode them in base62, or I generate random codes with a unique constraint and retry on a clash. Hashing the URL needs collision handling. Redirect path: cache first, since reads dominate and popularity is skewed (an 80 percent hit ratio or better with a few GB), then database, with 302 to count clicks. Analytics are logged asynchronously to a queue. Custom aliases need a uniqueness check and reserved words. Abuse: rate limit, URL validation and scanning, and a block list. Failure: replicate the database across zones, and keep redirects working from the cache if the database is down."
+    sayItLikeAPro: "Base62 codes from number blocks, a cache on the redirect path, a 302 for analytics, and limits against abuse."
+    cliffhanger: "The post office handles tiny records. Next the Mayor wants a place where anyone can leave a note of any size, and have it vanish after a day."

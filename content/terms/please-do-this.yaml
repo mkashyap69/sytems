@@ -1,0 +1,5 @@
+kind: term
+id: please-do-this
+plain: "Please do this"
+real: "Command"
+oneLiner: "A request for one specific receiver to do something, such as SendReceipt. It names the work, and it can be refused."

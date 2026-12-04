@@ -1,0 +1,5 @@
+kind: term
+id: ledger-of-changes
+plain: "Ledger of changes"
+real: "Event sourcing"
+oneLiner: "State is stored as the full list of events that happened, never as an overwritten row. Current state is found by replaying them."

@@ -1,0 +1,13 @@
+kind: concept
+id: provider-failover
+title: Provider failover and delivery tracking
+plainTitle: Spare couriers and the receipt book
+summary: Messages go out through outside providers that can fail or throttle. Switch to a spare provider when health checks say so, and record each message's status from provider callbacks.
+prerequisites:
+- notification-system
+- timeouts-retries
+interviewNotes: 'Health checks plus circuit breaker per provider; fail over to a secondary; keep both warm (warm accounts, reputation, quotas); watch cost differences and per-provider rate limits. Delivery tracking: statuses queued, sent, delivered, opened, failed; provider webhooks are at-least-once, may be late or out of order, so update status by version or timestamp and dedupe. Handle hard bounces and invalid tokens by removing them. Per-message audit supports support and retries.'
+depth:
+  plain: If the main courier company is down, hand letters to a spare. And write what happens to every letter in a receipt book, so you can say where any message is.
+  builder: Providers have outages and limits. Watch each one's error rate and latency, and when it looks unhealthy, open a circuit breaker and send through a second provider. Keep the second one warmed up with real traffic, or it will not be ready. Provider callbacks report delivered, bounced or failed, but they can repeat or arrive out of order, so update status carefully. Remove addresses and tokens that are permanently bad.
+  interview: 'I run two providers per channel, health-check both with passive error rates and active probes, and use a circuit breaker with half-open probes to fail over and back. The standby must be warm: authenticated, within its quota and sending some traffic, since sender reputation and rate limits take time to build. I account for cost and message differences between providers. Delivery tracking stores a status per message keyed by id from provider callbacks, which are at-least-once and unordered, so transitions are monotonic by state rank or timestamp. Hard bounces and unregistered tokens prune the address book, which protects reputation. I alert on delivery rate per provider, not only on API errors.'

@@ -1,0 +1,5 @@
+kind: term
+id: two-desks
+plain: "Two desks"
+real: "CQRS (command query responsibility segregation)"
+oneLiner: "Writes go through one model that enforces the rules, and reads come from separate models shaped for the screens that need them."

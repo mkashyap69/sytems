@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "nearest-neighbours-shelf",
+  "plain": "Nearest-neighbours shelf",
+  "real": "Vector database",
+  "oneLiner": "A store of embeddings that finds the closest ones to a query, usually approximately and fast."
+}

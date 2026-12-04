@@ -1,0 +1,5 @@
+kind: term
+id: patience-line
+plain: "Patience line"
+real: "Watermark"
+oneLiner: "The stream processor's estimate that no events older than this time are still coming. When it passes the end of a window, the window can close."

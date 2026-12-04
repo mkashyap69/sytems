@@ -1,0 +1,5 @@
+kind: term
+id: poison-ticket
+plain: "Poison ticket"
+real: "Poison message"
+oneLiner: "A message that always fails, such as one with a corrupt body. Retrying it forever wastes work and can block everything behind it."

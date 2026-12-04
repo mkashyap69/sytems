@@ -1,0 +1,5 @@
+kind: term
+id: separate-pace
+plain: "Each at its own pace"
+real: "Decoupling"
+oneLiner: "Producer and consumer do not wait on each other. Either can be slow, busy, restarted or replaced without the other noticing."

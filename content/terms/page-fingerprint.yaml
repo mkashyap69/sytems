@@ -1,0 +1,5 @@
+kind: term
+id: page-fingerprint
+plain: "Page fingerprint"
+real: "Content hash"
+oneLiner: "A short hash of a page's text. Two pages with the same fingerprint are treated as copies, even at different addresses."

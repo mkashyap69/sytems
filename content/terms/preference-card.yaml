@@ -1,0 +1,5 @@
+kind: term
+id: preference-card
+plain: "Preference card"
+real: "User notification preferences"
+oneLiner: "Each customer's choices: which channels, which topics, quiet hours and opt-outs. Checked at send time, and required by law for marketing."

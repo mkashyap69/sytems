@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "edge-compute-acceleration"
+"title": "Dynamic acceleration and edge compute"
+"plainTitle": "Smart kiosks and a private highway"
+"summary": "A CDN can speed up even uncacheable requests by carrying them on a fast private route, and can run small pieces of code at the edge."
+"prerequisites":
+  - "cdn-edge-basics"
+"interviewNotes": "Dynamic site acceleration: even a cache miss or personalised response benefits from a persistent, optimised connection between edge and origin (connection reuse, TLS session reuse, better routes, TCP tuning), cutting multiple round trips over a long distance. Edge compute (Cloudflare Workers, Lambda@Edge, Fastly Compute): run small functions near the user for redirects, A/B bucketing, header rewriting, auth checks, image resizing and personalisation of cached pages. Limits: small CPU and memory budgets, no long-lived local state, data access is the hard part because the database is still in one region; cold starts are usually milliseconds with isolates. Use for latency-sensitive, light logic."
+"depth":
+  "plain": "Even when the kiosk has no copy, it can carry your order along a private fast road to the kitchen instead of the crowded public road. And the kiosk can follow small instructions itself, like which language to show, without bothering the kitchen."
+  "builder": "Dynamic acceleration helps requests that cannot be copied, such as a personal feed. The user opens a short, fast connection to a nearby kiosk, and the kiosk uses a long-lived, well-tuned link to your servers, which saves several slow round trips. Edge compute means running small programs on the kiosks, for tasks like redirects, checking a login token, or picking which version of a page to show."
+  "interview": "For dynamic traffic the CDN still helps by terminating TCP and TLS near the user, so a 3-round-trip handshake costs 20 ms rather than 300, and by reusing warm connections to the origin. I use edge compute for stateless, millisecond-scale work: routing and redirects, bot checks, token validation, header normalisation, and assembling a cached page with a small personalised fragment. I avoid putting database-heavy logic there, since data still lives in one or few regions and every extra cross-region call erases the edge benefit. I also treat edge code as production code, with versioning, tests and a rollback."

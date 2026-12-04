@@ -1,0 +1,13 @@
+kind: concept
+id: event-sourcing-cqrs
+title: Event sourcing, CQRS and materialized views
+plainTitle: The ledger of changes
+summary: Instead of overwriting state, store every change as an event, and find the state by replay. Reads come from ready-made views built from those events, a moment behind.
+prerequisites:
+- event-driven-architecture
+- event-streams
+interviewNotes: 'Event sourcing stores append-only domain events; state is derived by replay with snapshots for speed. Gains: audit trail, temporal queries, rebuildable read models. Costs: event schemas versioned forever, corrections are compensating events, queries are not direct, skills. Use where history is core (payments, ledgers, orders, inventory), not for ordinary profile data. CQRS: write side validates commands with optimistic concurrency; read models (materialized views, search indexes) are eventually consistent and rebuildable; handle read-your-writes with returned state or version tokens. GDPR deletion needs crypto-shredding.'
+depth:
+  plain: A bank keeps every deposit and withdrawal, and the balance is the sum. Mistakes are fixed with a new entry, never erased. Reading screens come from ready-made boards built from the ledger.
+  builder: In event sourcing, the ledger of events is the truth. To get an account's state, add up its events, starting from a saved snapshot so it stays fast. CQRS splits the write side, which checks the rules, from read models shaped for screens. A read model is built from events and is slightly behind, so the screen must cope. Use this where history matters, and use plain tables elsewhere.
+  interview: 'Event sourcing stores domain events in an append-only log per aggregate, with optimistic concurrency on the aggregate version, and derives state by replay from snapshots every N events. It gives audit, temporal queries and the ability to build new projections from history. The costs are permanent event schemas, compensating events for corrections, complexity of queries and replay time. CQRS pairs it: commands validate against the aggregate, projections build read models, such as tables and search indexes, with typical lag of milliseconds to seconds, so I use returned state or version tokens for read-your-writes. I apply it to ledgers and order lifecycles, not to profile settings, and I plan GDPR with crypto-shredding.'

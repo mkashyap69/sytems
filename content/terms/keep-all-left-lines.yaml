@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "keep-all-left-lines",
+  "plain": "Keeping all the left lines",
+  "real": "LEFT JOIN",
+  "oneLiner": "A join that keeps every row from the left table and fills the right side with NULL when nothing matches."
+}

@@ -1,0 +1,5 @@
+kind: term
+id: busy-spell
+plain: "Busy spell"
+real: "Session window"
+oneLiner: "A window that groups events by activity: it ends after a gap of silence, such as 30 minutes without a click."

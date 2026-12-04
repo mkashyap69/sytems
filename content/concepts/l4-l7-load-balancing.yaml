@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "l4-l7-load-balancing"
+"title": "Layer 4 and Layer 7 load balancing"
+"plainTitle": "A host who reads the envelope or the letter"
+"summary": "A Layer 4 balancer routes by address and port without reading the request. A Layer 7 balancer reads the request itself and can route by path, header or cookie."
+"prerequisites":
+  - "proxies"
+  - "network-layers"
+"interviewNotes": "L4 (TCP/UDP): forwards connections based on IP and port; very fast, handles millions of connections, protocol-agnostic, cannot see URLs or cookies. L7 (HTTP): terminates the connection, reads the request, routes by host, path, header or cookie, can terminate TLS, compress, cache and retry; costs more CPU. Common pattern: an L4 balancer at the front for raw speed and static IPs, L7 behind it for smart routing. Examples: AWS NLB (L4), ALB (L7), HAProxy, Nginx, Envoy."
+"depth":
+  "plain": "One kind of host only glances at the envelope: which street, which door. He is very fast. Another host opens the letter and reads it: a photo order goes here, a login goes there. He is slower but much smarter."
+  "builder": "A Layer 4 load balancer looks only at the network address and port, and passes the connection along. It is very fast and works for any protocol, but it cannot tell a photo request from a login. A Layer 7 load balancer understands HTTP. It can send /photos to one group of servers and /login to another, end TLS, and retry a failed request. That costs more CPU and adds a little delay."
+  "interview": "I choose by what I need to see. L4 gives the lowest latency, millions of connections and a static IP, which suits databases, gRPC passthrough or a front tier of balancers. L7 gives path and header routing, canary releases, TLS termination, per-request health and retries, rate limiting and observability, at roughly 0.5 to 2 ms more and more CPU per request. A typical design is L4 at the edge fanning out to a fleet of L7 proxies, then to services. With L7, the balancer holds two connections, so connection reuse to the backends matters."

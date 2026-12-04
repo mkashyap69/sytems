@@ -1,0 +1,5 @@
+kind: term
+id: borrow-window
+plain: "Borrow window"
+real: "Visibility timeout"
+oneLiner: "While a worker holds a message, it is hidden from others for a set time. If no ack comes in time, it reappears for another worker."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "copy-nearby"
+"plain": "Copy nearby"
+"real": "Denormalisation"
+"oneLiner": "Store duplicated fields together so common queries need only one shard, at the cost of keeping the copies in step."

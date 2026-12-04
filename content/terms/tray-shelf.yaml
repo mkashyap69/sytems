@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "tray-shelf"
+"plain": "Tray shelf"
+"real": "Redis"
+"oneLiner": "An in-memory store with strings, hashes, lists, sets, sorted sets, atomic operations, optional persistence and replication."

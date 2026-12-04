@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ledger-language",
+  "plain": "Ledger language",
+  "real": "SQL",
+  "oneLiner": "The standard language for asking a relational database for rows and for changing them."
+}

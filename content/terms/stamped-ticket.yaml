@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "stamped-ticket"
+"plain": "Stamped ticket"
+"real": "Signed URL"
+"oneLiner": "A link with an expiry and a signature, checked by the CDN or storage without calling your servers. Anyone holding it can use it until it expires."

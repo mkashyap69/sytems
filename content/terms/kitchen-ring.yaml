@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "kitchen-ring"
+"plain": "Kitchen ring"
+"real": "Consistent hashing"
+"oneLiner": "Servers and keys sit on a ring, and each key goes to the next server. Adding or removing a server moves only about 1/N of keys."

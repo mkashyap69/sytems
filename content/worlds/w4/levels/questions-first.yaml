@@ -1,0 +1,118 @@
+kind: level
+id: w4.questions-first
+order: 1
+world: w4
+chapter: modeling-questions
+title: "Questions first"
+plainTitle: "Access-pattern-first modeling and single-table design"
+concepts: [access-pattern-modeling, single-table-design]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I put the orders in a huge key-value ledger and keyed them by date. On Monday every cook queued at one wing, while the other wings sat empty."
+      - speaker: Wren
+        text: "In a ledger you model the facts, and ask anything later. In these big cabinets you model the questions, and the keys decide everything."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Step one: write down every question the app will ask. 'Show order 1042.' 'Show Bo's orders, newest first.' 'Show orders ready for pickup.'"
+      - plain: "Step two: pick keys that answer each question in one grab. A wing key chooses the wing. A sort key sets the order inside it."
+      - plain: "If the wing key is the date, today's wing takes every write. Choose a key that spreads writes, such as the customer."
+      - plain: "Put things that are asked about together in one wing. Bo's profile and Bo's orders can share a wing, so one grab fetches both."
+      - plain: "One big drawer holding many kinds of things, filed by wing and sort labels, is single-table design. It is fast, but a new question may need a new index or a copy."
+      - plain: "In a ledger you could ask anything. Here, every new question is a design change. Pay that price only when you need the scale."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The key that picks the wing a line is stored in is the wing key."
+        reveal:
+          term: wing-key
+          definition: "A partition key (hash key) decides which partition stores an item. A good one spreads reads and writes evenly, and appears in every query's condition."
+      - plain: "The key that orders lines inside a wing is the order-in-wing key."
+        reveal:
+          term: order-in-wing-key
+          definition: "A sort key (clustering key) orders items within a partition, so range queries and 'newest first' are one cheap walk."
+      - plain: "One drawer holding many kinds of lines for the questions asked together is one big drawer."
+        reveal:
+          term: one-big-drawer
+          definition: "Single-table design stores different entity types in one table, with generic key names such as PK and SK, so related items sit in one partition and a single query fetches them. Used mostly with DynamoDB."
+      - plain: "A wing that takes far more traffic than the rest is a hot wing."
+        reveal:
+          term: hot-wing
+          definition: "A hot partition happens when a key concentrates traffic on one partition, such as the current date or a celebrity's id. It throttles that partition even when the table as a whole has spare capacity."
+  - beat: play
+    type: spotTheFlaw
+    title: "Vex's key design"
+    prompt: "Vex designed the keys for the orders table in a wide-column store. The questions are: show Bo's orders newest first, and show one order by number. Tap the settings that fail."
+    vexSays: "Date as the wing key means all of today's orders are in one place. Very tidy!"
+    settings:
+      - { id: partition-key, label: "Wing key (partition key)", value: "The order date, such as 2026-12-04" }
+      - { id: sort-key, label: "Order-in-wing key (sort key)", value: "A random UUID per order" }
+      - { id: customer-lookup, label: "How to list Bo's orders", value: "Scan the whole table and filter by customer" }
+      - { id: alt-key, label: "Alternative table: Bo's orders", value: "Wing key = customer id, sort key = order time" }
+      - { id: item-fields, label: "Fields per order", value: "Order id, customer id, time, total, status" }
+    flaws:
+      - id: date-wing
+        kind: other
+        target: { setting: partition-key }
+        plain: "Every order today goes into one wing. That wing melts while all the others sit idle."
+        real: "Hot partition from a low-cardinality, time-based partition key"
+        explanation: "A key must spread writes. A date has only one 'now' value, so all writes land together."
+        fix: "Use the customer id (or an order id) as the wing key, and put the time in the sort key."
+      - id: random-sort
+        kind: other
+        target: { setting: sort-key }
+        plain: "Bo's orders cannot be listed newest first, because a random number has no order."
+        real: "Sort key does not match the query"
+        explanation: "A sort key gives order inside a partition. Random values scatter the lines in no useful order."
+        fix: "Sort by the order time (and an id as a tiebreaker), so 'newest 20' is one cheap walk."
+      - id: scan-for-customer
+        kind: other
+        target: { setting: customer-lookup }
+        plain: "Every question about Bo reads the entire table, and the cost grows with the table."
+        real: "Query by scan: no key or index matches the access pattern"
+        explanation: "The question was known up front, so the keys should have been built for it."
+        fix: "Key the table, or a secondary index, by customer id, so listing Bo's orders is one query."
+    decoys:
+      - target: { setting: alt-key }
+        explanation: "Fine. This is the shape that answers 'Bo's orders, newest first' in one query and spreads writes across customers."
+      - target: { setting: item-fields }
+        explanation: "Fine. These are ordinary fields. They do not decide where an order lives."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The table is keyed for 'orders by customer'. Months later the Mayor asks: 'Which orders contain lemonade?' Nobody planned for it. The team proposes reading the entire table every night."
+    question: "What is the better way to answer a new question?"
+    options:
+      - text: "Add a secondary index keyed by product, or write a second copy of each order keyed by product (kept in step by the app or a stream), then query that."
+        correct: true
+      - text: "Scan the whole table each time someone asks, and cache the result forever."
+        correct: false
+      - text: "Switch to a relational database tonight, since it can answer anything."
+        correct: false
+    explanation: "In key-based stores, every new access pattern needs a key that serves it. A secondary index (or a duplicate item under another key) gives it one. The cost is extra write work and storage, and some indexes are only eventually consistent. If questions keep changing, a relational database may be the better home."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A new team is building an app in DynamoDB. Requirements change every month, and traffic is 50 requests a second. One table for everything, or a simple table per entity?"
+    options:
+      - label: "Single-table design"
+        pros: ["One request can fetch a customer and their orders", "Great at huge scale and low, steady latency"]
+        cons: ["Hard to read and change, since keys are generic", "Every new question can mean redesigning keys"]
+      - label: "A simple table per kind of thing"
+        pros: ["Easy to understand, change and onboard onto", "Plenty fast at 50 requests a second"]
+        cons: ["Related data needs several requests", "Less efficient at extreme scale"]
+    bestOption: 1
+    explanation: "Single-table design is an optimization for known, stable access patterns at large scale. At 50 requests a second with changing requirements, clarity beats cleverness. Start simple and adopt it later if a measured need appears."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "In key-based stores, list the questions first, then design keys that answer each in one query."
+      - "The wing key must spread traffic, and the sort key must give the order you ask for."
+      - "Single-table design is fast but rigid. Use it for stable questions at scale."
+    interviewCard:
+      question: "How do you model data in DynamoDB or Cassandra, and what is single-table design?"
+      answer: "I start from access patterns: a list of every query with its frequency and latency. Then I design the primary key to serve the most important ones in a single query. The partition key spreads load evenly, with high cardinality and without time or status values that concentrate writes, and appears in every query. The sort key gives the ordering and range queries I need, for example the order timestamp for newest-first. Other patterns get secondary indexes or duplicated items under a different key, at the cost of extra writes and, for some indexes, eventual consistency. Single-table design puts several entity types in one table with generic PK and SK values, such as PK = CUSTOMER#42 and SK = ORDER#2026-12-04#1042, so one query returns a customer with their orders. It reduces round trips, but it is harder to read and to evolve, so I use it when patterns are stable and scale demands it. I watch for hot partitions, and I model denormalized, because there are no joins."
+    sayItLikeAPro: "List the access patterns, choose a partition key that spreads writes and a sort key that gives order, and add indexes for new questions."
+    cliffhanger: "The keys are chosen. Now the details inside them: timestamps in keys, rows you can undo deleting, and the number every record carries. Which kind of ID should it be?"

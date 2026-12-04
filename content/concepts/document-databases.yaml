@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "document-databases",
+  "title": "Document databases",
+  "plainTitle": "Whole folders",
+  "summary": "A document database stores self-contained JSON-like documents with flexible fields, and can index and query inside them.",
+  "prerequisites": [
+    "key-value-stores",
+    "normalization"
+  ],
+  "interviewNotes": "Examples: MongoDB, Firestore, Couchbase. Aggregates read and written as a unit (catalog entry, profile). Flexible schema, but the shape still exists and must be enforced by the app or validation rules. Weaker at many-to-many relationships and multi-document transactions, though modern engines support some.",
+  "depth": {
+    "plain": "Whole folders: each folder holds a complete order, items and address inside. One grab gets everything. Two folders can have different fields.",
+    "builder": "Each record is a JSON-like document, possibly with nested lists and objects. You can index fields inside it and query them. Because related data is nested together, one read returns the whole thing. Joins across documents are weak, so data you need together is stored together.",
+    "interview": "I use documents for aggregates with a clear boundary, where the app loads and saves the whole thing, and where attributes vary. I remind interviewers that schemaless means the schema moves into the application, so I add validation. For heavy relational reporting or multi-record invariants, I choose a relational database."
+  }
+}

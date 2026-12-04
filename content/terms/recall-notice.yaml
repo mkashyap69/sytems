@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "recall-notice"
+"plain": "Recall notice"
+"real": "CDN purge (invalidation)"
+"oneLiner": "Remove an object from every edge by URL, prefix or tag. It takes seconds to a minute and is rate-limited, so prefer versioned names."

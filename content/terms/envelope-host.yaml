@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "envelope-host"
+"plain": "Envelope-glancing Host"
+"real": "Layer 4 load balancer"
+"oneLiner": "Routes TCP or UDP connections by IP address and port without reading the request. Very fast, millions of connections, cannot see URLs or cookies."

@@ -1,0 +1,98 @@
+kind: level
+id: w6.three-kinds-of-mailboxes
+order: 1
+world: w6
+chapter: kinds-of-mailboxes
+title: "Three kinds of mailboxes"
+plainTitle: "Queue, pub/sub topic and stream"
+concepts: [messaging-models]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "When an order is placed, billing, delivery, analytics and the loyalty desk all want to know. A single rail only hands each ticket to one person."
+      - speaker: Post Master
+        text: "The Post Office has three kinds of mailbox. The right one depends on one question: who needs to hear this, and when?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A private mailbox holds a note for exactly one reader. Many staff may share the box, but each note is taken by only one of them. When it is read, it is gone."
+      - plain: "A town crier shouts the news to everyone who signed up. Each subscriber gets their own copy. A subscriber who was away misses what was shouted."
+      - plain: "A town chronicle writes every note in a long diary. Nothing is removed when read. Each reader keeps a bookmark and can start from any page."
+      - plain: "Use the mailbox for work to be done once, like sending one email. Use the crier to tell many teams about one event."
+      - plain: "Use the chronicle when readers may join later, or want to replay the past, or must see events in order."
+      - plain: "The price: the crier forgets, the chronicle takes space and a bookmark to look after, and the mailbox serves only one reader per note."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A box where each note goes to exactly one reader is a private mailbox."
+        reveal:
+          term: private-mailbox
+          definition: "A point-to-point queue: each message is delivered to one consumer and then removed. Good for work to be done once, such as a job."
+      - plain: "Shouting news to every signed-up reader is the town crier."
+        reveal:
+          term: town-crier
+          definition: "A publish/subscribe topic: every subscriber gets its own copy of each message. Publishers do not know who is listening."
+      - plain: "A long diary where notes stay, and readers keep bookmarks, is the town chronicle."
+        reveal:
+          term: town-chronicle
+          definition: "A log-based stream: messages are appended and kept for a while, so many readers can read at their own pace and replay from any point."
+      - plain: "The list of readers who asked to hear the crier is the sign-up sheet."
+        reveal:
+          term: sign-up-sheet
+          definition: "A subscription ties a consumer to a topic. In many systems each subscription gets its own queue, so a slow subscriber does not hold up the others."
+  - beat: play
+    type: sortIt
+    title: "Pick the mailbox"
+    prompt: "Sort each situation into the mailbox that fits best."
+    buckets: ["Private mailbox (queue)", "Town crier (pub/sub)", "Town chronicle (stream)"]
+    items:
+      - text: "10,000 thumbnails to resize, each by one worker, once"
+        bucket: "Private mailbox (queue)"
+      - text: "Send one welcome email per signup"
+        bucket: "Private mailbox (queue)"
+      - text: "Tell billing, delivery and analytics that an order was placed"
+        bucket: "Town crier (pub/sub)"
+      - text: "Alert every on-call phone that a service is down"
+        bucket: "Town crier (pub/sub)"
+      - text: "A new analytics service starts and needs last week's orders"
+        bucket: "Town chronicle (stream)"
+      - text: "Rebuild a search index by replaying every product change in order"
+        bucket: "Town chronicle (stream)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A new analytics team joins the town crier on Monday and asks for last week's orders. The crier shouts only to people already on the sign-up sheet. The team has nothing to start from."
+    question: "How do you fix this?"
+    options:
+      - text: "Publish order events to a stream that keeps them for a week or more, so a new reader can start from an earlier bookmark. Or back-fill from the database once."
+        correct: true
+      - text: "Ask the crier to shout last week's news again to everyone."
+        correct: false
+      - text: "Make every subscriber share one private mailbox, so nothing is missed."
+        correct: false
+    explanation: "A plain topic forgets. A retained stream keeps events for days or longer, so a late reader can replay them. Re-shouting would make every existing subscriber repeat their work, and one shared mailbox would hand each note to only one team."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Four teams need every order event: billing, delivery, analytics and a future fraud service nobody has built yet. Which mailbox?"
+    options:
+      - label: "A private mailbox shared by all four"
+        pros: ["Simplest to run and to explain", "Each note is cleaned up once it is read"]
+        cons: ["Each note reaches only one team, so the others never hear it", "Adding a new team means changing how everyone reads"]
+      - label: "A retained stream, or a topic with one queue per team"
+        pros: ["Each team gets every event and reads at its own speed", "A new team can join later and start from the past, with a stream"]
+        cons: ["More to run: partitions, bookmarks and retention to tune", "Every team now depends on the shape of the events"]
+    bestOption: 1
+    explanation: "Work done once belongs in a queue. News many teams need belongs in a topic or stream. With a stream, tomorrow's team can start from yesterday's events too. The cost is more to operate and a shared contract."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A private mailbox hands each note to one reader. A crier gives every subscriber a copy. A chronicle keeps notes so readers can replay."
+      - "Work to do once goes in a queue. News for many teams goes to a topic or stream."
+      - "Pick a stream when readers may join late or must replay. Pick a plain topic only if missing old news is fine."
+    interviewCard:
+      question: "Queue vs pub/sub vs stream: when do you use each?"
+      answer: "A queue is point-to-point: competing consumers share work and each message is processed by one of them, then deleted. I use it for tasks such as sending an email or resizing an image, and I scale by adding consumers. Pub/sub fans one message out to every subscriber, each with its own copy and often its own queue, so publishers stay decoupled from consumers. I use it to broadcast events, such as OrderPlaced to billing, shipping and analytics. A stream, like Kafka, is a durable, ordered, append-only log with retention: consumers track their own offsets, many can read the same data independently, and new consumers can replay history. I use it when I need replay, ordering per key, high throughput, or event sourcing. Trade-offs: queues are simple but one-reader; pub/sub without retention loses events for late joiners; streams cost more to operate and need partition, retention and offset management."
+    sayItLikeAPro: "Queue for work done once, topic for broadcast, stream when readers must replay or join late."
+    cliffhanger: "Readers can wait for notes or have notes pushed at them. Who should decide the pace, the mailbox or the reader?"

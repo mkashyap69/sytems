@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "relational-model",
+  "title": "The relational model",
+  "plainTitle": "Pages, lines and numbers",
+  "summary": "Data lives in tables of rows and typed columns. A primary key names each row, and foreign keys link tables and keep links valid.",
+  "prerequisites": [
+    "files-vs-databases"
+  ],
+  "interviewNotes": "Table = one entity type; row = record; column = typed attribute. Primary key: unique, non-null, indexed. Foreign key: references a primary key, so the database enforces referential integrity; choose ON DELETE RESTRICT, CASCADE or SET NULL. Prefer a stable surrogate key; keep natural keys (such as email) as UNIQUE columns.",
+  "depth": {
+    "plain": "One page per kind of thing, one line per thing, and a unique number on every line. A line that points to another page uses that page's number, and the clerk refuses a number that does not exist.",
+    "builder": "A table has fixed typed columns, and each row is one record. The primary key is unique and never empty, and the database indexes it. A foreign key column must match a primary key in another table, which stops orphan rows. You decide what a delete does to linked rows: refuse it, delete them too (cascade), or set the link to empty.",
+    "interview": "I use small, stable surrogate primary keys, and keep natural keys such as email as UNIQUE columns, because natural keys change and make every index and foreign key bigger. Foreign keys give referential integrity at the cost of a little write overhead and some coordination in sharded setups, where they are often dropped on purpose."
+  }
+}

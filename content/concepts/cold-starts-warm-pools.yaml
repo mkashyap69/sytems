@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "cold-starts-warm-pools"
+"title": "Cold starts and warm pools"
+"plainTitle": "The new cook is not ready yet"
+"summary": "A new server takes time before it can serve at full speed: boot, load code, open connections, warm caches. Warm pools and slow start hide that delay."
+"prerequisites":
+  - "autoscaling"
+"interviewNotes": "Cold start: a fresh instance or function boots, loads code and dependencies, JIT-compiles, opens connection pools and has empty caches, so its first requests are slow. VM instances take tens of seconds to minutes; containers seconds; serverless functions from tens of milliseconds to several seconds depending on the runtime and size. Mitigations: warm pools of pre-initialised stopped or standby instances, minimum instance counts, provisioned concurrency for functions, smaller images and lazy loading, load-balancer slow start that ramps traffic, readiness checks that wait for warm-up, and pre-warming caches."
+"depth":
+  "plain": "A new cook has to walk in, put on an apron, learn the menu and find the pans. If you send full orders at once, the first plates are late. Keep some cooks already in aprons waiting in the back, and give new ones a few orders at a time."
+  "builder": "A cold start is the time a new server needs before it is working at full speed. It must start up, load its code, connect to the database and fill its caches. During that time its answers are slow. A warm pool keeps some servers already prepared. A slow start feature gives a new server just a few requests at first and slowly more."
+  "interview": "Cold starts matter because autoscaling is only as fast as new capacity becomes useful. A VM that boots in 90 seconds plus a 30 second warm-up means a spike is served by the existing fleet for about two minutes, so I size headroom for that. Warm pools keep pre-initialised instances ready and cut the boot component, minimum instances or provisioned concurrency remove it for serverless at a cost, and slow start in the balancer prevents a new instance from being hit with a full share while its caches are empty. I also warm in-process caches and connection pools before reporting ready, and keep container images small."

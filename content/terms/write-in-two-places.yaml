@@ -1,0 +1,5 @@
+kind: term
+id: write-in-two-places
+plain: "Write in two places"
+real: "Dual write"
+oneLiner: "Saving to the database and publishing a message as two separate steps. If one fails, the two disagree, and no transaction can cover both."

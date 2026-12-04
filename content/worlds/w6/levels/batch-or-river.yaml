@@ -1,0 +1,129 @@
+kind: level
+id: w6.batch-or-river
+order: 1
+world: w6
+chapter: rivers-of-data
+title: "Batch or river?"
+plainTitle: "Batch vs stream processing, and time windows"
+concepts: [batch-vs-stream]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Every night the town adds up the day's sales. The fraud desk wants to know now, not tomorrow, when a stolen card is used forty times."
+      - speaker: Post Master
+        text: "There are two ways to read the chronicle. Read a whole day at once, or watch it flow by. Each has its place."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The nightly tally collects the whole day's entries, then adds them up in one big sitting. It is simple, thorough and cheap to run. Answers come in the morning."
+      - plain: "A running tally watches entries as they flow past and updates its numbers every second. Answers are fresh, but someone must watch the river all day."
+      - plain: "A river never ends, so you cannot add up 'everything'. You add up slices of time, and the slices are called windows."
+      - plain: "Hour boxes cut time into fixed slices: 12:00 to 12:01, 12:01 to 12:02. Each entry is in exactly one box."
+      - plain: "A rolling hour is a slice that slides. The last ten minutes, updated every minute. An entry is counted in several slices, and a burst across a boundary is not missed."
+      - plain: "A busy spell is a slice shaped by the customer: it starts with the first click and ends after thirty minutes of quiet."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Adding up a whole day's entries in one sitting is a nightly tally."
+        reveal:
+          term: nightly-tally
+          definition: "Batch processing runs over a bounded dataset on a schedule. It is simple to reason about and reprocess, and good for heavy joins and reports, but its freshness is hours."
+      - plain: "Updating the numbers as each entry flows by is a running tally."
+        reveal:
+          term: running-tally
+          definition: "Stream processing handles unbounded data continuously, with results in seconds. It suits alerts, fraud and live dashboards, and it needs state, checkpoints and monitoring."
+      - plain: "Fixed, separate slices of time are hour boxes."
+        reveal:
+          term: hour-boxes
+          definition: "A tumbling window has a fixed size and no overlap, such as counts per minute. Cheap, and easy, but a burst that straddles a boundary is split in two."
+      - plain: "A slice that slides forward in small steps is a rolling hour."
+        reveal:
+          term: rolling-hour
+          definition: "A sliding window, such as 10 minutes every minute, overlaps itself. An event belongs to size divided by step windows, so it costs more but catches boundary bursts."
+      - plain: "A slice that lasts as long as the customer stays active is a busy spell."
+        reveal:
+          term: busy-spell
+          definition: "A session window closes after a gap of inactivity. It fits user visits, where the length is not fixed, and windows can merge when a late event bridges a gap."
+  - beat: play
+    type: sortIt
+    title: "Which window?"
+    prompt: "Sort each question into the window that answers it best."
+    buckets: ["Hour boxes (tumbling)", "Rolling hour (sliding)", "Busy spell (session)"]
+    items:
+      - text: "Orders per minute, shown on a dashboard that resets each minute"
+        bucket: "Hour boxes (tumbling)"
+      - text: "Revenue for each calendar hour of the day"
+        bucket: "Hour boxes (tumbling)"
+      - text: "Alert if a card is used 5 times in any 10-minute stretch"
+        bucket: "Rolling hour (sliding)"
+      - text: "Average response time over the last 5 minutes, updated every 10 seconds"
+        bucket: "Rolling hour (sliding)"
+      - text: "How many pages a visitor read in one visit, ended by 30 minutes of quiet"
+        bucket: "Busy spell (session)"
+      - text: "Time between a customer's first click and last click of a visit"
+        bucket: "Busy spell (session)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Fraud rule: alert if a card is used 5 times in any 10-minute stretch. The team counts per fixed 10-minute box. A thief uses a stolen card 3 times at 12:08 and 3 times at 12:11. No box holds more than 3, so no alert fires."
+    question: "What is the right fix?"
+    options:
+      - text: "Count over a rolling ten minutes (a sliding window, for example every minute), so a burst that crosses a box edge is still seen."
+        correct: true
+      - text: "Make the boxes one hour wide so bursts fit inside one."
+        correct: false
+      - text: "Move the check to the nightly tally."
+        correct: false
+    explanation: "Fixed boxes split bursts at the edges. A sliding window looks back over any 10 minutes, at the cost of counting each entry in several windows. Wider boxes change the rule, and a nightly tally catches the thief the next morning."
+  - beat: choose
+    type: estimationSprint
+    title: "What do windows cost?"
+    scenario: "A stream processor reads 1,000 events a second. You are choosing between a nightly tally and live windows."
+    prompt: "Estimate the sizes involved."
+    givens:
+      - { label: "Event rate", value: "1,000 a second" }
+      - { label: "Sliding window", value: "5 minutes long, moving every 1 minute" }
+    quantities:
+      - id: per-minute
+        plainLabel: "Events inside one 1-minute hour box"
+        label: "Tumbling window size"
+        unit: "events"
+        answer: 60000
+        accepted: { min: 30000, max: 120000 }
+        scale: { min: 100, max: 100000000 }
+        steps:
+          - "1,000 a second x 60 seconds = 60,000 events in a minute."
+      - id: window-count
+        plainLabel: "How many rolling windows each event is counted in"
+        label: "Sliding window overlap"
+        unit: "windows"
+        answer: 5
+        accepted: { min: 3, max: 10 }
+        scale: { min: 1, max: 100 }
+        steps:
+          - "The window is 5 minutes and moves each minute."
+          - "Window size / step = 5, so every event is added to 5 windows. That is the cost of catching boundary bursts."
+      - id: per-day
+        plainLabel: "Events the nightly tally reads each night"
+        label: "Daily batch size"
+        unit: "events"
+        answer: 86400000
+        accepted: { min: 43000000, max: 173000000 }
+        scale: { min: 10000, max: 100000000000 }
+        steps:
+          - "A day is 86,400 seconds."
+          - "1,000 x 86,400 = 86.4 million events to read, and nobody sees a result until the batch ends."
+    rememberThis: "Batch means high throughput and late answers. Stream means fresh answers and always-on work. A sliding window counts each event size/step times."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A nightly tally is simple and cheap but late. A running tally is fresh but always on."
+      - "Windows cut a river into slices: boxes, rolling slices or busy spells."
+      - "Choose the freshness you actually need, because each step toward real time costs more to run."
+    interviewCard:
+      question: "Batch vs stream processing, and what are tumbling, sliding and session windows?"
+      answer: "Batch processes a bounded dataset on a schedule, such as nightly Spark jobs. It has high throughput, simple recovery by rerun, and results with hours of delay. Stream processing handles unbounded events continuously, such as Flink or Kafka Streams, with seconds of delay but continuous operation, state and more complex failure handling. I choose by required freshness: reports and ML training are fine as batch, fraud and live metrics need streaming. Since a stream never ends, aggregates use windows. Tumbling windows are fixed and non-overlapping, such as per-minute counts, cheap and each event is in one window. Sliding windows have a size and a slide, such as 10 minutes every minute, so each event lands in size divided by slide windows, which is more state but catches patterns that straddle boundaries. Session windows are per key, closed by an inactivity gap such as 30 minutes, and merge when a late event bridges two sessions. The pragmatic hybrid is stream for fast approximate results, with a batch job that reconciles and corrects later."
+    sayItLikeAPro: "Pick freshness by need. Tumbling for fixed buckets, sliding for rules across edges, session for user activity."
+    cliffhanger: "Windows assume entries arrive in time. But letters get delayed, and a letter stamped 12:00 can arrive at 12:20. Whose clock counts?"

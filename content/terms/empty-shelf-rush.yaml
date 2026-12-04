@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "empty-shelf-rush"
+"plain": "Empty-shelf rush"
+"real": "Cache stampede (thundering herd)"
+"oneLiner": "When a hot entry expires or the cache is cold, many requests miss together and all hit the database. Prevent it with single-flight, locks, early refresh, TTL jitter and pre-warming."

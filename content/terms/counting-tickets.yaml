@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "counting-tickets",
+  "plain": "Counting tickets",
+  "real": "Auto-increment IDs",
+  "oneLiner": "Small, ordered IDs from one counter, which are guessable and awkward across shards."
+}

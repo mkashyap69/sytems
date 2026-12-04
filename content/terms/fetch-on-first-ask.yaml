@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "fetch-on-first-ask"
+"plain": "Fetch on first ask"
+"real": "Pull CDN (origin pull)"
+"oneLiner": "The edge fetches from the origin on a miss and caches the result. No upload step, but the first request per edge is slower."

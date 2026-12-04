@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "shared-rule-slip",
+  "plain": "Shared-rule slip",
+  "real": "Write skew",
+  "oneLiner": "Two transactions read overlapping data, write different rows, and together break a rule each respected alone."
+}

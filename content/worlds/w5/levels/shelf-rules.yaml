@@ -1,0 +1,108 @@
+"kind": "level"
+"id": "w5.shelf-rules"
+"order": 2
+"world": "w5"
+"chapter": "ready-shelf"
+"title": "Who stocks the shelf?"
+"plainTitle": "Six ways to use a shelf of ready answers"
+"concepts":
+  - "cache-patterns"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "Our shelf is there, but nobody agrees how to use it. One cook stocks it, another ignores it, and the third updates it before telling the Storeroom."
+      - "speaker": "Wren"
+        "text": "Six patterns cover almost every shelf in the world. Each answers two questions: who stocks it, and when does the Storeroom hear about a change."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Pattern one: the cook checks the shelf. If it is empty, the cook walks to the Storeroom, fetches the jar and stocks the shelf. This is the usual way."
+      - "plain": "Pattern two: the shelf has its own runner. The cook asks the shelf, and the shelf fetches from the Storeroom if needed. The cook never goes to the Storeroom."
+      - "plain": "Pattern three: when something changes, update the shelf and the Storeroom together and wait until both are done. Slower, but they always agree."
+      - "plain": "Pattern four: update the shelf at once and tell the Storeroom later, in a batch. Very fast, but if the shelf burns down before the batch is sent, those changes are lost."
+      - "plain": "Pattern five: write only to the Storeroom and skip the shelf. Good for things nobody reads again, like an uploaded photo nobody opens."
+      - "plain": "Pattern six: restock the popular jars just before they expire, so nobody ever finds the spot empty."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The cook checks the shelf, then fetches and stocks it. That is stock-it-yourself."
+        "reveal":
+          "term": "stock-it-yourself"
+          "definition": "The app checks the cache, and on a miss reads the database and fills the cache. The usual default. A cache outage only makes things slower."
+      - "plain": "The shelf with its own runner is a self-stocking shelf."
+        "reveal":
+          "term": "self-stocking-shelf"
+          "definition": "The cache itself loads from the database on a miss, so the app only ever talks to the cache."
+      - "plain": "Updating shelf and Storeroom together and waiting is write both at once."
+        "reveal":
+          "term": "write-both-at-once"
+          "definition": "Each write goes to the cache and the database before it returns. Reads stay fresh, but writes are slower."
+      - "plain": "Updating the shelf and telling the Storeroom later is tell the Storeroom later."
+        "reveal":
+          "term": "tell-storeroom-later"
+          "definition": "Write to the cache now and flush to the database later in batches. Fast, but changes are lost if the cache fails first."
+      - "plain": "Writing only to the Storeroom and skipping the shelf is skip the shelf."
+        "reveal":
+          "term": "skip-the-shelf"
+          "definition": "Writes go straight to the database and the cache fills only when something is read. Keeps one-time data from crowding the cache."
+      - "plain": "Restocking a popular jar before it spoils is restock early."
+        "reveal":
+          "term": "restock-early"
+          "definition": "The cache reloads popular entries shortly before they expire, so readers never wait for a miss."
+  - "beat": "play"
+    "type": "sequenceIt"
+    "title": "A cache-aside read"
+    "prompt": "Put the steps of one cache-aside read in order, from the guest's order to the answer."
+    "steps":
+      - "The Kitchen receives an order for item 42."
+      - "The Kitchen looks for item 42 on the shelf and finds it empty (a miss)."
+      - "The Kitchen asks the Storeroom for item 42."
+      - "The Kitchen puts a copy on the shelf with a shelf-life stamp."
+      - "The Kitchen serves the guest, and the next guest finds the jar on the shelf."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "The crash at minute four"
+    "event": "The shop counts how many times each drink was ordered. To be fast, the counts are written to the shelf, and the shelf sends them to the Storeroom every five minutes. At minute four, the shelf's machine crashes."
+    "question": "Which pattern is this, and what was lost?"
+    "options":
+      - "text": "Write-behind. The changes made since the last batch, up to five minutes of counts, existed only on the shelf and are gone."
+        "correct": true
+      - "text": "Write-through. Nothing is lost, since both are always updated."
+        "correct": false
+      - "text": "Cache-aside. The shelf refills from the Storeroom, so nothing is lost."
+        "correct": false
+    "explanation": "Write-behind trades safety for speed and batching: fine for view counts or other data you can afford to lose a little of. For money, orders or anything that must not be lost, use write-through, or make the buffer durable, for example a replicated log or queue. State the recovery window out loud: here, up to five minutes."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "Users upload profile photos, and each photo is read only when someone visits that profile, which may be never. Should the upload also go on the shelf?"
+    "options":
+      - "label": "Skip the shelf (write-around)"
+        "pros":
+          - "Does not crowd the shelf with photos nobody reads"
+          - "One write, simple"
+        "cons":
+          - "The first read of each photo is a miss"
+          - "A new upload may be read soon, and costs a trip"
+      - "label": "Write both at once (write-through)"
+        "pros":
+          - "The first read is always a hit"
+          - "Shelf and Storeroom agree"
+        "cons":
+          - "Most photos are never read, so the shelf fills with waste and pushes out useful items"
+          - "Every upload pays two writes"
+    "bestOption": 0
+    "explanation": "When most written data is never read again, write-around keeps the cache full of things people really use. Write-through shines when data is read soon after it is written and must be fresh, such as a profile you just edited."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Stock-it-yourself (cache-aside) is the default, and a lost shelf only slows things down."
+      - "Writing both at once keeps things in agreement. Telling the Storeroom later is fast but can lose data."
+      - "Skipping the shelf on writes protects it from data nobody reads. Restocking early removes empty-shelf waits."
+    "interviewCard":
+      "question": "Explain caching strategies: cache-aside, read-through, write-through, write-behind, write-around, refresh-ahead."
+      "answer": "Cache-aside: the app checks the cache, on a miss reads the database and fills the cache with a TTL. It is my default because a cache outage degrades to a slower database, but it needs stampede protection. Read-through: the cache loads on a miss itself, simplifying the app. Write-through: each write updates cache and database before returning, keeping reads fresh at the price of slower writes, good when data is read soon after writing. Write-behind: write to the cache and flush asynchronously in batches, which absorbs write bursts and coalesces updates for counters, but loses the unflushed window if the cache dies, so only for data that tolerates it or with a durable buffer. Write-around: write only to the database and let reads populate the cache, which avoids filling it with data never re-read. Refresh-ahead: reload hot keys shortly before expiry to avoid miss spikes, at the cost of refreshing keys nobody asks for."
+    "sayItLikeAPro": "Cache-aside by default, write-through when reads follow writes, write-behind only where a small loss is acceptable."
+    "cliffhanger": "A shelf has a fixed size. What should it throw out when it is full, and how big should it be?"

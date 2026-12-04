@@ -1,0 +1,87 @@
+kind: level
+id: w4.all-or-nothing
+order: 1
+world: w4
+chapter: keeping-promises
+title: "All or nothing"
+plainTitle: "Transactions, ACID and the write-ahead log"
+concepts: [acid, write-ahead-log]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The lights flickered while I was moving five lemons into Bo's order. The stock went down by five. The order was never saved."
+      - speaker: Wren
+        text: "Five lemons vanished into nowhere. Some jobs have two or three steps that must stand or fall together. That is a deal that is all or nothing."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A handshake deal with a clerk: 'take five lemons off the shelf and write Bo's order'. Either both happen, or neither does."
+      - plain: "If something goes wrong halfway, the clerk tears up the deal and puts everything back as it was."
+      - plain: "After a deal, the ledger must still follow all its rules: no negative stock, no order for a missing customer."
+      - plain: "While a deal is under way, others should not see half of it. They see the ledger before the deal or after, never the middle."
+      - plain: "Once the clerk says 'done', it stays done, even if the power goes out one second later."
+      - plain: "How? Before touching the ledger pages, the clerk writes the deal in a diary and makes sure the diary is safely down. If the power fails, the clerk re-reads the diary."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The all-or-nothing deal is a handshake deal."
+        reveal:
+          term: handshake-deal
+          definition: "A transaction groups several operations. ACID names its promises: Atomicity (all or nothing), Consistency (rules hold before and after), Isolation (others do not see half of it), Durability (committed means kept)."
+      - plain: "Sealing the deal is sealing, and tearing it up is tearing up."
+        reveal:
+          term: seal-or-tear-up
+          definition: "COMMIT makes all the changes permanent together. ROLLBACK undoes every change made in the transaction."
+      - plain: "The diary the clerk writes in first is the deal diary."
+        reveal:
+          term: deal-diary
+          definition: "The write-ahead log (WAL) records each change on disk before the data pages change. After a crash the database replays the log to recover committed work and discard the rest."
+  - beat: play
+    type: sequenceIt
+    title: "How a deal survives a power cut"
+    prompt: "Put the clerk's steps in the right order for a deal that must survive a crash."
+    steps:
+      - "The cook starts a deal: take five lemons off the shelf, then write Bo's order."
+      - "The clerk writes both changes into the diary."
+      - "The clerk makes sure the diary page is safely on disk."
+      - "Only then does the clerk tell the cook 'sealed, it is done'."
+      - "Later, in the background, the clerk updates the ledger pages themselves."
+      - "After a crash, the clerk reads the diary and redoes anything sealed that missed the pages."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The deal is sealed and the clerk tells the cook 'done'. One second later the power fails, before the ledger pages were updated. The server restarts."
+    question: "Is Bo's order still there?"
+    options:
+      - text: "Yes. The sealed deal was in the diary on disk, so on restart the clerk replays the diary and the order reappears."
+        correct: true
+      - text: "No. Only changes already written to the ledger pages survive a crash."
+        correct: false
+      - text: "Maybe, depending on the weather and luck."
+        correct: false
+    explanation: "This is why the diary is written first, and why 'done' is only said after it is safely on disk. Appending to a diary is also a fast, in-order write, so the clerk can delay the slower page updates. The promise holds as long as the disk really keeps what it says it kept."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Orders are being sealed. Should the clerk wait for the diary to reach the disk before saying 'done', or say 'done' straight away and flush the diary a moment later?"
+    options:
+      - label: "Wait for the diary on disk, then say done"
+        pros: ["A sealed order is never lost", "Simple promise to explain"]
+        cons: ["Each seal waits for a disk write, about a millisecond or less on a good SSD", "Lower peak throughput unless several seals are grouped together"]
+      - label: "Say done first, flush the diary shortly after"
+        pros: ["Much faster seals", "Higher throughput"]
+        cons: ["A crash can lose the last fraction of a second of 'done' orders", "The customer was already told the order was saved"]
+    bestOption: 0
+    explanation: "For orders and payments, never say done before it is safe. Group commit (many deals sharing one disk flush) recovers most of the speed without lying. Delayed flushing is acceptable for data you can rebuild, such as view counters or caches."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A transaction is an all-or-nothing deal: ACID means atomic, consistent, isolated and durable."
+      - "COMMIT seals the deal. ROLLBACK tears it up and everything returns to how it was."
+      - "Durability comes from a write-ahead log: write the diary to disk first, say 'done' next, update the pages later."
+    interviewCard:
+      question: "Explain ACID and how a database makes commits durable."
+      answer: "Atomicity: a transaction's changes all happen or none do, using rollback and undo information. Consistency: a committed transaction moves the database from one valid state to another, which depends on constraints and on the application's logic. Isolation: concurrent transactions do not see each other's partial work, to a degree set by the isolation level. Durability: committed data survives a crash. The database writes each change to a write-ahead log and fsyncs it before acknowledging the commit. Data pages are written later, and after a crash recovery replays the log (redo) and rolls back unfinished work (undo). Sequential log appends are fast, and group commit lets many transactions share one fsync. If I relax the fsync, for example with asynchronous commit, I can lose the last few hundred milliseconds of commits, so I do that only for rebuildable data."
+    sayItLikeAPro: "Log first, fsync, then acknowledge. Pages can follow later because recovery replays the log."
+    cliffhanger: "Now two cooks run deals at the same moment. One reads the stock while the other is halfway through changing it. What exactly is each one allowed to see?"

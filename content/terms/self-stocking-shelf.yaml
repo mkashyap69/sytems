@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "self-stocking-shelf"
+"plain": "Self-stocking shelf"
+"real": "Read-through cache"
+"oneLiner": "The cache itself loads from the database on a miss, so the app only ever talks to the cache."

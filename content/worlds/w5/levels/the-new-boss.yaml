@@ -1,0 +1,107 @@
+"kind": "level"
+"id": "w5.the-new-boss"
+"order": 3
+"world": "w5"
+"chapter": "copies-of-the-ledger"
+"title": "The new head librarian"
+"plainTitle": "Taking over when the head ledger fails, and two ledgers in two cities"
+"concepts":
+  - "failover-promotion"
+  - "multi-leader-replication"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The head ledger's building lost power at 2 am. No one could save an order for forty minutes, because someone had to wake up and choose a new head."
+      - "speaker": "Wren"
+        "text": "Someone should choose automatically, and quickly. But choosing badly can be worse than not choosing. Let us do it carefully."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "First the branches must notice the head is gone. They listen for a heartbeat. Too jumpy, and one slow second causes a false alarm. Too sleepy, and the stand stays closed."
+      - "plain": "Then they choose the branch with the newest copy of the ledger, so the fewest entries are lost."
+      - "plain": "The chosen branch becomes the head. Everyone else is told: write here now, and copy from here."
+      - "plain": "Now the danger. The old head was only cut off by a bad road. She comes back, still believing she is in charge. Two heads are now writing, and the ledgers drift apart. This is split brain."
+      - "plain": "To prevent it, take away the old head's pen. Give each head a numbered term, so the old number is refused. This is fencing."
+      - "plain": "Another idea: two head librarians, one in each city, each taking local writes and sharing them. Fast for everyone. But if two guests edit the same page in the two cities at once, the ledgers clash."
+      - "plain": "Clashes can be settled, but the best cure is to give each page one home city."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Choosing a branch to be the new head is promoting a copy."
+        "reveal":
+          "term": "promote-a-copy"
+          "definition": "When the leader fails, a follower with the most up-to-date log becomes the new leader and writers are repointed. Automated failover typically takes 10 to 60 seconds."
+      - "plain": "Two heads each writing in the same ledger is two bosses."
+        "reveal":
+          "term": "two-bosses"
+          "definition": "Two nodes both believe they are the leader and accept writes, so their data diverges. Prevented with consensus-based election, quorums and fencing."
+      - "plain": "Taking the old head's pen away and refusing her old term number is a revoked pen."
+        "reveal":
+          "term": "revoked-pen"
+          "definition": "A monotonically increasing number issued with each leadership term. Storage rejects writes carrying an older number, so a stale leader cannot do damage."
+      - "plain": "A head ledger in each city, each taking local writes, is a ledger per city."
+        "reveal":
+          "term": "ledger-per-city"
+          "definition": "Several leaders each accept writes and replicate to each other asynchronously. Low-latency local writes and region failure tolerance, but write conflicts."
+      - "plain": "Two cities editing the same page at the same time is a page clash."
+        "reveal":
+          "term": "page-clash"
+          "definition": "The same record is changed on two leaders before they see each other's change. Settle by last-write-wins, merge rules, version vectors, CRDTs, or avoid it with a home region per record."
+  - "beat": "play"
+    "type": "sequenceIt"
+    "title": "Take over safely"
+    "prompt": "The head ledger stops answering at 2 am. Put the steps of a safe takeover in order."
+    "steps":
+      - "Branches notice that heartbeats from the head have stopped, and wait out a short timeout."
+      - "The branches agree, by a vote, that the head is truly gone."
+      - "They choose the branch whose copy is the most up to date."
+      - "That branch is promoted to be the head, and gets a new, higher term number."
+      - "The old head is fenced off, so it cannot write if it comes back."
+      - "Everyone is pointed at the new head, and the old head later rejoins as a branch."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Two heads"
+    "event": "The head ledger is not dead. A bad road cut it off for thirty seconds. The branches voted a new head. The road is mended, and the old head wakes up, sees nobody objecting, and keeps accepting orders. Now two heads are writing."
+    "question": "What is this called, and how do real systems avoid it?"
+    "options":
+      - "text": "Split brain. Use a majority vote to elect one leader, and fence the old one, with a term number that storage checks, so its writes are refused."
+        "correct": true
+      - "text": "A normal failover. Both heads are fine, and the ledgers will merge by themselves."
+        "correct": false
+      - "text": "A replication lag problem. Buy a faster road."
+        "correct": false
+    "explanation": "Two leaders accept different writes, and the data diverges in ways that are painful to reconcile. Consensus protocols such as Raft and Paxos require a majority to elect a leader and use terms, so the minority side cannot proceed. Fencing tokens, leases and forced shutdown ('shoot the other node') stop a stale leader from writing. Managed databases and tools such as Patroni do this for you."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "A global photo app wants fast writes in Europe and America. You can keep one leader in America, or run a leader in each region. Most users only edit their own data. Which fits?"
+    "options":
+      - "label": "A leader per region, with each user's data homed in one region"
+        "pros":
+          - "Local writes in both places, about 10 ms instead of 100 ms"
+          - "Survives losing a whole region for writes"
+        "cons":
+          - "Conflicts if the same record is edited in both places"
+          - "More complex to run and to reason about"
+      - "label": "One leader in America"
+        "pros":
+          - "No write conflicts, and simple"
+          - "Easy to keep consistent"
+        "cons":
+          - "European users pay about 100 ms for each write"
+          - "Losing the leader's region stops all writes until failover"
+    "bestOption": 0
+    "explanation": "If each record has a home region, conflicts become rare, so the multi-leader cost is small and the latency win is real. If many records are edited from everywhere at once, such as shared documents, you need conflict resolution built in, such as merges or CRDTs. Operations that need one global order, like unique usernames or stock limits, still need a single leader or consensus."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Failover means notice, choose the newest copy, promote it, and point everyone at it, in tens of seconds."
+      - "Split brain, two bosses, is prevented by a majority vote and by revoking the old boss's pen."
+      - "Several heads give fast local writes, but page clashes mean each page should have one home."
+    "interviewCard":
+      "question": "How does database failover work, and what are the trade-offs of multi-leader replication?"
+      "answer": "Failover: detect the leader's failure with heartbeats and timeouts, tuned so a 5 to 10 second blip does not cause a promotion; elect a replacement by consensus, preferring the follower with the highest replicated log position; promote it with a new term or epoch; repoint clients; fence the old leader and later rejoin it as a follower, discarding or reconciling any writes it took that were never replicated. With asynchronous replication the promoted node may be missing the last few writes, so critical data uses semi-sync. Split brain is prevented by majority quorums, leases and fencing tokens. Automated failover usually takes 10 to 60 seconds, and I rehearse it regularly. Multi-leader replication gives local low-latency writes and region-level tolerance, but conflicts when the same record changes in two places. I avoid them by homing each record in one region, and resolve the rest with per-field merges, version vectors or CRDTs, not wall-clock last-write-wins for valuable data. Leaderless designs come in World 7."
+    "sayItLikeAPro": "Elect by majority, fence the old leader, and give every record one home region."
+    "cliffhanger": "Copies solve reading, but the head ledger is still one room with one pair of hands. When the writes themselves outgrow it, the ledger must be split."

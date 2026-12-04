@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "version-stamp",
+  "plain": "Version stamp",
+  "real": "Optimistic locking",
+  "oneLiner": "Updating only if a version column is unchanged, and retrying if someone else got there first."
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "how-picky",
+  "plain": "How picky a column is",
+  "real": "Selectivity",
+  "oneLiner": "The share of rows a condition removes. High selectivity makes an index worthwhile."
+}

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "street-kiosks"
+"plain": "Street kiosks"
+"real": "CDN edge locations (points of presence)"
+"oneLiner": "Servers in many places near users that cache and serve content, cutting round trips from around 150 ms to 10 to 30 ms."

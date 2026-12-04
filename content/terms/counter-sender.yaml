@@ -1,0 +1,5 @@
+kind: term
+id: counter-sender
+plain: "Counter sender"
+real: "Producer"
+oneLiner: "The part of the system that writes a message onto a queue, topic or stream and does not wait for the work to finish."

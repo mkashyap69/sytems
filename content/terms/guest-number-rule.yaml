@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "guest-number-rule"
+"plain": "Guest number"
+"real": "IP hash"
+"oneLiner": "Hash the client address to pick a server, so the same client usually returns to the same one. Uneven behind shared addresses."

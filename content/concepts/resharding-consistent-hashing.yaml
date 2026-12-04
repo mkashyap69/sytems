@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "resharding-consistent-hashing"
+"title": "Resharding and consistent hashing"
+"plainTitle": "Moving walls without moving everything"
+"summary": "Adding a shard with modulo hashing moves almost every key. Consistent hashing, with virtual nodes, moves only a small share."
+"prerequisites":
+  - "shard-key-strategies"
+"interviewNotes": "With hash(key) mod N, going from N to N+1 changes the shard of about N/(N+1) of keys (4 to 5 shards moves about 80 percent), a huge migration and a cold cache. Consistent hashing places servers and keys on a ring; each key belongs to the next server clockwise, so adding a server moves only about 1/N of keys, and removing one hands its keys to a neighbour. Virtual nodes give each server many positions on the ring, which evens out load and lets a new server take small slices from many. Alternatives: many fixed logical shards (for example 1,024) mapped to physical machines, so resharding moves whole logical shards (Redis Cluster uses 16,384 hash slots). Online resharding: copy in the background, dual-write or replay changes, verify, then switch."
+"depth":
+  "plain": "Add a fifth wing and renumber everyone by the new count, and nearly every record changes wings. Instead, set the wings around a circle and let each record go to the next wing clockwise. A new wing steals only a small slice from its neighbours."
+  "builder": "If you place data with 'key number mod number of shards', then adding one shard changes the place for nearly everything. Consistent hashing places both shards and keys around a circle, and each key goes to the next shard on the circle. A new shard takes only a small slice. Giving each shard many spots on the circle makes the slices small and fair."
+  "interview": "I avoid mod N for anything that will grow. Going from 4 to 5 shards with modulo moves about 80 percent of keys, versus roughly 20 percent with a consistent ring, and a cache fleet behind modulo hashing loses most of its hit ratio on resize. Virtual nodes, 100 to 200 per server, smooth the distribution and allow weighting. Another widely used approach is a fixed number of logical partitions, say 1,024, assigned to machines, so adding a machine moves whole partitions with no rehashing, as with Redis Cluster's 16,384 slots. Moves happen online: snapshot copy, stream changes, verify counts, then flip routing, with throttling so the migration does not hurt live traffic."

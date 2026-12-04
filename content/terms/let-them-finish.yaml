@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "let-them-finish"
+"plain": "Let them finish"
+"real": "Connection draining"
+"oneLiner": "A server being removed gets no new requests but keeps serving the ones in progress until they end or a timeout passes."

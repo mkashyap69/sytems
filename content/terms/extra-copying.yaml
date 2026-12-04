@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "extra-copying",
+  "plain": "Extra copying",
+  "real": "Write, read and space amplification",
+  "oneLiner": "The physical bytes written, places read or disk used per logical byte of data."
+}

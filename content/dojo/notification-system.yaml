@@ -1,0 +1,127 @@
+kind: dojoDrill
+id: dojo.notification-system
+system: "Notification system"
+plainSystem: "A messenger for the whole town that sends push, text and email, never spams, and never loses a login code"
+concepts: [notification-system, provider-failover, task-queues-priorities, retries-backoff-dlq, delivery-guarantees, backpressure-lag]
+level: w6.capstone-notification-system
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a notification system?"
+    plainPrompt: "Ask the Mayor which letters go out, how many, how fast, and what a customer is allowed to refuse."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: channels (push, SMS, email, maybe in-app); triggered messages (receipts, OTP codes) and bulk campaigns; templates with locales; scheduled sends."
+      - "Customer control: opt-in and opt-out per channel and topic, quiet hours, unsubscribe links, per-user caps. Legal limits for marketing and SMS apply."
+      - "Guarantees: never lose an OTP or a transactional message, never send a duplicate, best effort for marketing. Delivery status visible to support."
+      - "Scale: 50 million users, 100 million notifications a day, peaks of 10 times the average during sales. A campaign of 10 million."
+      - "Non-functional: OTP reaches the provider within 5 seconds at p99, marketing within minutes, 99.9 percent availability of the send API. Out of scope: building the email editor and click analytics."
+    checklist:
+      - { id: channels, text: "Asks which channels and which message types (transactional versus marketing)", weight: 2, mustHave: true }
+      - { id: prefs, text: "Raises user preferences, opt-outs, quiet hours and compliance", weight: 2 }
+      - { id: guarantees, text: "Asks what delivery guarantee is needed and for which messages", weight: 2 }
+      - { id: scale, text: "Asks for or assumes scale in numbers, including peaks", weight: 2 }
+      - { id: latency, text: "Sets latency targets that differ for urgent and bulk", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate send rate, worker count and storage."
+    plainPrompt: "How many letters a second, how many staff do we need, and how big is the receipt book?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "100 million a day over 86,400 seconds is about 1,160 a second on average. Peak is 10 times that, so design for about 12,000 a second."
+      - "A 10 million campaign at 10,000 a second takes about 1,000 seconds, 17 minutes. Spread it, or sending a login code in the middle must not wait behind it."
+      - "Workers by Little's law: 12,000 a second x 0.1 second provider call is about 1,200 calls in flight. With 50 concurrent calls per worker that is about 24 workers per channel mix, plus headroom, so 40 to 50."
+      - "Delivery records: 200 bytes x 100 million is 20 GB a day and 600 GB over 30 days, sharded by user id."
+      - "Device tokens: 50 million users x 2 devices x 200 bytes is about 20 GB, which fits in a replicated store with a cache."
+    checklist:
+      - { id: avg-peak, text: "Computes average and peak sends per second with a peak factor", weight: 2, mustHave: true }
+      - { id: workers, text: "Sizes workers from rate and provider call time (Little's law)", weight: 2 }
+      - { id: storage, text: "Estimates storage for delivery records and tokens with retention", weight: 2 }
+      - { id: campaign, text: "Computes how long a bulk campaign occupies the system", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for senders, for preferences and for status."
+    plainPrompt: "What does a shop hand the messenger, what can a customer change, and how do we ask where a letter is?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/notifications with an Idempotency-Key header and a body of template id, recipient user id, data, priority (urgent, normal, bulk), optional send-at time. It returns 202 with a notification id."
+      - "GET /v1/notifications/{id} returns status (queued, sent, delivered, failed) and attempts. Providers call back to a webhook, which updates status."
+      - "PUT /v1/users/{id}/preferences sets channels, topics and quiet hours, and a one-click unsubscribe endpoint."
+      - "Templates are managed through an admin API with versions and locales, and a preview call. Senders refer to a template id and never ship raw HTML for each send."
+      - "Per-sender rate limits return 429 with Retry-After, and bad input returns 400 as problem+json."
+    checklist:
+      - { id: send-api, text: "Defines the send call with template, recipient, priority and an idempotency key", weight: 2, mustHave: true }
+      - { id: async, text: "Returns 202 with an id and offers a status endpoint", weight: 2 }
+      - { id: prefs-api, text: "Offers preference management and unsubscribe", weight: 1 }
+      - { id: webhooks, text: "Handles provider callbacks for delivery status", weight: 1 }
+      - { id: limits, text: "Rate-limits senders and uses proper error responses", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Design the data model and choose the stores."
+    plainPrompt: "What goes in the receipt book, the preference cards and the address book, and where do they live?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "notifications: id, idempotency key (unique per sender), user id, template id and version, priority, channel, status, timestamps. Sharded by user id, or a wide-column store, with a TTL of 30 days."
+      - "attempts: notification id, provider, result, error code, time, which feeds retries and support."
+      - "preferences: user id, channel, topic, opted-in flag, quiet hours, time zone. Read at send time through a cache with a short TTL."
+      - "device tokens: user id, platform, token, last seen, valid flag. Remove tokens the provider reports as unregistered."
+      - "Dedup keys and per-user counters live in Redis with TTLs, such as 24 hours for keys and a rolling day for caps."
+      - "Templates: id, version, locale, channel and body, in a relational store with caching."
+    checklist:
+      - { id: entities, text: "Lists the main entities with key fields", weight: 2, mustHave: true }
+      - { id: sharding, text: "Chooses a shard key, such as user id, and a retention period", weight: 2 }
+      - { id: prefs-cache, text: "Reads preferences at send time with a cache", weight: 1 }
+      - { id: tokens, text: "Handles device token lifecycle and invalid tokens", weight: 1 }
+      - { id: dedup-store, text: "Stores dedup keys and caps with expiry", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture from request to device."
+    plainPrompt: "Draw the path of one letter: the shop, the checks, the lanes, the couriers and the receipt book."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Senders call the notification API (stateless, behind a load balancer), which validates, deduplicates by idempotency key, and writes the notification record."
+      - "A pre-send stage checks preferences, quiet hours and per-user caps, renders the template per locale, and enqueues."
+      - "Queues are split by priority (urgent, normal, bulk) and by channel (push, SMS, email), each with its own worker pool, so a campaign cannot delay an OTP."
+      - "Workers call provider adapters for APNs, FCM, an SMS gateway and an email gateway, each with a rate limiter and circuit breaker, and a second provider as fallback."
+      - "A webhook receiver turns provider callbacks into status updates. A scheduler releases bulk campaigns in slices. A DLQ holds messages that fail permanently."
+    checklist:
+      - { id: boxes, text: "Shows API, queues, workers, provider adapters and the status store", weight: 2, mustHave: true }
+      - { id: lanes, text: "Separates queues by priority and channel and says why", weight: 3 }
+      - { id: flow, text: "Walks through one successful and one failing send", weight: 2 }
+      - { id: callbacks, text: "Includes provider callbacks for delivery status", weight: 1 }
+      - { id: scheduler, text: "Includes scheduled and bulk sending in slices", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on duplicates, retries, provider failover and rate limits."
+    plainPrompt: "How do we stop double letters, handle a courier that fails, and stay inside the couriers' own limits?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Duplicates: the sender's idempotency key is stored with the notification in a unique index. A queue delivers at-least-once, so workers also check the send state before calling the provider, and pass the notification id as the provider's own dedup or collapse key where it exists. A crash between the provider call and recording the result can still repeat, which is why OTP codes are safe to repeat and marketing accepts the rare duplicate."
+      - "Retries: transient errors (timeouts, 5xx, 429 with Retry-After) retry with exponential backoff and jitter, 3 to 5 attempts, using a delay queue so workers never sleep. Permanent errors (invalid token, hard bounce) are not retried, and the token is removed. After the cap, the message goes to a DLQ with the reason, and an alert fires on its depth."
+      - "Failover: per provider a circuit breaker opens when the error rate passes, for example, 50 percent over 30 seconds. Traffic moves to the standby provider, which is kept warm with a trickle of real traffic. Half-open probes restore the primary."
+      - "Rate limits: provider limits and sender reputation need pacing, so each adapter has a token bucket sized to the provider's quota, and a per-user cap, such as 3 marketing messages a day, uses Redis counters."
+      - "Delivery tracking: provider callbacks are at-least-once and may arrive out of order, so status moves only forward by state rank, and duplicates are ignored."
+    checklist:
+      - { id: dedup, text: "Explains duplicate prevention end to end, including the crash gap", weight: 3, mustHave: true }
+      - { id: retry, text: "Separates transient from permanent errors, with backoff, jitter and a DLQ", weight: 3 }
+      - { id: failover, text: "Describes provider failover with a circuit breaker and a warm standby", weight: 3, mustHave: true }
+      - { id: pacing, text: "Paces sends to provider quotas and caps messages per user", weight: 2 }
+      - { id: status, text: "Handles late and out-of-order delivery callbacks", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in a provider outage or after a bug?"
+    plainPrompt: "What if a sale floods the messenger, a courier company goes dark, or a bug starts sending the same letter to everyone?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is about 120,000 sends a second: scale partitions and workers per queue, shard the status store more, and shed or delay bulk first, since OTP lanes have reserved capacity."
+      - "A provider outage: the circuit breaker moves traffic to the standby. If both fail, queue messages with their expiry, since an OTP is useless after 5 minutes and should expire rather than arrive late."
+      - "A campaign bug sending duplicates or the wrong text: a kill switch pauses a campaign or a template, the idempotency keys limit repeats, and the DLQ and sent log let support see who was affected."
+      - "Region failure: run active-active, with users homed by region, and queues replicated, or fail over with a small risk of duplicates that dedup absorbs."
+      - "Monitor age of the oldest message per lane, provider error and delivery rates, DLQ depth, opt-out and complaint rate. Revisit: smart send-time and batching of related alerts."
+    checklist:
+      - { id: scale, text: "Scales workers, partitions and storage for 10 times the load", weight: 2 }
+      - { id: priority-under-load, text: "Protects urgent traffic and sheds bulk first", weight: 2 }
+      - { id: outage, text: "Handles a full provider outage, including message expiry", weight: 2, mustHave: true }
+      - { id: kill-switch, text: "Has a way to stop a bad campaign quickly", weight: 1 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }

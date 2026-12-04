@@ -1,0 +1,5 @@
+kind: term
+id: outbox-courier
+plain: "Outbox courier"
+real: "Outbox relay"
+oneLiner: "A small process that reads unsent rows from the outbox and publishes them, marking each as sent. It may send a row twice, so listeners must tolerate repeats."

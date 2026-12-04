@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "read-write-splitting"
+"title": "Read/write splitting"
+"plainTitle": "Writes to the head librarian, reads to the branches"
+"summary": "The app sends writes to the main database and spreads reads across replicas. It scales reads, and needs care with lag."
+"prerequisites":
+  - "leader-follower-replication"
+  - "replication-lag-anomalies"
+"interviewNotes": "Implementations: in the application or ORM (two connection pools: primary for writes and for reads that must be fresh, replicas for the rest), or a proxy such as ProxySQL, PgBouncer with pgpool, RDS Proxy or a managed reader endpoint. Rules: writes and transactions go to the primary, reads inside a transaction that wrote go to the primary, read-your-writes reads go to the primary or a caught-up replica, and everything else can use replicas. Watch replica lag, cap per-replica load, and handle replica removal. Total connections to the database are limited, so pool them."
+"depth":
+  "plain": "Tell the guests: new entries go to the head ledger only. Ordinary reading goes to any branch. The branches serve most visitors, and the head librarian stays free for writing. Just remember that a branch may be a few seconds behind."
+  "builder": "Read/write splitting means your app uses two kinds of connection: one to the main database for anything that changes data, and one to a group of copies for reading. Most apps read far more than they write, so most traffic moves off the main database. You must remember that a copy can be slightly behind, so reads right after a write may need the main database."
+  "interview": "I split at the data-access layer with explicit intent: a read is routed to a replica only if it is tolerant of staleness, and everything else, including all reads after a write in the same request or session window, goes to the primary. A managed reader endpoint or proxy gives load balancing and replica health, but I still control the read-your-writes rule. Capacity math: if reads are 95 percent of 20,000 queries per second and a replica handles 5,000, I need 4 replicas for reads plus headroom, while writes at 1,000 per second stay on the primary. I monitor lag per replica and eject any beyond a threshold, and I make sure the total pool size across all app instances stays under each database's connection limit."

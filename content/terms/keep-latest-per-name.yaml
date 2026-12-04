@@ -1,0 +1,5 @@
+kind: term
+id: keep-latest-per-name
+plain: "Keep the latest per name"
+real: "Log compaction"
+oneLiner: "The log keeps at least the newest message for every key and drops older ones. It stores current state instead of all history."

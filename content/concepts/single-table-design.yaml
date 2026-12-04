@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "single-table-design",
+  "title": "Single-table design",
+  "plainTitle": "One big drawer",
+  "summary": "Single-table design stores several entity types in one table with generic keys, so one query returns related items together.",
+  "prerequisites": [
+    "access-pattern-modeling"
+  ],
+  "interviewNotes": "Generic PK and SK attributes, for example PK = CUSTOMER#42 with SK = PROFILE or SK = ORDER#2026-12-04#1042. A Query on PK returns the customer plus their orders in one request. Pros: fewer round trips, low steady latency at scale. Cons: harder to read and evolve; new access patterns can require reshaping keys. Mostly DynamoDB. For changing requirements or low scale, separate tables are simpler.",
+  "depth": {
+    "plain": "One big drawer holds many kinds of lines, filed so the things asked about together sit together. It is quick to use and hard to rearrange.",
+    "builder": "Instead of a table per kind of thing, you put customers, orders and items in one table, using generic key names. Lines about one customer share a partition key, so one query fetches everything about them. It is an optimization for known, stable questions at large scale.",
+    "interview": "I use single-table design when the access patterns are stable and scale demands it, and I accept the cost in readability and evolvability. For new products with changing requirements, I start with simple per-entity tables and consolidate later if a measured need appears."
+  }
+}

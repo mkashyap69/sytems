@@ -1,0 +1,5 @@
+kind: term
+id: sign-up-sheet
+plain: "Sign-up sheet"
+real: "Subscription"
+oneLiner: "The link between a consumer and a topic that says which messages it receives, usually with its own queue or position."

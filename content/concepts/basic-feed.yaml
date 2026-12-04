@@ -1,0 +1,14 @@
+"kind": "concept"
+"id": "basic-feed"
+"title": "A basic feed"
+"plainTitle": "Which photos to show on the home page"
+"summary": "A feed shows recent photos from people you follow. Build it on read for simplicity, or on write for speed, and cache the result."
+"prerequisites":
+  - "cache-patterns"
+  - "pagination-cursor"
+  - "hot-partitions"
+"interviewNotes": "Fan-out on read (pull): at request time fetch the latest posts of everyone you follow, merge and sort; simple, always fresh, but slow for users who follow many accounts. Fan-out on write (push): when someone posts, insert the post id into each follower's precomputed feed list (for example a Redis list); reads are one fast lookup, but writes multiply by follower count, and celebrities with millions of followers are too costly, so use a hybrid. Paginate with a cursor, cache feed pages, and store only ids, hydrating post details from a cache. Ranking and personalisation come later. A full news-feed design is a separate capstone; here a simple reverse-chronological feed is enough."
+"depth":
+  "plain": "Fan-out on read: when a guest asks for their page, a runner collects the newest photos from everyone they follow. Fan-out on write: when someone posts, the runner drops a copy into each follower's inbox in advance. Inboxes read fast but cost work at posting time."
+  "builder": "To build a feed, you can collect photos when the user opens the app, or prepare each user's feed ahead of time when photos are posted. Collecting on demand is simple but slow when you follow many people. Preparing ahead makes opening the app fast, but posting by someone with a million followers means a million updates. A mix often works: prepare ahead for normal users, and collect on demand for celebrities."
+  "interview": "For a first version I start with fan-out on read, indexed on (author, created_at) and cached for 10 to 30 seconds per user, because it needs no extra storage and is always correct. It works while users follow a few hundred accounts and a feed query touches a bounded set of shards. When read latency becomes the problem, I move to fan-out on write: each post pushes its id into followers' Redis lists capped at about 800 entries, so a feed read is one lookup. For accounts with more than around 100,000 followers I skip the push and merge their recent posts at read time, a hybrid. Pagination uses a cursor on post id, not offset."

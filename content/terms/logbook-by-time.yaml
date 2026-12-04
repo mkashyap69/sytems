@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "logbook-by-time",
+  "plain": "Logbook by time",
+  "real": "Time-series database",
+  "oneLiner": "A store for timestamped points, tuned for appends, time-range queries, downsampling and retention."
+}

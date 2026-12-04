@@ -1,0 +1,5 @@
+kind: term
+id: bouncer-checklist
+plain: "Bouncer's checklist"
+real: "Bloom filter"
+oneLiner: "A small bit-array that says definitely not seen, or maybe seen. It never misses a seen item, but sometimes wrongly says maybe, so a few new items are skipped."

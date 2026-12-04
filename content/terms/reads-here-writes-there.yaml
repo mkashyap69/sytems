@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "reads-here-writes-there"
+"plain": "Reads here, writes there"
+"real": "Read/write splitting"
+"oneLiner": "The app or a proxy sends writes and fresh-read-needed queries to the primary, and other reads to replicas."

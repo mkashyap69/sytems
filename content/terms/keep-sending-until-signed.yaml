@@ -1,0 +1,5 @@
+kind: term
+id: keep-sending-until-signed
+plain: "Keep sending until signed for"
+real: "At-least-once delivery"
+oneLiner: "The broker resends until it gets an acknowledgment, so nothing is lost but a message may arrive more than once. The usual default."

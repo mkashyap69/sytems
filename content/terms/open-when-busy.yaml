@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "open-when-busy"
+"plain": "Open when busy"
+"real": "Metric-based (reactive) scaling"
+"oneLiner": "Scale on a measured signal such as requests per instance or CPU, with a target value and a cooldown. It reacts after load has already risen."

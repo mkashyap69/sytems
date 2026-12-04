@@ -1,0 +1,5 @@
+kind: term
+id: save-point
+plain: "Save point"
+real: "Checkpoint"
+oneLiner: "A periodic snapshot of the processor's state together with its position in the input. After a crash it resumes from the save point, giving exactly-once results inside the system."

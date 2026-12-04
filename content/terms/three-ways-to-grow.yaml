@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "three-ways-to-grow"
+"plain": "Three ways to grow"
+"real": "Scale cube (X, Y and Z axes)"
+"oneLiner": "X: clone identical instances. Y: split by function into services. Z: split by data, so each copy owns a slice, as in sharding."

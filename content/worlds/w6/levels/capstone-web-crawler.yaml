@@ -1,0 +1,219 @@
+kind: level
+id: w6.capstone-web-crawler
+order: 1
+world: w6
+chapter: capstone-web-crawler
+title: "Capstone: the web crawler"
+plainTitle: "Design a robot that reads the whole web, politely"
+concepts: [url-frontier, crawl-dedup, crawl-freshness]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The town library wants a copy of the whole public web, fresh enough to search. A billion pages a month, without knocking over a single small website."
+      - speaker: Wren
+        text: "This is World 6's second exam. A giant to-do list, a polite crowd of workers, a way to never visit twice, and a plan to keep it fresh."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A crawler starts with a few known pages. It reads each, finds links, and adds the new addresses to a to-visit list. Then it visits those, forever."
+      - plain: "The list is not one line. It has a line for each website, so that visitors can be polite: one at a time per site, with a pause, and the house-rules sign read first."
+      - plain: "It is also ranked. Pages that matter, or change often, go to the front of the list."
+      - plain: "Most links point to places already visited. A seen-before list stops repeats. With ten billion addresses, an exact list is huge, so the bouncer's checklist says 'definitely new' or 'maybe seen'."
+      - plain: "Different addresses can hold the same page. A fingerprint of the text catches copies. And the crawler must escape traps, like a calendar with an endless next-month link."
+      - plain: "The web changes, so pages must be revisited. A news page is revisited hourly, an old archive monthly. A pocket copy of the city directory saves a lookup per page."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The giant, ranked list of pages still to read is the to-visit list."
+        reveal:
+          term: to-visit-list
+          definition: "The URL frontier holds pending URLs, with a priority queue front and a per-host queue back, so important pages go first and each host is hit politely."
+      - plain: "The sign at the top of a site that says which rooms are off limits is the house-rules sign."
+        reveal:
+          term: house-rules-sign
+          definition: "robots.txt lists disallowed paths and sometimes a crawl delay. Fetch and cache it per host, refresh it daily, and obey it, as a matter of manners and law."
+      - plain: "One visitor at a time per site, with a pause, is a polite visitor."
+        reveal:
+          term: polite-visitor
+          definition: "Politeness means one connection per host and a delay, often one to several seconds, between requests, scaled down if the site slows. Without it a crawler looks like an attack."
+      - plain: "The checklist that says 'definitely not seen' is the bouncer's checklist."
+        reveal:
+          term: bouncer-checklist
+          definition: "A Bloom filter uses about 10 bits per URL for a 1 percent false positive rate. It never forgets a seen URL, and a few new URLs are wrongly skipped."
+      - plain: "A short code that identifies a page's text is a page fingerprint."
+        reveal:
+          term: page-fingerprint
+          definition: "A content hash, such as SHA-256, finds exact copies at different URLs. Near-copies need similarity hashes such as SimHash."
+      - plain: "Keeping recent directory answers in your pocket is a pocket directory."
+        reveal:
+          term: pocket-directory
+          definition: "A DNS cache avoids a lookup, often 10 to 100 ms, for every page of a site. Respect TTLs, and run your own resolver, since public ones rate-limit crawlers."
+      - plain: "How often each page is visited again is the revisit schedule."
+        reveal:
+          term: revisit-schedule
+          definition: "Recrawl frequency is matched to a page's observed change rate and importance. Use conditional requests, ETag and If-Modified-Since, so unchanged pages cost little."
+  - beat: play
+    type: build
+    title: "Build the fetching crowd"
+    prompt: "The crawler finds about 300 new addresses a second, and when it reaches a huge site map it jumps to about three times that for eight seconds. The Page Store takes 700 writes a second. Put a To-visit List between the coordinator and the Page Store, with fetchers that save pages at a pace the store can keep up with."
+    starter:
+      nodes:
+        - { id: seeds, kind: client, plainName: "Discovered links", realName: "Link sources" }
+        - { id: coordinator, kind: server, plainName: "Crawl coordinator", realName: "Coordinator service", capacityRps: 5000 }
+        - { id: page-store, kind: database, plainName: "Page Store", realName: "Page and URL store", capacityRps: 700 }
+      edges:
+        - { from: seeds, to: coordinator }
+        - { from: coordinator, to: page-store }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 10 }
+    scenario:
+      readRps: 0
+      writeRps: 300
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 8, multiplier: 3 }
+    solution:
+      nodes:
+        - { id: frontier, kind: queue, plainName: "To-visit List", realName: "URL frontier" }
+        - { id: fetcher-1, kind: worker, plainName: "Fetcher 1", realName: "Crawl worker", capacityRps: 350 }
+        - { id: fetcher-2, kind: worker, plainName: "Fetcher 2", realName: "Crawl worker", capacityRps: 350 }
+      edges:
+        - { from: coordinator, to: frontier }
+        - { from: frontier, to: fetcher-1 }
+        - { from: frontier, to: fetcher-2 }
+        - { from: fetcher-1, to: page-store }
+        - { from: fetcher-2, to: page-store }
+    hints:
+      - "The coordinator adds each address to the list and moves on. Fetchers take addresses off it."
+      - "The real list also keeps one line per website so fetchers stay polite. This sketch shows only the speed-matching job."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's crawler"
+    prompt: "Vex says: 'A thousand threads, one big set in memory, fetch everything as fast as possible!' Tap what is wrong."
+    vexSays: "More threads, more speed. And an in-memory set is the fastest dedupe there is."
+    settings:
+      - { id: per-host, label: "Requests to one website", value: "As many in parallel as the threads allow, with no pause" }
+      - { id: rules, label: "House rules", value: "Not read: the crawler fetches whatever it finds" }
+      - { id: seen, label: "Remembering visited URLs", value: "An in-memory set on one machine, exact strings, for 10 billion URLs" }
+      - { id: normalize, label: "Treating addresses as the same", value: "Compared character by character, so a trailing slash or utm tag makes a new page" }
+      - { id: trap, label: "Following links", value: "No depth or per-site limit, so an endless calendar can trap it" }
+      - { id: recrawl, label: "Revisit policy", value: "Every page is refetched every 7 days, equally" }
+      - { id: dns, label: "Looking up addresses", value: "Cached by hostname for the record's TTL, with its own resolver" }
+      - { id: bloom, label: "Skipping a URL the checklist says it may have seen", value: "Skip it, accepting that about 1 percent of new URLs are skipped" }
+    flaws:
+      - id: hammering
+        kind: other
+        target: { setting: per-host }
+        plain: "A small website gets hundreds of requests at once and falls over, and then bans the crawler."
+        real: "No politeness"
+        explanation: "A crawler's speed is wide across sites and slow within one."
+        fix: "Keep a queue per host, one connection at a time, a delay between requests, and back off when a site slows or errors."
+      - id: ignores-rules
+        kind: other
+        target: { setting: rules }
+        plain: "The crawler walks into pages the site asked robots to avoid, such as search results and private areas."
+        real: "robots.txt ignored"
+        explanation: "The house rules sign is part of the web's contract. Ignoring it gets crawlers blocked and may break laws."
+        fix: "Fetch and cache robots.txt per host, refresh it daily, honor disallow and crawl-delay, and identify with a clear user-agent."
+      - id: one-box-set
+        kind: other
+        target: { setting: seen }
+        plain: "Ten billion strings do not fit in one machine's memory, and a crash forgets everything it has seen."
+        real: "Single in-memory exact set"
+        explanation: "At about 100 bytes per URL, 10 billion URLs is about 1 TB. It cannot live on one node."
+        fix: "Shard the seen-set by hash of the host, or use a Bloom filter at about 12 GB for 1 percent false positives, backed by a persistent store."
+      - id: no-normalize
+        kind: other
+        target: { setting: normalize }
+        plain: "Example.com/a and example.com/a/ and example.com/a?utm=x are fetched as three pages."
+        real: "No URL canonicalization"
+        explanation: "Many URLs name the same page, and each repeat wastes a fetch and a store."
+        fix: "Normalize first: lowercase host, strip fragments and tracking parameters, resolve relative paths, then hash. Add content fingerprints for true copies."
+      - id: crawler-trap
+        kind: other
+        target: { setting: trap }
+        plain: "An endless calendar of next-month links keeps the crawler busy forever on one site."
+        real: "Crawler trap"
+        explanation: "Some sites generate infinite URLs by accident or on purpose."
+        fix: "Cap depth, URL length and pages per site, detect repeating patterns, and lower priority as a site yields low-value pages."
+      - id: flat-recrawl
+        kind: other
+        target: { setting: recrawl }
+        plain: "News is a week stale while static pages are refetched for no reason."
+        real: "Uniform recrawl"
+        explanation: "Pages change at very different rates, and some matter more."
+        fix: "Learn each page's change rate, use ETag and If-Modified-Since for cheap checks, and spend more visits on pages that change and matter."
+    decoys:
+      - target: { setting: dns }
+        explanation: "Fine. Resolving a hostname for every page is slow and rate-limited, so caching by TTL in your own resolver is exactly right."
+      - target: { setting: bloom }
+        explanation: "Fine for a crawl. Missing 1 percent of new pages is an acceptable cost for a filter that never revisits what it has seen and uses about 12 GB for 10 billion URLs."
+  - beat: choose
+    type: estimationSprint
+    title: "Size the crawl"
+    scenario: "The crawler must fetch 1 billion pages a month. The average page is 100 KB. It tracks 10 billion distinct URLs. A month has about 2.6 million seconds."
+    prompt: "Estimate the load and the dedupe memory."
+    givens:
+      - { label: "Pages a month", value: "1 billion" }
+      - { label: "Average page", value: "100 KB" }
+      - { label: "Distinct URLs tracked", value: "10 billion, about 100 bytes each" }
+      - { label: "Bloom filter", value: "about 10 bits per URL for 1 percent false positives" }
+    quantities:
+      - id: pages-per-sec
+        plainLabel: "Pages the crawler must fetch each second"
+        label: "Average fetch rate"
+        unit: "pages per second"
+        answer: 386
+        accepted: { min: 190, max: 800 }
+        scale: { min: 1, max: 1000000 }
+        steps:
+          - "1 billion pages / 2.6 million seconds is about 385 pages a second."
+          - "Peaks and re-fetches push the design target to roughly 500 to 1,000."
+      - id: bandwidth
+        plainLabel: "Download speed the crawler needs"
+        label: "Inbound bandwidth"
+        unit: "MB per second"
+        answer: 38.6
+        accepted: { min: 20, max: 80 }
+        scale: { min: 0.1, max: 100000 }
+        steps:
+          - "386 pages a second x 100 KB is about 38.6 MB a second."
+          - "That is roughly 310 megabits a second, spread over many machines and regions."
+      - id: url-storage
+        plainLabel: "Disk to keep every URL once"
+        label: "URL store size"
+        unit: "TB"
+        answer: 1
+        accepted: { min: 0.5, max: 2 }
+        scale: { min: 0.001, max: 10000 }
+        steps:
+          - "10 billion x 100 bytes = 1,000 GB."
+          - "About 1 TB, so the URL store is sharded and persistent, not in one machine's memory."
+      - id: bloom-size
+        plainLabel: "Memory for the bouncer's checklist"
+        label: "Bloom filter size"
+        unit: "GB"
+        answer: 12.5
+        accepted: { min: 6, max: 25 }
+        scale: { min: 0.01, max: 10000 }
+        steps:
+          - "10 billion URLs x 10 bits = 100 billion bits."
+          - "100 billion bits / 8 = 12.5 GB, a hundred times smaller than the exact set."
+    rememberThis: "1 billion pages a month is about 400 a second. A Bloom filter needs about 10 bits per item for a 1 percent miss rate. Per-host politeness, not raw speed, is the hard limit."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A crawler is a ranked to-visit list, with one polite line per website, and fetchers that read the house rules first."
+      - "Normalize addresses, use the bouncer's checklist and page fingerprints, and limit depth to escape traps."
+      - "Revisit pages by how often they change and how much they matter, using cheap conditional checks."
+    interviewCard:
+      question: "Design a web crawler."
+      answer: "Clarify: scope (general web or a domain list), freshness, politeness requirements, page types, and scale. Estimate: 1 billion pages a month is about 400 pages per second, at 100 KB that is about 40 MB per second inbound, plus about 10 billion distinct URLs at 100 bytes, or about 1 TB, and 100 TB of raw storage per month. Design: seed URLs go into a URL frontier with two stages: a front priority queue ranking by importance and change rate, and a back stage of one queue per host, so a fetcher takes one URL from a host at a time and waits a per-host delay, which is how politeness is enforced. Fetch workers, sharded by host hash so one worker owns each host and its politeness state, read robots.txt first, cached per host and refreshed daily, then fetch with timeouts and a user-agent, using a local DNS cache. Content goes to object storage, and a parser extracts links. Each link is canonicalized, then checked against a seen-URL filter: a Bloom filter at about 10 bits per URL, or 12.5 GB for 10 billion at 1 percent false positives, sharded and backed by a persistent store, plus a content hash to catch duplicates under different URLs. Traps are limited by depth, URL length and per-host caps. Recrawl uses per-page change history, priority by importance, and ETag or If-Modified-Since. Failures retry with backoff, then dead-letter. I monitor fetch rate, error rate per host and frontier age."
+    sayItLikeAPro: "Two-stage frontier with per-host queues for politeness, hash-sharded fetchers, Bloom filter plus content hash, and change-rate recrawl."
+    cliffhanger: "The Post Office is open. Queues, events and streams are yours. Take the Fast-Track Gate or the Dojo, and the next world, many minds and many branches, awaits."

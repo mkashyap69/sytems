@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "redirect-status-codes",
+  "title": "Redirect status codes",
+  "plainTitle": "Forever and come-back redirects",
+  "summary": "301 is a permanent redirect that browsers cache. 302 or 307 is temporary, so every visit reaches you and can be counted.",
+  "prerequisites": [
+    "http-status-codes",
+    "cache"
+  ],
+  "interviewNotes": "301 Moved Permanently: cached by browsers and search engines; fewer requests to the server; no click counting; hard to change later. 302 Found and 307 Temporary Redirect: not cached by default; every click reaches the service; supports analytics, expiry and edits; costs load and latency. 308 is permanent and keeps the method. Cache-Control can bound caching of a redirect.",
+  "depth": {
+    "plain": "A forever answer is remembered by the visitor's browser, so they never come back. A come-back answer sends visitors back each time, so you can count them.",
+    "builder": "When the post office answers 'go here instead', the status code says how long to remember it. 301 means forever: the browser stores it and skips you next time. 302 means for now: every visit comes back to you, which lets you count visits or change where the link points.",
+    "interview": "I choose 302 (or 307) for a shortener when analytics, expiry or retargeting matter, and absorb the load with a cache. I choose 301 for truly permanent, uncounted moves such as site migrations, where search engines should transfer ranking. I can also use a short Cache-Control max-age as a middle path."
+  }
+}

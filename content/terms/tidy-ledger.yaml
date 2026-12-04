@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "tidy-ledger",
+  "plain": "Tidying the ledger",
+  "real": "Normalization",
+  "oneLiner": "Organizing tables so each fact is stored once, through the first, second and third normal forms."
+}

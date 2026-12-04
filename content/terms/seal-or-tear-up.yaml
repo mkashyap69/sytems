@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "seal-or-tear-up",
+  "plain": "Seal or tear up",
+  "real": "COMMIT and ROLLBACK",
+  "oneLiner": "COMMIT makes all of a transaction's changes permanent together, and ROLLBACK undoes them all."
+}

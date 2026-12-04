@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "columnar-storage",
+  "title": "Row versus column storage",
+  "plainTitle": "Whole-card stacks and column stacks",
+  "summary": "Row storage keeps whole records together for fast point access. Column storage keeps each column together so analytics read only what they need.",
+  "prerequisites": [
+    "oltp-olap"
+  ],
+  "interviewNotes": "Row: all fields of a row adjacent; ideal for reading or writing whole records (OLTP). Column: each column stored separately; a query on 3 of 40 columns reads about 7 percent of the bytes before compression; similar values compress well (run-length, dictionary); vectorized execution. Weakness: single-row inserts and updates touch every column file. Formats: Parquet, ORC.",
+  "depth": {
+    "plain": "Whole cards stacked together suit reading one whole order. Separate stacks for each column suit a survey that only needs two of them.",
+    "builder": "A row store writes a whole record in one place, so fetching or saving one record is quick. A column store writes all the values of a column together. A survey that needs only date and lemons reads just those two stacks, and the repeated values pack small. Saving one new order means touching every stack, so column stores like big batches.",
+    "interview": "I pick by workload: rows for transactions and point lookups, columns for scans and aggregations. I quantify it: 3 of 40 columns at 8 bytes each is about 7.5 percent of a 320-byte row, and compression multiplies the gain. I note that warehouses ingest in batches or streams, not row by row."
+  }
+}

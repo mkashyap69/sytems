@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "load-balancing-algorithms"
+"title": "Load-balancing algorithms"
+"plainTitle": "How the host picks the next kitchen"
+"summary": "Round robin, weighted, least connections, least response time, IP hash and consistent hashing are different rules for choosing a server."
+"prerequisites":
+  - "l4-l7-load-balancing"
+"interviewNotes": "Round robin: rotate; fine for equal servers and similar requests. Weighted: bigger servers get more. Least connections: send to the server with the fewest active requests; good when requests vary in length. Least response time: favour the fastest. IP hash: same client IP goes to the same server (cheap affinity, uneven behind NATs, reshuffles when the server set changes). Consistent hashing: map keys and servers onto a ring so adding or removing a server moves only about 1/N of keys; used for caches and sharded backends. Power of two choices (pick two at random, take the less loaded) is a strong, cheap default."
+"depth":
+  "plain": "Take turns is fair if every order takes the same time. If some orders take longer, send the next guest to the kitchen with the shortest line. If a guest must always return to the same kitchen, use their number to choose it."
+  "builder": "Round robin sends requests to each server in turn. It is simple and works when requests cost about the same. Weighted round robin gives bigger machines more turns. Least connections sends each new request to the server with the fewest unfinished ones, which handles slow requests better. IP hash always sends the same address to the same server. Consistent hashing is a smarter version of this that barely changes when servers come and go."
+  "interview": "My default for stateless HTTP is least outstanding requests, or power of two choices, because it adapts to slow instances and uneven request costs without global state, while round robin degrades when a few requests are 100 times heavier than the rest. I use weights during a canary or with mixed instance sizes. I use consistent hashing only where locality matters, such as a cache fleet, where plain modulo hashing would move almost every key on a resize, whereas a ring moves about 1/N of them. IP hash is a weak affinity tool: corporate NATs concentrate load and a changing pool reshuffles everyone."

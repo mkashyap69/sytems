@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "kiosk-instructions"
+"plain": "Kiosk instructions"
+"real": "Edge compute"
+"oneLiner": "Small functions at the edge, such as redirects, header changes, token checks and A/B choices. Light, fast work only."

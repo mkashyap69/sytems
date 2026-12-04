@@ -1,0 +1,100 @@
+kind: level
+id: w4.stamps-and-ids
+order: 2
+world: w4
+chapter: modeling-questions
+title: "Stamps, strike-throughs and ticket numbers"
+plainTitle: "Time-based keys, soft deletes, audit columns and ID schemes"
+concepts: [time-based-keys, soft-deletes-audit, id-schemes]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A cook deleted Bo's order by mistake, and it is gone for good. Nobody knows who did it, or when. And the order numbers are so easy to guess that a rival read them all."
+      - speaker: Wren
+        text: "Three small habits would have saved us. Stamp lines with the time and the person. Strike things through rather than tearing them out. And pick the right kind of ticket number."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Put the time into the ticket name, such as 2026-12-04, and the lines sort by time on their own. Newest-first becomes a short walk."
+      - plain: "But if the time is the whole wing label, today's wing is crowded. Spread by customer or by a bucket, and use time as the sort."
+      - plain: "Strike-through instead of tearing out: write 'cancelled on Tuesday' on the line. The line stays and can be restored."
+      - plain: "Every line also gets stamps: when it was made, when it last changed, and by whom. When something goes wrong, you can see what happened."
+      - plain: "Counting tickets, 1, 2, 3, are tiny and tidy, but guessable, and every building must ask one counter for the next one."
+      - plain: "Random ticket numbers can be made anywhere, but they scatter. Time-ordered random numbers can be made anywhere and still land in order."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Putting the time into the line's name is day-stamped keys."
+        reveal:
+          term: day-stamped-keys
+          definition: "A time-based key puts a timestamp (often in a sort key or an ID) into the key, so data sorts by time. Do not make the timestamp the only partition key, because the newest partition takes all the writes."
+      - plain: "Marking a line as removed but keeping it is a strike-through."
+        reveal:
+          term: strike-through
+          definition: "A soft delete sets a deleted_at flag instead of removing the row, so it can be restored or audited. Every query must filter it out, unique rules need care, and real erasure is still needed for privacy."
+      - plain: "The who-and-when stamps on every line are who-and-when stamps."
+        reveal:
+          term: who-and-when-stamps
+          definition: "Audit columns such as created_at, updated_at, created_by and a version record when and by whom a row changed. A full audit log is a separate append-only table."
+      - plain: "Tickets numbered 1, 2, 3 are counting tickets."
+        reveal:
+          term: counting-tickets
+          definition: "Auto-increment IDs are small, ordered and index-friendly. They are guessable and need one central counter, which is awkward across shards or regions."
+      - plain: "Tickets drawn at random are random tickets."
+        reveal:
+          term: random-tickets
+          definition: "UUID version 4 is 128 random bits. Anyone can make one without asking, and they are unguessable, but they are unordered, so inserts scatter across a B-tree index and keys are larger."
+      - plain: "Random tickets that begin with the time are time-ordered tickets."
+        reveal:
+          term: time-ordered-tickets
+          definition: "Time-sortable IDs such as UUIDv7 (RFC 9562), ULID and Snowflake IDs put a timestamp in the high bits and randomness or a counter after it. They are generated anywhere and still sort roughly by creation time."
+  - beat: play
+    type: sortIt
+    title: "Pick the ticket"
+    prompt: "Each situation suits one kind of ticket number. Sort them."
+    buckets: ["Counting tickets", "Random tickets (UUIDv4)", "Time-ordered tickets (UUIDv7)"]
+    items:
+      - { text: "A small admin tool with one database and one writer, where the smallest keys are wanted", bucket: "Counting tickets" }
+      - { text: "Public links where guessable numbers would reveal how many orders you have", bucket: "Random tickets (UUIDv4)" }
+      - { text: "Many servers create orders at once without asking the database, and new rows should land together at the end of the index", bucket: "Time-ordered tickets (UUIDv7)" }
+      - { text: "A feed sorted by creation, with no separate timestamp column wanted for the sort", bucket: "Time-ordered tickets (UUIDv7)" }
+      - { text: "Offline devices that create records and merge them with the server later, with no creation order needed", bucket: "Random tickets (UUIDv4)" }
+      - { text: "A single internal table with a very small index and the fastest sequential inserts", bucket: "Counting tickets" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A customer exercises their privacy right and asks the stand to erase their data. The stand says it is done, but the rows were only struck through with a deleted_at flag. Months later the same customer tries to sign up again with the same email, and is told it is already taken."
+    question: "What went wrong, and how should the stand handle it?"
+    options:
+      - text: "A strike-through hides data, but does not erase it. Use soft deletes for undo windows, then purge for real after the window or on an erasure request. Make uniqueness apply only to rows that are not struck through."
+        correct: true
+      - text: "Nothing is wrong. A flag is the same as deleting."
+        correct: false
+      - text: "Remove the unique rule on email, so duplicates are allowed."
+        correct: false
+    explanation: "Soft deletes protect against mistakes, but they are not erasure, and they leak into every query and unique rule. A partial unique index (unique where deleted_at is null) fixes sign-up. A scheduled purge, and a proper erasure path covering backups and copies, satisfies privacy duties."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Orders will live in a database split across many shards, with new orders created by many servers at once. Which kind of order ID?"
+    options:
+      - label: "Auto-increment numbers"
+        pros: ["Smallest and fastest to compare", "Easy to read in a support call"]
+        cons: ["One central counter, or clashes across shards", "Guessable, so it reveals volume and invites scraping"]
+      - label: "Time-ordered IDs (UUIDv7 or Snowflake style)"
+        pros: ["Created anywhere with no coordination, and still roughly sorted by time", "Inserts land near the end of the index, unlike random IDs"]
+        cons: ["Larger than a small integer: 16 bytes or 8 bytes with Snowflake", "Reveal approximate creation time, and clock problems can reorder IDs a little"]
+    bestOption: 1
+    explanation: "Across shards, coordination-free IDs win. Time-ordered ones keep index inserts friendly, which plain random UUIDs do not. Keep guessability in mind: authorize every request, whatever the ID looks like. We return to ID generation in the world of distributed systems."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Put time in the sort key, not as the only wing key. A time-only wing key makes a hot wing."
+      - "Strike-through (soft delete) allows undo, but it is not erasure. Stamp every line with who and when."
+      - "Counting tickets are small but central. Random tickets are scattered. Time-ordered tickets are made anywhere and still sort."
+    interviewCard:
+      question: "Auto-increment vs UUID vs time-sortable IDs, and how do you handle soft deletes and audit columns?"
+      answer: "Auto-increment is compact, ordered and index-friendly, but needs one counter, is guessable, and clashes when you shard or merge. UUIDv4 is 128 random bits, generated anywhere and unguessable, but the random order scatters inserts across a B-tree index, which hurts cache locality and write performance, and it takes 16 bytes. Time-sortable IDs such as UUIDv7, ULID or Snowflake put a timestamp in the high bits, so they are generated without coordination and sorted by time, which keeps inserts at the end of the index. They reveal approximate creation time and depend on clock quality. I use them for sharded or distributed tables. In time-based keys I put the timestamp in the sort key and avoid it as the only partition key, to avoid a hot partition. For soft deletes I add a deleted_at column, filter it in every query, use partial unique indexes, and purge for real after a retention period, because privacy law requires true erasure. Audit columns created_at, updated_at and created_by are standard, with a separate append-only audit table for who changed what."
+    sayItLikeAPro: "Time-ordered IDs when distributed, time in the sort key, soft deletes with a purge, and audit stamps on every row."
+    cliffhanger: "Every tool is on the workbench. Mayor Hale has a flyer to print, and she needs a very short link for a very long web address. Time to design a URL shortener."

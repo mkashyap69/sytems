@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "files-vs-databases",
+  "title": "Files versus databases",
+  "plainTitle": "The notebook and the ledger clerk",
+  "summary": "A database adds queries, durability, safe concurrent writes and enforced rules on top of plain storage. Files are fine for small, single-writer, read-whole data.",
+  "prerequisites": [
+    "database",
+    "persistence"
+  ],
+  "interviewNotes": "Four gifts of a database: queries through indexes, durability through a write-ahead log, concurrency through transactions and locks, integrity through constraints. Files still win for config, logs, single-writer tools, and large blobs, which belong in object storage with a pointer in the database. Cost: an extra system to operate, secure and back up, plus schema design.",
+  "depth": {
+    "plain": "A notebook is fine for ten orders a day. With a crowd, finding a page means reading them all, a power cut leaves half-written lines, two cooks overwrite each other, and nothing stops nonsense. A ledger clerk fixes all four.",
+    "builder": "A file stores bytes. A database stores records and gives you four things: fast queries (indexes), durability (a write-ahead log so committed writes survive a crash), concurrency (transactions and locks so two writers do not lose updates) and integrity (types, uniqueness and foreign keys). The price is another system to run, secure and back up, and a schema to design.",
+    "interview": "I frame it as four guarantees a file does not give: indexed queries, crash-safe commits, concurrent access under isolation, and constraints. Files remain right for config, logs, one-writer tools and big blobs. Rebuilding those guarantees on top of files by hand is how teams end up with a slow, corrupt, home-made database."
+  }
+}

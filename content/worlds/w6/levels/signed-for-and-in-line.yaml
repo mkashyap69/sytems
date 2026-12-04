@@ -1,0 +1,91 @@
+kind: level
+id: w6.signed-for-and-in-line
+order: 2
+world: w6
+chapter: delivery-promises
+title: "Signed for, and in line"
+plainTitle: "Acknowledgments, visibility timeouts, dedup and ordering"
+concepts: [acks-visibility-ordering]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A cook took a ticket and vanished for an hour. Was the job done? Should someone else do it?"
+      - speaker: Post Master
+        text: "That is what signed receipts and borrow windows are for. Let me show you how the rail knows."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "When a cook takes a ticket, it is not thrown away. It is only hidden from other cooks for a short window of time."
+      - plain: "If the cook finishes, the cook signs a receipt, and the ticket is torn up for good."
+      - plain: "If the window ends with no receipt, the ticket reappears on the rail and another cook picks it up. This is how a fainted cook is covered."
+      - plain: "The window must be longer than the job. If a job takes ninety seconds and the window is thirty, the ticket reappears while the first cook is still working, and two cooks do the same job."
+      - plain: "Some rails keep a seen list: if a ticket id was handled lately, the repeat is ignored. The list is kept for a limited time only."
+      - plain: "Order is another promise. A strict line hands out tickets in the order they came, but only inside one lane. A strict line across the whole town would be one cook, and slow."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The cook's note that a ticket is finished is a signed receipt."
+        reveal:
+          term: signed-receipt
+          definition: "An acknowledgment tells the broker a message was handled and can be removed. No ack means the broker will deliver it again."
+      - plain: "The time a ticket stays hidden while a cook works on it is the borrow window."
+        reveal:
+          term: borrow-window
+          definition: "A visibility timeout hides a message while a consumer holds it. If the consumer does not ack before it ends, the message reappears. Set it above the job's run time, and extend it for long jobs."
+      - plain: "The list of tickets already handled lately is the seen list."
+        reveal:
+          term: seen-list
+          definition: "Deduplication drops repeats by id inside a time window. A broker may do it for you, but the consumer still needs its own idempotent handling, because the window ends."
+      - plain: "Handing tickets out in the order they came is a strict line."
+        reveal:
+          term: strict-line
+          definition: "FIFO ordering is kept per queue or per partition key. It limits parallelism, so most systems order only what must be ordered, such as events of one order."
+  - beat: play
+    type: sequenceIt
+    title: "A ticket's borrowed hour"
+    prompt: "Put the life of one ticket on a rail with a borrow window in order, including the cook who faints."
+    steps:
+      - "A cook takes the ticket from the rail. The rail hides it and starts a thirty-second borrow window."
+      - "The cook starts the job, then faints before finishing."
+      - "Thirty seconds pass with no signed receipt."
+      - "The ticket reappears on the rail, and a second cook takes it and starts a new window."
+      - "The second cook finishes and signs a receipt."
+      - "The rail tears up the ticket for good."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Reports take 90 seconds, but the borrow window is 30. Each report ticket reappears while the first cook is still working, and a second cook starts it. Soon three cooks build the same report and the rail keeps refilling."
+    question: "What is the best fix?"
+    options:
+      - text: "Set the borrow window above the longest normal job, let cooks extend it while they work, and make the report job safe to repeat."
+        correct: true
+      - text: "Shorten the window to 5 seconds so stuck tickets return faster."
+        correct: false
+      - text: "Turn off signed receipts so tickets are never sent again."
+        correct: false
+    explanation: "A window shorter than the job guarantees duplicate work. Extending it with a heartbeat keeps long jobs safe, and a repeat-proof job covers the cases where a window still lapses. A shorter window makes it worse, and removing receipts means a failed ticket would never come back."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Order events for each customer must be handled in order. Orders for different customers do not matter. Which ordering?"
+    options:
+      - label: "One strict line for the whole town"
+        pros: ["Every event is handled in exact arrival order", "Simple to reason about"]
+        cons: ["One cook at a time, so throughput is capped at one consumer's speed", "One slow ticket delays everyone behind it"]
+      - label: "A strict line per customer"
+        pros: ["Different customers run in parallel, so it scales", "Each customer's events still stay in order"]
+        cons: ["No promise across customers", "Needs the right lane label, and a hot customer can still become a busy lane"]
+    bestOption: 1
+    explanation: "Global order costs parallelism. Almost every real need is order per key, such as per order or per account, and that is cheap. Ask what must be ordered, then order only that."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A cook borrows a ticket, then signs a receipt. No receipt in time means the ticket returns."
+      - "The borrow window must be longer than the job, with a heartbeat to extend it, and the job must be repeat-proof anyway."
+      - "Order only what must be ordered, per key, not across the whole town."
+    interviewCard:
+      question: "How do acknowledgments, visibility timeouts, deduplication and ordering work in a queue?"
+      answer: "A consumer receives a message and the broker hides it for a visibility timeout, such as 30 seconds in SQS by default. If the consumer acks, usually by deleting it, the message is gone. If the timeout lapses first, the message becomes visible again, which is how at-least-once recovers from crashes. I set the timeout above the p99 job duration, extend it with a heartbeat for long jobs, and make handlers idempotent, because a lapse still causes duplicates. Brokers can deduplicate by message id within a window, SQS FIFO uses 5 minutes, but a consumer-side idempotency table is the real guard. Ordering: a standard queue gives best-effort order, FIFO queues or partitions give order per group or key. Global ordering would serialize processing at one consumer, so I order per key, such as order id, and I accept that a retry of one message can delay the ones behind it in its group."
+    sayItLikeAPro: "Ack after the work, a visibility timeout above p99 with a heartbeat, idempotent handlers, ordering per key."
+    cliffhanger: "Tickets reappear when cooks faint. But what about a ticket no cook can ever finish? It would come back forever."

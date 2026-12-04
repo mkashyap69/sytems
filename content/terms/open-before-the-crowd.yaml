@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "open-before-the-crowd"
+"plain": "Open before the crowd"
+"real": "Predictive scaling"
+"oneLiner": "Forecast demand from history and add capacity ahead of time, useful for strong daily cycles."

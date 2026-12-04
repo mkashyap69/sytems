@@ -1,0 +1,99 @@
+kind: level
+id: w4.btree-or-lsm
+order: 3
+world: w4
+chapter: nosql-family
+title: "Shelves or notepad"
+plainTitle: "B-tree versus LSM tree storage engines, Bloom filters and amplification"
+concepts: [storage-engines, bloom-filters]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A fleet of 200,000 sensors reports to the warehouse every second. The ledger clerk spends all day running between shelves, rewriting one page at a time."
+      - speaker: Wren
+        text: "That is the old way: find the exact shelf and change it in place. There is a second way that writes everything at the end of a notepad and tidies later."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Shelves in place: to change a line, the clerk walks to its exact page, rewrites that page and notes it in the diary. Reads are easy, since everything has a fixed home."
+      - plain: "Writes jump around the warehouse, which is slow for the disk and wears out some drives."
+      - plain: "Notepad and booklets: every new line is jotted on a quick notepad on the counter, plus the diary, and nothing is searched for."
+      - plain: "When the notepad is full, the clerk sorts it and files it as a sealed booklet. Booklets are never edited, only added."
+      - plain: "To read, the clerk checks the notepad, then the newest booklet, then older ones. With many booklets that is slow, unless a quick checklist says 'definitely not in this one'."
+      - plain: "In the background a tidy-up clerk merges booklets, dropping old versions. It copies data again and again, but keeps reads from slowing down."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The notepad-and-booklets design is a notepad and booklets."
+        reveal:
+          term: notepad-and-booklets
+          definition: "A log-structured merge tree (LSM tree) buffers writes in memory, flushes them as immutable sorted files, and merges those files in the background. Used by RocksDB, LevelDB, Cassandra and HBase. A B-tree, used by PostgreSQL and MySQL InnoDB, updates pages in place."
+      - plain: "The quick notepad on the counter is the counter notepad."
+        reveal:
+          term: counter-notepad
+          definition: "The memtable is the in-memory sorted buffer where an LSM tree puts new writes. A write-ahead log on disk protects it from a crash."
+      - plain: "A sealed, sorted booklet is a sorted booklet."
+        reveal:
+          term: sorted-booklet
+          definition: "An SSTable (sorted string table) is an immutable, sorted file written when the memtable is flushed. It is never changed in place."
+      - plain: "Merging booklets and dropping old versions is booklet tidy-up."
+        reveal:
+          term: booklet-tidy-up
+          definition: "Compaction merges SSTables, discards overwritten and deleted entries, and keeps reads from checking too many files. It needs spare disk space and I/O while it runs."
+      - plain: "The checklist that says 'definitely not here' is a not-here checklist."
+        reveal:
+          term: not-here-checklist
+          definition: "A Bloom filter is a small bit array that answers 'definitely not present' or 'maybe present', with no false negatives and a tunable rate of false positives. LSM trees use one per SSTable to skip files."
+      - plain: "Data rewritten many times behind the scenes is extra copying."
+        reveal:
+          term: extra-copying
+          definition: "Write amplification is the bytes physically written for each byte the app writes. Read amplification is the places checked per read. Space amplification is disk used per byte of data. An LSM tree trades more write and space amplification for sequential writes."
+  - beat: play
+    type: sequenceIt
+    title: "How a notepad write is saved"
+    prompt: "Put the steps of an LSM tree write, and its later tidy-up, in order."
+    steps:
+      - "A new reading arrives. The clerk appends it to the diary on disk, so a crash cannot lose it."
+      - "The clerk adds it to the sorted notepad in memory, and tells the sensor 'got it'."
+      - "More readings arrive, and the notepad fills up."
+      - "The clerk freezes the notepad and writes it to disk as one sealed, sorted booklet."
+      - "The old diary pages for that notepad are no longer needed and are thrown away."
+      - "A background tidy-up merges several booklets into a bigger one, dropping old versions."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The warehouse disk is 92 percent full. Sensors keep writing, and the tidy-up clerk needs room to build merged booklets before it can throw the old ones away. The merge stalls, booklets pile up, reads slow down, and then the disk hits 100 percent and every write fails."
+    question: "What is the right response, and how could it have been prevented?"
+    options:
+      - text: "Free or add disk space and slow the writers while the tidy-up catches up. Prevent it by keeping 30 to 50 percent of the disk free, and alerting on disk use and the backlog of pending merges."
+        correct: true
+      - text: "Turn the tidy-up off, so it no longer needs space."
+        correct: false
+      - text: "Delete the diary files, since they are only a log."
+        correct: false
+    explanation: "Compaction temporarily needs room for both the old and the new files, and each merge rewrites data. A nearly full disk breaks the engine's own housekeeping. Without it, reads slow because many booklets must be checked. Deleting the diary risks losing data, and stopping compaction makes things worse. Capacity planning and alerts are the real fix."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "200,000 sensor readings arrive every second and are read rarely, mostly the latest few minutes per sensor. Which storage engine suits it?"
+    options:
+      - label: "B-tree engine (for example PostgreSQL, MySQL InnoDB)"
+        pros: ["Predictable reads, and strong support for transactions and secondary indexes", "No background merging and less spare disk needed"]
+        cons: ["Each write updates pages in place, which means random I/O", "Heavy write loads may need many machines sooner"]
+      - label: "LSM engine (for example Cassandra, RocksDB)"
+        pros: ["Writes are sequential appends, so very high write rates", "Compresses well, since sorted files are packed together"]
+        cons: ["Reads may check several files, and need Bloom filters and tuning", "Background compaction uses I/O and disk space"]
+    bestOption: 1
+    explanation: "A write-heavy, append-like load is the textbook LSM case. For read-heavy, update-in-place work with many indexes and transactions, a B-tree wins. Neither is better in general: LSM pays on reads and space, B-tree pays on writes."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A B-tree rewrites pages in place: steady reads, scattered writes. An LSM tree jots on a notepad, files sorted booklets, and merges them later: fast writes, busier reads."
+      - "A Bloom filter says 'definitely not here' so reads can skip booklets."
+      - "Merging copies data again, and needs spare disk, so leave headroom and watch it."
+    interviewCard:
+      question: "B-tree versus LSM tree: how do they differ and when do you pick each?"
+      answer: "A B-tree engine, used in PostgreSQL and InnoDB, keeps sorted pages and updates them in place, with a write-ahead log for safety. Reads take a few page lookups and are predictable, but each write touches random pages. An LSM tree writes to a log and an in-memory memtable, flushes sorted immutable SSTables, and merges them in the background through compaction. Writes are sequential, so write throughput is much higher, and the data compresses well. Reads may check the memtable and several SSTables, so each SSTable has a Bloom filter that skips files that surely lack the key. The cost is amplification: compaction rewrites data several times (write amplification), reads may touch many files (read amplification), and space can be 1.1 to 2 times the data, so I keep disk headroom of 30 to 50 percent. I choose LSM for write-heavy, append-like loads such as time series, messages or logs, and a B-tree for read-heavy transactional work."
+    sayItLikeAPro: "B-tree for read-heavy and transactional, LSM for write-heavy, and I watch compaction, amplification and disk headroom."
+    cliffhanger: "The cabinets are all different shapes. So how does a team decide which one to pick, without arguing about it for a month?"

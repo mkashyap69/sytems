@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "split-by-rows"
+"plain": "Split by rows"
+"real": "Horizontal sharding"
+"oneLiner": "Each shard holds a subset of rows with the same schema, picked by a shard key. Scales storage and write throughput."

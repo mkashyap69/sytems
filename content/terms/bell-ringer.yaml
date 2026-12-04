@@ -1,0 +1,5 @@
+kind: term
+id: bell-ringer
+plain: "Bell ringer"
+real: "Leader-elected scheduler"
+oneLiner: "One instance is chosen to run the schedule. If it crashes, another takes over, so every tick happens once and not zero times."

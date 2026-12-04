@@ -1,0 +1,5 @@
+kind: term
+id: outbox-tray
+plain: "Outbox tray"
+real: "Transactional outbox"
+oneLiner: "The message is saved in a table in the same database transaction as the business change. A separate step then publishes it, so both happen or neither does."

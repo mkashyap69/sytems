@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "partitioning-vs-sharding"
+"title": "Vertical partitioning and horizontal sharding"
+"plainTitle": "Splitting the ledger by column or by row"
+"summary": "Vertical partitioning splits a table by columns or by feature. Horizontal sharding splits the rows across several databases."
+"prerequisites":
+  - "leader-follower-replication"
+  - "scale-cube"
+"interviewNotes": "Vertical: move groups of columns (big blobs, rarely used fields) or whole features (users, orders, photos) to separate tables or databases; reduces row width and isolates workloads, but each part is still one machine. Horizontal sharding: each shard holds a subset of rows with the same schema, chosen by a shard key; scales storage and write throughput by adding shards. Cost: queries and transactions that span shards, uneven load, operational complexity, resharding. Do it only when a single primary with replicas, caching and indexing cannot keep up with the writes or the data size. Partitioning inside one database (for example Postgres table partitions by date) is a related but different tool."
+"depth":
+  "plain": "One huge ledger is too heavy. Cut it by columns, keeping the photo notes in one book and the account details in another. Or cut it by rows, so customers A to H are in wing one and I to Z in wing two. Row-cutting is what scales writes."
+  "builder": "Vertical partitioning splits data by kind: user details in one database, photos in another. Each part is smaller and can be scaled by itself. Horizontal sharding splits one big table across several databases, each holding a share of the rows, picked by a key such as the user id. Sharding lets writes and storage grow beyond one machine, but queries across all shards become harder."
+  "interview": "I exhaust the cheaper options first: indexing, caching, read replicas, vertical partitioning by feature, and archiving old data. Sharding becomes necessary when the write rate exceeds one primary, often a few thousand to tens of thousands of writes per second, or the data no longer fits on a machine, typically several terabytes. Once there, I choose the shard key with care, accept the loss of cross-shard joins and transactions, and build tooling for resharding from the start. Each shard is itself replicated, so the system is shards times replicas, and failure handling happens per shard."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "wing-key"
+"plain": "Wing key"
+"real": "Shard key"
+"oneLiner": "The field used to decide which shard holds a record. A good key spreads load evenly, appears in most queries and rarely changes."

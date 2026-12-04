@@ -1,0 +1,132 @@
+kind: level
+id: w4.read-the-plan
+order: 3
+world: w4
+chapter: finding-things-fast
+title: "Read the plan"
+plainTitle: "What indexes cost, query plans and full scans under load"
+concepts: [index-costs, query-plans]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Since I added every index, saving an order is slow. And on Friday lunch, the whole stand froze on one lookup."
+      - speaker: Wren
+        text: "Two lessons in one. Indexes make reads fast and writes heavier. And you can ask the clerk how it plans to answer before it does the work."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every new order must also be filed in every index, like updating each index at the back of ten books. More indexes, more filing."
+      - plain: "Indexes take shelf space too, sometimes as much as the pages they point to."
+      - plain: "Before running a question, you can ask the clerk: 'How will you do this?' The clerk shows a plan, step by step."
+      - plain: "The plan says either 'I will read every page' or 'I will use this signpost list'. It also guesses how many lines each step returns."
+      - plain: "If the plan says 'read every page' on a big page, a missing index is the usual cause."
+      - plain: "So the habit is simple: ask for the plan, add the one index that fits the hot question, and remove indexes that nobody uses."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The clerk's step-by-step answer to 'how will you do this?' is the clerk's plan."
+        reveal:
+          term: clerks-plan
+          definition: "A query plan shows how the database will run a query: which indexes it uses, the join method, and estimated rows and cost. EXPLAIN shows it, and EXPLAIN ANALYZE also runs it and shows real timings."
+      - plain: "The extra filing every index causes on each write is index upkeep."
+        reveal:
+          term: index-upkeep
+          definition: "Every index must be updated on each insert, update and delete of its columns, and takes disk and memory. Typical advice is to index for real queries and drop unused indexes."
+      - plain: "Reading every page when an index would do is the missing-index trap."
+        reveal:
+          term: missing-index-trap
+          definition: "A query that needs one row but scans a whole large table (Seq Scan in the plan). It is fine in testing and fails under production data and load."
+  - beat: play
+    type: configPuzzle
+    title: "Choose how the Storeroom looks things up"
+    prompt: "Lunch brings 500 lookups and 100 new orders a second. Keep p99 under 250 ms and errors under 5 percent. Compare: no index, one fitting index, or an index on every column."
+    graph:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 2000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 120 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    controls:
+      - id: lookup-method
+        plainLabel: "How the Storeroom finds a line"
+        label: "Indexing strategy (capacity in requests per second)"
+        target: { node: storeroom, setting: capacityRps }
+        values:
+          - { label: "No index: read every page (about 120 per second)", value: 120 }
+          - { label: "Index on every column (about 450 per second, writes drag)", value: 450 }
+          - { label: "One index that fits the lookups (about 1,200 per second)", value: 1200 }
+        start: 120
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.05 }
+    scenario: { readRps: 500, writeRps: 100, curve: steady, durationSec: 24 }
+    reference:
+      - { control: lookup-method, value: 1200 }
+    hints:
+      - "The plan said 'read every page'. That is what holds the Storeroom to 120 a second."
+      - "Indexing everything does help the reads, but each write must update every index, so capacity ends up lower than one well-chosen index."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Friday 12:10. A new 'find order by email' screen goes live. Email has no index, and the Orders table has 20 million rows. Each lookup scans for three seconds. Within a minute, every connection to the database is busy, and even the menu page times out."
+    question: "What should the on-call cook do first, and what fixes the root cause?"
+    options:
+      - text: "Look at the plan with EXPLAIN, see the full scan, and add an index on email, built without blocking writes (CREATE INDEX CONCURRENTLY in PostgreSQL)."
+        correct: true
+      - text: "Raise the timeout to 30 seconds so the lookups have time to finish."
+        correct: false
+      - text: "Add ten more Kitchens, so there are more places to send the slow lookup."
+        correct: false
+    explanation: "More Kitchens or longer timeouts only pile more slow scans on the same database. The cure is to read the plan, find the full scan, and add the index. Build it online so writes keep flowing, and test queries against production-sized data before release."
+  - beat: choose
+    type: estimationSprint
+    title: "Price the index"
+    scenario: "The Orders table has 100 million rows of about 200 bytes. You are asked to add 5 indexes."
+    prompt: "Estimate the shelf space and the write work. Rough is fine."
+    givens:
+      - { label: "Rows", value: "100 million" }
+      - { label: "Row size", value: "about 200 bytes" }
+      - { label: "Index entry (key plus pointer)", value: "about 24 bytes, ignoring tree overhead" }
+    quantities:
+      - id: table-size
+        label: "Table size"
+        plainLabel: "Shelf space the ledger pages use"
+        unit: "GB"
+        answer: 20
+        accepted: { min: 10, max: 40 }
+        steps:
+          - "100 million rows times 200 bytes is 20 billion bytes, which is 20 GB."
+      - id: one-index-size
+        label: "Size of one index"
+        plainLabel: "Shelf space for one index"
+        unit: "GB"
+        answer: 3
+        accepted: { min: 1.5, max: 6 }
+        steps:
+          - "100 million entries times about 24 bytes is 2.4 GB."
+          - "Tree overhead adds some, so about 3 GB is a fair guess."
+      - id: writes-per-insert
+        label: "Writes per new row"
+        plainLabel: "Places a single new order must be written"
+        unit: "writes"
+        answer: 6
+        accepted: { min: 5, max: 8 }
+        steps:
+          - "One write to the table, and one to each of the 5 indexes."
+          - "So a new order costs about 6 writes, which is why unused indexes should go."
+    rememberThis: "Each index adds roughly one extra write per change and a share of the table's size in space."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Indexes speed up reads and slow down writes, and cost space. Index for real questions, and drop unused ones."
+      - "Ask the clerk for the plan before guessing. 'Read every page' on a big table is the missing-index trap."
+      - "Fix a slow query by reading the plan and adding the one right index, not by adding Kitchens."
+    interviewCard:
+      question: "When does an index hurt, and how do you diagnose a slow query?"
+      answer: "Every index must be maintained on each insert, update of its columns and delete, so five indexes mean about six writes per row, plus extra disk, memory and vacuum or compaction work. A table with 100 million 200-byte rows is about 20 GB, and each index on a narrow column adds a few GB. Too many indexes slow writes, and low-selectivity ones may never be used. To diagnose a slow query I run EXPLAIN ANALYZE, and look for a sequential scan on a large table, a big gap between estimated and actual rows, an expensive sort, or an index that is not used. I add the narrowest index that matches the filter and sort, create it concurrently so writes are not blocked, then re-check the plan and the write latency. I also review unused indexes in the statistics views and drop them."
+    sayItLikeAPro: "Read the plan first, add the one index that fits, and count the write cost of every index."
+    cliffhanger: "Reads are fast again. Then the power blips while Pip is moving five lemons from stock into an order, and the stock goes down but the order never appears."

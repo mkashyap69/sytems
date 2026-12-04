@@ -1,0 +1,208 @@
+"kind": "level"
+"id": "w5.sick-kitchens-and-two-hosts"
+"order": 2
+"world": "w5"
+"chapter": "traffic-cop"
+"title": "Sick Kitchens and two Hosts"
+"plainTitle": "Health checks, sticky guests and what if the Host is gone"
+"concepts":
+  - "lb-health-draining"
+  - "sticky-sessions"
+  - "load-balancer-redundancy"
+  - "global-load-balancing"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "Kitchen B went dark at lunchtime. The Host kept sending guests to it for five whole minutes. Half our orders vanished."
+      - "speaker": "Wren"
+        "text": "A Host who cannot tell a closed Kitchen from an open one is worse than no Host. And a single Host is itself a thing that can fall over."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Every few seconds the Host knocks on each Kitchen's door. If there is no answer three times, he stops sending guests there. When it answers again, he takes it back."
+      - "plain": "A shallow knock asks: are you there? A deep knock asks: can you also reach the Storeroom and the Warehouse? Deep knocks find more problems, but one Storeroom hiccup can mark every Kitchen sick at once."
+      - "plain": "When a Kitchen is to close for the night, the Host stops sending new guests but lets it finish the plates already cooking. That is letting them finish."
+      - "plain": "Some Kitchens remember your table. The Host then sends you back to that one every time. That works, but one Kitchen gets all the regulars, and if it closes you lose your order."
+      - "plain": "And what if the Host is sick? Put two Hosts at two gates. Guests may use either, and if one is gone, the other still works."
+      - "plain": "Even two gates in one street burn down together. So build them in different streets, which we call zones."
+      - "plain": "For several cities, hand out a map. Ask for the shop and you are pointed to the nearest open branch. If a branch closes, the map is updated."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Knocking on each Kitchen's door to see if it is awake is a regular knock."
+        "reveal":
+          "term": "knock-on-the-door"
+          "definition": "A small request the balancer sends to each server, such as GET /healthz. After a few failures the server is taken out of rotation, and after a few successes it returns."
+      - "plain": "Closing a Kitchen only after its plates are finished is letting them finish."
+        "reveal":
+          "term": "let-them-finish"
+          "definition": "A server being removed gets no new requests but keeps serving the ones in progress until they end or a timeout passes."
+      - "plain": "Always sending a guest back to the same Kitchen is a favourite Kitchen."
+        "reveal":
+          "term": "favourite-kitchen"
+          "definition": "The balancer sends a user to the same server every time, usually by cookie or IP hash. It hides state that should be shared and makes load uneven."
+      - "plain": "Two Hosts at two gates in two streets are a spare Host."
+        "reveal":
+          "term": "spare-host"
+          "definition": "At least two balancers in different zones, either active-active or with a standby that takes over a shared address, so the balancer is not a single point of failure."
+      - "plain": "The map that points you to the nearest branch is a nearest-city map."
+        "reveal":
+          "term": "nearest-city-map"
+          "definition": "A DNS service that answers differently by where the asker is, so users get the address of a nearby region. Failover is slowed by DNS caching."
+      - "plain": "Many branches sharing one phone number, with the nearest one answering, is one number for every city."
+        "reveal":
+          "term": "one-number-every-city"
+          "definition": "Many sites announce the same IP address, and the network sends each user to the nearest. Fails over in seconds when a site stops announcing."
+  - "beat": "play"
+    "type": "build"
+    "title": "A spare Host in another street"
+    "prompt": "The street where Host gate A and Kitchen A stand loses power at second 8 for 10 seconds. Right now that stops everything. Add a second Host gate in the other street so guests can still get in."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "gate-a", "kind": "loadBalancer", "plainName": "Host gate A", "realName": "Load balancer", "zone": "us-east-a" }
+        - { "id": "kitchen-a", "kind": "server", "plainName": "Kitchen A", "realName": "App server", "zone": "us-east-a", "capacityRps": 600 }
+        - { "id": "kitchen-b", "kind": "server", "plainName": "Kitchen B", "realName": "App server", "zone": "us-east-b", "capacityRps": 600 }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 1500 }
+      "edges":
+        - { "from": "customers", "to": "gate-a" }
+        - { "from": "gate-a", "to": "kitchen-a" }
+        - { "from": "gate-a", "to": "kitchen-b" }
+        - { "from": "kitchen-a", "to": "storeroom" }
+        - { "from": "kitchen-b", "to": "storeroom" }
+    "palette":
+      - "loadBalancer"
+    "goals":
+      - { "survives": { "eventType": "zoneOutage" } }
+      - { "availability": { "min": 0.95 } }
+    "scenario":
+      "readRps": 450
+      "writeRps": 50
+      "curve": "steady"
+      "durationSec": 24
+      "events":
+        - "atSec": 8
+          "type": "zoneOutage"
+          "zone": "us-east-a"
+          "durationSec": 10
+    "solution":
+      "nodes":
+        - { "id": "gate-b", "kind": "loadBalancer", "plainName": "Host gate B", "realName": "Load balancer", "zone": "us-east-b" }
+      "edges":
+        - { "from": "customers", "to": "gate-b" }
+        - { "from": "gate-b", "to": "kitchen-a" }
+        - { "from": "gate-b", "to": "kitchen-b" }
+    "hints":
+      - "Put the new Host gate in the other street, zone us-east-b."
+      - "Guests can reach either gate, and each gate can reach both Kitchens."
+  - "beat": "breakIt"
+    "type": "spotTheFlaw"
+    "title": "Vex's front door"
+    "prompt": "Vex says: 'My gate settings are safe and tidy.' Tap the settings that will hurt on a bad day."
+    "vexSays": "Everything is checked, drained and sticky. What could go wrong?"
+    "settings":
+      - "id": "check-timing"
+        "label": "How often the Host knocks, and when a Kitchen counts as sick"
+        "value": "Every 60 seconds, sick after 5 misses"
+      - "id": "check-depth"
+        "label": "What the knock asks"
+        "value": "Can you reach the Storeroom, the Warehouse and the payment partner?"
+      - "id": "removal"
+        "label": "When a Kitchen is removed for a deploy"
+        "value": "Stopped at once; open orders are cut off"
+      - "id": "session-home"
+        "label": "Where logins are remembered"
+        "value": "In each Kitchen's own memory, with the Host sending users back to the same one"
+      - "id": "ejection-cap"
+        "label": "How many Kitchens the Host may mark sick at once"
+        "value": "At most half"
+      - "id": "slow-start"
+        "label": "How a new Kitchen joins"
+        "value": "Gets a growing share of guests over 60 seconds"
+      - "id": "dns-ttl"
+        "label": "Cache time of the nearest-city map"
+        "value": "24 hours"
+    "flaws":
+      - "id": "slow-detection"
+        "kind": "other"
+        "target":
+          "setting": "check-timing"
+        "plain": "A dead Kitchen keeps getting guests for about five minutes."
+        "real": "Health check interval and threshold too slow"
+        "explanation": "60 seconds times 5 misses leaves a long stretch where customers see errors."
+        "fix": "Knock every 5 to 10 seconds, eject after 2 or 3 misses, and add passive checks that watch real errors."
+      - "id": "deep-knock"
+        "kind": "other"
+        "target":
+          "setting": "check-depth"
+        "plain": "One slow partner marks every Kitchen sick, and nobody gets in."
+        "real": "Deep health check causes a cascading outage"
+        "explanation": "A shared dependency failing makes every instance fail its check at once, so the pool empties."
+        "fix": "Use a shallow liveness check for rotation, a separate readiness check for startup, and alert on dependencies instead."
+      - "id": "hard-removal"
+        "kind": "other"
+        "target":
+          "setting": "removal"
+        "plain": "Every deploy cuts some guests off in the middle of an order."
+        "real": "No connection draining"
+        "explanation": "In-flight requests are dropped when the instance stops."
+        "fix": "Stop new requests, wait for open ones to finish up to a timeout slightly above the longest normal request, then stop."
+      - "id": "memory-sessions"
+        "kind": "other"
+        "target":
+          "setting": "session-home"
+        "plain": "If that Kitchen closes, its guests lose their logins, and its regulars overload it."
+        "real": "Sticky sessions hiding server state"
+        "explanation": "Affinity makes load uneven and turns a crash into lost sessions."
+        "fix": "Keep sessions in a shared store such as Redis or in a signed token, and drop the stickiness."
+      - "id": "long-map-cache"
+        "kind": "staleReads"
+        "target":
+          "setting": "dns-ttl"
+        "plain": "If a city closes, guests keep being pointed there for up to a day."
+        "real": "DNS TTL too long for failover"
+        "explanation": "Resolvers keep the old address until the TTL ends, and some keep it longer."
+        "fix": "Use a TTL of 30 to 60 seconds for failover-sensitive names, and anycast for the edge where seconds matter."
+    "decoys":
+      - "target":
+          "setting": "ejection-cap"
+        "explanation": "Fine. Capping ejection stops a faulty check from emptying the pool. It is called a panic threshold."
+      - "target":
+          "setting": "slow-start"
+        "explanation": "Fine. Slow start lets a new Kitchen warm its caches before taking a full share."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "Your login service keeps each user's session in its own memory, and users are getting logged out when Kitchens restart. You can add sticky routing, or move sessions into a shared notebook (Redis). Which is better for ordinary web traffic?"
+    "options":
+      - "label": "Move sessions to a shared notebook"
+        "pros":
+          - "Any Kitchen serves anyone, so load is even"
+          - "A Kitchen crash loses nobody's login"
+          - "Autoscaling and deploys stop hurting users"
+        "cons":
+          - "Every request pays an extra lookup, about 1 ms"
+          - "The shared store becomes something to scale and protect"
+      - "label": "Keep sessions in memory with sticky routing"
+        "pros":
+          - "No extra store and no extra lookup"
+          - "Easy to turn on at the Host"
+        "cons":
+          - "Uneven load, as regulars pile on one Kitchen"
+          - "A crash or deploy logs users out"
+          - "New Kitchens sit idle while old ones are swamped"
+    "bestOption": 0
+    "explanation": "For ordinary HTTP, shared state wins: it makes Kitchens interchangeable, which is what scaling out needs. Stickiness is fine for truly long-lived things, such as a WebSocket connection or an in-memory game room, keyed on the connection or room, with the real data kept elsewhere."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "The Host must knock on doors, skip sick Kitchens, and let closing Kitchens finish their plates."
+      - "Avoid favourite Kitchens. Share the notebook instead, so any Kitchen can serve anyone."
+      - "The Host can fail too, so use two in different zones, and a map that points to the nearest open city."
+    "interviewCard":
+      "question": "How do you make a load balancer tier highly available, and what are health checks and sticky sessions?"
+      "answer": "Run at least two balancers in different zones, either active-active behind multiple DNS records or anycast, or active-passive with a shared virtual IP that fails over in seconds, and size each so it can carry the load if its partner dies, about 50 percent utilisation each. Managed balancers do this across zones for you. Health checks: a shallow liveness probe every 5 to 10 seconds ejecting after 2 or 3 misses, plus passive outlier detection on real errors, and a separate readiness check for warm-up. Deep checks of dependencies can cascade and empty the pool, so I avoid using them for rotation. Connection draining with a timeout above the longest normal request makes rolling deploys invisible, and slow start protects a cold instance. Sticky sessions send a user to one server by cookie or IP hash; they cause uneven load and lost sessions on a crash, so I move sessions to Redis or a signed token and keep stickiness for WebSockets or in-memory rooms. For multi-region, GeoDNS or latency routing with health checks, bounded by TTL, and anycast for the edge."
+    "sayItLikeAPro": "Two Hosts in two zones, shallow knocks every few seconds, drain before removing, and share the notebook instead of sticking."
+    "cliffhanger": "Now Kitchens and Hosts share the load. But the Storeroom is still one room, and every guest asks it the same questions again and again. Time to put a shelf of ready answers near the door."

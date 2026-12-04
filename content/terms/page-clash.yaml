@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "page-clash"
+"plain": "Page clash"
+"real": "Write conflict"
+"oneLiner": "The same record is changed on two leaders before they see each other's change. Settle by last-write-wins, merge rules, version vectors, CRDTs, or avoid it with a home region per record."

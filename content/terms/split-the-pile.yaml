@@ -1,0 +1,5 @@
+kind: term
+id: split-the-pile
+plain: "Split the pile"
+real: "Fan-out"
+oneLiner: "One big job is cut into many small jobs that run in parallel across the crew."

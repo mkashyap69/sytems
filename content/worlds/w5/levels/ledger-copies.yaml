@@ -1,0 +1,132 @@
+"kind": "level"
+"id": "w5.ledger-copies"
+"order": 1
+"world": "w5"
+"chapter": "copies-of-the-ledger"
+"title": "Copies of the ledger"
+"plainTitle": "A head ledger and branch copies for readers"
+"concepts":
+  - "leader-follower-replication"
+  - "sync-async-replication"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The shelf and the kiosks help, but every new guest still asks the Storeroom something that is not on any shelf. One ledger, one pair of hands, and a line out the door."
+      - "speaker": "Wren"
+        "text": "Nine out of ten visitors only read the ledger. They do not write in it. So give the readers their own copies, and let only one person write."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The head librarian keeps the master ledger. Every change is written there first."
+      - "plain": "Each change is also copied, line by line, to branch ledgers. Guests who only want to read go to a branch."
+      - "plain": "Ten branches can serve ten times the readers. But every new entry still goes through one librarian, so writing does not get faster."
+      - "plain": "Now a question. When the head librarian writes an entry, does she wait until a branch confirms the copy before saying done?"
+      - "plain": "If she waits for every branch, nothing is ever lost, but every save is slow, and one closed branch freezes saving."
+      - "plain": "If she does not wait, saving is quick, but if she collapses, the last few entries may exist nowhere else."
+      - "plain": "Middle way: wait for one branch to confirm, and let the rest catch up. That is often the best deal."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The head librarian who takes every write is the head ledger."
+        "reveal":
+          "term": "head-ledger"
+          "definition": "The database node that accepts all writes and sends its changes to followers."
+      - "plain": "The branch ledgers that answer readers are ledger copies."
+        "reveal":
+          "term": "ledger-copy"
+          "definition": "A copy of the database that answers reads, taking load off the main one."
+      - "plain": "Waiting for the branch to confirm before saying done is wait for the copy."
+        "reveal":
+          "term": "wait-for-the-copy"
+          "definition": "The leader acknowledges a write only after a follower has it. No loss on leader failure, but slower writes, and a dead follower can block them."
+      - "plain": "Saying done at once and sending copies afterwards is do not wait."
+        "reveal":
+          "term": "dont-wait"
+          "definition": "The leader commits and acknowledges immediately, then ships changes. Fast and always available, but recent writes can be lost if the leader fails."
+      - "plain": "Waiting for just one branch to confirm is wait for one."
+        "reveal":
+          "term": "wait-for-one"
+          "definition": "The leader waits for at least one follower, so a second copy exists without waiting for them all."
+  - "beat": "play"
+    "type": "build"
+    "title": "Open branch ledgers"
+    "prompt": "Customers send 1,100 reads and 60 writes a second, but the Storeroom answers only 500. Open three branch ledgers (read replicas) behind it, so reads are spread out. Keep stale reads under 10 percent."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 3000 }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom (head ledger)", "realName": "Database (leader)", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "kitchen" }
+        - { "from": "kitchen", "to": "storeroom" }
+    "palette":
+      - "readReplica"
+    "goals":
+      - { "p99LatencyMs": { "max": 300 } }
+      - { "errorRate": { "max": 0.02 } }
+      - { "staleReadRate": { "max": 0.1 } }
+      - { "readPathIncludes": { "kind": "readReplica" } }
+    "scenario":
+      "readRps": 1100
+      "writeRps": 60
+      "curve": "steady"
+      "durationSec": 24
+    "solution":
+      "nodes":
+        - { "id": "branch-1", "kind": "readReplica", "plainName": "Branch ledger 1", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
+        - { "id": "branch-2", "kind": "readReplica", "plainName": "Branch ledger 2", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
+        - { "id": "branch-3", "kind": "readReplica", "plainName": "Branch ledger 3", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
+      "edges":
+        - { "from": "storeroom", "to": "branch-1" }
+        - { "from": "storeroom", "to": "branch-2" }
+        - { "from": "storeroom", "to": "branch-3" }
+    "hints":
+      - "Branch ledgers hang off the head ledger. Each one receives its changes."
+      - "Reads are shared over the head ledger and its branches, while writes still go only to the head ledger."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Two seconds gone"
+    "event": "The head ledger uses 'do not wait'. It confirms a guest's new order, then crashes before sending the last two seconds of entries to the branches. A branch is promoted as the new head."
+    "question": "What happened to those orders, and what would have prevented it?"
+    "options":
+      - "text": "They are gone: the new head never received them. Waiting for one branch (semi-sync) before confirming would have kept a second copy."
+        "correct": true
+      - "text": "Nothing was lost, because branch ledgers always have every entry the moment it is written."
+        "correct": false
+      - "text": "They are saved in the old head's ledger, so they are safe and visible to guests."
+        "correct": false
+    "explanation": "With asynchronous replication the leader may acknowledge writes that no follower has yet. After a failover those writes are lost, or stuck on the old leader. This window is the recovery point. For money, orders or anything that must not vanish, wait for at least one follower, in another zone, before acknowledging. Within a region that costs about 1 to 2 ms per write."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "An orders table takes 300 writes a second and must not lose any confirmed order. A second zone is 1 ms away. How should the head ledger confirm writes?"
+    "options":
+      - "label": "Wait for one branch in another zone"
+        "pros":
+          - "A second copy exists before the guest hears done"
+          - "A slow or dead branch does not block writes, because another can confirm"
+        "cons":
+          - "Each write pays about 1 to 2 ms more"
+          - "Needs at least two branches"
+      - "label": "Do not wait"
+        "pros":
+          - "Fastest writes"
+          - "A dead branch never blocks anything"
+        "cons":
+          - "A leader crash can lose the last seconds of orders"
+          - "Customers may be told done for an order that is gone"
+    "bestOption": 0
+    "explanation": "When losing a confirmed write is unacceptable, pay the small cost of waiting for one other copy. Waiting for every follower is rarely worth it, since the slowest follower sets the pace and one failure halts writes. For read-scaling copies of data that can be rebuilt, asynchronous is the usual choice."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Branch ledgers (read replicas) multiply readers. Writes still pass through one head ledger."
+      - "Do not wait is fast but can lose the last entries. Waiting for every copy is safe but slow and fragile."
+      - "Waiting for one is the common middle path for data you cannot lose."
+    "interviewCard":
+      "question": "Explain leader-follower replication and synchronous versus asynchronous replication."
+      "answer": "One leader accepts every write, records it in a log, and followers replay the log and serve reads. It scales reads roughly with the number of replicas, which suits workloads that are 90 to 99 percent reads, but writes do not scale because every follower applies every write. Replicas also provide backups, analytics isolation and a failover target. Asynchronous replication acknowledges after the local commit: lowest latency, leader stays available if followers are down, but a leader crash can lose the lag window of acknowledged writes. Synchronous replication waits for follower acknowledgement: no loss, but each write pays the follower round trip and a dead follower can block writes. Semi-synchronous waits for at least one of several followers, adding about 1 to 2 ms within a region while keeping a second copy, which is my choice for orders and payments. Across regions, synchronous costs tens to a hundred milliseconds per write."
+    "sayItLikeAPro": "Replicas scale reads, not writes, and I wait for one copy when I cannot afford to lose a write."
+    "cliffhanger": "Branch ledgers are always a little behind. What does a guest see when they write an entry and run to a branch right away?"

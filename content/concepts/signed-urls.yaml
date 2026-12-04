@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "signed-urls"
+"title": "Signed URLs"
+"plainTitle": "A kiosk ticket that expires"
+"summary": "A signed URL carries a signature and an expiry time, so a private file can be fetched through the CDN or storage by anyone holding that link, for a short while."
+"prerequisites":
+  - "cdn-cache-keys-ttl"
+"interviewNotes": "The server signs the path, expiry and optionally IP or user with a secret (HMAC) or a private key. The CDN or object store verifies the signature without a database call. Use for private media, paid downloads and uploads. Keep expiry short (minutes), include only what is needed, rotate keys, and make sure the signature is part of access control but not of the cache key if you want the CDN to cache the object. Signed cookies cover many files at once, such as a video's segments. Links can be shared during their lifetime, so they are not a replacement for authentication of the person."
+"depth":
+  "plain": "A private photo sits in a locked kiosk. The kitchen hands you a ticket stamped with an expiry time. Show the ticket to the kiosk and it opens, with no need to ask the kitchen again. After the time passes, the ticket is useless."
+  "builder": "A signed URL is a normal web address with extra pieces on the end: an expiry time and a signature made with a secret key. The CDN or storage checks the signature itself, so it does not have to ask your servers. That lets you keep files private while still serving them fast. Anyone with the link can use it until it expires, so links should be short-lived."
+  "interview": "I use signed URLs so private or paid content still benefits from the CDN and object store while access control stays with me: my API authorizes the user, then returns a link valid for 5 to 15 minutes. The signature covers path and expiry, and the CDN is configured to ignore signature parameters in its cache key so one cached object serves many signed links, otherwise the hit ratio collapses. Uploads use the same idea, a presigned PUT with a size and content-type limit. Risks are link sharing and leaked logs, so I keep lifetimes short, rotate keys on a schedule, and use signed cookies when one page needs hundreds of files."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "shortest-line-rule"
+"plain": "Shortest line"
+"real": "Least connections"
+"oneLiner": "Send each new request to the server with the fewest unfinished requests. Handles uneven request lengths well."

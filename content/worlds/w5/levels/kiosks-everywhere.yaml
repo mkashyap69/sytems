@@ -1,0 +1,127 @@
+"kind": "level"
+"id": "w5.kiosks-everywhere"
+"order": 1
+"world": "w5"
+"chapter": "branches-everywhere"
+"title": "Kiosks everywhere"
+"plainTitle": "Copies of popular things in every district"
+"concepts":
+  - "cdn-edge-basics"
+  - "cdn-cache-keys-ttl"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The famous baker's fans live in forty countries. The menu photo takes a second and a half to reach them, because every request travels all the way to our one Kitchen."
+      - "speaker": "Wren"
+        "text": "Light is only so fast. A request across an ocean takes 100 to 200 ms before the Kitchen even starts. We cannot move the ocean, so we move the copy."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Put small kiosks in every district, near the guests. A kiosk holds copies of things that look the same to everyone, such as photos, menus and stylesheets."
+      - "plain": "When a guest asks, the nearest kiosk answers in a few milliseconds. The Kitchen never hears about it."
+      - "plain": "How does a kiosk get its copies? Usually the first guest asks, the kiosk fetches from the Kitchen, and keeps a copy. That is a pull kiosk. The first guest in each district waits a little."
+      - "plain": "Or you stock the kiosks yourself ahead of time with a big delivery. That is a push kiosk. Best for huge things you know everyone will want."
+      - "plain": "A kiosk must decide which orders count as the same jar. If the order slip has a tracking tag that differs for every guest, no two slips look alike and the kiosk never finds a copy."
+      - "plain": "So you tell the kiosk which parts of the slip matter, and ignore the rest."
+      - "plain": "And each copy gets a shelf life. A photo with a fingerprint in its name never changes, so it can sit for a year. A home page might last one minute."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The small shops near the guests are street kiosks."
+        "reveal":
+          "term": "street-kiosks"
+          "definition": "Servers in many places near users that cache and serve content, cutting round trips from around 150 ms to 10 to 30 ms."
+      - "plain": "A kiosk that fetches a copy when first asked is a fetch-on-first-ask kiosk."
+        "reveal":
+          "term": "fetch-on-first-ask"
+          "definition": "The edge fetches from the origin on a miss and caches the result. No upload step, but the first request per edge is slower."
+      - "plain": "A kiosk stocked ahead of time is a pre-stocked kiosk."
+        "reveal":
+          "term": "pre-stocked-kiosk"
+          "definition": "You upload content to the CDN in advance. Good for large, known, rarely changing files, but you manage uploads and cleanup."
+      - "plain": "The part of the order slip that decides which jar is wanted is the slip fingerprint."
+        "reveal":
+          "term": "slip-fingerprint"
+          "definition": "The parts of a request, such as host, path and chosen query parameters, that identify an object. Extra varying parts split the cache and cut the hit ratio."
+      - "plain": "How long the kiosk may hand out a copy is the shelf-life stamp."
+        "reveal":
+          "term": "shelf-life-stamp"
+          "definition": "How long an answer may be remembered before it must be looked up again."
+  - "beat": "play"
+    "type": "build"
+    "title": "Open a kiosk"
+    "prompt": "Customers send 1,900 requests a second for menus and photos. Most of it looks the same for everyone. One Kitchen cooks only 1,000 a second. Put a Street kiosk in front, so only the leftovers reach the Kitchen."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 1000 }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 1500 }
+      "edges":
+        - { "from": "kitchen", "to": "storeroom" }
+    "palette":
+      - "cdn"
+    "goals":
+      - { "p99LatencyMs": { "max": 300 } }
+      - { "errorRate": { "max": 0.05 } }
+      - { "readPathIncludes": { "kind": "cdn" } }
+    "scenario":
+      "readRps": 1800
+      "writeRps": 100
+      "curve": "steady"
+      "durationSec": 24
+    "solution":
+      "nodes":
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN", "config": { "hitRatioTarget": 0.9, "cacheableShare": 0.85, "warmupTauSec": 1 } }
+      "edges":
+        - { "from": "customers", "to": "kiosk" }
+        - { "from": "kiosk", "to": "kitchen" }
+    "hints":
+      - "Customers should reach the kiosk first, and the kiosk passes misses to the Kitchen."
+      - "Only requests that look the same for everyone can be answered by the kiosk, so the Kitchen still sees the rest."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "A tag on every link"
+    "event": "Every link in the app's emails carries a tracking tag, like photo.jpg?campaign=spring&user=8841. The CDN's cache key includes the whole address. The hit ratio, normally 90 percent, drops to 4 percent."
+    "question": "Why did the hit ratio collapse, and what is the fix?"
+    "options":
+      - "text": "Each guest's address is different, so the kiosk sees millions of different jars. Leave tracking tags out of the cache key."
+        "correct": true
+      - "text": "The kiosks ran out of space. Buy bigger kiosks."
+        "correct": false
+      - "text": "The photo changed. Purge the whole CDN."
+        "correct": false
+    "explanation": "A cache key that includes parameters which do not change the content fragments the cache into millions of one-off entries. Keep only what changes the response: host, path, and the few real query parameters, plus Accept-Encoding for compression. Sort parameters, drop tracking ones, and ignore irrelevant cookies. When a hit ratio is surprisingly low, check Vary headers, cookies and query strings first."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "You ship a 4 GB game update on Tuesday morning, to millions of players at once. Which kiosk style fits the launch?"
+    "options":
+      - "label": "Pre-stocked kiosks (push)"
+        "pros":
+          - "Every district has the file before launch"
+          - "The origin sees almost no traffic on the big morning"
+        "cons":
+          - "You manage uploads, versions and cleanup"
+          - "Pays to store the file in places few players use"
+      - "label": "Fetch on first ask (pull)"
+        "pros":
+          - "No upload step, and unused places never store it"
+          - "Simplest to run for ordinary sites"
+        "cons":
+          - "Many kiosks all ask the origin for the same big file at once"
+          - "The first player in each district waits"
+    "bestOption": 0
+    "explanation": "For a huge, known, rarely changing file with a launch moment, pre-position it, or at least warm the kiosks. For everyday websites, pull is simpler and almost always the default. Pull with an origin shield also softens a launch, since only the shield asks the origin."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Kiosks near guests turn a 150 ms ocean crossing into a 10 to 30 ms walk, and spare the Kitchen."
+      - "Pull kiosks fetch on first ask. Push kiosks are stocked ahead of time."
+      - "Tell the kiosk which parts of the order slip matter, and give each copy a sensible shelf life."
+    "interviewCard":
+      "question": "What is a CDN, and how do pull and push, cache keys and TTLs matter?"
+      "answer": "A CDN is a global network of edge servers that cache content close to users, which cuts latency from roughly 100 to 200 ms across an ocean to 10 to 30 ms and removes load from the origin. Pull: the edge fetches from the origin on a miss and caches it, with no upload pipeline but a slow first request per edge. Push: I upload in advance, best for big, known files like installers or video segments. The cache key decides what counts as the same object: host and path plus only parameters that change the response, plus Accept-Encoding, with tracking parameters stripped, since extra variation splits the cache and kills the hit ratio. TTLs come from Cache-Control: content-hashed assets get max-age of a year with immutable, while HTML gets short s-maxage with stale-while-revalidate. I track hit ratio and origin offload: a 95 percent hit ratio means the origin serves one request in twenty."
+    "sayItLikeAPro": "A CDN is a cache near the user. I design the cache key and TTLs deliberately and watch the hit ratio."
+    "cliffhanger": "Kiosks cut the distance, but they hold copies, and copies can go wrong. A wrong poster at a thousand kiosks, a private photo that anyone can open, a rush on the Kitchen: next, the rules of running them."

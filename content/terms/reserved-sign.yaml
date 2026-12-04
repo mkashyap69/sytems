@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "reserved-sign",
+  "plain": "Reserved sign",
+  "real": "Pessimistic locking",
+  "oneLiner": "Taking a lock when reading, for example SELECT FOR UPDATE, so others wait their turn."
+}

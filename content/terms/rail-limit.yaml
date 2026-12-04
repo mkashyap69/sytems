@@ -1,0 +1,5 @@
+kind: term
+id: rail-limit
+plain: "Rail with a limit"
+real: "Bounded queue"
+oneLiner: "A queue with a maximum length. When full, new work is refused, which tells senders to slow down instead of letting memory fill."

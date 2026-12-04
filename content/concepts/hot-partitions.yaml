@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "hot-partitions"
+"title": "Hot partitions and the celebrity problem"
+"plainTitle": "One wing swamped by one name"
+"summary": "Even with a good key, one entity can get huge traffic. A celebrity's data sits in one shard and that shard melts while the others idle."
+"prerequisites":
+  - "shard-key-strategies"
+  - "hot-keys"
+"interviewNotes": "Causes: a celebrity account, a viral post, a big tenant, a skewed distribution. Hash sharding balances keys but not the traffic per key. Fixes: cache the hot item in front, replicate it with read replicas, split the hot key into sub-keys (key suffix 0 to 9, scatter writes and gather on read), give big tenants a dedicated shard (directory sharding), and handle celebrities differently in the design, for example fan-out on read for celebrity posts. Detect with per-shard load metrics and top-key sampling. Rebalancing by moving other keys away does not help if one key is the load."
+"depth":
+  "plain": "A pop star posts a photo. Every fan asks for the same record, and it sits in one wing. That wing is swamped while the other wings sit empty. More wings do not help. Put the star's page on the shelf in front, or make many copies."
+  "builder": "A hot partition is a shard that gets much more traffic than the rest. It often happens because one user or item becomes very popular, such as a celebrity profile. Because that item lives in one place, adding shards does not help. The usual cures are to put a cache in front of the hot item, to make extra copies of it, or to split it into smaller pieces."
+  "interview": "Hash sharding evens out data but not demand: one account with 50 million followers still lands on one shard. I detect it with per-shard CPU and per-key request sampling, then mitigate in layers. First, a cache in front absorbs read-hot items, with a hit ratio above 99 percent making the shard see about 1 percent. Second, replicas or key-suffix replication spread reads. Third, for write-hot keys such as like counters, I split into N sub-counters and sum on read. Finally, I change the product design for the extreme tail, such as fan-out on read for celebrity posts, and give very large tenants their own shard."

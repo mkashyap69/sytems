@@ -1,0 +1,14 @@
+kind: concept
+id: retries-backoff-dlq
+title: Retries, backoff and dead-letter queues
+plainTitle: Retry shelves and the failed-ticket box
+summary: Failures that can pass are retried later with growing, jittered waits. Failures that cannot pass, poison messages, go to a dead-letter queue after a few tries, so the rest keep moving.
+prerequisites:
+- timeouts-retries
+- background-jobs
+- acks-visibility-ordering
+interviewNotes: 'Classify errors: transient (timeouts, 503, 429 honoring Retry-After) retried with exponential backoff and jitter; permanent (validation, hard bounce) to the DLQ immediately. Cap attempts, 3 to 5, tracked by receive count or header. DLQ keeps payload, error, attempts. For ordered streams use retry topics or parking lots so the partition flows. Alert on DLQ depth and age; provide redrive tooling; handlers idempotent. Without a cap, a poison message loops and, in an ordered partition, blocks everything behind it.'
+depth:
+  plain: A passing failure is tried again later, each wait longer. A hopeless ticket goes into a box after a few tries so it stops blocking the rail. Someone must watch the box.
+  builder: 'Retry only what can succeed later: timeouts, busy signals, rate limits. Wait longer each time, add a little randomness, and give up after a few tries. A message that always fails is a poison message. Move it to a dead-letter queue with the reason, alert on that queue, and replay the messages after the bug is fixed.'
+  interview: I separate transient from permanent errors. Transient ones retry with exponential backoff and full jitter, honoring Retry-After, using delay queues or retry topics so the main consumer never sleeps. Permanent ones go straight to a DLQ. Attempts are capped at about 3 to 5, and the DLQ message keeps the original payload, error and attempt count. In an ordered partition a poison message otherwise blocks everything behind it. I alert on DLQ depth and age, provide a redrive tool, and keep handlers idempotent because partially processed messages can be replayed. A retry loop of 20 attempts per second per poison message is a capacity leak, so backoff is not optional.

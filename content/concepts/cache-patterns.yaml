@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "cache-patterns"
+"title": "Caching patterns"
+"plainTitle": "Six ways to use the shelf"
+"summary": "Cache-aside, read-through, write-through, write-behind, write-around and refresh-ahead say who fills the cache, and when the database is written."
+"prerequisites":
+  - "cache-layers"
+"interviewNotes": "Cache-aside (lazy loading): app checks cache, on a miss reads the DB and fills the cache; the app owns the logic; the default. Read-through: the cache itself loads from the DB on a miss. Write-through: writes go to cache and DB together; reads stay fresh, writes are slower. Write-behind (write-back): write to cache, flush to DB later; fast and batched, but data can be lost if the cache dies. Write-around: write to DB only and let the cache fill on read; avoids filling the cache with data never re-read. Refresh-ahead: refresh popular entries before they expire to avoid miss spikes."
+"depth":
+  "plain": "Who puts the jar on the shelf, and when do you tell the storeroom? Check the shelf, and if empty, fetch and stock it yourself. Or let the shelf fetch it. Update both at once. Update the shelf first and the storeroom later. Skip the shelf on writes. Or restock popular jars before they spoil."
+  "builder": "Cache-aside means the app asks the cache first, and if it is empty, asks the database and puts the answer on the shelf. Read-through hides that inside the cache. Write-through writes to the cache and database together, so they agree, but each write is slower. Write-behind writes to the cache and saves to the database later, which is fast but risky if the cache dies. Write-around writes only to the database and lets reads fill the cache. Refresh-ahead reloads popular items before they expire."
+  "interview": "Cache-aside is my default: simple, and a cache outage degrades to a slower database rather than an outage, though it needs stampede protection. Write-through suits data that is read right after it is written and must not be stale, paying one extra write per update. Write-behind absorbs write bursts and batches them, ideal for counters or view counts, but I only use it where losing the last few seconds is acceptable or the buffer is durable. Write-around keeps one-off writes, like an uploaded photo nobody opens again, from evicting hot data. Refresh-ahead removes expiry-time latency spikes for known-hot keys at the cost of refreshing keys nobody asks for."

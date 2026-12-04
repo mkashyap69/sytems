@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "graph-databases",
+  "title": "Graph databases",
+  "plainTitle": "The web of links",
+  "summary": "A graph database stores nodes and relationships and walks them quickly. It suits queries such as friends of friends, recommendations and fraud rings.",
+  "prerequisites": [
+    "relational-model"
+  ],
+  "interviewNotes": "Examples: Neo4j, Amazon Neptune. Query languages: Cypher, Gremlin, SPARQL. Index-free adjacency makes multi-hop traversals cheap, where SQL would need repeated self-joins. Niche: scaling and sharding graphs is hard. Consider only when the relationships are the query.",
+  "depth": {
+    "plain": "A map of people and their links. 'Friends of friends of Bo' is a short walk along the lines.",
+    "builder": "Data is stored as nodes (things) and edges (relationships between them). Following edges is cheap because each node keeps direct pointers to its neighbours. Questions about paths and neighbours several hops away are fast, and are painful with repeated joins.",
+    "interview": "I reach for a graph database only when deep traversals are the core query, such as recommendations or fraud detection. Often a relational table of edges with the right indexes handles one or two hops well enough, and I say so before adding a new system to operate."
+  }
+}

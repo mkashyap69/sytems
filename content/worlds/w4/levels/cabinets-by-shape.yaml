@@ -1,0 +1,88 @@
+kind: level
+id: w4.cabinets-by-shape
+order: 1
+world: w4
+chapter: nosql-family
+title: "Cabinets by shape"
+plainTitle: "Key-value, document and wide-column stores"
+concepts: [key-value-stores, document-databases, wide-column-stores]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The stand now sells to three districts. We need to remember who is logged in, keep a catalog where every product has different details, and log millions of orders."
+      - speaker: Wren
+        text: "One kind of cabinet does not suit all three. Let me show you the first three shapes in the warehouse, and what each is best at."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Numbered hooks: hand over a number, get back whatever hangs there. Extremely fast, but you cannot ask 'which coats are blue?'"
+      - plain: "Whole folders: each folder holds a complete order, items and address inside, in its own flexible form. One grab gets everything about it."
+      - plain: "Two folders may have different fields. A shirt has sizes and a book has an author. No one has to rebuild the cabinet to add a field."
+      - plain: "A giant sorted ledger: pages are grouped by a wing key, and inside a wing the lines are sorted. 'Bo's messages, newest first' is one walk."
+      - plain: "This giant ledger is built for enormous volumes of writes spread across many buildings. You pay by giving up joins and ad hoc questions."
+      - plain: "The rule across all three: you must know your questions first, because the cabinet is built around them."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A cabinet where you give a key and get one value is numbered hooks."
+        reveal:
+          term: numbered-hooks
+          definition: "A key-value store maps a key to a value, with get, put and delete. It is very fast and scales out easily, but you can only look things up by key. Examples: Redis, DynamoDB used simply, Memcached."
+      - plain: "A cabinet of self-contained, flexible records is whole folders."
+        reveal:
+          term: whole-folders
+          definition: "A document database stores each record as a JSON-like document with nested fields, and can index and query inside it. Examples: MongoDB, Firestore, Couchbase. It suits data read and written as a whole unit."
+      - plain: "A cabinet of rows grouped by a wing key and sorted inside each wing is a giant sorted ledger."
+        reveal:
+          term: giant-sorted-ledger
+          definition: "A wide-column store keeps rows under a partition key and sorted by a clustering key. It handles huge write volumes across many nodes. Examples: Cassandra, HBase, Bigtable. You design tables around each query."
+  - beat: play
+    type: sortIt
+    title: "Which cabinet?"
+    prompt: "Match each job to the cabinet shape that fits best."
+    buckets: ["Numbered hooks (key-value)", "Whole folders (document)", "Giant sorted ledger (wide-column)"]
+    items:
+      - { text: "Remember who is signed in by session id, millions of lookups a second", bucket: "Numbered hooks (key-value)" }
+      - { text: "A product catalog where books have an author and shirts have sizes, always loaded whole", bucket: "Whole folders (document)" }
+      - { text: "Every message in every chat, written constantly, read as 'newest 50 for this chat'", bucket: "Giant sorted ledger (wide-column)" }
+      - { text: "A shelf of rendered pages looked up by their web address", bucket: "Numbered hooks (key-value)" }
+      - { text: "A user profile with nested addresses and preferences, edited as one unit", bucket: "Whole folders (document)" }
+      - { text: "Readings from a million devices, always read per device in time order", bucket: "Giant sorted ledger (wide-column)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The team stores orders in a pure key-value store, keyed by order number. Then the Mayor asks: 'Show me every order over 50 coins from last week.' Nobody knows the order numbers."
+    question: "What went wrong, and what is the right fix?"
+    options:
+      - text: "A key-value store can only fetch by key, and nobody listed this question first. Add a secondary index or a second view built for it, or pick a store whose queries match the questions."
+        correct: true
+      - text: "The store is too small. Buy a larger one and it will answer ad hoc questions."
+        correct: false
+      - text: "Read every key one by one on each request, and filter in the app."
+        correct: false
+    explanation: "A full scan of a huge key-value store is slow and costly. NoSQL stores trade flexible questions for scale and speed on the questions you planned. Decide your access patterns first, then choose a shape, and expect to add copies or indexes for each new question."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "User profiles are fetched by id 95 percent of the time. Sometimes support looks one up by email. Key-value or document store?"
+    options:
+      - label: "Key-value store, keyed by user id"
+        pros: ["Fastest and simplest for lookups by id", "Easy to scale out"]
+        cons: ["Finding by email needs a second key-value entry that you maintain by hand", "No way to query inside the value"]
+      - label: "Document store with an index on email"
+        pros: ["Look up by id or by email without extra code", "Can also filter by fields inside the document"]
+        cons: ["A little more overhead per lookup", "Another index to keep on every write"]
+    bestOption: 1
+    explanation: "When a second access path matters, a store that indexes fields saves you from hand-built lookups that drift out of date. Pure key-value stays the better pick when every access is by one key at a very high rate, for example sessions or cache entries."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Numbered hooks (key-value) are the fastest: get and put by key only."
+      - "Whole folders (document) hold flexible, nested records you read and write as a unit."
+      - "A giant sorted ledger (wide-column) takes huge write volumes, grouped by a wing key and sorted inside it."
+    interviewCard:
+      question: "What are key-value, document and wide-column stores good at, and what do you give up?"
+      answer: "A key-value store such as Redis or DynamoDB offers get and put by key with single-digit-millisecond latency and easy horizontal scaling. It suits sessions, caches and counters. The cost is that you can query only by key unless you add indexes. A document store such as MongoDB keeps self-contained JSON documents with flexible schemas and secondary indexes. It fits aggregates read and written as a unit, such as a catalog entry or a profile. It is weaker at many-to-many joins and multi-document transactions, although modern engines support some. A wide-column store such as Cassandra or Bigtable partitions rows by a partition key, sorts them by a clustering key and spreads writes across many nodes, so it suits time series, messages and event logs at very high write rates. You design one table per query, and cross-partition queries and joins are not supported. In all three I start from the access patterns."
+    sayItLikeAPro: "List the queries first, then pick the shape: key-value for lookups, documents for aggregates, wide-column for huge ordered writes."
+    cliffhanger: "Three cabinets down. Four more shapes wait, for questions like 'friends of friends', 'what happened this minute' and 'find something that means something like this'."

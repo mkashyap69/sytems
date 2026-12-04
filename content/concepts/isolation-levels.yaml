@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "isolation-levels",
+  "title": "Isolation levels",
+  "plainTitle": "The isolation dial",
+  "summary": "Isolation levels decide which concurrency surprises are allowed: dirty reads, non-repeatable reads, phantoms, lost updates and write skew.",
+  "prerequisites": [
+    "acid"
+  ],
+  "interviewNotes": "READ UNCOMMITTED: dirty reads possible. READ COMMITTED (PostgreSQL default): no dirty reads, but non-repeatable reads and phantoms. REPEATABLE READ (MySQL InnoDB default): one snapshot per transaction; in PostgreSQL it prevents phantoms too but allows write skew. SERIALIZABLE: as if one at a time, via locks or serializable snapshot isolation, and transactions may abort and need retry. Engines differ in detail. Lost updates and write skew need atomic updates, row locks or SERIALIZABLE.",
+  "depth": {
+    "plain": "How much of other cooks' unsealed or newly sealed work you can see is a dial. Loose settings allow strange surprises. Strict settings make deals behave as if they ran one after another, but cooks wait or retry.",
+    "builder": "Four named surprises: a dirty read sees unsealed work, a non-repeatable read gets a different value the second time, a phantom adds a new row to a repeated query, and write skew lets two deals each respect a rule but break it together. Higher isolation levels forbid more of them, at the cost of more waiting or aborted deals.",
+    "interview": "I keep the default (usually READ COMMITTED) for most work and raise the level, or add explicit locks or atomic updates, only where an anomaly would cost money. With SERIALIZABLE I wrap transactions in a retry loop. I always verify behavior against my engine's documentation, because the same level name means different things in different databases."
+  }
+}

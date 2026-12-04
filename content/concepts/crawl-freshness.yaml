@@ -1,0 +1,14 @@
+kind: concept
+id: crawl-freshness
+title: Recrawl and freshness
+plainTitle: The revisit schedule
+summary: The web changes, so pages must be revisited, but not all equally. Match visits to how often a page changes and how much it matters, and use cheap checks for unchanged pages.
+prerequisites:
+- url-frontier
+- cron-jobs
+- http-caching
+interviewNotes: Estimate change rate per page from history; schedule recrawl by importance and change rate (news minutes to hours, static pages weeks to months). Use conditional requests (ETag, If-Modified-Since) and sitemaps' lastmod so unchanged pages cost little. Priority feeds the frontier; budget visits per host and overall. Measure freshness and coverage. Uniform recrawl wastes bandwidth and leaves news stale.
+depth:
+  plain: News changes every hour and old archives almost never. So visit each page by how often it changes and how much it matters, and ask the site 'has this changed?' before downloading it again.
+  builder: Give each page a revisit time based on how often it has changed before and how important it is. Ask the site with a conditional request, using the ETag or the last-modified date, so an unchanged page costs only a tiny reply. Feed due pages back into the frontier with the right priority.
+  interview: 'I model each page''s change as a Poisson-like process, estimate its rate from observed changes, and schedule the next fetch by expected value: importance times probability of change. News and homepages go to minutes or hours, deep static pages to weeks. Conditional GETs with ETag and If-Modified-Since, plus sitemap lastmod, make unchanged checks cost a few hundred bytes. Due pages go back into the frontier with a priority score and a per-host budget, so freshness does not break politeness. I track freshness lag and coverage against bandwidth spent, and I compare to a uniform schedule to prove the saving.'

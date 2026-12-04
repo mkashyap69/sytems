@@ -1,0 +1,13 @@
+kind: concept
+id: event-versioning
+title: Event schemas and versioning
+plainTitle: The notice rulebook
+summary: Once many readers depend on an event, its shape is a public promise. Change it by adding, check changes against a registry, and run old and new editions side by side for breaking changes.
+prerequisites:
+- event-driven-architecture
+- schema-evolution
+interviewNotes: 'Use Avro or Protobuf with a schema registry enforcing backward and forward compatibility. Additive changes with defaults are safe; never rename, retype or reuse a field. Breaking change: publish v2 beside v1 (new type or topic), migrate consumers, retire v1. Tolerant readers ignore unknown fields. Include event id, type, version, timestamp, and correlation id in an envelope. Costs: governance overhead.'
+depth:
+  plain: A notice is a promise to everyone who reads it. Adding a line is safe. Renaming a line breaks readers. So the shape is kept in a shared rulebook that checks every change.
+  builder: Many teams read the same event, so changing it is like changing a public API. Adding an optional field is safe. Renaming a field or changing its type breaks readers. A schema registry stores every version and rejects a change that would break current readers. For a real break, publish both versions for a while and move readers over.
+  interview: I treat event schemas as APIs, with Avro or Protobuf in a schema registry set to backward or full compatibility. Compatible evolution means adding optional fields with defaults and never renaming, retyping or reusing field numbers. Consumers are tolerant readers. For a breaking change, I publish v2 alongside v1, dual-publish, migrate consumers one by one, measure v1 usage, and then retire it. The envelope carries event id, type, schema version, timestamp and correlation id. Replaying old events also means old versions must stay readable, or be upcast on read.

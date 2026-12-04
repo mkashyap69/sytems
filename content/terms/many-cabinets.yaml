@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "many-cabinets",
+  "plain": "Many cabinets",
+  "real": "Polyglot persistence",
+  "oneLiner": "Using different databases for different jobs, with one source of truth for each piece of data."
+}

@@ -1,0 +1,101 @@
+kind: level
+id: w4.photo-and-label
+order: 2
+world: w4
+chapter: storing-big-stuff
+title: "The photo and its label"
+plainTitle: "The blob and metadata split"
+concepts: [blob-metadata-split]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I put every photo straight into the ledger, as the cook suggested. Now the Storeroom is 400 gigabytes, backups take all night, and orders slow down."
+      - speaker: Wren
+        text: "The ledger is a sharp pencil, and a photo is a boulder. Put the boulder in the lockers and keep a small label card in the ledger that says where it is."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The photo goes in a locker. The ledger keeps a small label card: whose it is, its size, when it came, and which locker holds it."
+      - plain: "To show a photo, the Kitchen reads the label card, then points the customer to the locker. The ledger stays small and quick."
+      - plain: "To upload, the Kitchen gives the customer a temporary locker pass. The customer carries the photo straight to the locker, not through the Kitchen."
+      - plain: "Then the customer says 'done', and the Kitchen writes the label card. The Kitchen never carried a single byte of the photo."
+      - plain: "Two buildings can disagree. A photo with no label is a stray in the lockers. A label with no photo is a broken link."
+      - plain: "So a tidy-up sweep removes strays, and the Kitchen only publishes the label once the locker confirms the photo is there."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The small card in the ledger describing the photo is a label card."
+        reveal:
+          term: label-card
+          definition: "Metadata: the small, queryable facts about a blob, such as owner, name, size, content type, checksum, created time and the object key."
+      - plain: "Keeping the photo in lockers and the label in the ledger is photo and label."
+        reveal:
+          term: photo-and-label
+          definition: "The blob and metadata split: bytes go to object storage, and metadata goes in a database. Each store does what it is best at, and the database stays small, fast and easy to back up."
+      - plain: "A photo with no label, or a label with no photo, is a stray locker."
+        reveal:
+          term: stray-locker
+          definition: "An orphaned object, or a dangling metadata row, caused by a failed upload or delete. A periodic cleanup job, or lifecycle rule on a temporary prefix, removes them."
+  - beat: play
+    type: build
+    title: "Move the photos to the lockers"
+    prompt: "Customers fetch 600 photos and pages a second. Every byte comes out of the Storeroom, which can only do 500 a second. Add a Locker Hall (object storage) beside the Storeroom, and send the photos there."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 2000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 500 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [objectStore]
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.05 }
+    scenario: { readRps: 560, writeRps: 40, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: locker-hall, kind: objectStore, plainName: "Locker Hall", realName: "Object storage", config: { share: 0.7 } }
+      edges:
+        - { from: kitchen, to: locker-hall }
+    hints:
+      - "The Kitchen sends photo requests to the Locker Hall and label lookups to the Storeroom."
+      - "Connect the Kitchen to the Locker Hall."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "At 03:00 the Storeroom disk, packed with photo bytes, reaches 100 percent. The database stops accepting writes. Even tiny order updates fail, and the standby copy, which holds the same bytes, is nearly full as well."
+    question: "What is the lasting fix?"
+    options:
+      - text: "Move the photo bytes into object storage, keep a label card with the key in the database, and set an alert on disk use at 70 to 80 percent."
+        correct: true
+      - text: "Delete the oldest orders until there is room."
+        correct: false
+      - text: "Buy a bigger disk every time it fills up."
+        correct: false
+    explanation: "A bigger disk only delays the next incident. Bytes in the database inflate its disk, backups, replication and restore time, and recovery after a crash takes longer. Object storage grows by itself and is cheaper per gigabyte. Keep only small, queryable facts in the database, and alert on capacity early."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A customer uploads a 5 MB photo. Should the bytes travel through the Kitchen, or straight to the Locker Hall with a locker pass?"
+    options:
+      - label: "Through the Kitchen"
+        pros: ["One simple code path", "The Kitchen can inspect every byte before saving"]
+        cons: ["The Kitchen's bandwidth and memory carry every photo", "Slow uploads tie up workers"]
+      - label: "Straight to the lockers with a locker pass"
+        pros: ["The Kitchen only signs a pass, so it scales easily", "The lockers handle huge uploads and retries"]
+        cons: ["More steps: sign, upload, confirm", "Checks happen after the fact, so you need size limits in the pass and a scan job"]
+    bestOption: 1
+    explanation: "Direct upload keeps heavy traffic off your servers. Limit what the pass allows (one key, maximum size, content type, a few minutes), confirm the object exists before publishing the label, and scan or resize it in a background job."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Keep the boulder in the lockers and a small label card in the ledger."
+      - "Upload with a temporary locker pass, then write the label only after the photo is confirmed."
+      - "Sweep up strays, and alert before the disk fills."
+    interviewCard:
+      question: "How do you store and serve user-uploaded files such as photos?"
+      answer: "I split blob from metadata. Bytes go into object storage under a generated key, such as users/{id}/{uuid}. A metadata row in the database holds the owner, filename, content type, size, checksum, status and object key. Upload: the client asks my API for an upload slot, I create a pending metadata row and return a presigned URL limited by key, size, content type and a few minutes. The client uploads straight to the bucket, then calls complete. I verify the object, mark the row ready, and enqueue resizing and virus scanning. Download: the API checks permission and returns a short-lived signed URL, or the object is served through a CDN. Cleanup: a lifecycle rule or job deletes uploads that stayed pending, and removes objects whose rows were deleted. Benefits: a small database, cheap storage and direct transfer. The cost is two stores that can disagree, so I design for that."
+    sayItLikeAPro: "Bytes in object storage, metadata in the database, direct uploads with presigned URLs, and a cleanup job for strays."
+    cliffhanger: "The warehouse now has rooms for small facts and big blobs. But the Mayor wants a report on a year of sales, and when it runs at noon, checkout slows to a crawl."

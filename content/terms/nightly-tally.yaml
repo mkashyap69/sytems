@@ -1,0 +1,5 @@
+kind: term
+id: nightly-tally
+plain: "Nightly tally"
+real: "Batch processing"
+oneLiner: "Collect data, then process it all at once on a schedule, such as every night. High throughput and simple, but answers arrive late."

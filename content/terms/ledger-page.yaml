@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ledger-page",
+  "plain": "Ledger page",
+  "real": "Table",
+  "oneLiner": "One kind of thing stored as rows under a fixed set of typed columns."
+}

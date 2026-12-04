@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "cross-shard-queries"
+"title": "Cross-shard queries and joins"
+"plainTitle": "Asking every wing at once"
+"summary": "A query that needs data from several shards must ask all of them and combine the answers. It is slow, and it is as slow as the slowest shard."
+"prerequisites":
+  - "partitioning-vs-sharding"
+"interviewNotes": "Scatter-gather: the router sends the query to all shards and merges results; latency is the slowest shard (tail latency amplification: with 100 shards each at p99 of 100 ms, most requests see at least one slow shard), and cost grows with shard count. Cross-shard joins are expensive, so denormalise (store copies of the fields you need together), keep related data on the same shard by choosing the shard key, precompute with a separate read model or search index, and avoid distributed transactions or use sagas. Global counts, top-N and sorting need a separate aggregate store, a materialised view or an approximate method."
+"depth":
+  "plain": "A guest asks for the ten most liked photos in the whole town. The runner must visit every wing, collect the answers and combine them. The trip takes as long as the slowest wing. Better: keep a small separate board that already lists the top ten."
+  "builder": "When data is split across shards, a question that needs several shards must ask each of them and put the answers together. That is slow and gets slower with more shards. The fixes are to arrange data so that most questions only need one shard, to keep copies of the fields you need together, and to keep a separate pre-computed list for questions like top ten."
+  "interview": "I design the shard key and schema so that more than 95 percent of queries touch a single shard: all of a user's rows share the user id key, and I denormalise the few fields a feed needs. For the rest, scatter-gather costs tail latency: fanning out to 50 shards with each at 1 percent chance of being slow makes about 40 percent of requests wait on a slow one, so I use timeouts, hedged requests and partial results. Global queries such as top-N or search go to a separate read model fed by change events, like a search index or an aggregate table. Cross-shard transactions are avoided, or replaced by sagas with compensating steps."

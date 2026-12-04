@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "door-shelf"
+"plain": "Door shelf"
+"real": "Reverse-proxy cache"
+"oneLiner": "A cache such as Varnish or Nginx in front of the app servers that stores whole responses and shields them from repeat requests."

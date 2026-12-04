@@ -1,0 +1,5 @@
+kind: term
+id: full-notice
+plain: "Full notice"
+real: "Event-carried state transfer"
+oneLiner: "An event that carries all the data listeners need, so they can keep their own copy and never call the source."

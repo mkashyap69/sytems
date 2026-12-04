@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "not-here-checklist",
+  "plain": "Not-here checklist",
+  "real": "Bloom filter",
+  "oneLiner": "A small bit array answering definitely not present or maybe present, so reads can skip files."
+}

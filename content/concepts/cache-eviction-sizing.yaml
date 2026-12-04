@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "cache-eviction-sizing"
+"title": "Eviction and cache sizing"
+"plainTitle": "What leaves a full shelf, and how big it must be"
+"summary": "A full cache must drop something. LRU, LFU, FIFO and TTL are rules for what leaves. Because a few items get most of the traffic, a small shelf can serve most requests."
+"prerequisites":
+  - "cache-patterns"
+  - "cache-hit-ratio"
+"interviewNotes": "LRU evicts the least recently used (good default; a one-time scan can flush hot data). LFU evicts the least frequently used (keeps stable favourites; slow to adapt without ageing). FIFO evicts the oldest inserted (simple, ignores usefulness). TTL expires entries after a fixed time regardless of use, bounding staleness. Redis offers approximated LRU and LFU with allkeys and volatile policies. Sizing: estimate the working set (items touched in a window), and use popularity skew: with an 80/20 distribution, caching about 20 percent of items can serve about 80 percent of reads. Measure the hit ratio and the eviction rate, and grow until the curve flattens."
+"depth":
+  "plain": "A shelf has room for only so many jars. Remove the jar nobody touched for the longest (LRU), the jar picked least often (LFU), or the one stocked first (FIFO). Also stamp each jar with a date so it leaves anyway. A few popular jars account for most orders, so a small shelf goes a long way."
+  "builder": "When the cache is full, an eviction rule decides what to drop. LRU drops what was used longest ago. LFU drops what is used least often. FIFO drops the oldest arrival. A TTL gives every item an expiry time so old data does not last forever. To size the cache, estimate how much data is touched in a normal day. Because popularity is uneven, often a cache holding a fifth of the data answers about four in five requests."
+  "interview": "I default to LRU or an approximation, with TTLs on everything, and choose LFU when popularity is stable and scans are common, since LRU can be flushed by a one-off bulk read. I size from the working set rather than the total: if 10 million photo records at 1 KB each is 10 GB, and the hot 20 percent is 2 GB, a 4 GB cache with headroom should reach a hit ratio around 80 to 95 percent. I check the hit ratio curve against cache size, because it flattens, and watch evictions per second: a high rate with a low hit ratio means the cache is too small or the access pattern defeats the policy. Hit ratio matters because database load is (1 minus hit ratio) times reads, so going from 90 to 99 percent cuts database reads tenfold."

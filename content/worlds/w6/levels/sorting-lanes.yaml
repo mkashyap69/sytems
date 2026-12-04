@@ -1,0 +1,151 @@
+kind: level
+id: w6.sorting-lanes
+order: 4
+world: w6
+chapter: kinds-of-mailboxes
+title: "Sorting lanes"
+plainTitle: "Consumer groups, partition keys and rebalancing"
+concepts: [consumer-groups]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The chronicle has three volumes and one reader. The reader is falling further behind every hour."
+      - speaker: Post Master
+        text: "Add readers, then. But take care: two readers on one volume would trample each other, and the wrong sorting label puts everything in one lane."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A shift team is a group of readers who share one chronicle. Each volume is given to exactly one reader on the team."
+      - plain: "Three volumes and three readers means one volume each. Add a fourth reader, and the fourth stands idle. The volumes cap the team size."
+      - plain: "Another team, such as billing, can read the same chronicle on its own shift, with its own bookmarks. Teams never disturb each other."
+      - plain: "Which volume gets an entry? A lane label decides. Use the customer's number, and every entry for one customer lands in one volume, in order."
+      - plain: "A bad label makes one lane busy. If the label is 'country' and half the orders come from one country, one reader drowns while the others sit idle."
+      - plain: "When a reader joins or leaves, the team reshuffles the volumes. Reading pauses for a moment, so avoid restarting every reader at once."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A group of readers who split the volumes between them is a shift team."
+        reveal:
+          term: shift-team
+          definition: "A consumer group: each partition is assigned to one consumer in the group. Different groups each get every message, and more consumers than partitions leaves the extras idle."
+      - plain: "The field that picks the volume is the lane label."
+        reveal:
+          term: lane-label
+          definition: "The partition key is hashed to choose a partition. Same key means same partition, which keeps each key's events in order."
+      - plain: "Order is promised only inside one volume, not across volumes: order within a lane."
+        reveal:
+          term: order-within-a-lane
+          definition: "Ordering is guaranteed per partition. Pick a key so that events that must stay in order, such as one order's life cycle, share a partition."
+      - plain: "One lane that gets far more entries than the rest is a busy lane."
+        reveal:
+          term: busy-lane
+          definition: "A hot partition comes from a skewed key, such as one celebrity account. Fix it with a better key, by salting the key, or by giving the hot key extra handling."
+      - plain: "When readers join or leave and the volumes are handed out again, that is a lane reshuffle."
+        reveal:
+          term: lane-reshuffle
+          definition: "Rebalancing reassigns partitions in a group. It pauses reading, so use rolling restarts, steady membership and incremental rebalancing to keep pauses short."
+  - beat: play
+    type: build
+    title: "Form a shift team"
+    prompt: "Orders arrive at 1,100 a second. One back-room reader can handle about 400 a second, so the rail grows without end. The rail has three lanes. Add two more readers on the same rail, and send their work to the Storeroom."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 3000 }
+        - { id: lanes, kind: queue, plainName: "Order lanes", realName: "Topic with 3 partitions" }
+        - { id: reader-1, kind: worker, plainName: "Reader 1", realName: "Consumer", capacityRps: 400 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 3000 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: lanes }
+        - { from: lanes, to: reader-1 }
+        - { from: reader-1, to: storeroom }
+    palette: [worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 5 }
+    scenario: { readRps: 0, writeRps: 1100, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: reader-2, kind: worker, plainName: "Reader 2", realName: "Consumer", capacityRps: 400 }
+        - { id: reader-3, kind: worker, plainName: "Reader 3", realName: "Consumer", capacityRps: 400 }
+      edges:
+        - { from: lanes, to: reader-2 }
+        - { from: lanes, to: reader-3 }
+        - { from: reader-2, to: storeroom }
+        - { from: reader-3, to: storeroom }
+    hints:
+      - "Each new reader needs a road from the lanes and a road to the Storeroom."
+      - "Three readers at about 400 a second handle 1,200, just above the 1,100 arriving. With three lanes, a fourth reader would stand idle."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex labels the lanes"
+    prompt: "Vex says: 'Eight readers on a three-lane chronicle, labelled for speed!' Tap what is wrong."
+    vexSays: "More readers, more speed. Simple."
+    settings:
+      - { id: orders-key, label: "Lane label for order entries", value: "The country code, when 60 percent of orders come from one country" }
+      - { id: payments-key, label: "Lane label for payment entries", value: "A fresh random number per entry, though one order's payments must be handled in order" }
+      - { id: team-size, label: "Readers in the shift team", value: "8 readers for 3 lanes" }
+      - { id: deploys, label: "How deploys restart the team", value: "Every reader is stopped and started at the same moment" }
+      - { id: lane-count, label: "Number of lanes", value: "12 lanes, chosen for headroom while 3 readers run today" }
+      - { id: bookmark, label: "When a reader saves its bookmark", value: "After the entry's work is done" }
+    flaws:
+      - id: skewed-key
+        kind: other
+        target: { setting: orders-key }
+        plain: "Most orders land in one lane, so one reader is swamped and the other lanes are nearly empty."
+        real: "Skewed partition key causing a hot partition"
+        explanation: "Adding readers cannot help, because one lane is read by one reader."
+        fix: "Key on something with many even values, such as the order or customer id, or salt a hot key across several lanes."
+      - id: random-key
+        kind: other
+        target: { setting: payments-key }
+        plain: "One order's payments are spread across lanes, so a refund can be handled before the charge it undoes."
+        real: "Random key loses per-key ordering"
+        explanation: "Order is kept only inside one lane. Entries that must stay in order need the same lane label."
+        fix: "Key on the order id, so every payment event for an order lands in one lane."
+      - id: too-many-readers
+        kind: other
+        target: { setting: team-size }
+        plain: "Three lanes can feed only three readers. Five of the eight stand idle and still cost money."
+        real: "More consumers than partitions"
+        explanation: "A partition is read by one consumer in a group, so extra consumers do nothing."
+        fix: "Match readers to lanes, or add lanes first. Keep a few spare readers only as standbys."
+      - id: restart-all
+        kind: other
+        target: { setting: deploys }
+        plain: "Every deploy stops the whole team, so all lanes go unread while volumes are handed out again."
+        real: "Full rebalance on every deploy"
+        explanation: "Each rebalance pauses reading for seconds, and a full restart makes it a stop-the-world event."
+        fix: "Use rolling restarts, one or two readers at a time, with static membership or incremental rebalancing."
+    decoys:
+      - target: { setting: lane-count }
+        explanation: "Fine. Adding lanes later changes where keys land and can break ordering for a while, so some headroom early is wise."
+      - target: { setting: bookmark }
+        explanation: "Fine. Saving the bookmark after the work means a crash repeats a little work instead of losing it, which is the at-least-once choice."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Orders will grow from 1,000 to about 10,000 a second over a year. How many lanes should the new orders chronicle start with?"
+    options:
+      - label: "3 lanes, to match the 3 readers running today"
+        pros: ["Cheapest and simplest to run now", "Fewer files and less overhead per lane"]
+        cons: ["More lanes later move keys to new lanes, breaking order for a while", "The reader count cannot grow past 3"]
+      - label: "12 lanes, with 3 readers to start"
+        pros: ["The team can grow to 12 readers without redesign", "Order stays stable because the lane count does not change"]
+        cons: ["Slightly more overhead and a longer reshuffle", "Many lanes with little traffic can waste resources"]
+    bestOption: 1
+    explanation: "The lane count caps parallelism and is hard to change cleanly, because keys are mapped by hashing against it. A little headroom is cheap insurance. Do not go to thousands: every lane costs files, memory and reshuffle time."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A shift team splits the lanes, one reader per lane. More readers than lanes sit idle."
+      - "The lane label sets order and balance: pick a key with many even values that also groups what must stay in order."
+      - "A reshuffle pauses reading, so restart readers a few at a time."
+    interviewCard:
+      question: "How do consumer groups and partition keys work, and how do you pick a key?"
+      answer: "A topic has N partitions. A consumer group assigns each partition to exactly one consumer, so parallelism is capped at N and extra consumers sit idle. Different groups read the same topic independently with their own offsets. The producer chooses a partition by hashing the key, so events with the same key land in one partition and are consumed in order, while there is no ordering across partitions. I choose the key to match the ordering I need and for even spread: order id or customer id, not country or a low-cardinality field. A hot key, such as one celebrity account, creates a hot partition; I mitigate by splitting that key with a salt suffix when order is not needed, or giving it a dedicated path. When consumers join or leave, the group rebalances, which pauses reads, so I use rolling deploys, cooperative rebalancing and static membership. I over-provision partitions, for example 3 to 4 times the current consumer count, because changing the count remaps keys."
+    sayItLikeAPro: "Key by what must stay ordered, with many even values. Parallelism equals partitions. Roll restarts to avoid rebalance storms."
+    cliffhanger: "The post office is organized. Now the hard part: when a ticket is handed to a reader, how many times will it really be read?"

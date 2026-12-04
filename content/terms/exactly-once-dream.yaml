@@ -1,0 +1,5 @@
+kind: term
+id: exactly-once-dream
+plain: "The exactly-once dream"
+real: "Exactly-once delivery"
+oneLiner: "Each message is handled one time and no more. Across a network, it is only possible inside one system that makes the work and the acknowledgment atomic."

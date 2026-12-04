@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "survey-room-work",
+  "plain": "Survey room work",
+  "real": "OLAP",
+  "oneLiner": "A few heavy queries that scan and aggregate millions of rows, usually on a copy of the data."
+}

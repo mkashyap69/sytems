@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "column-stacks",
+  "plain": "Column stacks",
+  "real": "Column storage",
+  "oneLiner": "Keeping each column's values together, so queries read only the columns they need and compression works well."
+}

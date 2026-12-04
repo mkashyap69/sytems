@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "versioned-label"
+"plain": "Versioned label"
+"real": "Versioned cache keys"
+"oneLiner": "Include a version or content hash in the key, such as user:42:v7. A change makes a new key, so old entries are never read and expire."

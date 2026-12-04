@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "clash-check",
+  "plain": "Clash check",
+  "real": "Collision handling",
+  "oneLiner": "Inserting with a unique rule and retrying with a new code if it already exists."
+}

@@ -1,0 +1,5 @@
+kind: term
+id: receipt-book
+plain: "Receipt book"
+real: "Delivery tracking"
+oneLiner: "Records each message's status: queued, sent, delivered, opened or failed, often updated by provider callbacks, so support and retries can see what happened."

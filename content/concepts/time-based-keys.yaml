@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "time-based-keys",
+  "title": "Time-based keys and hot partitions",
+  "plainTitle": "Day-stamped keys",
+  "summary": "Putting time in the sort key gives newest-first ranges. Using time as the only partition key creates a hot partition.",
+  "prerequisites": [
+    "access-pattern-modeling"
+  ],
+  "interviewNotes": "Sort key with timestamp (plus id tiebreaker) gives range queries and newest-first. Partition key by time alone sends all current writes to one partition. Fix: bucket by an extra field (customer, shard number, or day plus a hash suffix) and use time in the sort key. Time-ordered IDs (UUIDv7, ULID) embed time in the ID itself.",
+  "depth": {
+    "plain": "Putting the time into the line's name sorts lines by time on their own. But if the time is the whole wing label, today's wing is crowded.",
+    "builder": "A timestamp in the sort key lets you read the latest items in one walk. A timestamp as the partition key sends every new write to the same partition, because the newest period is where all the writes go. So combine time with something that spreads the load.",
+    "interview": "I put time in the sort key, and bucket the partition key by customer or by a hash suffix to avoid a hot partition. For time-series data I bound partition size with day or hour buckets and set a retention policy. I also use time-ordered IDs when I want creation order without a separate column."
+  }
+}

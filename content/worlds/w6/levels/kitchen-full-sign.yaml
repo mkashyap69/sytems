@@ -1,0 +1,126 @@
+kind: level
+id: w6.kitchen-full-sign
+order: 4
+world: w6
+chapter: delivery-promises
+title: "Kitchen full, please wait"
+plainTitle: "Backpressure and consumer lag"
+concepts: [backpressure-lag]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Receipts that used to arrive in two seconds now take an hour. The rail is long, and the staff look busy. Is anything actually broken?"
+      - speaker: Post Master
+        text: "Nothing broke. Work is arriving faster than it leaves. The rail hides that for a while, then it shows up as lateness."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A rail is only a cushion. If tickets arrive faster than staff clear them, the pile grows every minute, however big the rail."
+      - plain: "Falling behind is the first warning. Count how far the staff are behind the newest ticket, in tickets or in minutes."
+      - plain: "The sharper warning is the age of the oldest ticket. A short pile of very old tickets means someone is stuck."
+      - plain: "Fix it at the source: hire more staff, speed up the slow step, or find what changed. Last week's deploy may have made each ticket five times slower."
+      - plain: "If you cannot fix it fast, put up a kitchen-full sign. The rail refuses new tickets, and senders slow down or tell customers to try later."
+      - plain: "A sign is rude but honest. Without it, the rail keeps saying yes, tickets age past usefulness, and the whole town waits for an answer that no longer matters."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "How far the staff are behind the newest ticket is falling behind."
+        reveal:
+          term: falling-behind
+          definition: "Consumer lag is the gap between the newest message and the one a consumer is processing, in messages or seconds. Growing lag means consumers cannot keep up."
+      - plain: "How long the oldest waiting ticket has been on the rail is the oldest ticket age."
+        reveal:
+          term: oldest-ticket-age
+          definition: "The age of the oldest message shows stuck consumers and real user delay. Alert on it, because queue depth alone can look small while one message is stuck."
+      - plain: "The sign that tells senders the kitchen is full is the kitchen-full sign."
+        reveal:
+          term: kitchen-full-sign
+          definition: "Backpressure pushes the limit back to producers: reject, slow down or shed low-priority work, instead of letting an unbounded queue hide the overload."
+  - beat: play
+    type: configPuzzle
+    title: "Staff the rail"
+    prompt: "At lunch, orders jump from 500 to about 1,000 a second for six seconds. Receipts must wait no more than six seconds, and fewer than 2 percent may be turned away. Choose how fast the back room works and how long the rail may grow."
+    graph:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 3000 }
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Queue", config: { maxDepth: 500 } }
+        - { id: staff, kind: worker, plainName: "Back-room staff", realName: "Consumer pool", capacityRps: 300 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 3000 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: rail }
+        - { from: rail, to: staff }
+        - { from: staff, to: storeroom }
+    controls:
+      - id: staff-speed
+        plainLabel: "How many tickets the back room clears each second"
+        label: "Consumer pool throughput"
+        target: { node: staff, setting: capacityRps }
+        values:
+          - { label: "300 per second", value: 300 }
+          - { label: "600 per second", value: 600 }
+          - { label: "900 per second", value: 900 }
+        start: 300
+      - id: rail-length
+        plainLabel: "How many tickets the rail holds before it says full"
+        label: "Queue max depth"
+        target: { node: rail, setting: maxDepth }
+        values:
+          - { label: "500 tickets", value: 500 }
+          - { label: "5,000 tickets", value: 5000 }
+          - { label: "500,000 tickets", value: 500000 }
+        start: 500
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 6 }
+    scenario:
+      readRps: 0
+      writeRps: 500
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 6, multiplier: 2 }
+    reference:
+      - { control: staff-speed, value: 600 }
+      - { control: rail-length, value: 5000 }
+    hints:
+      - "Staff must clear tickets faster than the average arrival, or the pile never ends."
+      - "A rail that is too short says 'full' during a normal rush. A huge one hides trouble as delay."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A deploy makes each receipt five times slower. Staff speed drops from 600 to 120 a second. The rail keeps accepting 500 a second. Nothing errors, but receipts are an hour late and nobody notices until customers write in."
+    question: "What would have caught it, and what is the right response?"
+    options:
+      - text: "Alert on the age of the oldest ticket and on lag growth. Roll back or scale staff, and shed low-priority tickets if the pile is still growing."
+        correct: true
+      - text: "Alert only on server errors, since there were none."
+        correct: false
+      - text: "Make the rail bigger so more tickets fit."
+        correct: false
+    explanation: "A queue turns overload into silent delay, and error rates look fine. Lag and age are the right signals. The response is to fix the drain rate and, if needed, shed or delay the least important work. A bigger rail only makes the delay longer."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The rail is filling during a flash sale and the staff cannot keep up. What should the Kitchen do?"
+    options:
+      - label: "Keep accepting everything into a huge rail"
+        pros: ["No customer is turned away right now", "Nothing is lost if staff catch up later"]
+        cons: ["Receipts and stock updates arrive hours late", "A crash could lose a huge pile, and the pile may never drain"]
+      - label: "Say 'busy, try again' once the rail is full, and shed the least important work first"
+        pros: ["Delay stays bounded, and the system stays healthy", "Senders learn to slow down or retry with backoff"]
+        cons: ["Some customers see a refusal", "You must decide which work is least important"]
+    bestOption: 1
+    explanation: "A bounded queue with backpressure keeps delay predictable and protects the system. It costs some refused requests, but those are visible and can be retried. Hiding the overload only moves the failure later and makes it bigger."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A rail is a cushion, not a cure. If tickets arrive faster than they leave, the pile only grows."
+      - "Watch falling-behind and the age of the oldest ticket. Error rates look fine while lateness grows."
+      - "Put up a kitchen-full sign: bound the rail, push back on senders and shed the least important work."
+    interviewCard:
+      question: "What is backpressure, and how do you deal with consumer lag?"
+      answer: "A queue absorbs bursts, but if the average arrival rate exceeds the drain rate, depth and latency grow without bound. Consumer lag is the offset gap between the log end and the committed offset, and I also track the age of the oldest message, which is what users feel, because depth alone can hide a stuck consumer. The response order is: find the cause, such as a slow dependency or a bad deploy; scale consumers out, up to the partition count; speed up the handler with batching or by removing blocking calls; and shed or defer low-priority work. Backpressure pushes limits upstream: bounded queues that reject with 429 or 503, pull-based consumers that fetch only what they can handle, and rate limits on producers. Autoscaling consumers on lag, with a cooldown, works well. For example, at 1,000 arrivals per second against 600 per second capacity, backlog grows by 400 per second, and adding one more consumer of 600 per second ends it. I would never leave a queue unbounded with no age alert."
+    sayItLikeAPro: "Alert on queue age and lag, scale the drain, bound the queue, and push back on producers."
+    cliffhanger: "You can now keep the rail moving. Next: how the back room organizes its crews, its urgent lane, and its alarm clocks."

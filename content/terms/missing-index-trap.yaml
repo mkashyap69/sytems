@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "missing-index-trap",
+  "plain": "Missing-index trap",
+  "real": "Missing index causing a full scan",
+  "oneLiner": "A query needing one row that scans a whole big table, fine in testing and failing under production data and load."
+}

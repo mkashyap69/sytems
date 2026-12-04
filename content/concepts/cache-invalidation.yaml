@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "cache-invalidation"
+"title": "Cache invalidation"
+"plainTitle": "Keeping the shelf and the storeroom in agreement"
+"summary": "When the original changes, old copies must be removed or replaced. TTLs, delete on write, versioned keys and events are the usual tools."
+"prerequisites":
+  - "cache-patterns"
+  - "cache-busting"
+"interviewNotes": "Strategies: TTL only (simple, bounded staleness); delete or update the cache on write (fresh, but needs care with ordering); versioned keys (include a version or hash in the key, such as user:42:v7, so old entries are never read and simply expire); event-driven invalidation from change data capture or a message bus. Classic race: a reader loads an old value from the DB, a writer updates the DB and deletes the key, then the reader stores the old value, leaving the cache stale until the TTL. Mitigations: short TTL as a backstop, delete after the write (cache-aside), delayed double delete, or versioned writes. Strong consistency between cache and DB is not free; define how stale is acceptable."
+"depth":
+  "plain": "Two shelves with different prices is trouble. When the storeroom changes a dish, someone must throw out the old jar on the shelf. If you forget, guests get yesterday's dish. A price tag with a version number makes it easy: new version, new jar."
+  "builder": "There are four common ways to keep a cache fresh. Give every item a time limit so mistakes fix themselves. Delete the cached copy when the data changes. Put a version in the key, so a change creates a new key and the old one is simply never asked for again. Or listen for change events and clear the right keys. Mixing a time limit with deleting on change is a good safety net, because deleting alone can fail by accident."
+  "interview": "I combine delete-on-write with a TTL as a backstop, and I order it carefully: update the database first, then delete the key, because the reverse leaves a window where a reader refills the old value. Even then a slow reader can re-insert a stale value, which the TTL bounds, or I use versioned keys, where the version comes from the row or a counter, so a stale write cannot overwrite a newer one. For derived data such as feeds and counts, I invalidate from change events, accepting seconds of delay. I say out loud that perfect consistency between cache and database is not available cheaply, and pick a staleness budget, such as 5 seconds for profiles and zero for balances, which are not cached at all."

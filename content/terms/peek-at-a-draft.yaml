@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "peek-at-a-draft",
+  "plain": "Peek at a draft",
+  "real": "Dirty read",
+  "oneLiner": "Reading data from a transaction that has not committed and may still roll back."
+}

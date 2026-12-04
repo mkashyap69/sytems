@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "bigger-kitchen"
+"plain": "Bigger kitchen"
+"real": "Vertical scaling (scale up)"
+"oneLiner": "Giving one server more CPU, memory or disk. Simple, but it has a ceiling and is still a single point of failure."

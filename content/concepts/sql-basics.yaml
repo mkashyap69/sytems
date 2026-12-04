@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "sql-basics",
+  "title": "SQL basics",
+  "plainTitle": "The language of the ledger",
+  "summary": "SQL is the declarative language of relational databases. SELECT reads, INSERT adds, UPDATE changes and DELETE removes rows, with WHERE to choose them.",
+  "prerequisites": [
+    "relational-model"
+  ],
+  "interviewNotes": "SELECT cols FROM t WHERE cond ORDER BY col LIMIT n. INSERT INTO t (cols) VALUES (...). UPDATE t SET col = v WHERE cond. DELETE FROM t WHERE cond. Declarative: you state what rows you want, and the planner decides how to find them. Always check that UPDATE and DELETE have a WHERE.",
+  "depth": {
+    "plain": "You write the question in a fixed language. 'Orders with more than five lemons, newest first' has one exact written form. The same language adds, changes and removes lines.",
+    "builder": "SELECT picks columns, FROM names the table, WHERE filters rows, ORDER BY sorts and LIMIT keeps the first few. INSERT, UPDATE and DELETE change data. SQL is declarative: you describe the result and the query planner picks the steps, using indexes when it can.",
+    "interview": "I think of SQL as a contract with the planner: I state the result, it chooses the access path. That is why indexes can be added without changing queries, and why EXPLAIN matters. I make UPDATE and DELETE safe with a WHERE, run them in a transaction, and use parameterized queries to avoid injection."
+  }
+}

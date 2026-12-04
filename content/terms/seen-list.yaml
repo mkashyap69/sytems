@@ -1,0 +1,5 @@
+kind: term
+id: seen-list
+plain: "Seen list"
+real: "Deduplication"
+oneLiner: "The system remembers ids it has handled in a window, and ignores repeats. Brokers or consumers can do it."

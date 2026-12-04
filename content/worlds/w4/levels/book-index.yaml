@@ -1,0 +1,118 @@
+kind: level
+id: w4.book-index
+order: 1
+world: w4
+chapter: finding-things-fast
+title: "The index at the back of the book"
+plainTitle: "Indexes, B-trees and hash indexes"
+concepts: [indexes]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Bo's orders used to appear at once. Now there are ten million orders, and the same question takes four seconds."
+      - speaker: Wren
+        text: "The clerk reads every page, one after another. Nothing is broken. The clerk just has no shortcut yet."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A thick cookbook has an index at the back: words in order, each with page numbers. You jump straight to the page."
+      - plain: "The clerk can keep the same kind of list for any column, sorted, with a pointer to the page where each line lives."
+      - plain: "A long sorted list is still slow to scan. So the list is cut into pages, and a top page says 'A to M this way, N to Z that way'."
+      - plain: "Each step splits the choices hundreds of ways. A few steps reach one entry, even among hundreds of millions."
+      - plain: "Because the bottom pages are in order and linked side by side, 'orders from Monday to Wednesday' is one walk along them."
+      - plain: "A different trick: run the name through a formula that points straight at a locker. Fast for 'exactly Bo', useless for 'names from B to D'."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The sorted list at the back of the book, for a column, is a book index."
+        reveal:
+          term: book-index
+          definition: "A database index is a separate sorted structure on one or more columns that lets the database find rows without reading the whole table."
+      - plain: "The pages of signposts that split the choices is a signpost tree."
+        reveal:
+          term: signpost-tree
+          definition: "A B-tree (usually a B+tree) keeps keys sorted in wide pages. Each page has hundreds of children, so the tree is only 3 to 4 levels deep for hundreds of millions of rows, and leaves are linked for range scans."
+      - plain: "The formula that points straight to a locker is a locker formula."
+        reveal:
+          term: locker-formula
+          definition: "A hash index maps a hash of the key to its location. Exact-match lookups are very fast, but it cannot do ranges or sorted output."
+      - plain: "The clerk reading every page one by one is a full ledger read."
+        reveal:
+          term: full-ledger-read
+          definition: "A full table scan reads every row. It is fine for tiny tables or for queries that need most of the rows, and ruinous on a big table for one row."
+  - beat: play
+    type: estimationSprint
+    title: "How much reading does an index save?"
+    scenario: "The Orders page has ten million lines. About 100 lines fit on a page. Each signpost page lists about 500 entries. Estimate the work for a lookup with and without an index."
+    prompt: "Make a quick guess for each. Within a factor of two counts as a good estimate."
+    givens:
+      - { label: "Rows", value: "10 million" }
+      - { label: "Rows per data page", value: "about 100" }
+      - { label: "Entries per signpost page", value: "about 500" }
+    quantities:
+      - id: scan-pages
+        label: "Pages read by a full scan"
+        plainLabel: "Pages the clerk reads without an index"
+        unit: "pages"
+        answer: 100000
+        accepted: { min: 50000, max: 200000 }
+        steps:
+          - "10 million rows at 100 rows per page is 100,000 pages."
+          - "At 8 KB a page that is about 800 MB read to find one order."
+      - id: tree-levels
+        label: "Levels in the B-tree"
+        plainLabel: "Signpost pages from the top down to the entry"
+        unit: "levels"
+        answer: 3
+        accepted: { min: 2, max: 4 }
+        steps:
+          - "One level covers 500 entries, two levels about 250,000, three levels about 125 million."
+          - "Ten million rows fit in three levels. The top levels are almost always already in memory."
+      - id: index-pages
+        label: "Pages read for one lookup with an index"
+        plainLabel: "Pages the clerk reads with the index"
+        unit: "pages"
+        answer: 4
+        accepted: { min: 3, max: 6 }
+        steps:
+          - "Three signpost pages, then one data page that holds the row."
+          - "Four pages instead of 100,000: about 25,000 times less reading."
+    rememberThis: "A B-tree finds one row among hundreds of millions in about 3 to 4 page reads."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Pip asks the clerk for all orders placed between Monday and Wednesday. The clerk's only index on the date is a locker formula (a hash index), and the question still takes four seconds."
+    question: "Why did the index not help, and what should it be?"
+    options:
+      - text: "A hash index only answers 'exactly this value'. A range needs sorted order, so use a B-tree index on the date."
+        correct: true
+      - text: "The index is too small. Make it bigger and the range will be fast."
+        correct: false
+      - text: "Ranges are always slow in any database, so there is no fix."
+        correct: false
+    explanation: "A hash scatters neighbours across lockers, so 'between' has nothing to walk along. A B-tree keeps keys in order, so it handles equals, ranges, sorting and prefix searches. This is why B-tree is the default index type almost everywhere."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Orders are looked up by exact order number, and also listed by date range. Which index type should be the default?"
+    options:
+      - label: "B-tree index"
+        pros: ["Handles exact matches, ranges, ORDER BY and prefix searches", "The default in nearly every relational database"]
+        cons: ["A lookup takes a few page reads, not one", "Inserts keep the tree sorted, which costs a little time"]
+      - label: "Hash index"
+        pros: ["Exact-match lookups go almost straight to the row", "Can be a little smaller for long keys"]
+        cons: ["No ranges, no sorting, no prefix matching", "Some engines support them only in limited ways"]
+    bestOption: 0
+    explanation: "Unless a column is only ever compared with equals and the lookup is extremely hot, choose the B-tree. Its few extra page reads are cheap because the top pages stay in memory."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "An index is a sorted list with pointers, so the clerk skips the full ledger read."
+      - "A B-tree reaches one row in about 3 to 4 steps and also handles ranges and sorting. A hash only handles exact matches."
+      - "Without an index, one lookup in ten million rows reads about 100,000 pages."
+    interviewCard:
+      question: "How does a database index work?"
+      answer: "A B+tree index keeps column values sorted in wide pages. Each internal page holds hundreds of keys and child pointers, so with about 500 keys per page, 3 levels cover roughly 100 million rows, and the top levels stay cached in memory. A lookup walks root to leaf, then follows a pointer to the row, about 3 to 4 page reads versus a full scan of every page. Leaves are linked, so range queries and ORDER BY are cheap. A hash index maps a hash of the key to a bucket: great for equality, but it cannot do ranges or order. The default is a B-tree. The cost is extra write work and storage on every insert, update and delete, which we count next."
+    sayItLikeAPro: "B-tree by default: three or four page reads for equality and ranges, instead of scanning everything."
+    cliffhanger: "Pip adds an index on the customer number, and it works. But the next question, 'Bo's orders from this week', needs two columns at once. In which order should the clerk sort them?"

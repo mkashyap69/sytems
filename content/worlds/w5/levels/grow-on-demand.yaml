@@ -1,0 +1,204 @@
+"kind": "level"
+"id": "w5.grow-on-demand"
+"order": 1
+"world": "w5"
+"chapter": "growing-automatically"
+"title": "Kitchens that open themselves"
+"plainTitle": "Opening and closing Kitchens as the crowd comes and goes"
+"concepts":
+  - "autoscaling"
+  - "cold-starts-warm-pools"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "Every evening at six the crowd triples. Every night at midnight the Kitchens stand empty. We pay for ten Kitchens all day, and we are still too slow at six."
+      - "speaker": "Wren"
+        "text": "Hire cooks when the line grows and send them home when it shrinks. But a new cook takes minutes to arrive, so the line grows before help does."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "A manager watches one number, like how busy the Kitchens are. If it stays high for a bit, she opens more Kitchens. If it stays low, she closes some."
+      - "plain": "She follows rules: never fewer than two Kitchens, never more than twenty. The smallest number keeps you safe at night. The largest number keeps the bill, and the Storeroom, safe."
+      - "plain": "Open fast, close slowly. If she closes a Kitchen the moment the line dips, the line comes back and she reopens it, over and over."
+      - "plain": "She can also follow the clock. If every weekday at six the crowd arrives, open the Kitchens at 5:45, not when the line is already out the door."
+      - "plain": "A clever manager learns the pattern from past weeks and opens early on her own."
+      - "plain": "A new Kitchen is not ready the moment it opens. It must unpack, learn the menu and fill its own shelf. For the first minute its plates are slow."
+      - "plain": "So keep a few cooks already in aprons in the back, and give a new Kitchen just a few orders at first, then more."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "A manager who opens and closes Kitchens by watching a number is the auto-manager."
+        "reveal":
+          "term": "auto-manager"
+          "definition": "A controller that adds or removes servers based on a metric, a schedule or a forecast, within a minimum and a maximum."
+      - "plain": "Opening more Kitchens when the line gets long is open when busy."
+        "reveal":
+          "term": "open-when-busy"
+          "definition": "Scale on a measured signal such as requests per instance or CPU, with a target value and a cooldown. It reacts after load has already risen."
+      - "plain": "Opening Kitchens by the clock is open by the clock."
+        "reveal":
+          "term": "open-by-the-clock"
+          "definition": "Change capacity at fixed times for known patterns such as a daily peak or a planned sale."
+      - "plain": "Learning the pattern and opening early is open before the crowd."
+        "reveal":
+          "term": "open-before-the-crowd"
+          "definition": "Forecast demand from history and add capacity ahead of time, useful for strong daily cycles."
+      - "plain": "The slow first minutes of a new Kitchen are the new-cook warm-up."
+        "reveal":
+          "term": "new-cook-warm-up"
+          "definition": "The time before a new instance or function serves at full speed: boot, load code, open connections and fill caches."
+      - "plain": "Cooks already in aprons waiting in the back are cooks in aprons."
+        "reveal":
+          "term": "cooks-in-aprons"
+          "definition": "Pre-initialised standby instances, or minimum instances and provisioned concurrency, that can serve almost at once."
+  - "beat": "play"
+    "type": "configPuzzle"
+    "title": "How many Kitchens, at most?"
+    "prompt": "Normally 700 reads and 50 writes a second arrive. At second 8 the crowd quadruples for 10 seconds. Each Kitchen cooks 800 a second. Choose the most Kitchens the auto-manager may have open, so errors stay under 2 percent and p99 under 300 ms."
+    "graph":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchens", "kind": "server", "plainName": "Kitchens (as many as the manager opens)", "realName": "App server fleet", "capacityRps": 800 }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 6000 }
+      "edges":
+        - { "from": "customers", "to": "kitchens" }
+        - { "from": "kitchens", "to": "storeroom" }
+    "controls":
+      - "id": "kitchen-count"
+        "plainLabel": "The most Kitchens the manager may open"
+        "label": "Autoscaling maximum (capacity)"
+        "target":
+          "node": "kitchens"
+          "setting": "capacityRps"
+        "values":
+          - { "label": "1 Kitchen", "value": 800 }
+          - { "label": "2 Kitchens", "value": 1600 }
+          - { "label": "4 Kitchens", "value": 3200 }
+          - { "label": "8 Kitchens", "value": 6400 }
+        "start": 800
+    "goals":
+      - { "errorRate": { "max": 0.02 } }
+      - { "p99LatencyMs": { "max": 300 } }
+    "scenario":
+      "readRps": 700
+      "writeRps": 50
+      "curve": "spike"
+      "durationSec": 24
+      "spike":
+        "atSec": 8
+        "durationSec": 10
+        "multiplier": 4
+    "reference":
+      - { "control": "kitchen-count", "value": 6400 }
+    "hints":
+      - "At the peak, 3,000 requests a second arrive. Four Kitchens cook 3,200, which leaves no spare."
+      - "In real life new Kitchens arrive minutes late, so a bigger maximum and a few spare Kitchens at the start matter even more."
+  - "beat": "breakIt"
+    "type": "spotTheFlaw"
+    "title": "Vex's auto-manager"
+    "prompt": "Vex says: 'The auto-manager is fully automatic, so I never need to think again.' Tap the settings that will hurt."
+    "vexSays": "It watches CPU, opens and closes Kitchens, and costs nothing at night."
+    "settings":
+      - "id": "minimum"
+        "label": "Smallest number of Kitchens"
+        "value": "1, even at the busiest time of year"
+      - "id": "trigger"
+        "label": "When to open more"
+        "value": "Only after CPU has been above 95 percent for 10 minutes"
+      - "id": "close-rule"
+        "label": "When to close Kitchens"
+        "value": "The moment CPU dips below 70 percent for one minute, with no cooldown"
+      - "id": "maximum"
+        "label": "Largest number of Kitchens"
+        "value": "No limit"
+      - "id": "new-share"
+        "label": "How a new Kitchen joins"
+        "value": "Takes a full share of orders the second it opens, after a 4 minute start-up"
+      - "id": "target"
+        "label": "Scaling target"
+        "value": "Keep each Kitchen near 55 percent of its request capacity"
+      - "id": "zones"
+        "label": "Where Kitchens open"
+        "value": "Spread over three zones"
+    "flaws":
+      - "id": "tiny-minimum"
+        "kind": "other"
+        "target":
+          "setting": "minimum"
+        "plain": "One Kitchen cannot survive a crash, or a sudden lunch rush, while more are starting."
+        "real": "Minimum capacity too low"
+        "explanation": "Scaling takes minutes, so the minimum must carry a surprise spike and a lost instance."
+        "fix": "Keep at least 2 to 3 instances across zones, and more before known peaks."
+      - "id": "late-trigger"
+        "kind": "other"
+        "target":
+          "setting": "trigger"
+        "plain": "Help is called only after the line has been out the door for ten minutes."
+        "real": "Scale-out trigger too late"
+        "explanation": "A 95 percent CPU threshold held for 10 minutes means users are already failing before scaling starts."
+        "fix": "Target 50 to 60 percent utilisation, use requests per instance or queue depth, and react within a minute or two."
+      - "id": "flapping"
+        "kind": "other"
+        "target":
+          "setting": "close-rule"
+        "plain": "Kitchens close at the first dip and reopen at the next surge, again and again."
+        "real": "No scale-in cooldown (flapping)"
+        "explanation": "Closing quickly causes a new shortage, and each reopening pays a cold start."
+        "fix": "Scale out fast and in slowly, with a cooldown of several minutes and a gradual step-down."
+      - "id": "no-ceiling"
+        "kind": "other"
+        "target":
+          "setting": "maximum"
+        "plain": "A buggy loop or an attack can open hundreds of Kitchens, and bury the Storeroom under connections."
+        "real": "No maximum"
+        "explanation": "A hard maximum caps cost and protects downstream dependencies such as the database."
+        "fix": "Set a maximum based on what the database and other dependencies can take, and alert when it is reached."
+      - "id": "full-share-cold"
+        "kind": "other"
+        "target":
+          "setting": "new-share"
+        "plain": "A cook who just arrived is handed a full load and drops plates."
+        "real": "No slow start or warm-up"
+        "explanation": "A cold instance with empty caches and unopened connections is slow, so it fails first."
+        "fix": "Use slow start in the load balancer, readiness checks that wait for warm-up, and warm pools."
+    "decoys":
+      - "target":
+          "setting": "target"
+        "explanation": "Fine. A target around 50 to 60 percent leaves headroom while new Kitchens start."
+      - "target":
+          "setting": "zones"
+        "explanation": "Fine. Spreading across zones means one zone failing does not take every Kitchen."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "Every weekday at 6 pm the crowd doubles within five minutes. New Kitchens take about three minutes to be ready. What should the manager do?"
+    "options":
+      - "label": "Open by the clock, a little before 6 pm, and keep reactive scaling as backup"
+        "pros":
+          - "Capacity is ready before the crowd arrives"
+          - "Reactive rules still handle the unexpected"
+        "cons":
+          - "Needs a schedule that someone must keep up to date"
+          - "Wastes a little money if the crowd is late"
+      - "label": "Only open when busy (reactive)"
+        "pros":
+          - "Nothing to maintain by hand"
+          - "Adapts to any pattern"
+        "cons":
+          - "It reacts after the line has formed, and the new Kitchens take another 3 minutes"
+          - "The first minutes of the crowd see slow answers or errors"
+    "bestOption": 0
+    "explanation": "Reactive scaling lags: metrics arrive after a minute or so, then the instances boot and warm up. For a known, repeated peak, schedule capacity ahead of it. For strong daily patterns, predictive scaling does this automatically. For unknowable spikes, rely on headroom, a CDN, a queue and rate limiting, since no autoscaler can create capacity instantly."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "An auto-manager opens Kitchens when busy and closes them slowly when quiet, between a minimum and a maximum."
+      - "New Kitchens warm up for a minute or more, so keep spare capacity, cooks in aprons and slow starts."
+      - "Open by the clock for known peaks. No manager can create a Kitchen instantly."
+    "interviewCard":
+      "question": "How does autoscaling work, and what are its limits?"
+      "answer": "Autoscaling adjusts the number of instances within a minimum and a maximum. Metric-based scaling follows a signal such as requests per instance, CPU or queue depth, with a target of around 50 to 60 percent, so there is headroom while new capacity starts. Scheduled scaling covers known peaks, and predictive scaling forecasts from history. Scale out aggressively and in conservatively, with cooldowns, to avoid flapping. The key limit is lag: metric delay plus boot plus warm-up is typically one to five minutes, so a sudden 10 times spike is survived by headroom, a CDN, rate limiting and queues, not by the autoscaler. Cold starts come from booting, loading code, opening connection pools and empty caches, and are softened by warm pools, minimum instances or provisioned concurrency for functions, smaller images, slow start in the load balancer and readiness checks. It requires stateless instances, health checks and draining, and a maximum that the database and other dependencies can handle."
+    "sayItLikeAPro": "Scale out fast, scale in slowly, keep headroom, and remember it takes minutes for help to arrive."
+    "cliffhanger": "More Kitchens means more doors to the Storeroom, and the Storeroom has only so many doors. How many Kitchens can it really feed?"

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "match-by-number",
+  "plain": "Matching by number",
+  "real": "Join",
+  "oneLiner": "Combining rows from two tables where their keys match."
+}

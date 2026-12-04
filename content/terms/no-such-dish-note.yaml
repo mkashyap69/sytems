@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "no-such-dish-note"
+"plain": "No-such-dish note"
+"real": "Negative caching"
+"oneLiner": "Cache the fact that something does not exist, for a short time, so repeated requests for missing ids do not reach the database."

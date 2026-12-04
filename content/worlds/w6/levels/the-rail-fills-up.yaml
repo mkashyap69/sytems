@@ -1,0 +1,168 @@
+kind: level
+id: w6.the-rail-fills-up
+order: 2
+world: w6
+chapter: dont-make-them-wait
+title: "The rail fills up"
+plainTitle: "How a queue soaks up a rush"
+concepts: [queue-decoupling]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "At noon the whole street orders at once. The Storeroom can only write 600 orders a second, and the Kitchen keeps dropping the rest."
+      - speaker: Post Master
+        text: "A rush is not the same as steady work. Put a rail between the Kitchen and the Storeroom, and the rush becomes a queue instead of a crash."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Without a rail, the Kitchen hands every order straight to the Storeroom. If the Storeroom is full, the order is lost, and Pip sees an error."
+      - plain: "With a rail, the Kitchen hangs a ticket and is done. The back room takes tickets off the rail at the speed the Storeroom can keep up with."
+      - plain: "During a rush, tickets pile up for a few minutes. When the rush ends, the staff catch up. Pip waited for none of it."
+      - plain: "Each side works at its own pace. The Kitchen can be restarted, or the staff can be slow, and the other side hardly notices."
+      - plain: "But a rail cannot grow forever. If it holds a million tickets, the newest ones wait an hour. Set a limit, and say no when it is full."
+      - plain: "So watch two numbers: how many tickets are waiting, and how old the oldest one is. A full rail with young tickets is fine. An old ticket is trouble."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Kitchen and back room, each working at their own speed, are each at their own pace."
+        reveal:
+          term: separate-pace
+          definition: "Decoupling: the producer only needs the queue to accept the message. The consumer can be slow, down or replaced, and the producer keeps working."
+      - plain: "The pile of tickets that soaks up a rush is the spike cushion."
+        reveal:
+          term: spike-cushion
+          definition: "A queue buffers a burst and lets consumers drain it at a steady rate. It protects the database, but turns overload into delay, so watch queue age."
+      - plain: "A rail that says 'no more tickets, it is full' is a rail with a limit."
+        reveal:
+          term: rail-limit
+          definition: "A bounded queue refuses new work when it is full. That is backpressure: senders learn to slow down before memory or delay grows without end."
+  - beat: play
+    type: build
+    title: "Cushion the rush"
+    prompt: "Orders arrive at 300 a second and jump to about three times that for eight seconds at lunch. The Storeroom handles 600 writes a second, so the rush is lost. Put a Ticket Rail between the Kitchen and the Storeroom, with back-room staff who write to it at a pace it can keep up with."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 3000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 600 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 8 }
+    scenario:
+      readRps: 0
+      writeRps: 300
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 8, multiplier: 3 }
+    solution:
+      nodes:
+        - { id: ticket-rail, kind: queue, plainName: "Ticket Rail", realName: "Queue" }
+        - { id: back-room, kind: worker, plainName: "Back-room staff", realName: "Consumer", capacityRps: 600 }
+      edges:
+        - { from: kitchen, to: ticket-rail }
+        - { from: ticket-rail, to: back-room }
+        - { from: back-room, to: storeroom }
+    hints:
+      - "The Kitchen hangs each order on the rail and moves on. Staff write the orders to the Storeroom."
+      - "Staff should not be faster than the Storeroom: about 600 a second is the most it can take."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's shiny rail"
+    prompt: "Vex says: 'Orders can never be lost now, the rail holds everything!' Tap the parts of the design that will hurt."
+    vexSays: "A rail with no limit and one cook. What could go wrong?"
+    graph:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Queue", config: { maxDepth: 100000000 } }
+        - { id: cook, kind: worker, plainName: "Back-room staff", realName: "Consumer" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: rail }
+        - { from: rail, to: cook }
+        - { from: cook, to: storeroom, retries: 5 }
+    flaws:
+      - id: no-limit
+        kind: unboundedQueue
+        target: { node: rail }
+        plain: "In a long rush the rail never says no. Tickets wait an hour, and customers are told 'placed' for orders that will not be written until much later."
+        real: "Unbounded queue"
+        explanation: "A queue with no limit hides overload as delay. Memory fills, and old tickets can be too stale to matter."
+        fix: "Set a maximum depth and a maximum age, return a clear 'busy, try later' when full, and alert on queue age."
+      - id: one-cook
+        kind: singlePointOfFailure
+        target: { node: cook }
+        plain: "One back-room cook is the only way tickets reach the Storeroom. If that cook is sick, the rail just keeps filling."
+        real: "Single consumer"
+        explanation: "A lone consumer is both a speed limit and a single point of failure."
+        fix: "Run several consumers on the same queue, in more than one zone, so one failure only slows the work."
+      - id: instant-retries
+        kind: retryStorm
+        target: { edge: { from: cook, to: storeroom } }
+        plain: "When the Storeroom stumbles, the cook retries five times straight away and piles more load onto a Storeroom that is already struggling."
+        real: "Immediate retries with no backoff"
+        explanation: "Retrying at once, many times, turns a short hiccup into a crowd that keeps the Storeroom down."
+        fix: "Wait between tries with exponential backoff and jitter, and put the job aside after a few attempts."
+    decoys:
+      - target: { edge: { from: kitchen, to: rail } }
+        explanation: "Fine. The Kitchen only needs the rail to accept the ticket, and that is exactly what keeps checkout fast."
+  - beat: choose
+    type: estimationSprint
+    title: "How big does the pile get?"
+    scenario: "A lunch rush: orders arrive at 1,000 a second for five minutes. The back-room staff can write 600 a second. After the rush, arrivals fall back to 300 a second."
+    prompt: "Estimate what the rail looks like."
+    givens:
+      - { label: "Rush arrivals", value: "1,000 a second for 300 seconds" }
+      - { label: "Staff speed", value: "600 a second" }
+      - { label: "Arrivals after the rush", value: "300 a second" }
+    quantities:
+      - id: backlog
+        plainLabel: "Tickets waiting when the rush ends"
+        label: "Queue depth at peak"
+        unit: "tickets"
+        answer: 120000
+        accepted: { min: 60000, max: 240000 }
+        scale: { min: 1000, max: 10000000 }
+        steps:
+          - "During the rush, 1,000 arrive and 600 are handled each second, so 400 pile up every second."
+          - "400 a second for 300 seconds is 120,000 tickets."
+      - id: age
+        plainLabel: "How old the newest ticket is by the time staff reach it"
+        label: "Queue lag at peak"
+        unit: "seconds"
+        answer: 200
+        accepted: { min: 100, max: 400 }
+        scale: { min: 1, max: 10000 }
+        steps:
+          - "The newest ticket joins behind 120,000 others."
+          - "At 600 a second, that is 120,000 / 600 = 200 seconds before it is handled."
+      - id: catchup
+        plainLabel: "How long after the rush before the rail is empty"
+        label: "Time to drain"
+        unit: "seconds"
+        answer: 400
+        accepted: { min: 200, max: 800 }
+        scale: { min: 10, max: 100000 }
+        steps:
+          - "After the rush, 300 arrive and 600 are handled each second, so the pile shrinks by 300 a second."
+          - "120,000 / 300 = 400 seconds."
+    rememberThis: "Backlog = (arrival rate minus drain rate) x time. Lag = backlog / drain rate. A queue only helps if the drain rate is above the average arrival rate."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A rail turns a rush into a short delay: the Kitchen answers fast, and staff catch up later."
+      - "Each side runs at its own pace, so one can slow, fail or be replaced without the other noticing."
+      - "Put a limit on the rail, run more than one collector, and watch how old the oldest ticket is."
+    interviewCard:
+      question: "What does putting a queue between two services buy you, and what does it cost?"
+      answer: "A queue decouples producer and consumer in time, rate and failure. The producer's latency depends only on the enqueue, typically a few milliseconds, instead of the downstream database. It absorbs bursts: if arrivals are 1,000 per second for 5 minutes and consumers handle 600, the backlog grows by 400 per second to about 120,000 messages, then drains after the burst, provided the average arrival rate is below the drain rate. It also lets me scale consumers independently and retry failures without the producer knowing. The costs are added end-to-end latency, eventual consistency, and operating the broker. I bound the queue, measure consumer lag and age of the oldest message, and apply backpressure or shed load when it is full, because an unbounded queue only hides overload as delay."
+    sayItLikeAPro: "A queue converts a spike into delay. Bound it, size consumers above the average rate, and alert on message age."
+    cliffhanger: "One rail with one kind of ticket is simple. But the Post Office has more than one kind of mailbox, and picking the wrong one hurts."

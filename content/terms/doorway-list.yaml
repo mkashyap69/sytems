@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "doorway-list"
+"plain": "Doorway list"
+"real": "Bloom filter"
+"oneLiner": "A compact structure that answers whether an id could exist. A no is always correct, and a yes is occasionally wrong."

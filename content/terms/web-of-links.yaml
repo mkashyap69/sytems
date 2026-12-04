@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "web-of-links",
+  "plain": "Web of links",
+  "real": "Graph database",
+  "oneLiner": "A store of nodes and relationships that walks links quickly, such as friends of friends."
+}

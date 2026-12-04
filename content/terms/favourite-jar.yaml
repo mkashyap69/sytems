@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "favourite-jar"
+"plain": "Favourite jar"
+"real": "Hot key"
+"oneLiner": "One key so popular that the single node holding it is the bottleneck. Fix with a local near cache, key replication or splitting a counter."

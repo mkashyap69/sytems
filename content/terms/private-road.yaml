@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "private-road"
+"plain": "Private road"
+"real": "Dynamic site acceleration"
+"oneLiner": "The CDN speeds up uncacheable requests with a nearby TLS endpoint and a persistent, optimised connection to the origin."

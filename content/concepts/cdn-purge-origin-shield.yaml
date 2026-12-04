@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "cdn-purge-origin-shield"
+"title": "CDN purges and origin shield"
+"plainTitle": "Recalling jars, and a middle warehouse for the kiosks"
+"summary": "A purge removes a bad or outdated copy from every kiosk. An origin shield is one middle layer that all kiosks ask first, so your origin sees each item once."
+"prerequisites":
+  - "cdn-cache-keys-ttl"
+"interviewNotes": "Purge (invalidate): by URL, prefix, tag or surrogate key; propagation takes from about a second to a minute depending on the provider, and purges are rate-limited and sometimes billed. Prefer versioned file names so you rarely need purges, and keep purges for emergencies and for HTML. Origin shield (tiered cache): edges on a miss ask one designated regional cache, not the origin, so a miss storm across 200 edges becomes one origin request per object; it also raises the overall hit ratio and cuts origin cost, at the price of one extra hop on a miss."
+"depth":
+  "plain": "If you printed a wrong label, you must recall the jars from every kiosk. Easier: give every new jar a new name, so old ones are never asked for. And rather than 200 kiosks all phoning the kitchen, let them phone one regional warehouse that calls the kitchen once."
+  "builder": "A purge tells the CDN to throw away a copy now, everywhere. It works but takes some seconds and is best for emergencies. A better habit is to put a version in the file name so changed files look like new ones. An origin shield is a middle layer: when a kiosk has no copy, it asks the shield, and only the shield asks your own servers. Without it, a thousand kiosks asking at once all reach your servers."
+  "interview": "I avoid purges as the main mechanism: content-addressed asset names and unique ids per upload make most content immutable, and I purge HTML and API responses by surrogate key or tag when a record changes, accepting a propagation delay of seconds. I enable an origin shield, or tiered caching, for any origin that is expensive or far away: without it, a cold object requested through 100 edges produces up to 100 origin fetches, and with it one. The trade-off is an extra shield hop, roughly 20 to 100 ms, on a miss, and a shield that is itself a concentration point, so I pick its region close to the origin."

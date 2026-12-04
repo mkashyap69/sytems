@@ -1,0 +1,5 @@
+kind: term
+id: hold-the-line
+plain: "Hold the line"
+real: "Synchronous call"
+oneLiner: "The caller waits, doing nothing else, until the answer comes back. Simple, but a slow step makes everyone wait."

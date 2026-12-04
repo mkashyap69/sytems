@@ -1,0 +1,5 @@
+kind: term
+id: order-within-a-lane
+plain: "Order within a lane"
+real: "Per-partition ordering"
+oneLiner: "Messages in one partition are read in the order they were written. There is no promised order across partitions."

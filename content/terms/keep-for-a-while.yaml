@@ -1,0 +1,5 @@
+kind: term
+id: keep-for-a-while
+plain: "Keep for a while"
+real: "Retention"
+oneLiner: "Messages stay in the log for a set time or size, such as 7 days, then are deleted whether read or not."

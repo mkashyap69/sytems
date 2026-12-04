@@ -1,0 +1,5 @@
+kind: term
+id: retry-shelf
+plain: "Retry shelf"
+real: "Delayed retry queue"
+oneLiner: "A holding place where a failed message waits a growing time before it returns to the main queue, so retries do not hammer a struggling service."

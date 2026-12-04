@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "auto-manager"
+"plain": "Auto-manager"
+"real": "Autoscaler (autoscaling group)"
+"oneLiner": "A controller that adds or removes servers based on a metric, a schedule or a forecast, within a minimum and a maximum."

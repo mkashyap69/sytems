@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "one-big-drawer",
+  "plain": "One big drawer",
+  "real": "Single-table design",
+  "oneLiner": "Storing several entity types in one table with generic keys so one query fetches related items."
+}

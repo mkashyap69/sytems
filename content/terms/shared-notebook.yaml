@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "shared-notebook"
+"plain": "Shared notebook"
+"real": "Externalised session state"
+"oneLiner": "Sessions and other per-user state kept in a shared store such as Redis, so any server can serve any request."

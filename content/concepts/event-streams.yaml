@@ -1,0 +1,13 @@
+kind: concept
+id: event-streams
+title: 'Event streams: topics, partitions and offsets'
+plainTitle: The town chronicle
+summary: A stream is an append-only log, split into partitions, where each reader keeps its own position. Retention decides how long entries stay, and compaction keeps the latest entry per key.
+prerequisites:
+- messaging-models
+- push-pull-consumers
+interviewNotes: 'Topic split into partitions; each partition an ordered, append-only, replicated log; record position is its offset. Consumers pull and commit offsets, so replay is resetting an offset. Ordering is per partition only; the key chooses the partition. Retention by time or size deletes regardless of consumption, so a lagging consumer can lose data. Compaction keeps at least the latest record per key, with tombstones for delete. Throughput from sequential writes and batching. Costs: disk, cluster operations, no per-message routing or priority.'
+depth:
+  plain: A chronicle written in numbered volumes. Entries go on the end and never change. Each reader remembers its own page, so many can read, and anyone can go back.
+  builder: A topic names one kind of event. It is split into partitions so it can spread across machines. Each message in a partition has an offset, its position. Readers store the offset they reached and continue from there after a restart. Retention deletes old messages after, say, seven days. Compaction instead keeps the newest message per key, which suits state like a customer's current address.
+  interview: Kafka-style streams are partitioned, replicated, append-only logs. Producers choose the partition by key hash, so events for a key are ordered, and across partitions there is no order. Consumers commit offsets, so replays and new consumer groups are cheap. Retention by time or size, for example 7 days, is independent of consumption, so a consumer that falls behind retention loses data, and I alert on lag well before that. Compaction keeps the last record per key for changelog topics, and long-term history goes to object storage. Sequential disk writes and batching give high throughput, and the partition count caps consumer parallelism.

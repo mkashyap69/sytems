@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "day-stamped-keys",
+  "plain": "Day-stamped keys",
+  "real": "Time-based keys",
+  "oneLiner": "Putting a timestamp in a key so data sorts by time, without using it as the only partition key."
+}

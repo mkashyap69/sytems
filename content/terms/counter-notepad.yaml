@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "counter-notepad",
+  "plain": "Counter notepad",
+  "real": "Memtable",
+  "oneLiner": "The in-memory sorted buffer where an LSM tree puts new writes, protected by a log on disk."
+}

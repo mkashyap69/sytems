@@ -1,0 +1,5 @@
+kind: term
+id: bell-ring
+plain: "Bell ring"
+real: "Push consumer"
+oneLiner: "The broker sends each message to the consumer as soon as it arrives. Low delay, but the consumer can be flooded."

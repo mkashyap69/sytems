@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "first-column-first",
+  "plain": "First column first",
+  "real": "Leftmost prefix rule",
+  "oneLiner": "A composite index helps queries that filter on its first column, or its first two, and so on."
+}

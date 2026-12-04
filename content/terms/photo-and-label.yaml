@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "photo-and-label",
+  "plain": "Photo and label",
+  "real": "Blob and metadata split",
+  "oneLiner": "Bytes live in object storage and metadata in a database, so each store does what it does best."
+}

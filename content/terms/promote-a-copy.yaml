@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "promote-a-copy"
+"plain": "Promote a copy"
+"real": "Failover (promotion)"
+"oneLiner": "When the leader fails, a follower with the most up-to-date log becomes the new leader and writers are repointed. Automated failover typically takes 10 to 60 seconds."

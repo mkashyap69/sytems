@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "two-bosses"
+"plain": "Two bosses"
+"real": "Split brain"
+"oneLiner": "Two nodes both believe they are the leader and accept writes, so their data diverges. Prevented with consensus-based election, quorums and fencing."

@@ -1,0 +1,159 @@
+"kind": "level"
+"id": "w5.too-many-doors"
+"order": 2
+"world": "w5"
+"chapter": "growing-automatically"
+"title": "Too many doors"
+"plainTitle": "Counting what you need, and what the Storeroom can stand"
+"concepts":
+  - "capacity-planning"
+  - "read-write-splitting"
+  - "resource-pools"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "The auto-manager opened forty Kitchens in a minute. Each opened twenty doors to the Storeroom. The Storeroom only has two hundred doors. The new Kitchens stood outside, locked out."
+      - "speaker": "Wren"
+        "text": "Adding Kitchens is easy. Everything behind the Kitchens has a limit too. The art is to count before the crowd comes."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Counting starts with guests. Ten million guests, each placing twenty orders a day, is two hundred million orders a day."
+      - "plain": "A day has about eighty-six thousand seconds. Call it a hundred thousand for easy sums. Two hundred million over a hundred thousand is about two thousand orders a second, on average."
+      - "plain": "But guests do not arrive evenly. The busiest minute is often three times the average. Plan for about six or seven thousand."
+      - "plain": "If one Kitchen comfortably handles a thousand a second, run it at about sixty percent, so about six hundred. You need around twelve Kitchens, plus two spare for a failure."
+      - "plain": "Each Kitchen keeps a pool of doors to the Storeroom, say twenty. Fifteen Kitchens times twenty is three hundred doors. If the Storeroom has two hundred, trouble. Use fewer doors per Kitchen, or a pass desk that shares a small number of real doors among many Kitchens."
+      - "plain": "Most guests only read. So send writes to the head ledger and reads to the branch ledgers. This is a split of reading and writing, and it means the head ledger serves far fewer."
+      - "plain": "A branch may be a little behind, so a guest who just wrote should read from the head for a moment."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The routine of guests, orders, seconds and Kitchens is a back-of-envelope count."
+        "reveal":
+          "term": "back-of-envelope-count"
+          "definition": "A quick calculation from users to requests per second, to servers, storage and bandwidth, using stated assumptions, a peak factor and headroom."
+      - "plain": "Extra Kitchens kept for a failure are spare Kitchens."
+        "reveal":
+          "term": "spare-kitchens"
+          "definition": "Running enough instances that the fleet still handles peak load after losing one or two, or a whole zone."
+      - "plain": "Sending writes to the head ledger and reads to branches is reads here, writes there."
+        "reveal":
+          "term": "reads-here-writes-there"
+          "definition": "The app or a proxy sends writes and fresh-read-needed queries to the primary, and other reads to replicas."
+      - "plain": "A desk that shares a few real doors among many Kitchens is a pass desk."
+        "reveal":
+          "term": "pass-desk"
+          "definition": "A proxy that multiplexes many client connections onto a small number of database connections."
+      - "plain": "A fixed set of doors lent out in turn is storeroom passes."
+        "reveal":
+          "term": "storeroom-passes"
+          "definition": "A fixed set of open database connections that requests borrow and return, so the database is never swamped."
+  - "beat": "play"
+    "type": "estimationSprint"
+    "title": "Count the town"
+    "scenario": "The photo stand has 10 million guests a day. Each places about 20 orders a day, mostly reads. The busiest minute is about 3 times the average."
+    "prompt": "Work out what the stand must handle, one step at a time."
+    "givens":
+      - "label": "Guests a day"
+        "value": "10,000,000"
+      - "label": "Orders per guest per day"
+        "value": "20"
+      - "label": "Peak factor"
+        "value": "3 times the average"
+      - "label": "One Kitchen at 60 percent load"
+        "value": "about 600 orders a second"
+      - "label": "Doors (connections) per Kitchen"
+        "value": "20"
+    "quantities":
+      - "id": "avg-rps"
+        "label": "Average requests per second"
+        "plainLabel": "Orders a second on an ordinary day"
+        "unit": "requests per second"
+        "answer": 2300
+        "accepted":
+          "min": 1500
+          "max": 3500
+        "steps":
+          - "10 million times 20 is 200 million orders a day."
+          - "A day is about 86,400 seconds, so roughly 2,300 a second."
+      - "id": "peak-rps"
+        "label": "Peak requests per second"
+        "plainLabel": "Orders a second in the busiest minute"
+        "unit": "requests per second"
+        "answer": 7000
+        "accepted":
+          "min": 4500
+          "max": 10500
+        "steps":
+          - "Peak is about 3 times the average."
+          - "2,300 times 3 is about 7,000 a second."
+      - "id": "kitchens"
+        "label": "App servers needed"
+        "plainLabel": "Kitchens to run, with two spare"
+        "unit": "servers"
+        "answer": 14
+        "accepted":
+          "min": 10
+          "max": 20
+        "steps":
+          - "At 600 per Kitchen, 7,000 needs about 12."
+          - "Add 2 spare for a failure or a zone loss: about 14."
+      - "id": "doors"
+        "label": "Database connections"
+        "plainLabel": "Doors those Kitchens open to the Storeroom"
+        "unit": "connections"
+        "answer": 280
+        "accepted":
+          "min": 200
+          "max": 400
+        "steps":
+          - "14 Kitchens times 20 doors each is 280."
+          - "A database often allows only about 100 to 200 by default, so use smaller pools or a pooler."
+    "rememberThis": "A day is about 100,000 seconds, so 1 million requests a day is about 12 a second. Peak is typically 2 to 5 times the average."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Forty locked-out Kitchens"
+    "event": "The auto-manager scales from 10 to 50 Kitchens in a minute. Each Kitchen opens 20 connections to the Storeroom, which allows 200 in total. The first ten Kitchens use up all 200. The other 40 cannot get a single door."
+    "question": "What breaks, and what is the right fix?"
+    "options":
+      - "text": "The 40 new Kitchens fail every database call, so scaling out made things worse. Use smaller pools per Kitchen and a connection pooler, and cap the maximum."
+        "correct": true
+      - "text": "Nothing, because more Kitchens always means more capacity."
+        "correct": false
+      - "text": "The Storeroom should be told to accept unlimited connections."
+        "correct": false
+    "explanation": "Connection limits are a hidden ceiling: instances times pool size must stay below the database's limit, often about 100 to 200 for a default Postgres, since each connection is a whole process using several MB. Fix it with smaller pools, a pooler such as PgBouncer or RDS Proxy that multiplexes many clients onto few connections, and an autoscaling maximum that the database can support. Raising limits blindly can make the database slower, because more concurrent queries means more contention."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "Reads are 95 percent of 20,000 queries a second, and the primary database handles about 5,000. You can add read replicas and split reads from writes, or buy a much bigger primary. Which do you start with, and which scales further?"
+    "options":
+      - "label": "Add replicas and split reads from writes"
+        "pros":
+          - "Four replicas serve 19,000 reads with room to spare, with writes untouched"
+          - "Can keep growing by adding replicas"
+        "cons":
+          - "Replicas may be slightly stale, so some reads must go to the primary"
+          - "More machines and routing to manage"
+      - "label": "Buy a much bigger primary"
+        "pros":
+          - "No application changes and no stale reads"
+          - "Quick to do"
+        "cons":
+          - "There is a biggest machine, and it costs a great deal"
+          - "Still a single point of failure"
+    "bestOption": 0
+    "explanation": "A bigger primary is a legitimate first step when it is quick and cheap, but it hits a ceiling. Splitting reads across replicas scales reads almost linearly, as long as the app sends freshness-sensitive reads, such as a read right after a write, to the primary and watches replica lag."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Count from guests to orders a second, to Kitchens, with a peak factor and spare Kitchens."
+      - "Every tier has a limit. Kitchens times doors must stay below what the Storeroom allows."
+      - "Send writes to the head ledger and reads to branches, but keep reads right after writes on the head."
+    "interviewCard":
+      "question": "How do you estimate capacity, and how do connection pools and read/write splitting affect scaling?"
+      "answer": "I state assumptions and work in a fixed order. 10 million daily users at 20 requests each is 200 million per day, about 2,300 per second on average, and with a peak factor of 3, about 7,000. At 1,000 requests per second per instance and 60 percent target load, one instance serves about 600, so 12 instances for the peak and 2 more for failure and zone loss, about 14. Storage is items per day times size times retention times replication, and bandwidth is requests per second times response size, mostly served by the CDN. Then I check every tier's ceiling: 14 instances with a pool of 20 is 280 connections, above a typical database limit of 100 to 200, so I shrink pools and add a pooler such as PgBouncer. With 95 percent reads, I use read/write splitting: writes and read-after-write to the primary, other reads to replicas, watching lag; 4 replicas at 5,000 reads per second each cover 19,000 reads per second. I compare each result with single-machine anchors, such as roughly 100,000 operations per second for Redis, to see where each tier breaks first."
+    "sayItLikeAPro": "Users, requests, peak, servers, spares, then check every limit behind the servers, especially connections."
+    "cliffhanger": "You now hold every tool for growing a stand. Time to use them all, from the very first photo to the final queue."

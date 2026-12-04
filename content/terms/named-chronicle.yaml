@@ -1,0 +1,5 @@
+kind: term
+id: named-chronicle
+plain: "Named chronicle"
+real: "Topic"
+oneLiner: "A named stream of one kind of entry, such as orders or payments. Producers append to it and consumers read from it."

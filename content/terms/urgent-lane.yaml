@@ -1,0 +1,5 @@
+kind: term
+id: urgent-lane
+plain: "Urgent lane"
+real: "Priority queue"
+oneLiner: "Important jobs go in a lane of their own or are served first. Separate queues with their own workers stop bulk work from starving urgent work."

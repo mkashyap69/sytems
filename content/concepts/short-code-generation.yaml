@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "short-code-generation",
+  "title": "Short code generation",
+  "plainTitle": "Making short codes",
+  "summary": "A short code is a base62 string. Make it from blocks of counter values, or random values with a clash check. A truncated hash needs collision handling.",
+  "prerequisites": [
+    "id-schemes",
+    "hashing",
+    "bits-bytes"
+  ],
+  "interviewNotes": "Base62: 62^6 is 56.8 billion; 62^7 is 3.5 trillion; 62^8 is 218 trillion. Options: (1) counter via a key-generation service handing out blocks of 1,000 to each server, no clashes, but sequential so shuffle or encrypt the number if codes must not be guessable; (2) random code with a unique constraint and retry on conflict; (3) hash of the URL truncated: collisions become likely (birthday effect), so check and re-hash with a salt; the same URL yields the same code, which helps deduplication. Custom aliases need a uniqueness check and reserved words.",
+  "depth": {
+    "plain": "A short code is a number written with 62 symbols. Seven symbols give about 3.5 trillion codes. Each Kitchen can take its own block of numbers so they never clash.",
+    "builder": "You can count, pick randomly, or take part of a fingerprint. Counting with blocks never clashes and needs one central place only once per block. Random codes need a check that the code is free, and a retry. A cut-down fingerprint will eventually clash, so it must be checked too.",
+    "interview": "I compare the three generators: counter blocks (no collisions, predictable, needs a coordination service with failover), random plus unique constraint (simple, a collision rate of n over N, for 6 billion in 3.5 trillion about 0.2 percent at the end, handled by retry), and truncated hash (deduplicates, but needs collision handling). I pick by whether codes must be unguessable and whether I want deduplication."
+  }
+}

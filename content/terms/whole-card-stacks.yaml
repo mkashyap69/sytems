@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "whole-card-stacks",
+  "plain": "Whole-card stacks",
+  "real": "Row storage",
+  "oneLiner": "Keeping all values of a row together on disk, which suits reading and writing whole records."
+}

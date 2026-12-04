@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "cooks-in-aprons"
+"plain": "Cooks in aprons"
+"real": "Warm pool"
+"oneLiner": "Pre-initialised standby instances, or minimum instances and provisioned concurrency, that can serve almost at once."

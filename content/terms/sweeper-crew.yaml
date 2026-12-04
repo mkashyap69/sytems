@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "sweeper-crew",
+  "plain": "Sweeper crew",
+  "real": "Expiry cleanup job",
+  "oneLiner": "A scheduled job that finds expired records and deletes their objects and rows to reclaim space."
+}

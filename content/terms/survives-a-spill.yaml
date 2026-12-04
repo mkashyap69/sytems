@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "survives-a-spill",
+  "plain": "Survives a spill",
+  "real": "Durability",
+  "oneLiner": "Once the database says a write is done, it stays done through crashes and power cuts."
+}

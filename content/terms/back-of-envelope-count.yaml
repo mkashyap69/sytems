@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "back-of-envelope-count"
+"plain": "Back-of-envelope count"
+"real": "Capacity planning"
+"oneLiner": "A quick calculation from users to requests per second, to servers, storage and bandwidth, using stated assumptions, a peak factor and headroom."

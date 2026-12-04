@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "soft-deletes-audit",
+  "title": "Soft deletes and audit columns",
+  "plainTitle": "Strike-throughs and stamps",
+  "summary": "A soft delete marks a row as deleted instead of removing it. Audit columns record when and by whom a row was created and changed.",
+  "prerequisites": [
+    "relational-model"
+  ],
+  "interviewNotes": "deleted_at timestamp; every query must filter it (views or ORM scopes); unique constraints need partial indexes where deleted_at is null; purge for real after a retention window; privacy laws such as GDPR require true erasure, including backups and copies. Audit columns: created_at, updated_at, created_by, updated_by, version. Full history: an append-only audit or event table.",
+  "depth": {
+    "plain": "Strike a line through instead of tearing it out, so it can be restored. Stamp every line with when it was made, when it changed and by whom.",
+    "builder": "Instead of deleting a row you set a deleted_at time. The row stays and can be restored, but every query must ignore it, and unique rules need care so a new sign-up can reuse an email. Audit columns record who and when. A soft delete is not erasure, so data subject to a deletion request must really be removed later.",
+    "interview": "I use soft deletes for undo windows and auditing, with a scheduled purge, partial unique indexes and default filters, and I do not confuse them with erasure for privacy. Audit columns are standard on every table, with a separate append-only history table for who changed what, when and from what to what."
+  }
+}

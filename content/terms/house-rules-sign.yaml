@@ -1,0 +1,5 @@
+kind: term
+id: house-rules-sign
+plain: "House-rules sign"
+real: "robots.txt"
+oneLiner: "A file at the top of a site that tells crawlers which paths they may fetch and how fast. Good crawlers read it first and obey it."

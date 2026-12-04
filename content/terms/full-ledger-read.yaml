@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "full-ledger-read",
+  "plain": "Full ledger read",
+  "real": "Full table scan",
+  "oneLiner": "Reading every row of a table to answer a query, which is ruinous on a big table when only one row is needed."
+}

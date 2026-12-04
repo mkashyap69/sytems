@@ -1,0 +1,5 @@
+kind: term
+id: shout-what-happened
+plain: "Shout what happened"
+real: "Event"
+oneLiner: "A fact about something that already happened, named in the past tense, such as OrderPlaced. Many listeners may react, and the sender does not care."

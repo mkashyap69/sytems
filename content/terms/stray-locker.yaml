@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "stray-locker",
+  "plain": "Stray locker",
+  "real": "Orphaned object",
+  "oneLiner": "An object with no metadata row, or a row with no object, left by a failed upload or delete."
+}

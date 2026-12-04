@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "stock-it-yourself"
+"plain": "Stock it yourself"
+"real": "Cache-aside (lazy loading)"
+"oneLiner": "The app checks the cache, and on a miss reads the database and fills the cache. The usual default. A cache outage only makes things slower."

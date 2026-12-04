@@ -1,0 +1,126 @@
+kind: dojoDrill
+id: dojo.pastebin
+system: "Pastebin"
+plainSystem: "A noticeboard where anyone pins a note of any size, gets a link, and the note vanishes on schedule"
+concepts: [pastebin-design, paste-expiry, blob-metadata-split, object-storage, soft-deletes-audit, rate-limit-algorithms]
+level: w4.capstone-pastebin
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing Pastebin?"
+    plainPrompt: "Ask the Mayor what the noticeboard must do, who may read a note, how long notes last and how big they get."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: create a paste of text (maybe with a title and syntax language), get a unique link, read it by link. Optional: expiry (10 minutes, 1 day, never), public versus unlisted versus private, delete by the owner, an accounts-free mode."
+      - "Out of scope for now: editing pastes (a change makes a new paste), comments, full-text search across pastes, and syntax highlighting done on the server."
+      - "Scale: 1 million new pastes a day, reads about 10 times writes, an average paste of 10 KB and a hard cap of 1 to 10 MB. Retention up to 5 years for pastes with no expiry."
+      - "Non-functional: reads under about 100 ms p99 and highly available, durable (a saved paste is not lost), expired pastes must really become unreadable, and unlisted links must not be guessable."
+      - "Abuse is in scope: spam, malware and accidentally pasted secrets."
+    checklist:
+      - { id: functional, text: "States create, read and expiry, and asks about visibility", weight: 3, mustHave: true }
+      - { id: scale, text: "Asks for or assumes scale in numbers, including size per paste and the cap", weight: 2 }
+      - { id: nonfunctional, text: "Names latency, durability and expiry-correctness needs", weight: 2 }
+      - { id: abuse, text: "Raises abuse and privacy concerns", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate traffic, storage for blobs and metadata, and bandwidth."
+    plainPrompt: "How many notes a second, how much locker space and ledger space over five years, and how much traffic leaves the building?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Writes: 1 million a day divided by about 86,400 seconds is about 12 per second. Peak at 5 times is about 60 per second."
+      - "Reads: 10 times writes is 10 million a day, about 120 per second. Peak at 5 times is about 600 per second, and a CDN absorbs much of that."
+      - "Blob storage: 1M x 365 x 5 = 1.8 billion pastes x 10 KB average is about 18 TB, replicated or erasure coded by object storage. The cap of 10 MB limits worst-case abuse."
+      - "Metadata: about 200 bytes per paste x 1.8 billion is about 360 GB, one replicated database or a few shards, with the expiry index."
+      - "Bandwidth: 120 reads a second x 10 KB is about 1.2 MB per second on average, which is tiny. Writes add about 120 KB per second. The traffic is small and the storage is large."
+    checklist:
+      - { id: qps, text: "Computes write and read rates and a peak factor", weight: 2 }
+      - { id: blob-size, text: "Estimates blob storage over the retention period (about 18 TB)", weight: 2 }
+      - { id: meta-size, text: "Estimates metadata separately and sees it is much smaller", weight: 2 }
+      - { id: bandwidth, text: "Checks bandwidth", weight: 1 }
+      - { id: uses-it, text: "Uses the numbers to choose object storage plus a small database", weight: 1, mustHave: true }
+  - door: 3
+    name: Contract
+    prompt: "Define the API: create, read, delete, and what callers see on errors."
+    plainPrompt: "What does a visitor hand to the noticeboard, and what do they get back, including when a note has expired?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/pastes with {content, title?, language?, visibility, expires_in?} returns 201 with {id, url, expires_at, delete_token}. Over the size cap returns 413. Over the creation limit returns 429 with Retry-After. Use an Idempotency-Key header so retries do not create duplicates."
+      - "GET /{id} returns the content with Content-Type text/plain (and optional highlighted HTML on the client) and Cache-Control based on the remaining life. Unknown ID returns 404. Expired or deleted returns 410."
+      - "DELETE /v1/pastes/{id} with the delete token or the owner's credential returns 204, and is safe to repeat."
+      - "Private pastes need authentication and an owner check. Unlisted pastes rely on an unguessable ID. Return the same 404 for private pastes a user cannot see, so existence does not leak."
+      - "For large pastes, optionally allow a direct upload with a presigned URL: POST creates a pending paste and returns an upload URL, then a complete call finalizes it."
+    checklist:
+      - { id: create, text: "Create endpoint with inputs, outputs, size limit and status codes", weight: 2, mustHave: true }
+      - { id: read, text: "Read endpoint with 404 versus 410 and caching headers", weight: 2 }
+      - { id: delete, text: "Delete endpoint with an authorization method", weight: 1 }
+      - { id: idempotent, text: "Makes create and delete safe to repeat", weight: 1 }
+      - { id: privacy, text: "Handles visibility without leaking existence", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Design the data model, the ID scheme and where each piece of data lives."
+    plainPrompt: "What goes on the label card, which building holds the note's text, and how is the note named?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Split blob and metadata. Content goes to object storage under a key such as pastes/{id}. Metadata goes into a database (relational is fine at 360 GB, or DynamoDB for easy scale)."
+      - "Metadata row: id (primary key), owner_id (nullable), title, language, visibility, size_bytes, content_hash, object_key, status (pending, ready, deleted), created_at, expires_at. An index on expires_at for the sweeper, and on (owner_id, created_at) for 'my pastes'."
+      - "ID: random 8 characters of base62 (62^8 is about 2 x 10^14), unguessable for unlisted pastes. Insert with a unique constraint and retry on a clash. Alternative: a key-generation service with scrambled IDs."
+      - "Small pastes under about 4 KB could be stored inline in the row as an optimization, but a single path to object storage is simpler and I keep one path."
+      - "Soft delete with a deleted_at stamp for a short undo window, then purge the object and row. Audit columns and a content hash allow dedup and abuse reports. Deleting is real erasure after the window."
+    checklist:
+      - { id: split, text: "Splits blob from metadata and says why", weight: 3, mustHave: true }
+      - { id: fields, text: "Lists the metadata fields including expires_at and the object key", weight: 2 }
+      - { id: ids, text: "Chooses an unguessable ID scheme and handles clashes", weight: 2 }
+      - { id: index, text: "Indexes for the sweeper and for owner listings", weight: 1 }
+      - { id: delete, text: "Distinguishes soft delete from real erasure", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk through the write and read paths."
+    plainPrompt: "Draw the kiosk, the Kitchens, the ledger and the lockers, and follow one note in and one note out."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients, then a CDN, then a load balancer and stateless app servers, which talk to a metadata database (with replicas) and a metadata cache, and to object storage."
+      - "Write: authenticate if needed, validate size, apply the rate limit, generate the ID, write the object, then insert the metadata row with status ready. Write the object first so no row ever points at a missing object. On failure between the two steps, a lifecycle rule on a pending prefix cleans up strays."
+      - "Read: the CDN serves hot pastes. On a miss, the app server loads the metadata (cache then database), checks existence, expiry and visibility, then streams the object from object storage and returns it with Cache-Control no longer than the remaining life."
+      - "Background: a sweeper job finds rows where expires_at is in the past, deletes the object, then the row. An abuse scanner reads new pastes from a queue."
+      - "No single point of failure: stateless servers, replicated database across zones, object storage that is multi-zone by design, CDN in front."
+    checklist:
+      - { id: boxes, text: "Shows CDN, app servers, metadata database, cache and object storage", weight: 2, mustHave: true }
+      - { id: write-flow, text: "Walks the write path in a safe order (object first, then row)", weight: 2 }
+      - { id: read-flow, text: "Walks the read path including the expiry and visibility check", weight: 2 }
+      - { id: background, text: "Includes a sweeper and an abuse scan off the hot path", weight: 1 }
+      - { id: no-spof, text: "Avoids single points of failure", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on expiry, caching and abuse prevention."
+    plainPrompt: "How does a note really vanish, how do kiosks avoid serving a dead note, and how do you stop a flood of junk?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Expiry has two parts. Correctness: every read checks expires_at and returns 410, so an expired paste is unreadable the instant it expires. Reclamation: a sweeper queries WHERE expires_at < now ORDER BY expires_at LIMIT 1000, deletes the object, then the row, and is idempotent so a crash mid-batch is safe. Delete the object first so a failure leaves a harmless row, never an orphaned object. A lifecycle rule on the bucket (day granularity) is a backstop. Native TTL exists in DynamoDB, Cassandra and Redis."
+      - "Caching: pastes are immutable, so they cache very well. The CDN holds popular ones. Cache-Control: public, max-age = min(1 day, time until expiry). A paste with 1 hour left must not carry a 7-day max-age, or the CDN serves it after expiry. For deletion of sensitive pastes, purge the CDN key by API. Redis caches metadata with a short TTL, and the hot working set is tiny."
+      - "Large pastes: stream from object storage, never load 10 MB into memory. Support range requests, compress with gzip, and cap size at upload."
+      - "Abuse: a token bucket per IP and per account on create (for example 10 per minute), a size cap, a stricter limit for anonymous users, a CAPTCHA when suspicious, content scanning for malware, secrets such as API keys, and illegal content with a report and takedown flow. Hash content to detect repeats and block known-bad hashes."
+      - "Privacy: unlisted pastes rely on the random ID, so do not expose an enumerable listing, send noindex and X-Robots-Tag headers, and use 128-bit IDs for sensitive content. True private pastes require authentication."
+    checklist:
+      - { id: expiry, text: "Separates lazy expiry on read from the sweeper, with a safe delete order", weight: 3, mustHave: true }
+      - { id: cache-life, text: "Explains the CDN lifetime must not outlast expiry, and purging", weight: 3 }
+      - { id: abuse, text: "Covers rate limits, size caps and scanning", weight: 2 }
+      - { id: streaming, text: "Handles large pastes without loading them into memory", weight: 1 }
+      - { id: privacy, text: "Discusses unguessable IDs, enumeration and search engine indexing", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, when a paste goes viral, or when a store fails?"
+    plainPrompt: "What if ten times as many notes arrive, one note is read by millions, or a building goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is 120 writes and 1,200 reads per second on average, still modest. Scale app servers horizontally, add database replicas, and rely on the CDN. Storage grows to 180 TB over five years, still cheap in object storage, with lifecycle rules moving old pastes to an infrequent-access class."
+      - "Viral paste: millions of reads on one object. The CDN absorbs nearly all of it, and request coalescing at the CDN or app layer prevents a stampede on a cold miss. Object storage request limits are per prefix, and random IDs spread keys."
+      - "Database failure: automatic failover to a replica in another zone. Reads of cached and CDN-held pastes continue. Writes pause briefly, so clients should retry with backoff."
+      - "Object storage or region failure: object storage is multi-zone, and cross-region replication gives disaster recovery for an RPO of minutes. Accept that failover loses the most recent seconds of writes unless writes are synchronous."
+      - "Sweeper falling behind: expired pastes are still unreadable thanks to the lazy check, but storage grows, so alert on the sweeper's backlog. Monitor create and read latency, 4xx and 5xx rates, CDN hit ratio, rate-limit rejections, backlog of the sweeper, and storage growth."
+    checklist:
+      - { id: scale, text: "Scales traffic and storage for 10 times the load with numbers", weight: 2 }
+      - { id: viral, text: "Handles a viral paste with CDN and request coalescing", weight: 2 }
+      - { id: failure, text: "Describes database, object storage and region failure behavior", weight: 2, mustHave: true }
+      - { id: sweeper, text: "Notes that expiry stays correct even if the sweeper lags, and alerts on it", weight: 1 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }

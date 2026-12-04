@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "tell-storeroom-later"
+"plain": "Tell the Storeroom later"
+"real": "Write-behind (write-back)"
+"oneLiner": "Write to the cache now and flush to the database later in batches. Fast, but changes are lost if the cache fails first."

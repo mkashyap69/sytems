@@ -1,0 +1,13 @@
+kind: concept
+id: task-queues-priorities
+title: Task queues, worker pools, priorities and delayed jobs
+plainTitle: Crews, lanes and alarm clocks
+summary: Different jobs get different queues and worker pools, so bulk work cannot starve urgent work. Delayed jobs stay hidden until their time.
+prerequisites:
+- background-jobs
+- backpressure-lag
+interviewNotes: 'One queue per job class with its own worker pool; size by Little''s law, workers = arrival rate x job time plus headroom. Strict priority on one shared queue can starve low priority; prefer separate queues with reserved capacity or weighted fair consumption; alert on oldest message age per queue. Delayed jobs: broker delay (SQS DelaySeconds up to 15 minutes), RabbitMQ delayed exchange, Redis sorted set by due time; long delays use a scheduler table polled in batches. Jobs recheck state when they run. All idempotent with timeouts.'
+depth:
+  plain: A back room has crews and lanes. Urgent tickets have their own lane and crew, so a flood of bulk tickets cannot block them. Some tickets are held back on purpose until their time.
+  builder: A worker pool is a group of workers on one queue. Slow jobs and quick jobs should not share one, or the quick ones wait. Give important jobs their own queue, so a flood of bulk work never starves them. A delayed job is hidden until its run time, such as a reminder in 30 minutes. When it runs, check the facts again, because the world may have changed.
+  interview: 'I use a queue and worker pool per job class, sized with Little''s law: 200 jobs per second at 0.5 seconds each needs about 100 workers plus headroom. A single queue with strict priorities can starve low priority work indefinitely, so I use separate queues with reserved capacity, or weighted consumption, and alert on the age of the oldest message per queue. Delayed jobs use broker delay features, such as SQS delay up to 15 minutes, or a store of due times that a scheduler polls and enqueues for long delays. Jobs re-validate state on execution, are idempotent, and have timeouts. Isolation costs idle capacity, which I accept for predictability.'

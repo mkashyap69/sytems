@@ -1,0 +1,5 @@
+kind: term
+id: private-mailbox
+plain: "Private mailbox"
+real: "Point-to-point queue"
+oneLiner: "Each message goes to exactly one consumer and is then removed. Several consumers may share the queue to split the work."

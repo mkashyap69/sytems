@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "composite-indexes",
+  "title": "Composite and covering indexes",
+  "plainTitle": "The phone-book index",
+  "summary": "A multi-column index is sorted by its first column, then the next. It helps queries that use its leftmost columns, and a covering index can answer a query alone.",
+  "prerequisites": [
+    "indexes"
+  ],
+  "interviewNotes": "Leftmost prefix rule: (a, b, c) serves filters on a; a and b; a, b and c, not b alone. Put equality columns first, then the range or sort column. Covering (INCLUDE) indexes allow index-only scans at the cost of size and write speed. Selectivity: low-selectivity columns (booleans, status) rarely deserve their own index; a partial index on the rare value can.",
+  "depth": {
+    "plain": "A phone book is sorted by last name, then first name. Finding Smith, Jo is easy, and finding every Jo is hopeless. A two-column index works the same way, so its order is everything.",
+    "builder": "An index on (customer_id, created_at) is sorted by customer, then by date inside each customer. Queries naming the customer use it, and so do queries naming the customer and a date range. A query on date alone cannot. If the index also holds every column the query reads, the database never opens the table. A column with only two values barely narrows the search.",
+    "interview": "I design composite indexes from the hot queries: equality columns first, then the range or sort column, so rows come back already ordered, as in (customer_id, created_at DESC) for latest orders. I use INCLUDE columns for covering reads when the extra size is worth it, partial indexes for rare values, and I confirm the plan with EXPLAIN rather than trusting intuition."
+  }
+}

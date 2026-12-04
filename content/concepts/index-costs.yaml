@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "index-costs",
+  "title": "What indexes cost",
+  "plainTitle": "Filing in every index",
+  "summary": "Every index must be updated on each write and takes space, so too many indexes slow writes. Index for real queries, and drop unused ones.",
+  "prerequisites": [
+    "indexes"
+  ],
+  "interviewNotes": "Each insert touches the table plus every index (5 indexes is about 6 writes). Update of an indexed column moves entries. Indexes consume disk and memory: an index on a narrow column of 100 million rows is roughly 2 to 3 GB. Review index usage statistics and drop unused indexes. Create indexes online (CREATE INDEX CONCURRENTLY in PostgreSQL) to avoid blocking writes.",
+  "depth": {
+    "plain": "Every new order must be filed in every index, like updating the index of ten books. More indexes mean more filing and more shelf space.",
+    "builder": "Reads get faster, and writes get heavier. A table with five indexes does about six writes for each new row, and each index takes disk and memory that could cache the table. That is why you index for queries you actually run, and remove indexes that nobody uses.",
+    "interview": "I count the write amplification of indexes in write-heavy tables, and I review unused indexes from the database's statistics. I build new indexes online so production writes continue, and I watch replication lag during the build. For very write-heavy ingest I keep indexes minimal and sometimes query a separate read-optimized copy."
+  }
+}

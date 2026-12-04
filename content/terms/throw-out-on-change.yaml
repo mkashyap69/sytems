@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "throw-out-on-change"
+"plain": "Throw out on change"
+"real": "Delete on write"
+"oneLiner": "Delete or update the cached entry whenever the database changes. Fresh, but ordering mistakes can leave a stale value behind."

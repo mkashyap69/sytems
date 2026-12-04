@@ -1,0 +1,5 @@
+kind: term
+id: ticket-collector
+plain: "Ticket collector"
+real: "Consumer"
+oneLiner: "The part that reads messages from a queue, topic or stream and does the work. Many collectors can share one rail."

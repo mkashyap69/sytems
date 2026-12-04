@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "town-card-file"
+"plain": "Town card file"
+"real": "Global secondary index"
+"oneLiner": "A separate index partitioned by the indexed value, so a lookup goes to one place, but writes touch another partition and may lag."

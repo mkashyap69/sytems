@@ -1,0 +1,5 @@
+kind: term
+id: lease-badge
+plain: "Lease badge"
+real: "Lease (lock with expiry)"
+oneLiner: "A claim that lasts only a set time and must be renewed. If the holder crashes, the lease expires and another can take over."

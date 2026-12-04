@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "hot-keys"
+"title": "Hot keys"
+"plainTitle": "One jar everyone wants"
+"summary": "A hot key is one item so popular that the single machine holding it becomes the bottleneck, even when the fleet has plenty of room."
+"prerequisites":
+  - "cache-stampede"
+"interviewNotes": "Causes: a celebrity profile, a viral post, a flash-sale item, a global counter. Symptoms: one cache node or shard at 100 percent CPU or network while others idle. Fixes: a short-lived local in-process copy in each app instance (near cache); replicating the key across several cache nodes and reading from a random one (key suffixing, such as key#1 to key#8); request coalescing; splitting a counter into sub-counters and summing; and for storage, isolating the hot entity on its own capacity. Detect with key-level sampling or monitoring top keys."
+"depth":
+  "plain": "Everyone on the street wants the same jar. Adding more shelves does not help if the jar sits in only one place. Put copies of it in many places, or hand out small copies at every door."
+  "builder": "A hot key is one cache or database item that gets far more traffic than everything else, so one machine is overloaded while others are idle. Spreading keys across more machines does not help, since this one key lives on one machine. The cure is to make more copies of just that key, keep a tiny local copy in each app server for a few seconds, or split a counter into several pieces that add up."
+  "interview": "I find hot keys with sampling, such as Redis hotkeys or a count-min sketch on the client, because average per-shard metrics hide them. For a read-hot key, I add a near cache in each instance with a TTL of 1 to 5 seconds, which cuts per-key load on the cache by the fleet size, or I replicate the key under several suffixes and pick randomly. For a write-hot key, like a like counter, I shard the counter into N sub-keys and sum on read, or buffer increments and flush in batches. Rate limiting abusive callers and degrading gracefully, such as showing an approximate count, are the last lines of defence."

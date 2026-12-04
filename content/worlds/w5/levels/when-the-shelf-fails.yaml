@@ -1,0 +1,196 @@
+"kind": "level"
+"id": "w5.when-the-shelf-fails"
+"order": 5
+"world": "w5"
+"chapter": "ready-shelf"
+"title": "When the shelf fails"
+"plainTitle": "The empty-shelf rush, missing dishes and the one jar everyone wants"
+"concepts":
+  - "cache-stampede"
+  - "cache-penetration-avalanche"
+  - "hot-keys"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "At exactly noon the top-ten drinks jar expired. Five thousand guests found an empty spot and all ran to the Storeroom. The Storeroom fell over."
+      - "speaker": "Wren"
+        "text": "The Gremlin loves shelves. Shelves hide how weak the Storeroom really is. When the shelf misses all at once, the Storeroom takes the whole town."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The empty-shelf rush. A popular jar expires, a thousand guests miss at once, and every one of them fetches the same thing from the Storeroom."
+      - "plain": "Fix: let one runner fetch it while the others wait or take the old jar. Better, restock popular jars early. And give jars slightly different expiry dates, so they do not all go at noon."
+      - "plain": "The missing dish. Someone keeps asking for a dish that does not exist. The shelf never has it, so the Storeroom is searched every time."
+      - "plain": "Fix: write a small note that says there is no such dish, for a minute. Or keep a quick yes-or-no list of real dishes at the door."
+      - "plain": "The shelf collapse. If the one shelf machine dies, every guest goes to the Storeroom at once. Fix: run more than one shelf, in different places."
+      - "plain": "The one jar everyone wants. A celebrity's page is on one shelf machine, and that machine is swamped while the others sleep."
+      - "plain": "Fix: keep a tiny copy of the hot jar in every Kitchen for a few seconds, or stock the same jar under several names on several machines."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Many guests missing the same jar at once is the empty-shelf rush."
+        "reveal":
+          "term": "empty-shelf-rush"
+          "definition": "When a hot entry expires or the cache is cold, many requests miss together and all hit the database. Prevent it with single-flight, locks, early refresh, TTL jitter and pre-warming."
+      - "plain": "One runner fetching for everybody is one runner for the queue."
+        "reveal":
+          "term": "one-runner-for-the-queue"
+          "definition": "Only one request rebuilds a missing entry while the others wait for its result or use a stale copy."
+      - "plain": "A note saying no such dish is a no-such-dish note."
+        "reveal":
+          "term": "no-such-dish-note"
+          "definition": "Cache the fact that something does not exist, for a short time, so repeated requests for missing ids do not reach the database."
+      - "plain": "A quick yes-or-no list at the door is a doorway list."
+        "reveal":
+          "term": "doorway-list"
+          "definition": "A compact structure that answers whether an id could exist. A no is always correct, and a yes is occasionally wrong."
+      - "plain": "A shelf that collapses and sends everyone to the Storeroom is a shelf collapse."
+        "reveal":
+          "term": "shelf-collapse"
+          "definition": "Many entries expire together, or the cache cluster fails, so nearly all reads reach the database at once."
+      - "plain": "The jar that one machine cannot supply fast enough is the favourite jar."
+        "reveal":
+          "term": "favourite-jar"
+          "definition": "One key so popular that the single node holding it is the bottleneck. Fix with a local near cache, key replication or splitting a counter."
+  - "beat": "play"
+    "type": "build"
+    "title": "A second shelf"
+    "prompt": "At second 8 the only shelf machine crashes for good, and every read falls on the Storeroom. Add a second shelf in front of the Storeroom, and let the Kitchen use both, so one crash does not empty everything."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 3000 }
+        - { "id": "shelf-a", "kind": "cache", "plainName": "Ready shelf A", "realName": "Cache", "config": { "hitRatioTarget": 0.9, "warmupTauSec": 0.3 } }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "kitchen" }
+        - { "from": "kitchen", "to": "shelf-a" }
+        - { "from": "shelf-a", "to": "storeroom" }
+    "palette":
+      - "cache"
+    "goals":
+      - { "survives": { "eventType": "crash" } }
+      - { "availability": { "min": 0.95 } }
+    "scenario":
+      "readRps": 1500
+      "writeRps": 0
+      "curve": "steady"
+      "durationSec": 24
+      "events":
+        - "atSec": 8
+          "type": "crash"
+          "target": "shelf-a"
+    "solution":
+      "nodes":
+        - { "id": "shelf-b", "kind": "cache", "plainName": "Ready shelf B", "realName": "Cache", "config": { "hitRatioTarget": 0.9, "warmupTauSec": 0.3 } }
+      "edges":
+        - { "from": "kitchen", "to": "shelf-b" }
+        - { "from": "shelf-b", "to": "storeroom" }
+    "hints":
+      - "The Kitchen should have a road to each shelf, and each shelf a road to the Storeroom."
+      - "When one shelf is down, the Kitchen sends everything to the other."
+  - "beat": "breakIt"
+    "type": "spotTheFlaw"
+    "title": "Vex's shelf plan"
+    "prompt": "Vex says: 'My shelf plan is bulletproof.' Tap the settings that will hurt."
+    "vexSays": "A 60 second expiry on everything. What could possibly go wrong?"
+    "settings":
+      - "id": "expiry-times"
+        "label": "Expiry of entries loaded by the 3 am job"
+        "value": "Exactly 60 minutes for all two million entries"
+      - "id": "on-miss"
+        "label": "What happens on a miss for a popular entry"
+        "value": "Every request that misses rebuilds it from the Storeroom"
+      - "id": "missing-ids"
+        "label": "Requests for ids that do not exist"
+        "value": "Not remembered, so every one searches the Storeroom"
+      - "id": "top-drinks"
+        "label": "Where the top-drinks jar lives"
+        "value": "One key on one shelf machine, read by every guest"
+      - "id": "shelf-nodes"
+        "label": "Shelf machines"
+        "value": "A cluster of three across two zones, with replicas"
+      - "id": "key-versions"
+        "label": "How menu pages are named"
+        "value": "With a version number in the name"
+      - "id": "id-checks"
+        "label": "Ids are checked for format before the shelf"
+        "value": "Yes, malformed ids are refused at once"
+    "flaws":
+      - "id": "same-expiry"
+        "kind": "other"
+        "target":
+          "setting": "expiry-times"
+        "plain": "Two million jars all expire at the same second, and the Storeroom gets the whole town."
+        "real": "Synchronised TTLs cause a cache avalanche"
+        "explanation": "Entries created together expire together, so misses arrive as one wave."
+        "fix": "Add random jitter of 10 to 20 percent to each expiry, and stagger the loading job."
+      - "id": "everyone-rebuilds"
+        "kind": "other"
+        "target":
+          "setting": "on-miss"
+        "plain": "A thousand cooks all rebuild the same jar at the same moment."
+        "real": "No request coalescing, so a stampede"
+        "explanation": "Concurrent misses on a hot key each trigger the expensive rebuild."
+        "fix": "Allow one rebuild per key, with the others waiting or using a stale copy, and refresh hot keys before they expire."
+      - "id": "no-negative"
+        "kind": "other"
+        "target":
+          "setting": "missing-ids"
+        "plain": "A scanner can ask for a million fake dishes and every question reaches the Storeroom."
+        "real": "Cache penetration"
+        "explanation": "The cache cannot answer for data that does not exist, so it never helps."
+        "fix": "Cache 'not found' for 30 to 60 seconds, add a Bloom filter of valid ids, and rate-limit the scanner."
+      - "id": "single-hot-key"
+        "kind": "other"
+        "target":
+          "setting": "top-drinks"
+        "plain": "One shelf machine serves every guest's favourite jar and is swamped, while the rest sleep."
+        "real": "Hot key"
+        "explanation": "A key lives on one node, so adding nodes does not help."
+        "fix": "Keep a 1 to 5 second copy in each Kitchen, or store the key under several names and read a random one."
+    "decoys":
+      - "target":
+          "setting": "shelf-nodes"
+        "explanation": "Fine. Several shelf machines in two zones with replicas means one failure moves only a share of keys."
+      - "target":
+          "setting": "key-versions"
+        "explanation": "Fine. Versioned names mean a change makes a new key, and old ones are never asked for."
+      - "target":
+          "setting": "id-checks"
+        "explanation": "Fine. Refusing malformed ids is cheap and stops a class of penetration before the shelf."
+  - "beat": "choose"
+    "type": "sortIt"
+    "prompt": "Match each fix to the problem it cures."
+    "buckets":
+      - "Empty-shelf rush"
+      - "Missing dishes"
+      - "Shelf collapse"
+      - "Favourite jar"
+    "items":
+      - "text": "Only one request rebuilds a jar while the rest wait or take the old copy"
+        "bucket": "Empty-shelf rush"
+      - "text": "Remember 'no such item' for 30 seconds"
+        "bucket": "Missing dishes"
+      - "text": "Run shelves in two zones, so one loss moves only a share of keys"
+        "bucket": "Shelf collapse"
+      - "text": "Keep a copy of the jar in every Kitchen for a few seconds"
+        "bucket": "Favourite jar"
+      - "text": "A doorway list of real ids in front of the shelf"
+        "bucket": "Missing dishes"
+      - "text": "Refresh popular jars a little before they expire"
+        "bucket": "Empty-shelf rush"
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "An empty-shelf rush is cured by one runner for the queue, early refresh and spread-out expiry dates."
+      - "Missing dishes need a no-such-dish note or a doorway list. A collapsed shelf needs more than one shelf machine."
+      - "A favourite jar needs copies, because adding machines does not move a single key."
+    "interviewCard":
+      "question": "What are cache stampede, penetration, avalanche and hot keys, and how do you handle each?"
+      "answer": "Stampede: a hot key expires and many requests rebuild it at once. For a key costing 200 ms to rebuild at 5,000 requests per second, that is about 1,000 concurrent rebuilds. Defences: single-flight per key, a short lock or lease, serve-stale-while-revalidate, probabilistic early refresh, TTL jitter of 10 to 20 percent, and pre-warming after restarts. Penetration: requests for nonexistent keys bypass the cache. Use negative caching with 30 to 60 second TTLs, a Bloom filter of valid ids, input validation and rate limits. Avalanche: many keys expire together or the cache cluster dies, so load lands on the database. Use jittered TTLs, replicated multi-zone cache with failover, circuit breakers and load shedding, and size the database to survive a cold cache for the minutes needed to warm. Hot key: one key overloads one node, so use a 1 to 5 second near cache per app instance, replicate the key under several suffixes, or split a counter into sub-keys. Detect with key-level sampling, not per-node averages."
+    "sayItLikeAPro": "Coalesce the rebuilds, jitter the expiries, remember the misses, and copy the hot jar."
+    "cliffhanger": "Shelves in the town help the people near the town. But guests across the ocean still wait a long time. Time to open kiosks everywhere."

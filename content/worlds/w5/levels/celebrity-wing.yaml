@@ -1,0 +1,135 @@
+"kind": "level"
+"id": "w5.celebrity-wing"
+"order": 2
+"world": "w5"
+"chapter": "splitting-the-ledger"
+"title": "The celebrity wing"
+"plainTitle": "One famous guest swamps one wing, and questions that need every wing"
+"concepts":
+  - "hot-partitions"
+  - "cross-shard-queries"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "A pop star posted. Every fan on earth is asking for her page, and her page lives in wing 1. Wing 1 is burning. Wings 2 and 3 are napping."
+      - "speaker": "Wren"
+        "text": "Scrambling the key spreads guests evenly. It does not spread attention evenly. One name can be worth a million."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "A key can spread the guests perfectly and still leave one wing swamped, because that one guest is wanted by everyone."
+      - "plain": "Adding more wings does not help. The star's page still lives in exactly one of them."
+      - "plain": "The cure is a shelf in front of the wings. A million fans can read one jar from the shelf, and the wing is asked only now and then."
+      - "plain": "Other cures: make several copies of the star's page, or give a very big guest a wing of their own."
+      - "plain": "Sharding has another price. Ask for the ten most liked photos in the whole town, and the runner must visit every wing and merge the answers. The trip takes as long as the slowest wing."
+      - "plain": "With a hundred wings, even a rare slow answer from one wing is likely to hit someone. Slow wings set the speed of the whole trip."
+      - "plain": "So keep related things in one wing where you can, keep copies of the fields you need together, and keep a small board that already lists the top ten."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "One wing swamped by one popular guest is a pop-star page."
+        "reveal":
+          "term": "pop-star-page"
+          "definition": "One shard receives far more traffic than the others because one key or tenant is very popular. Fix with a cache in front, replicas, key splitting or dedicated capacity."
+      - "plain": "Asking every wing and merging the answers is asking every wing."
+        "reveal":
+          "term": "ask-every-wing"
+          "definition": "The router sends a query to all shards and combines the results. Latency equals the slowest shard, and cost grows with shard count."
+      - "plain": "Keeping a copy of the fields you need next to each other is a copy nearby."
+        "reveal":
+          "term": "copy-nearby"
+          "definition": "Store duplicated fields together so common queries need only one shard, at the cost of keeping the copies in step."
+      - "plain": "A small board that already lists the top ten is a top-ten board."
+        "reveal":
+          "term": "top-ten-board"
+          "definition": "A separate store, updated from change events, that already holds the answer to a cross-shard question such as top-N or global counts."
+  - "beat": "play"
+    "type": "build"
+    "title": "A shelf for the star"
+    "prompt": "At second 6 a pop star's page makes wing A take 70 percent of all reads for 12 seconds. Wing A can only answer 500. Put a ready shelf between the Kitchen and the wings, so most fans are answered without touching a wing."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 3000 }
+        - { "id": "wing-a", "kind": "shard", "plainName": "Wing A", "realName": "Database shard", "capacityRps": 500 }
+        - { "id": "wing-b", "kind": "shard", "plainName": "Wing B", "realName": "Database shard", "capacityRps": 500 }
+        - { "id": "wing-c", "kind": "shard", "plainName": "Wing C", "realName": "Database shard", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "kitchen" }
+        - { "from": "kitchen", "to": "wing-a" }
+        - { "from": "kitchen", "to": "wing-b" }
+        - { "from": "kitchen", "to": "wing-c" }
+    "palette":
+      - "cache"
+    "goals":
+      - { "survives": { "eventType": "hotKey" } }
+      - { "availability": { "min": 0.95 } }
+    "scenario":
+      "readRps": 1000
+      "writeRps": 0
+      "curve": "steady"
+      "durationSec": 24
+      "events":
+        - "atSec": 6
+          "type": "hotKey"
+          "target": "wing-a"
+          "share": 0.7
+          "durationSec": 12
+    "solution":
+      "nodes":
+        - { "id": "shelf", "kind": "cache", "plainName": "Ready shelf", "realName": "Cache", "config": { "hitRatioTarget": 0.9, "warmupTauSec": 0.5 } }
+      "edges":
+        - { "from": "kitchen", "to": "shelf" }
+        - { "from": "shelf", "to": "wing-a" }
+        - { "from": "shelf", "to": "wing-b" }
+        - { "from": "shelf", "to": "wing-c" }
+    "hints":
+      - "The shelf sits between the Kitchen and the wings, and passes misses on to the wings."
+      - "The star's page is read over and over, so the shelf answers almost all of those reads."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "The top ten across 100 wings"
+    "event": "A page shows 'the 10 most liked photos in town'. Likes are spread across 100 wings. The Kitchen asks every wing for its top ten, merges 1,000 rows, and replies. Each wing has a 1 percent chance of being slow on any request."
+    "question": "Roughly how often will a guest wait on at least one slow wing, and what is the better design?"
+    "options":
+      - "text": "About 63 percent of the time. Keep a separate precomputed top-ten board, updated from change events, and read that."
+        "correct": true
+      - "text": "About 1 percent of the time, since each wing is rarely slow."
+        "correct": false
+      - "text": "Never, because the wings answer in parallel, so the total time is the average."
+        "correct": false
+    "explanation": "With 100 wings, the chance that none is slow is 0.99 to the power of 100, about 37 percent, so about 63 percent of requests wait on a slow wing. Trip time is the slowest wing's time, not the average. Fanning out is expensive and gets worse as you add shards. Use timeouts, hedged requests and partial answers if you must scatter, but prefer a precomputed aggregate for global questions such as top-N."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "A feed page needs each photo's owner name, which lives in a different table, sharded by owner. Photos are sharded by photo id. How do you fetch the names for 50 photos?"
+    "options":
+      - "label": "Keep a copy of the owner name next to each photo"
+        "pros":
+          - "One wing answers the whole page"
+          - "No join across wings"
+        "cons":
+          - "The name is stored many times"
+          - "A rename must update every copy, usually asynchronously"
+      - "label": "Join across wings at read time"
+        "pros":
+          - "Names are stored once, so renames are easy"
+          - "No duplicated data"
+        "cons":
+          - "Each page may touch many wings, so the slowest wing sets the speed"
+          - "Cost grows with the number of wings"
+    "bestOption": 0
+    "explanation": "Sharded systems favour denormalisation for hot read paths: copy the few fields you need, and accept that updates to a copy are eventually consistent. Pick the shard key so that the data you read together lives together, such as sharding both photos and their owner info by owner id."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "A key spreads guests evenly, not attention. One famous guest can swamp one wing."
+      - "Put a shelf in front of the star, make copies, or give a huge guest a wing of their own."
+      - "Questions across all wings are slow because the slowest wing sets the pace, so precompute them."
+    "interviewCard":
+      "question": "How do you handle a hot key or celebrity on a sharded database, and cross-shard queries?"
+      "answer": "Hash sharding balances keys, not traffic per key, so one account with 50 million followers still lands on one shard. I detect it with per-shard CPU and top-key sampling, and mitigate in layers: a cache in front absorbs read-hot items, so a 99 percent hit ratio means the shard sees about 1 percent; replicas or key-suffix replication spread reads; write-hot keys such as counters are split into N sub-counters and summed on read; the very biggest tenants get a dedicated shard; and product design can change, for example fan-out on read for celebrity posts. Cross-shard queries are scatter-gather: latency is the slowest shard, so with 100 shards each slow 1 percent of the time, about 63 percent of requests hit one. I choose the shard key so more than 95 percent of queries touch one shard, denormalise fields needed together, build separate read models or search indexes for global queries and top-N, and avoid cross-shard transactions, using sagas where unavoidable."
+    "sayItLikeAPro": "Cache the hot key, split the hot counter, denormalise for the common query and precompute the global ones."
+    "cliffhanger": "Sooner or later you will want to add a wing. Done carelessly, it moves almost every guest in town."

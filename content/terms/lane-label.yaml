@@ -1,0 +1,5 @@
+kind: term
+id: lane-label
+plain: "Lane label"
+real: "Partition key"
+oneLiner: "The field, such as customer id, hashed to choose a partition. Entries with the same key go to the same partition, so they stay in order."

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "query-plans",
+  "title": "Query plans",
+  "plainTitle": "The clerk's plan",
+  "summary": "A query plan shows how the database will run a query. Reading it, with EXPLAIN, is how you find full scans and missing indexes.",
+  "prerequisites": [
+    "indexes",
+    "sql-joins"
+  ],
+  "interviewNotes": "EXPLAIN shows the planned steps; EXPLAIN ANALYZE runs the query and shows actual rows and time. Look for a Seq Scan on a large table, estimated versus actual row counts far apart (stale statistics), sorts that spill to disk, and join methods. Missing index under load: slow queries hold connections, the pool fills and the whole service stalls. Fix: read the plan, add the right index concurrently, and test on production-sized data.",
+  "depth": {
+    "plain": "Before doing the work, you can ask the clerk how they will do it. The plan says whether the clerk will read every page or use a signpost list, and how many lines it expects.",
+    "builder": "EXPLAIN prints the plan: which indexes, which join method, and estimated rows. EXPLAIN ANALYZE also runs it and prints real timings. A sequential scan on a big table for a few rows usually means a missing index. When estimates and actual rows differ greatly, the statistics are stale.",
+    "interview": "My diagnosis loop is: find the slow query from monitoring, run EXPLAIN ANALYZE on production-like data, look for sequential scans, bad estimates, sorts and nested loops over large sets, add the narrowest index that matches the filter and sort, create it concurrently, then re-check the plan and write latency. Missing indexes hurt most under load because slow queries tie up connections and cascade into timeouts."
+  }
+}

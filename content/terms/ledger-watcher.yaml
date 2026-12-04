@@ -1,0 +1,5 @@
+kind: term
+id: ledger-watcher
+plain: "Ledger watcher"
+real: "Change data capture (CDC)"
+oneLiner: "A tool reads the database's own change log and turns every committed change into an event, with no extra code in the app."

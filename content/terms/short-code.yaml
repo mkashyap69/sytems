@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "short-code",
+  "plain": "Short code",
+  "real": "Base62 code",
+  "oneLiner": "A string of 0-9, a-z and A-Z symbols, where 7 characters give about 3.5 trillion codes."
+}

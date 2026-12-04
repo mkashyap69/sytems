@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "shop-counter-work",
+  "plain": "Shop counter work",
+  "real": "OLTP",
+  "oneLiner": "Many small, concurrent reads and writes of a few rows, with low latency and strict correctness."
+}

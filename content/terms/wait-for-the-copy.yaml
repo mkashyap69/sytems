@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "wait-for-the-copy"
+"plain": "Wait for the copy"
+"real": "Synchronous replication"
+"oneLiner": "The leader acknowledges a write only after a follower has it. No loss on leader failure, but slower writes, and a dead follower can block them."

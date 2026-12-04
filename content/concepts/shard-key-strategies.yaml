@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "shard-key-strategies"
+"title": "Choosing a shard key"
+"plainTitle": "Which key decides the wing"
+"summary": "The shard key decides where each record lives. Range, hash, directory and geographic sharding each balance fairness, range queries and flexibility differently."
+"prerequisites":
+  - "partitioning-vs-sharding"
+"interviewNotes": "A good key has high cardinality, spreads writes evenly, is present in most queries, and does not change. Range sharding: contiguous ranges; supports range scans, but sequential keys such as timestamps create a hot last shard. Hash sharding: hash(key) mod N or ranges of the hash; even spread, no range scans. Directory (lookup) sharding: a table maps each key to a shard; flexible and easy to rebalance, but the directory is a dependency and a bottleneck. Geographic sharding: by user region, for latency and data residency, but uneven populations. Common choice: hash of user id or tenant id, so one user's data sits together."
+"depth":
+  "plain": "Who decides which wing a record goes to? By alphabet (range), by a scrambled number (hash), by a lookup book (directory), or by the city of the customer (geographic). A bad choice piles everything in one wing."
+  "builder": "The shard key is the field you use to decide where a record goes. Range sharding gives each wing a stretch of values, such as dates, and makes range lookups easy, but newest data piles up in one wing. Hash sharding scrambles the key first, which spreads records evenly but loses ordering. Directory sharding looks each key up in a table. Geographic sharding uses the customer's region."
+  "interview": "I pick the key from the access pattern: the field that appears in the hot queries and keeps related data together, for a photo app the owner user id, so a user's photos are on one shard. Hash-based placement spreads load evenly; range placement is right only when range scans dominate and the key is not monotonic. Time-based keys fail because every new write lands on the newest shard, so if I need time order I shard by hash and keep a secondary index. A directory service allows moving one big tenant elsewhere, at the cost of an extra lookup and a component that must be highly available and cached. Geographic sharding fits data residency rules, but I watch for skew."

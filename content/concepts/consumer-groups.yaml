@@ -1,0 +1,12 @@
+kind: concept
+id: consumer-groups
+title: Consumer groups, partition keys and rebalancing
+plainTitle: Shift teams and sorting lanes
+summary: A consumer group splits a stream's partitions so each partition has one reader. The partition key sets what stays in order and how evenly work spreads, and a rebalance briefly pauses reading.
+prerequisites:
+- event-streams
+interviewNotes: 'A group assigns each partition to exactly one consumer, so parallelism is capped at the partition count and extra consumers idle. Groups are independent. Partition key hashed to a partition: same key, same partition, ordered. Pick a high-cardinality key matching the ordering need, such as order or customer id, not country. Hot key creates hot partition: salt the key or give it a special path. Rebalances pause reads: rolling deploys, static membership, cooperative rebalancing. Over-provision partitions because changing the count remaps keys.'
+depth:
+  plain: A team of readers shares the volumes, one volume per reader. The label on each entry decides its volume. A bad label sends most entries to one volume and one reader drowns.
+  builder: If a topic has three partitions, at most three consumers in one group can work at once. Choose the key so that things that must stay in order, such as all events of one order, share a key. If one key is much busier than the rest, its partition becomes hot. When a consumer joins or leaves, the group reassigns partitions, and reading pauses for a moment, so restart consumers a few at a time.
+  interview: Parallelism equals partitions within a group. I choose the key for required ordering and even spread, typically order id or customer id, and I avoid low-cardinality keys such as country or status. A celebrity key creates a hot partition; I salt it when ordering is not needed, or route it through a dedicated path. Rebalances stop the world in eager protocols, so I use cooperative rebalancing, static membership and rolling restarts. Because changing the partition count remaps keys and breaks per-key order for a window, I over-provision, often 3 to 4 times current consumers, without going to thousands of partitions.

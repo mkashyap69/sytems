@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "ledger-per-city"
+"plain": "A ledger per city"
+"real": "Multi-leader replication"
+"oneLiner": "Several leaders each accept writes and replicate to each other asynchronously. Low-latency local writes and region failure tolerance, but write conflicts."

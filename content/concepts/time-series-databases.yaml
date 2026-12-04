@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "time-series-databases",
+  "title": "Time-series databases",
+  "plainTitle": "The logbook by time",
+  "summary": "A time-series database stores timestamped points, optimized for appends, time-range queries, downsampling and automatic expiry.",
+  "prerequisites": [
+    "wide-column-stores"
+  ],
+  "interviewNotes": "Examples: InfluxDB, TimescaleDB, Prometheus, ClickHouse used for metrics. Append-mostly with recent data hot. Features: time partitioning, compression, rollups (downsampling), retention policies. Cardinality (number of distinct series) is the main scaling risk.",
+  "depth": {
+    "plain": "A logbook of readings, each stamped with a time and only ever added at the end. You ask for 'between two and three', and old pages are squashed or thrown away.",
+    "builder": "Each point has a timestamp, a value and tags. Data is written in time order, partitioned by time, and compressed heavily. Queries ask for ranges and aggregates, such as the average per minute. Old data is rolled up into coarser summaries or deleted after a retention period.",
+    "interview": "I pick a time-series store for metrics and sensor data: high ingest, range and aggregate queries, retention and downsampling. I watch label cardinality, set retention and rollups early, and note that a wide-column or SQL database with time partitioning can also serve modest loads."
+  }
+}

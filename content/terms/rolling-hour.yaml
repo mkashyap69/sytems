@@ -1,0 +1,5 @@
+kind: term
+id: rolling-hour
+plain: "Rolling hour"
+real: "Sliding window"
+oneLiner: "A window of fixed length that moves forward in small steps, such as the last 10 minutes updated every minute. An event falls in several windows."

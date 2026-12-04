@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "pre-stocked-kiosk"
+"plain": "Pre-stocked kiosk"
+"real": "Push CDN"
+"oneLiner": "You upload content to the CDN in advance. Good for large, known, rarely changing files, but you manage uploads and cleanup."

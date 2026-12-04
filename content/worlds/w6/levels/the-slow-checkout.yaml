@@ -1,0 +1,104 @@
+kind: level
+id: w6.the-slow-checkout
+order: 1
+world: w6
+chapter: dont-make-them-wait
+title: "The slow checkout"
+plainTitle: "Waiting for the answer, or dropping the work off"
+concepts: [sync-vs-async]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Checkout now charges the card, saves the stock, emails a receipt, adds loyalty points and updates a sales report. Customers stare at a spinner for six seconds."
+      - speaker: Post Master
+        text: "Welcome to the Post Office, little courier. Everything that does not have to happen while the customer waits can be handed to me. I will see it arrives."
+      - speaker: Wren
+        text: "In World 3 you met the ticket rail. Now we find out what it is really for, and what it costs."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Right now the counter does every step itself, one after another, while Pip waits. The customer's wait is the sum of all five steps."
+      - plain: "One step is slow: the email shop takes two seconds on a good day. On a bad day it takes ten, and the whole checkout hangs."
+      - plain: "Some steps must finish first. Charging the card and reserving the last cake cannot be skipped, or the shop sells what it does not have."
+      - plain: "Other steps can wait. A receipt that arrives ten seconds late hurts nobody. So the counter writes a note for each and hands them to the Post Office."
+      - plain: "The counter answers at once: order placed. The back room does the notes at its own pace, and can try again if something fails."
+      - plain: "The price is time and trust. The receipt is a little late, and the shop must now watch the Post Office to be sure the notes are actually handled."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Standing at the counter until the answer arrives is holding the line."
+        reveal:
+          term: hold-the-line
+          definition: "A synchronous call: the caller waits for the result before doing anything else. Easy to follow and gives an instant error, but total time is the sum of every step."
+      - plain: "Handing the work over and walking away is dropping it and going."
+        reveal:
+          term: drop-and-go
+          definition: "An asynchronous call: the caller gets an acknowledgment and continues. The work finishes later, so the caller must handle results arriving late or failing quietly."
+      - plain: "The counter that writes notes for the Post Office is the counter sender."
+        reveal:
+          term: counter-sender
+          definition: "A producer writes messages to a queue or topic. It does not know, or care, how many consumers will read them."
+      - plain: "The staff who take notes off the rail and do the work are ticket collectors."
+        reveal:
+          term: ticket-collector
+          definition: "A consumer reads messages and does the work. You can add more consumers to go faster, and the producer does not change."
+  - beat: play
+    type: sortIt
+    title: "Now or later?"
+    prompt: "Pip's checkout has eight steps. Sort each by when it must finish."
+    buckets: ["Must finish before Pip sees 'order placed'", "Can wait for the back room"]
+    items:
+      - text: "Charge the card"
+        bucket: "Must finish before Pip sees 'order placed'"
+      - text: "Reserve the last cake in stock"
+        bucket: "Must finish before Pip sees 'order placed'"
+      - text: "Check Pip's address is valid"
+        bucket: "Must finish before Pip sees 'order placed'"
+      - text: "Send the receipt email"
+        bucket: "Can wait for the back room"
+      - text: "Add loyalty points"
+        bucket: "Can wait for the back room"
+      - text: "Update the sales report"
+        bucket: "Can wait for the back room"
+      - text: "Resize the product photos for the receipt"
+        bucket: "Can wait for the back room"
+      - text: "Tell the delivery planner a parcel is coming"
+        bucket: "Can wait for the back room"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slows the email shop to ten seconds a reply. Checkout still sends the receipt while Pip waits, and every order now takes twelve seconds. Some time out, and Pip is charged twice for retrying."
+    question: "What is the best change?"
+    options:
+      - text: "Save the order, charge the card, then hand the receipt to the Post Office as a note and reply at once. The back room sends the email when the shop answers."
+        correct: true
+      - text: "Raise the checkout timeout to twenty seconds so slow emails still fit."
+        correct: false
+      - text: "Skip the receipt email entirely, so checkout never waits on it."
+        correct: false
+    explanation: "A slow, flaky helper should never sit inside the customer's wait. Handing it off keeps checkout fast, and the back room can retry the email as often as needed. A longer timeout only makes customers wait longer. Dropping the receipt removes a feature to fix a design problem."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip's order is saved and charged. The loyalty points must be added. Do it inside checkout, or hand it to the Post Office?"
+    options:
+      - label: "Add the points inside checkout"
+        pros: ["Points are right the instant the order is done", "One step, easy to reason about, and errors show straight away"]
+        cons: ["A slow points system makes every checkout slow", "If points fail, you must decide whether the whole order fails"]
+      - label: "Hand a note to the Post Office"
+        pros: ["Checkout answers quickly whatever the points system does", "A failed update is simply tried again later"]
+        cons: ["Points show up a moment late, so the app must not promise instant totals", "More moving parts: a rail, collectors and something watching them"]
+    bestOption: 1
+    explanation: "Points are not needed to finish the sale, so they can arrive late. The trade is time and moving parts for speed and safety. Keep the steps that protect money and stock inside checkout, and hand off the rest."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Holding the line makes the customer wait for every step. Dropping work off lets the counter answer at once."
+      - "Keep inside checkout only what must be true before the answer: money, stock, validation."
+      - "The price of dropping work off is lateness and more parts to watch, so say that out loud."
+    interviewCard:
+      question: "When would you make a call asynchronous instead of synchronous?"
+      answer: "I keep a call synchronous when the caller needs the result to continue or must be told of failure immediately: validation, charging a card, reserving inventory. I make it asynchronous when the work is slow, unreliable or not needed for the response: email, analytics, thumbnails, loyalty points. The handler writes the primary record, publishes a message and returns 201 or 202, so latency becomes validate plus write instead of the sum of every dependency. Async isolates failures, because a down email provider no longer fails checkout, and it lets me retry. The costs are eventual consistency, because the effect arrives seconds later and the UI must not assume it, more infrastructure, and at-least-once delivery, so consumers must be idempotent. I track queue depth and the age of the oldest message to know the back room keeps up."
+    sayItLikeAPro: "Keep the synchronous path to validate, charge and write. Everything else is a message, with idempotent consumers and a queue-age alert."
+    cliffhanger: "The counter hands work to the back room at once. But what happens at lunchtime, when notes arrive faster than staff can read them?"

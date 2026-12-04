@@ -1,0 +1,5 @@
+kind: term
+id: spike-cushion
+plain: "Spike cushion"
+real: "Load leveling with a buffer"
+oneLiner: "A queue soaks up a burst of arrivals and releases them at a steady rate the consumers can handle."

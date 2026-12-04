@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "shelf-standoff",
+  "plain": "Shelf standoff",
+  "real": "Deadlock",
+  "oneLiner": "Transactions waiting in a circle for each other's locks until the database aborts one of them."
+}

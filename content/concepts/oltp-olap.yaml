@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "oltp-olap",
+  "title": "OLTP versus OLAP",
+  "plainTitle": "Shop counter or survey room",
+  "summary": "OLTP is many small, fast transactions. OLAP is a few heavy analytic queries that scan millions of rows. Keep them on separate systems.",
+  "prerequisites": [
+    "database",
+    "bottleneck"
+  ],
+  "interviewNotes": "OLTP: point reads and writes by key, low latency, strict correctness, row-oriented relational databases. OLAP: scans and aggregates over large history, column-oriented warehouses (BigQuery, Snowflake, Redshift, ClickHouse), fed by batch ETL or change data capture. Running reports on the primary competes for I/O, memory and locks. First fix: a read replica; later a warehouse. Deeper in the data-engineering world.",
+  "depth": {
+    "plain": "Shop counter work is thousands of tiny, quick tasks. Survey room work is a few giant questions that read almost everything. Do not run the second in the first room at lunchtime.",
+    "builder": "Transactional systems handle many small operations that touch a few rows each. Analytical systems answer large questions about history by scanning lots of data. The two need different storage layouts, so analysts work on a copy of the data, kept apart from the live system.",
+    "interview": "I separate OLTP from OLAP: transactions on a row-oriented primary, analytics on a replica at first and then on a columnar warehouse fed by ETL or change data capture. I do this to protect checkout latency and because the workloads want different layouts and scaling."
+  }
+}

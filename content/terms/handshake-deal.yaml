@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "handshake-deal",
+  "plain": "Handshake deal",
+  "real": "Transaction (ACID)",
+  "oneLiner": "A group of operations that stand or fall together: atomic, consistent, isolated and durable."
+}

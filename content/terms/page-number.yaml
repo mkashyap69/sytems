@@ -1,0 +1,5 @@
+kind: term
+id: page-number
+plain: "Page number"
+real: "Offset"
+oneLiner: "The position of a message inside a partition. A consumer remembers its offset to know where to continue."

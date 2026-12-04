@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "like-counters"
+"title": "Like counters"
+"plainTitle": "Counting taps on a famous photo"
+"summary": "A like count is a tiny write that thousands of people hit at once. Batching, splitting the counter, and accepting slightly old numbers make it cheap."
+"prerequisites":
+  - "hot-keys"
+  - "cache-patterns"
+"interviewNotes": "Naive: UPDATE photos SET likes = likes + 1 serialises on one row lock, so a viral photo is a hot row. Options: keep a likes table with one row per (user, photo) for correctness and uniqueness, and a separate count; increment a Redis counter (atomic, about 100,000 operations per second per shard) and flush totals to the database in batches (write-behind); split a hot counter into N sub-counters and sum on read; derive counts from the likes table by background aggregation. The displayed count may be seconds stale, which users accept; exact counts are needed rarely. Make the like action idempotent per user and photo."
+"depth":
+  "plain": "A famous photo gets a thousand taps a second. If every tap must edit one number in the ledger, they queue at the same desk. Instead, give several clerks tally sheets and add them up now and then. The number on the wall is a few seconds old, and nobody minds."
+  "builder": "Counting likes looks easy, but one popular photo means thousands of changes to one number at the same moment. Databases make those wait in a line. A faster way is to count in a quick in-memory store, or in several smaller counters, and write the total to the database every few seconds. The number shown is slightly behind, which is fine for likes."
+  "interview": "I separate truth from display. The likes table keyed by (photo, user) enforces one like per user and survives recounts. The displayed count is a Redis counter incremented atomically and flushed to the database in batches every second or so, which turns 5,000 writes per second on one hot row into one write per interval. For viral photos I split the counter across 10 to 20 sub-keys and sum them on read, which spreads the load across shards. I accept that the count is eventually consistent, usually within seconds, and make the like call idempotent, and I have a reconciliation job that recomputes from the likes table to repair drift."

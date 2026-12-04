@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "spare-host"
+"plain": "Spare host"
+"real": "Load balancer redundancy"
+"oneLiner": "At least two balancers in different zones, either active-active or with a standby that takes over a shared address, so the balancer is not a single point of failure."

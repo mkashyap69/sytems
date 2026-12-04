@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "oldest-touch-out"
+"plain": "Oldest touch goes"
+"real": "LRU (least recently used)"
+"oneLiner": "Evict the entry that was used longest ago. A strong general default, but one big scan can flush the useful items."

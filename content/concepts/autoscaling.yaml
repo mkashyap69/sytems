@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "autoscaling"
+"title": "Autoscaling"
+"plainTitle": "Kitchens that open and close by themselves"
+"summary": "An autoscaler adds servers when load rises and removes them when it falls. It can react to a metric, follow a schedule, or predict the pattern."
+"prerequisites":
+  - "vertical-horizontal-scaling"
+  - "load-balancer-redundancy"
+"interviewNotes": "Metric-based (reactive): scale on CPU, requests per instance, queue depth or latency, with a target (for example 60 percent CPU), a cooldown to avoid flapping, and min and max limits. Scheduled: known patterns such as a daily peak or a planned sale. Predictive: forecast from history and scale ahead. Scale out fast, scale in slowly. Reactive scaling lags by minutes (metric delay, boot time), so keep headroom and use queues or rate limits for sharp spikes. Requires stateless instances, health checks, graceful draining and a database that can take more connections. Always set a maximum, for cost and to protect dependencies."
+"depth":
+  "plain": "Instead of staffing for the busiest hour all day, hire more cooks when the line grows, and send them home when it shrinks. The catch: a new cook takes a few minutes to arrive, so the line grows before help comes."
+  "builder": "An autoscaling group watches a number, such as how busy the servers are. When it passes a limit, it starts more servers, and when it falls, it removes some. You set a smallest and a largest number of servers. It saves money during quiet hours, but it needs a few minutes to react, so it cannot catch a sudden jump alone."
+  "interview": "I pick a scaling signal that tracks load closely, such as requests per instance or queue depth, over CPU alone, and use target tracking with a modest target such as 50 to 60 percent so there is headroom while new instances boot. Reactive scaling has a lag of one to five minutes from metric collection plus boot and warm-up, so a sudden 10x spike is survived by headroom, rate limiting, a CDN and queues, not by the autoscaler. I add scheduled scaling for known peaks and predictive scaling for strong daily cycles. Scale out aggressively and scale in conservatively with cooldowns to avoid flapping, set a hard maximum to cap cost and protect downstream databases, and drain instances on the way out."

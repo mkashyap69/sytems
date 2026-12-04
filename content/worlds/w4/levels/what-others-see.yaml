@@ -1,0 +1,96 @@
+kind: level
+id: w4.what-others-see
+order: 2
+world: w4
+chapter: keeping-promises
+title: "What the other cook sees"
+plainTitle: "Isolation levels and the anomalies they prevent"
+concepts: [isolation-levels]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I counted the lemons, 12. I made a coffee. I counted again, 9. Nobody told me anything, and my report now adds up to nonsense."
+      - speaker: Wren
+        text: "Another cook finished a deal in between. How much of other cooks' work you may see, and when, is a dial. Each setting forbids some strange surprises."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Surprise one: you read a number another cook has written but not yet sealed. Then they tear the deal up. You acted on something that never was."
+      - plain: "Surprise two: you read the stock, do some work, read it again in the same deal, and it changed."
+      - plain: "Surprise three: you list 'orders over five lemons' twice in one deal. The second list has a new line that was not there before."
+      - plain: "Surprise four: two cooks each check 'at least one barista is on duty', both see two, and both go home. Now nobody is on duty."
+      - plain: "The dial has four main settings. At the loosest, you can see unsealed drafts. At the strictest, deals behave as if they ran one after another."
+      - plain: "Stricter settings are safer, but more deals must wait or be asked to try again."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Seeing another cook's unsealed draft is a peek at a draft."
+        reveal:
+          term: peek-at-a-draft
+          definition: "A dirty read: reading data from a transaction that has not committed, and may still roll back."
+      - plain: "Reading the same line twice and getting a different number is a changing number."
+        reveal:
+          term: changing-number
+          definition: "A non-repeatable read: the same row read twice in one transaction returns different values because another transaction committed a change in between."
+      - plain: "A new line appearing in a repeated list is a surprise line."
+        reveal:
+          term: surprise-line
+          definition: "A phantom read: re-running the same query in one transaction returns extra rows, because another transaction committed new rows that match."
+      - plain: "Two cooks each checking a shared rule, then both breaking it, is a shared-rule slip."
+        reveal:
+          term: shared-rule-slip
+          definition: "Write skew: two transactions read overlapping data, each makes a decision based on it and writes different rows, so together they break a rule that each alone respected."
+      - plain: "The setting that decides which surprises are allowed is the isolation dial."
+        reveal:
+          term: isolation-dial
+          definition: "Isolation levels: READ UNCOMMITTED, READ COMMITTED (the default in PostgreSQL), REPEATABLE READ (the default in MySQL InnoDB) and SERIALIZABLE. Each allows fewer anomalies and costs more waiting or retries."
+  - beat: play
+    type: sortIt
+    title: "Name the surprise"
+    prompt: "Each little story shows one surprise. Sort the stories."
+    buckets: ["Peek at a draft", "Changing number", "Surprise line", "Shared-rule slip"]
+    items:
+      - { text: "Ana sees Bo's order for 5 lemons. Bo's deal is then torn up. Ana's report counted an order that never existed.", bucket: "Peek at a draft" }
+      - { text: "Pip reads the price as 4, finishes some work, reads again in the same deal and sees 5.", bucket: "Changing number" }
+      - { text: "Pip lists all orders over 5 lemons: 20 lines. Another cook adds one. Pip lists again in the same deal: 21 lines.", bucket: "Surprise line" }
+      - { text: "Two cooks each see two bakers on shift, each leaves, and nobody is on shift.", bucket: "Shared-rule slip" }
+      - { text: "Pip reads a stock level that the other cook wrote and has not yet sealed.", bucket: "Peek at a draft" }
+      - { text: "Pip sums the day's total twice in one deal and gets two different totals because another cook sealed a change.", bucket: "Changing number" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Two baristas, Ana and Bo, are on shift. The rule is 'at least one must stay'. Both ask to go home at the same moment. Each deal checks 'is another barista on duty?', sees yes, and removes their own shift. Both deals seal. Nobody is on shift. The database runs at REPEATABLE READ."
+    question: "What are good fixes?"
+    options:
+      - text: "Run these deals at SERIALIZABLE and retry any that are refused, or lock the shift rows being read (SELECT ... FOR UPDATE), or enforce the rule with one constraint or a single row that both must update."
+        correct: true
+      - text: "Switch the dial to READ UNCOMMITTED, which is faster."
+        correct: false
+      - text: "Make the cooks click the button more slowly."
+        correct: false
+    explanation: "Each deal alone respected the rule. The bug is in the overlap, and it is called write skew. Snapshot-style levels can allow it, because each deal writes different rows. Serializable detects it, row locks prevent it, and a shared row both must write forces them to take turns. Looser dials only make it worse."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Which isolation level should the whole warehouse use for every deal?"
+    options:
+      - label: "SERIALIZABLE for everything"
+        pros: ["Simplest to reason about: deals behave as if one at a time", "Removes every surprise on the list"]
+        cons: ["More waiting, or more refused deals that the app must retry", "Lower throughput under contention"]
+      - label: "The default (READ COMMITTED), stronger only where a surprise would hurt"
+        pros: ["High throughput and few retries", "You pay for strictness only on money, stock and rosters"]
+        cons: ["You must know which deals need more", "Surprises such as changing numbers are possible elsewhere"]
+    bestOption: 1
+    explanation: "Most systems run the default and raise the level, or add explicit locks, for the few deals where a surprise would cause harm. If you use SERIALIZABLE, wrap those deals in a retry loop, because the database will sometimes refuse one on purpose."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "The isolation dial decides which surprises are allowed: draft peeks, changing numbers, surprise lines, and shared-rule slips."
+      - "Stricter means safer but slower: more waiting, or more deals to retry."
+      - "Use the default for most deals, and a stricter level or a lock where a surprise would cost money."
+    interviewCard:
+      question: "Explain isolation levels and the anomalies they prevent."
+      answer: "READ UNCOMMITTED allows dirty reads, and many databases do not really offer it. READ COMMITTED, the default in PostgreSQL, prevents dirty reads, but a repeated read can change (non-repeatable read) and new rows can appear (phantom). REPEATABLE READ keeps one snapshot per transaction, so repeated reads match. In PostgreSQL it also prevents phantoms, but write skew is still possible. SERIALIZABLE gives the result of some one-at-a-time order, via locking or serializable snapshot isolation, and transactions may be aborted and must retry. Lost updates, where two read-modify-write cycles overwrite each other, are handled by an atomic update, a row lock or optimistic version check, depending on the database's level. Behavior differs between engines, so I check my database's documentation. I use the default broadly and add stricter protection only where an anomaly costs money."
+    sayItLikeAPro: "Default isolation for most work, SERIALIZABLE or explicit locks for the few places where a surprise costs money, with retries."
+    cliffhanger: "Isolation costs waiting. How do you make two cooks take turns on one shelf, without making everyone else stand in line, and what if two cooks wait for each other forever?"

@@ -1,0 +1,146 @@
+"kind": "level"
+"id": "w5.old-copy-surprise"
+"order": 2
+"world": "w5"
+"chapter": "copies-of-the-ledger"
+"title": "The old-copy surprise"
+"plainTitle": "When a branch ledger is behind"
+"concepts":
+  - "replication-lag-anomalies"
+"minutes": 9
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "A guest posted a review, tapped refresh, and the review was gone. They posted it again. Now it shows twice."
+      - "speaker": "Wren"
+        "text": "The first post was safe in the head ledger. The refresh went to a branch that had not yet received it. The copy was behind, and so was the guest's trust."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Copies take a moment to arrive. Usually a few hundredths of a second. Sometimes seconds, if the librarian is writing a flood of entries or a branch is slow."
+      - "plain": "Surprise one: you write, and then read from a branch that is behind. Your own entry seems to have vanished."
+      - "plain": "Surprise two: you refresh twice. The first branch is up to date and shows a new entry. The second is behind, and the entry disappears. Time goes backwards."
+      - "plain": "Surprise three: a branch shows a reply before it shows the question it answers. The story is out of order."
+      - "plain": "Fix for the first: for a short while after you write, read your own data from the head ledger."
+      - "plain": "Fix for the second: always send the same guest to the same branch."
+      - "plain": "Fix for the third: keep entries that belong together in one place, in order. And if a branch falls too far behind, stop sending guests there."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Seeing your own entry missing after saving it is a vanished entry."
+        "reveal":
+          "term": "vanished-entry"
+          "definition": "A user writes, then reads from a lagging replica and does not see their own change. Fix by reading recent own writes from the leader or from a caught-up replica."
+      - "plain": "Seeing new data and then old data is time going backwards."
+        "reveal":
+          "term": "time-goes-backwards"
+          "definition": "Successive reads hit different replicas and a later one shows older data. Fix by pinning a user to one replica."
+      - "plain": "Seeing a reply before its question is out-of-order story."
+        "reveal":
+          "term": "out-of-order-story"
+          "definition": "Related writes appear in the wrong order on a replica. Fix by keeping causally related writes in one partition, in order."
+      - "plain": "How far a branch is behind the head ledger is the branch delay."
+        "reveal":
+          "term": "branch-delay"
+          "definition": "How long changes take to reach a replica. Usually milliseconds, but it grows with heavy writes or a slow replica. Monitor and alert on it."
+  - "beat": "play"
+    "type": "configPuzzle"
+    "title": "How far behind is too far?"
+    "prompt": "A busy week: 300 writes and 900 reads a second, spread over the head ledger and two branches. Choose how far behind the branches may trail. Keep stale reads at or under 4 percent."
+    "graph":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 3000 }
+        - { "id": "head", "kind": "database", "plainName": "Head ledger", "realName": "Database (leader)", "capacityRps": 800 }
+        - { "id": "branch-1", "kind": "readReplica", "plainName": "Branch ledger 1", "realName": "Read replica", "config": { "replicationLagMs": 3000 } }
+        - { "id": "branch-2", "kind": "readReplica", "plainName": "Branch ledger 2", "realName": "Read replica", "config": { "replicationLagMs": 3000 } }
+      "edges":
+        - { "from": "customers", "to": "kitchen" }
+        - { "from": "kitchen", "to": "head" }
+        - { "from": "head", "to": "branch-1" }
+        - { "from": "head", "to": "branch-2" }
+    "controls":
+      - "id": "branch-delay-1"
+        "plainLabel": "How far behind branch 1 trails"
+        "label": "Replication lag, replica 1"
+        "target":
+          "node": "branch-1"
+          "setting": "replicationLagMs"
+        "values":
+          - { "label": "About 3 seconds (slow link)", "value": 3000 }
+          - { "label": "About half a second", "value": 500 }
+          - { "label": "About a tenth of a second", "value": 100 }
+          - { "label": "Barely behind: 20 ms", "value": 20 }
+        "start": 3000
+      - "id": "branch-delay-2"
+        "plainLabel": "How far behind branch 2 trails"
+        "label": "Replication lag, replica 2"
+        "target":
+          "node": "branch-2"
+          "setting": "replicationLagMs"
+        "values":
+          - { "label": "About 3 seconds (slow link)", "value": 3000 }
+          - { "label": "About half a second", "value": 500 }
+          - { "label": "About a tenth of a second", "value": 100 }
+          - { "label": "Barely behind: 20 ms", "value": 20 }
+        "start": 3000
+    "goals":
+      - { "staleReadRate": { "max": 0.04 } }
+      - { "errorRate": { "max": 0.02 } }
+    "scenario":
+      "readRps": 900
+      "writeRps": 300
+      "curve": "steady"
+      "durationSec": 24
+    "reference":
+      - { "control": "branch-delay-1", "value": 100 }
+      - { "control": "branch-delay-2", "value": 100 }
+    "hints":
+      - "The busier the writes, the more stale reads a lagging branch shows."
+      - "A tighter copy usually costs something real: faster links, or waiting on writes. Pick the loosest setting that passes."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "The vanishing comment"
+    "event": "A guest posts a comment. The post goes to the head ledger. The page reloads, and the read goes to Branch 2, which is 4 seconds behind. The comment is not there."
+    "question": "What is the standard fix for this particular surprise?"
+    "options":
+      - "text": "For a short window after a write, read that user's own data from the head ledger, or from a branch that has caught up past that write."
+        "correct": true
+      - "text": "Make all reads wait four seconds before answering."
+        "correct": false
+      - "text": "Tell guests to refresh again, and hope it is fixed."
+        "correct": false
+    "explanation": "This is read-your-writes. Route the author's reads to the leader for a window longer than normal lag, say 5 to 10 seconds, or have each write return a log position and read only from a replica that has reached it. Other people can see the comment a moment later without harm."
+  - "beat": "choose"
+    "type": "sortIt"
+    "prompt": "Match each problem or fix to the surprise it belongs to."
+    "buckets":
+      - "Vanished entry"
+      - "Time going backwards"
+      - "Out-of-order story"
+    "items":
+      - "text": "You save a comment and cannot see it after refreshing"
+        "bucket": "Vanished entry"
+      - "text": "Read your own recent writes from the head ledger"
+        "bucket": "Vanished entry"
+      - "text": "Your feed shows a new post, then after refreshing it is gone"
+        "bucket": "Time going backwards"
+      - "text": "Pin each guest to the same branch"
+        "bucket": "Time going backwards"
+      - "text": "A reply shows up before the question it answers"
+        "bucket": "Out-of-order story"
+      - "text": "Keep related entries in the same place, in order"
+        "bucket": "Out-of-order story"
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Branch ledgers trail the head ledger, usually by milliseconds and sometimes by seconds."
+      - "Three surprises: your own entry vanishes, time goes backwards, or the story is out of order."
+      - "Fixes: read your own writes from the head, pin a guest to a branch, keep related entries together."
+    "interviewCard":
+      "question": "What is replication lag, and how do you deal with read-your-writes and monotonic reads?"
+      "answer": "Replication lag is the delay between a commit on the leader and its visibility on a follower. It is typically milliseconds but grows to seconds under heavy writes, long transactions or an undersized replica. It causes three anomalies. Read-your-writes: a user saves something and does not see it. I send that user's reads to the leader for a window longer than normal lag, around 5 to 10 seconds, or return a log position from the write and read only from a replica that has reached it. Monotonic reads: successive reads hit different replicas and time seems to go backwards. I pin a session to a replica, for example by hashing the user id. Consistent prefix: related writes appear out of order, so I keep causally related writes in one partition. I alert on lag, and have the router drop replicas beyond a threshold such as 1 to 5 seconds. Data that cannot be stale, such as balances, is read from the leader by design."
+    "sayItLikeAPro": "Read your own writes from the leader, keep a user on one replica, and pull laggy replicas out of rotation."
+    "cliffhanger": "What happens when the head librarian falls ill? Someone must take over, quickly, and without two people both believing they are in charge."

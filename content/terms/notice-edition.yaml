@@ -1,0 +1,5 @@
+kind: term
+id: notice-edition
+plain: "Notice edition"
+real: "Event versioning"
+oneLiner: "Events carry a version number, and changes stay compatible, or old and new editions run side by side while readers move over."

@@ -1,0 +1,20 @@
+{
+  "kind": "concept",
+  "id": "url-shortener-design",
+  "title": "Design a URL shortener",
+  "plainTitle": "The short-address post office",
+  "summary": "A URL shortener maps a short code to a long address, redirects visits fast, and handles expiry, custom aliases, analytics and abuse.",
+  "prerequisites": [
+    "short-code-generation",
+    "redirect-status-codes",
+    "cache-hit-ratio",
+    "requests-per-second",
+    "indexes"
+  ],
+  "interviewNotes": "Scale: 100 million links a month is about 40 writes per second; reads at 100 times are 4,000 per second, peak 3 times that. Storage: 500 bytes times 6 billion over 5 years is about 3 TB. API: POST /links, GET /{code} answering 302. Data: key-value or table keyed by code. Codes: base62 length 7. Cache hot codes. Analytics asynchronously through a queue. Abuse: rate limit, URL validation, scanning, block list. Expiry with TTL and cleanup.",
+  "depth": {
+    "plain": "A post office for very short addresses. You hand over a long address and get a tiny code. Visitors show the code and are sent to the right place.",
+    "builder": "Creating a link writes one small record keyed by its code. Opening a link reads that record, usually from a cache, and answers with a redirect. Reads outnumber writes about 100 to 1, so the cache does most of the work. The record is small and looked up only by code, so the storage is simple.",
+    "interview": "I walk the Seven Doors: clarify functional and non-functional needs, estimate 40 writes per second and 4,000 reads per second and 3 TB over five years, define the two endpoints, keep one record per code, draw clients, load balancer, app servers, cache and database, then deep-dive code generation and the redirect path, and finish with hot links, failures, analytics and abuse."
+  }
+}

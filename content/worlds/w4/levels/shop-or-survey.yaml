@@ -1,0 +1,110 @@
+kind: level
+id: w4.shop-or-survey
+order: 3
+world: w4
+chapter: storing-big-stuff
+title: "Shop counter or survey room"
+plainTitle: "OLTP versus OLAP, and row versus column storage"
+concepts: [oltp-olap, columnar-storage]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "At noon the Mayor's accountant ran 'total lemons sold by day for the last three years'. Checkout froze for ninety seconds."
+      - speaker: Wren
+        text: "Two very different jobs shared one room. One is thousands of tiny, quick tasks. The other is a few giant questions that read almost everything."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Shop counter work: add this order, look up that customer, update one stock count. Thousands a second, each touching a few lines."
+      - plain: "Survey room work: 'average lemons per order, per district, per month, for three years'. A handful of questions, each reading millions of lines."
+      - plain: "Row stacks keep each order together on one card. Great when you want the whole card. A new order is one card on the pile."
+      - plain: "Column stacks keep all the lemon numbers together, all the dates together, all the districts together."
+      - plain: "A survey about lemons by month reads only two columns. The other 38 columns stay in the cabinet, and similar numbers pack together tightly."
+      - plain: "The price is that saving one whole order touches every column stack. So the survey room gets a copy of the data, kept apart from the shop."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The many quick tasks at the counter are shop counter work."
+        reveal:
+          term: shop-counter-work
+          definition: "OLTP (online transaction processing): many small, concurrent reads and writes of a few rows, with low latency and strict correctness. Typical home: a relational database."
+      - plain: "The few giant questions in the survey room are survey room work."
+        reveal:
+          term: survey-room-work
+          definition: "OLAP (online analytical processing): a few heavy queries that scan and aggregate millions of rows, usually on a copy of the data in a data warehouse."
+      - plain: "Keeping each order together on one card is whole-card stacks."
+        reveal:
+          term: whole-card-stacks
+          definition: "Row storage keeps all the values of a row together on disk. It is good for reading or writing whole records, which suits OLTP."
+      - plain: "Keeping each column together in its own stack is column stacks."
+        reveal:
+          term: column-stacks
+          definition: "Column storage keeps each column's values together. Queries read only the columns they need, and similar values compress well. It suits OLAP, and Parquet and warehouses such as BigQuery and Redshift use it."
+  - beat: play
+    type: estimationSprint
+    title: "How much does each design read?"
+    scenario: "The order history has 2 billion rows and 40 columns of about 8 bytes each. The survey needs just 3 columns: date, district and lemons."
+    prompt: "Estimate how much data each layout must read. Ignore compression for now."
+    givens:
+      - { label: "Rows", value: "2 billion" }
+      - { label: "Columns", value: "40, about 8 bytes each" }
+      - { label: "Columns the survey reads", value: "3" }
+    quantities:
+      - id: row-scan
+        label: "Bytes read by a row store"
+        plainLabel: "Data read when whole cards must be read"
+        unit: "GB"
+        answer: 640
+        accepted: { min: 400, max: 1000 }
+        steps:
+          - "A row is about 40 times 8, which is 320 bytes."
+          - "2 billion rows times 320 bytes is 640 GB."
+      - id: column-scan
+        label: "Bytes read by a column store"
+        plainLabel: "Data read when only 3 stacks are read"
+        unit: "GB"
+        answer: 48
+        accepted: { min: 30, max: 80 }
+        steps:
+          - "3 columns times 8 bytes is 24 bytes per row."
+          - "2 billion rows times 24 bytes is 48 GB, about 13 times less."
+          - "Compression usually makes the column store read several times less again."
+    rememberThis: "Reading 3 of 40 columns touches about 7 to 8 percent of the data, before compression."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The accountant's three-year report runs at noon on the live orders database. It scans billions of rows, uses the disk and memory for ninety seconds, and checkout times out."
+    question: "What is the sound fix?"
+    options:
+      - text: "Run reports on a copy: a read replica for now, and later a column-store data warehouse fed by a nightly or streaming copy of the data. Keep heavy queries off the shop counter."
+        correct: true
+      - text: "Tell the accountant to run it at noon more quickly."
+        correct: false
+      - text: "Move the live orders into the column store, so checkout is also fast."
+        correct: false
+    explanation: "OLTP and OLAP compete for the same disk, memory and locks. A replica is the quick fix. A warehouse with columnar storage is the long-term one, and it reads only the columns needed. Column stores are poor at many tiny single-row writes, so they should not be the live order system. We return to this in the data engineering world."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A table of 2 billion events will be summed by day and region in dashboards, and almost never updated. Row or column storage?"
+    options:
+      - label: "Row storage"
+        pros: ["Fast for reading or writing one whole event", "Same engine as the live database"]
+        cons: ["Every query reads all columns of every row it touches", "Little compression benefit"]
+      - label: "Column storage"
+        pros: ["Reads only the needed columns, and compresses well", "Scans and sums are far faster"]
+        cons: ["Slow for inserting or updating single rows", "Rebuilding a whole row touches every column stack"]
+    bestOption: 1
+    explanation: "Analytics reads few columns of many rows, and rarely edits. That is the column store's home ground. A shop counter, with whole rows read and written one at a time, stays on row storage."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Shop counter work (OLTP) is many tiny, fast tasks. Survey room work (OLAP) is a few giant scans."
+      - "Row stacks keep whole cards together. Column stacks keep each column together, so a survey reads only what it needs."
+      - "Keep the survey room on a copy of the data, away from the shop."
+    interviewCard:
+      question: "What is the difference between OLTP and OLAP, and between row and column storage?"
+      answer: "OLTP serves the application: many concurrent short transactions touching a few rows by key, with low latency and strict correctness, usually in a row-oriented relational database. OLAP serves analysis: a few long queries that scan and aggregate millions or billions of rows, usually in a column-oriented warehouse such as BigQuery, Snowflake, Redshift or ClickHouse. Row storage keeps all fields of a record together, which is ideal for point reads and writes. Column storage keeps each column together, so a query reading 3 of 40 columns touches only about 7 percent of the bytes, and similar values compress well, often several times, with vectorized execution on top. The cost is slow single-row writes, so warehouses ingest in batches or streams. I keep analytics off the primary: a replica at first, then a pipeline (batch ETL or change data capture) into a warehouse."
+    sayItLikeAPro: "Transactions on the row store, analytics on a column store, fed by a copy so reports never slow checkout."
+    cliffhanger: "The warehouse has the right room for every job. Now Pip must choose keys and names for the questions the stand will actually ask, before building a single table."

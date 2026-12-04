@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "self-destruct-date",
+  "plain": "Self-destruct date",
+  "real": "Expiry time (TTL)",
+  "oneLiner": "An expiry time stored with a record, checked on read and used by a cleanup job to delete it for good."
+}

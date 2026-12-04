@@ -1,0 +1,195 @@
+"kind": "level"
+"id": "w5.kiosk-rules"
+"order": 2
+"world": "w5"
+"chapter": "branches-everywhere"
+"title": "House rules for kiosks"
+"plainTitle": "Recalling posters, a middle warehouse, private tickets and clever kiosks"
+"concepts":
+  - "cdn-purge-origin-shield"
+  - "signed-urls"
+  - "edge-compute-acceleration"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "We printed the wrong price on the poster, and it is now at four hundred kiosks. Also, someone found the web address of a private photo and shared it with the world."
+      - "speaker": "Wren"
+        "text": "A copy in many places is power and risk together. These are the house rules that keep the kiosks useful and safe."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "To recall a poster, send a recall notice to every kiosk. It works, but takes a few seconds to a minute, and big recalls can cost money."
+      - "plain": "A smarter habit: give each new poster a new name. The old one is never asked for again. Keep recalls for emergencies and for pages with no version in the name."
+      - "plain": "When a kiosk is empty, it can ask the Kitchen. But with 400 kiosks all asking at once, the Kitchen drowns. So let all kiosks ask one regional warehouse first, and only the warehouse asks the Kitchen."
+      - "plain": "Private photos can sit behind a ticket. The Kitchen stamps a ticket with an expiry time and a signature. The kiosk checks the stamp itself, without phoning the Kitchen."
+      - "plain": "Even a request that cannot be copied, like a personal feed, can use a kiosk. The guest talks to a nearby kiosk, and the kiosk uses a fast private road to the Kitchen."
+      - "plain": "Kiosks can also follow small instructions themselves: redirect this guest, pick the language, check the ticket. Quick jobs only. Anything that needs the Storeroom still has to travel."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Telling every kiosk to throw away a copy is a recall notice."
+        "reveal":
+          "term": "recall-notice"
+          "definition": "Remove an object from every edge by URL, prefix or tag. It takes seconds to a minute and is rate-limited, so prefer versioned names."
+      - "plain": "One regional warehouse that all kiosks ask first is a middle warehouse."
+        "reveal":
+          "term": "middle-warehouse"
+          "definition": "A cache layer between the edges and the origin, so a miss across many edges becomes one origin request. Adds a hop on a miss."
+      - "plain": "A stamped ticket with an expiry time is a stamped ticket."
+        "reveal":
+          "term": "stamped-ticket"
+          "definition": "A link with an expiry and a signature, checked by the CDN or storage without calling your servers. Anyone holding it can use it until it expires."
+      - "plain": "A private fast road from kiosk to Kitchen is a private road."
+        "reveal":
+          "term": "private-road"
+          "definition": "The CDN speeds up uncacheable requests with a nearby TLS endpoint and a persistent, optimised connection to the origin."
+      - "plain": "Small instructions that kiosks follow themselves are kiosk instructions."
+        "reveal":
+          "term": "kiosk-instructions"
+          "definition": "Small functions at the edge, such as redirects, header changes, token checks and A/B choices. Light, fast work only."
+  - "beat": "play"
+    "type": "followPip"
+    "title": "Follow a private photo"
+    "prompt": "Pip asks for a private photo using a stamped ticket that the Kitchen issued a minute ago. The kiosk has no copy yet. Follow the trip."
+    "graph":
+      "nodes":
+        - { "id": "pip-phone", "kind": "client", "plainName": "Pip's phone", "realName": "Client" }
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server" }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database" }
+      "edges":
+        - { "from": "pip-phone", "to": "kiosk" }
+        - { "from": "kiosk", "to": "kitchen" }
+        - { "from": "kitchen", "to": "storeroom" }
+    "request":
+      "kind": "read"
+      "plain": "Pip opens a private photo through a signed link, on a kiosk with no copy yet."
+    "path":
+      - "pip-phone"
+      - "kiosk"
+      - "kitchen"
+      - "storeroom"
+    "hops":
+      - "at": "pip-phone"
+        "question": "Pip sends the stamped link. Where does it go first?"
+        "options":
+          - "kiosk"
+          - "kitchen"
+        "explanation": "The link points at the nearest kiosk, so the first trip is short."
+        "latencySoFarMs": 0
+      - "at": "kiosk"
+        "question": "The kiosk checks the stamp and the expiry time, then finds no copy. What next?"
+        "options":
+          - "kitchen"
+          - "storeroom"
+        "explanation": "A valid ticket lets the kiosk serve the photo, but with no copy it must fetch one from the origin. It checked the stamp itself, without phoning the Kitchen."
+        "latencySoFarMs": 2
+      - "at": "kitchen"
+        "question": "The Kitchen needs the photo's details. Where does it look?"
+        "options":
+          - "storeroom"
+          - "kiosk"
+        "explanation": "The Kitchen finds the photo's address in the Storeroom. The next guest holding a valid ticket will be answered by the kiosk."
+        "latencySoFarMs": 14
+      - "at": "storeroom"
+        "question": "The answer returns up the road. How long has the miss taken so far?"
+        "explanation": "A first request pays for every hop. After that, the kiosk answers in a few milliseconds, as long as the ticket is valid."
+        "latencySoFarMs": 30
+  - "beat": "breakIt"
+    "type": "spotTheFlaw"
+    "title": "Vex's kiosk rules"
+    "prompt": "Vex says: 'The kiosks are set and forgotten.' Tap the rules that will bite."
+    "vexSays": "Seven days for the home page, public links for photos. Perfect."
+    "settings":
+      - "id": "home-page"
+        "label": "Shelf life of the home page"
+        "value": "7 days, and no way to recall it"
+      - "id": "private-photos"
+        "label": "How private photos are served"
+        "value": "Plain public addresses that never expire"
+      - "id": "release-habit"
+        "label": "How a new release goes out"
+        "value": "Recall every object from every kiosk, keeping the same file names"
+      - "id": "miss-path"
+        "label": "When 400 kiosks miss"
+        "value": "Every kiosk fetches straight from the Kitchen"
+      - "id": "ticket-life"
+        "label": "Lifetime of stamped tickets"
+        "value": "10 minutes"
+      - "id": "edge-jobs"
+        "label": "What kiosks are asked to do"
+        "value": "Redirects, language choice and ticket checks"
+    "flaws":
+      - "id": "stuck-home-page"
+        "kind": "staleReads"
+        "target":
+          "setting": "home-page"
+        "plain": "A wrong poster stays in front of guests for a week."
+        "real": "Long TTL on mutable HTML with no purge path"
+        "explanation": "Mutable pages need short lifetimes or a way to recall them."
+        "fix": "Use a short s-maxage with stale-while-revalidate, and a purge-by-tag for emergencies."
+      - "id": "open-photos"
+        "kind": "other"
+        "target":
+          "setting": "private-photos"
+        "plain": "Anyone who finds the address can see the photo forever."
+        "real": "Private content behind unsigned, permanent URLs"
+        "explanation": "Possession of the link equals access, and the link never stops working."
+        "fix": "Serve private media through signed URLs or signed cookies with short expiry, after the API checks the user."
+      - "id": "recall-everything"
+        "kind": "other"
+        "target":
+          "setting": "release-habit"
+        "plain": "Every release empties the kiosks, and the Kitchen takes the full rush of refills."
+        "real": "Full purges instead of versioned file names"
+        "explanation": "A full purge resets the hit ratio to zero and sends a miss storm to the origin."
+        "fix": "Put a content hash in file names so a new release simply uses new names, and purge only what has no version."
+      - "id": "no-middle"
+        "kind": "other"
+        "target":
+          "setting": "miss-path"
+        "plain": "One cold poster causes up to 400 trips to the Kitchen."
+        "real": "No origin shield"
+        "explanation": "Each edge misses independently, so the origin sees one request per edge per object."
+        "fix": "Turn on an origin shield (tiered cache), so edges ask a regional layer and the origin sees one request per object."
+    "decoys":
+      - "target":
+          "setting": "ticket-life"
+        "explanation": "Fine. Short expiry limits damage when a link is shared. 5 to 15 minutes is typical."
+      - "target":
+          "setting": "edge-jobs"
+        "explanation": "Fine. Redirects, language choice and token checks are light, stateless jobs that suit the edge."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "A site ships new JavaScript and CSS every day. How should the files be named and cached?"
+    "options":
+      - "label": "Put a content hash in each name and cache for a year"
+        "pros":
+          - "Old pages keep working with old files"
+          - "No recall needed, and the hit ratio stays high"
+        "cons":
+          - "The HTML that points to the files must be fresh"
+          - "Needs a build step that adds the hash"
+      - "label": "Keep the same name and purge after each release"
+        "pros":
+          - "Names stay tidy"
+          - "No build change"
+        "cons":
+          - "Each release causes a refill storm at the origin"
+          - "Pages can mix new HTML with old scripts for a while"
+    "bestOption": 0
+    "explanation": "Content-hashed names make assets immutable: cache them for a year and ship a change as a new name. Keep purges for the few things that cannot be versioned, such as HTML, and make the HTML short-lived."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Prefer new names to recall notices. Recalls take time, and mass refills can hurt the Kitchen."
+      - "A middle warehouse, the origin shield, means a cold poster costs the Kitchen one trip, not four hundred."
+      - "Stamped tickets keep private photos private but fast. Kiosk instructions handle quick, light jobs."
+    "interviewCard":
+      "question": "How do you handle CDN invalidation, origin protection, private content and edge logic?"
+      "answer": "I avoid purges as the main tool: assets get content-hashed names and a one-year immutable TTL, so a release is just new names, and I purge HTML or API responses by tag or surrogate key when records change, accepting seconds of propagation. An origin shield, or tiered cache, makes a miss across 100 edges into one origin request, at the cost of a 20 to 100 ms hop on a miss, so I place it near the origin. Private media goes through signed URLs or signed cookies with 5 to 15 minute expiry, after my API authorizes the user; the signature is excluded from the cache key so one cached object serves many links. Dynamic requests benefit from the CDN terminating TLS nearby and reusing warm connections to the origin, cutting handshake round trips from several hundred milliseconds to tens. Edge compute handles redirects, token checks, A/B choices and header rewriting, but not database-heavy logic, since data still lives in a few regions."
+    "sayItLikeAPro": "Version the names, shield the origin, sign the private links, and keep edge code light."
+    "cliffhanger": "So far every copy has been a copy of a file. What about the Storeroom itself? The ledger is the next thing to get crowded, and the answer is copies of the ledger."

@@ -1,0 +1,15 @@
+kind: concept
+id: notification-system
+title: Designing a notification system
+plainTitle: Design the town's messenger
+summary: A messenger service takes requests from many shops, checks each customer's preferences, fills a template, picks a priority lane and sends through provider companies, while never repeating or losing important messages.
+prerequisites:
+- task-queues-priorities
+- retries-backoff-dlq
+- push-notifications-path
+- rate-limit-placement
+interviewNotes: 'Flow: API with template id, recipient, data and idempotency key; validate; check preferences, quiet hours and per-user caps at send time; render per locale; enqueue by priority and channel. Separate queues and worker pools per priority and channel. Providers (APNs, FCM, SMS, email) paced by per-provider rate limits; transient retries with backoff and jitter, DLQ after cap. Dedup by idempotency key. Delivery tracking from provider callbacks, prune invalid tokens and bounces. Spread bulk sends. Scale: 100M per day is about 1,200 per second average, 12,000 at 10x peak; 200 bytes per record, 600 GB for 30 days. Monitor queue age per lane.'
+depth:
+  plain: Shops ask the messenger to reach a customer. The messenger checks what the customer wants, fills in a letter, chooses a lane by urgency, and hands it to a courier company. It writes every step in a receipt book.
+  builder: Services send a request with a template, a recipient and a unique key. The notification service checks the customer's preferences, renders the message and puts it on a queue chosen by priority. Workers send it through the right provider, retry on temporary failure, and record each status. Login codes use a fast lane, and promotions use a slow one, so a campaign never delays a code.
+  interview: I build it as an API plus priority-separated queues by channel, with per-provider worker pools. The API takes an idempotency key and checks preferences, quiet hours and caps at send time. Workers respect provider rate limits, retry transient errors with backoff and jitter, and dead-letter after a cap. Provider failover uses health checks and a circuit breaker. Delivery status arrives by provider callbacks, treated as at-least-once and out of order, and is stored for tracking and support. At 100 million a day, I plan for about 12,000 per second at peak and 600 GB of delivery records per 30 days, spread bulk sends, and alert on queue age per lane and provider error rate.

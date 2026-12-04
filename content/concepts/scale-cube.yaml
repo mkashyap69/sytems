@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "scale-cube"
+"title": "The scale cube"
+"plainTitle": "Three ways to split a growing stand"
+"summary": "A system can grow along three axes: clone it (X), split it by job (Y), or split it by data (Z). Real systems mix all three."
+"prerequisites":
+  - "vertical-horizontal-scaling"
+"interviewNotes": "From The Art of Scalability. X axis: run identical clones behind a load balancer. Y axis: split by function into services (checkout, search, photos), which lets teams and scaling needs differ. Z axis: split by data, such as users A to M on one shard and N to Z on another (sharding). X is the first and cheapest step; Z is the last because it complicates queries and operations."
+"depth":
+  "plain": "You can grow a stand three ways. Open copies of the same kitchen (X). Give each job its own kitchen, one for drinks and one for sandwiches (Y). Or give each neighbourhood its own kitchen and its own storeroom (Z)."
+  "builder": "X-axis scaling copies the whole application: every clone can do every job. Y-axis scaling splits the application by function into separate services, so the photo service can grow without the login service. Z-axis scaling splits the data: each copy owns a slice, such as a range of user ids. Most systems start with X, then add Y when teams or workloads differ, then Z when one database cannot hold the data or the writes."
+  "interview": "I name the axes to show I know the order of cost. X, cloning stateless instances, is cheap and reversible, so I do it first. Y, service decomposition, buys independent scaling and deploys but adds network calls and distributed failure modes, so I do it when a hot path needs different resources, such as image resizing needing CPU while the API needs memory. Z, sharding, is the most expensive because it breaks joins and cross-shard transactions, so I delay it until a single primary, even with replicas and caching, cannot take the write rate or hold the data, typically past several TB or several thousand writes per second."

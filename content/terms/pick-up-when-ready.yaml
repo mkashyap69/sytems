@@ -1,0 +1,5 @@
+kind: term
+id: pick-up-when-ready
+plain: "Pick up when ready"
+real: "Pull consumer"
+oneLiner: "The consumer asks the broker for the next messages when it has room. It sets its own pace, at the cost of asking."

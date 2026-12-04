@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "question-list",
+  "plain": "The list of questions",
+  "real": "Access patterns",
+  "oneLiner": "The queries and writes an application performs, with their frequency and latency needs."
+}

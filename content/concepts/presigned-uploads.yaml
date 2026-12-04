@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "presigned-uploads"
+"title": "Presigned uploads"
+"plainTitle": "A one-time pass to the warehouse door"
+"summary": "Instead of sending a photo through the app server, the app gives the client a short-lived signed link, and the client uploads straight to object storage."
+"prerequisites":
+  - "signed-urls"
+"interviewNotes": "Flow: client asks the API for an upload (with filename, size and type); the API authorizes, creates a metadata row in a pending state, and returns a presigned URL for object storage with an expiry of minutes and limits on size and content type; the client PUTs the bytes directly (multipart for large files, resumable on failure); storage emits an event, or the client calls a completion endpoint, and the API marks the photo ready and triggers processing. Benefits: app servers never carry large bodies, uploads scale with the storage service, and costs drop. Risks: validate size and type, scan content, expire unfinished uploads, and never trust the client's claim that it finished."
+"depth":
+  "plain": "Carrying every heavy crate through the kitchen blocks the kitchen. Give the guest a one-time pass to the warehouse door instead. They carry their own crate straight to the warehouse and tell the kitchen when they are done."
+  "builder": "A presigned upload is a special web address that lets one person put one file into storage for a short time. Your server creates it after checking who the person is. The phone then sends the photo straight to storage and not through your server. That keeps big files away from your servers, so they stay free for other work."
+  "interview": "Presigned URLs keep large bodies off my API tier: a 5 MB photo times 1,000 uploads per second is 5 GB per second, which would melt the app servers but is routine for object storage. The API creates a pending record, returns a presigned PUT or multipart URL valid for about 15 minutes with content-length and content-type conditions, and then learns of completion through a storage event or a confirm call, never from the client alone. I use multipart or resumable uploads for large files on flaky mobile networks, a lifecycle rule to delete abandoned parts, a virus and format check before publishing, and a unique object key per upload so nothing is overwritten."

@@ -1,0 +1,5 @@
+kind: term
+id: sorting-counter
+plain: "Sorting counter"
+real: "Traditional queue broker"
+oneLiner: "A broker that tracks each message, hands it to one consumer, and deletes it after an acknowledgment. Examples: RabbitMQ, SQS."

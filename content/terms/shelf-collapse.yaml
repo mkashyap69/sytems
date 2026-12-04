@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "shelf-collapse"
+"plain": "Shelf collapse"
+"real": "Cache avalanche"
+"oneLiner": "Many entries expire together, or the cache cluster fails, so nearly all reads reach the database at once."

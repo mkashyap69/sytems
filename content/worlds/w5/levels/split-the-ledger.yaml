@@ -1,0 +1,138 @@
+"kind": "level"
+"id": "w5.split-the-ledger"
+"order": 1
+"world": "w5"
+"chapter": "splitting-the-ledger"
+"title": "Splitting the ledger"
+"plainTitle": "When writing itself outgrows one room"
+"concepts":
+  - "partitioning-vs-sharding"
+  - "shard-key-strategies"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "Branches help the readers. But the lemonade craze is now so big that thousands of new orders a second all need writing in the one head ledger. The librarian cannot write any faster."
+      - "speaker": "Wren"
+        "text": "More copies of the same ledger do not help writers, since every copy must record every entry. The ledger itself has to be cut in pieces."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "There are two ways to cut. Cut across the columns: keep the photo notes in one book and the account details in another. Each book is lighter and can have its own room."
+      - "plain": "Or cut across the rows: customers A to H in one wing, I to P in the next, and so on. Each wing holds a share of the guests, and each wing has its own librarian writing in parallel."
+      - "plain": "Cutting by rows is the one that multiplies how many writes you can take. It is called sharding."
+      - "plain": "Then comes the big question: which field decides the wing? Pick well and each wing is equally busy. Pick badly and one wing is swamped."
+      - "plain": "By alphabet: easy to browse a range, but if the key is the signup date, every new guest goes to the newest wing."
+      - "plain": "By a scrambled number made from the key: wings are evenly busy, but you can no longer browse a range in order."
+      - "plain": "By a lookup book: flexible, since you can move one big customer to its own wing, but the book itself must always be available. Or by the guest's city, which fits local rules but wings may differ in size."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Keeping photo notes and account details in separate books is split by columns."
+        "reveal":
+          "term": "split-by-columns"
+          "definition": "Move groups of columns or whole features to separate tables or databases. Isolates workloads, but each part is still one machine."
+      - "plain": "Giving each wing a share of the rows is split by rows."
+        "reveal":
+          "term": "split-by-rows"
+          "definition": "Each shard holds a subset of rows with the same schema, picked by a shard key. Scales storage and write throughput."
+      - "plain": "The field that decides the wing is the wing key."
+        "reveal":
+          "term": "wing-key"
+          "definition": "The field used to decide which shard holds a record. A good key spreads load evenly, appears in most queries and rarely changes."
+      - "plain": "Giving each wing a stretch of the alphabet is alphabet wings."
+        "reveal":
+          "term": "alphabet-wings"
+          "definition": "Each shard owns a contiguous range of key values. Range scans are easy, but sequential keys such as timestamps create a hot last shard."
+      - "plain": "Scrambling the key into a number and using that is scrambled wings."
+        "reveal":
+          "term": "scrambled-wings"
+          "definition": "The shard is chosen from a hash of the key. Even spread, but no ordered range scans."
+      - "plain": "Looking up the wing in a book is lookup-book wings."
+        "reveal":
+          "term": "lookup-book-wings"
+          "definition": "A table maps each key to its shard. Very flexible and easy to rebalance, but the directory is a dependency that must be fast and highly available."
+      - "plain": "Giving each city its own wing is city wings."
+        "reveal":
+          "term": "city-wings"
+          "definition": "Data is placed by user region, for latency and data-residency rules. Populations differ, so regions may be uneven."
+  - "beat": "play"
+    "type": "build"
+    "title": "Open more wings"
+    "prompt": "Customers send 900 reads and 100 writes a second. One wing handles only 500. Add two more wings (shards), and let the Kitchen reach all three, so the work is shared."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 3000 }
+        - { "id": "wing-1", "kind": "shard", "plainName": "Wing 1", "realName": "Database shard", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "kitchen" }
+        - { "from": "kitchen", "to": "wing-1" }
+    "palette":
+      - "shard"
+    "goals":
+      - { "p99LatencyMs": { "max": 300 } }
+      - { "errorRate": { "max": 0.02 } }
+      - { "readPathIncludes": { "kind": "shard" } }
+    "scenario":
+      "readRps": 900
+      "writeRps": 100
+      "curve": "steady"
+      "durationSec": 24
+    "solution":
+      "nodes":
+        - { "id": "wing-2", "kind": "shard", "plainName": "Wing 2", "realName": "Database shard", "capacityRps": 500 }
+        - { "id": "wing-3", "kind": "shard", "plainName": "Wing 3", "realName": "Database shard", "capacityRps": 500 }
+      "edges":
+        - { "from": "kitchen", "to": "wing-2" }
+        - { "from": "kitchen", "to": "wing-3" }
+    "hints":
+      - "Each wing needs its own road from the Kitchen."
+      - "In real life each guest belongs to exactly one wing, chosen by the wing key. Here the load is simply spread evenly."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Everyone signs up today"
+    "event": "The shop shards guests by signup date: January to March in wing 1, April to June in wing 2, and so on. It is now June. The Gremlin points out that every new guest is signing up today."
+    "question": "Which wing is swamped, and what is the fix?"
+    "options":
+      - "text": "Wing 2, the newest one, takes every new write while the older wings idle. Shard by a scrambled number of the guest id instead."
+        "correct": true
+      - "text": "All wings are equally busy, because dates are spread evenly through the year."
+        "correct": false
+      - "text": "Wing 1, because it holds the most history."
+        "correct": false
+    "explanation": "A key that grows with time sends every new write to the last range, which becomes a hot shard no matter how many wings you have. Hashing a high-cardinality key such as the user id spreads writes evenly. If you need time order, keep a secondary index or use a hash for placement and a sort inside each shard."
+  - "beat": "choose"
+    "type": "sortIt"
+    "prompt": "Match each situation to the way of choosing the wing that fits best."
+    "buckets":
+      - "Alphabet wings (range)"
+      - "Scrambled wings (hash)"
+      - "Lookup-book wings (directory)"
+      - "City wings (geographic)"
+    "items":
+      - "text": "Mostly range lookups, such as all orders between two order numbers, and the key does not grow with time"
+        "bucket": "Alphabet wings (range)"
+      - "text": "Millions of users, mostly looked up one at a time, and an even load matters most"
+        "bucket": "Scrambled wings (hash)"
+      - "text": "One giant customer must be moved to a wing of its own without moving anyone else"
+        "bucket": "Lookup-book wings (directory)"
+      - "text": "Law says European guests' data must stay in Europe"
+        "bucket": "City wings (geographic)"
+      - "text": "A per-tenant business app where you may need to rebalance tenants by hand"
+        "bucket": "Lookup-book wings (directory)"
+      - "text": "User profiles keyed by user id, with no ordering needed"
+        "bucket": "Scrambled wings (hash)"
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Cut by columns to separate features. Cut by rows (sharding) to multiply writes."
+      - "The wing key decides everything: it should spread load evenly, appear in your common queries and not change."
+      - "Alphabet, scrambled, lookup-book and city wings each trade even load, ordered ranges and flexibility."
+    "interviewCard":
+      "question": "How would you shard this table, and how do you choose a shard key?"
+      "answer": "First I exhaust cheaper options: indexes, caching, read replicas, vertical partitioning by feature, and archiving. I shard when write throughput exceeds one primary, often several thousand to tens of thousands of writes per second, or data no longer fits one machine, typically several TB. The shard key should have high cardinality, spread writes evenly, appear in most queries so they hit one shard, and rarely change. For a photo app that is the owner's user id, so a user's data lives together. Hash placement spreads load evenly but loses range scans. Range placement suits range queries but a monotonic key such as a timestamp makes the newest shard hot. A directory allows moving a big tenant, at the cost of an extra lookup and a component that must be highly available. Geographic placement fits data-residency rules but can be uneven. Each shard is itself replicated, and I plan resharding from the start."
+    "sayItLikeAPro": "Shard by a high-cardinality key that appears in the hot queries, hash by default, and exhaust the cheaper options first."
+    "cliffhanger": "Even a good key cannot save you from one very famous guest. What happens when a pop star's page lives in one wing?"

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "pop-star-page"
+"plain": "Pop-star page"
+"real": "Hot partition (celebrity problem)"
+"oneLiner": "One shard receives far more traffic than the others because one key or tenant is very popular. Fix with a cache in front, replicas, key splitting or dedicated capacity."

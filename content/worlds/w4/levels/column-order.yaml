@@ -1,0 +1,92 @@
+kind: level
+id: w4.column-order
+order: 2
+world: w4
+chapter: finding-things-fast
+title: "Which column goes first?"
+plainTitle: "Composite indexes, the leftmost prefix, covering indexes and selectivity"
+concepts: [composite-indexes]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I made an index for 'customer, then date'. Bo's orders from this week are fast. But 'all orders from this week' is slow again, and I do not know why."
+      - speaker: Wren
+        text: "Think of a phone book. Its order is the whole secret. Let me show you what a phone book can and cannot do."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A phone book is sorted by last name, then first name. 'Smith, Jo' is easy. Every Smith in a row is easy too."
+      - plain: "'Everyone named Jo' is hopeless. Jos are scattered through every last name. You would read the whole book."
+      - plain: "A two-column index works the same. It is sorted by the first column, and only within ties by the second."
+      - plain: "So an index on (customer, date) helps when you name the customer first. It does not help when you ask only for the date."
+      - plain: "Sometimes the index page already holds every column the question needs. The clerk answers from the index and never opens the ledger."
+      - plain: "Also ask: how picky is a column? An index on 'open or closed' splits the ledger in two. An index on customer number splits it millions of ways."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "An index that sorts by two or more columns in order is a phone-book index."
+        reveal:
+          term: phone-book-index
+          definition: "A composite index sorts on several columns in order, such as (customer_id, created_at). Entries with the same first column are sorted by the second."
+      - plain: "The rule that you must start from the first column is first column first."
+        reveal:
+          term: first-column-first
+          definition: "The leftmost prefix rule: a composite index helps queries that filter on its first column, or its first two, and so on. Skipping the first column usually means it cannot be used well."
+      - plain: "An index that holds every column the question needs is an answer-from-the-index."
+        reveal:
+          term: answer-from-the-index
+          definition: "A covering index contains all the columns a query reads, so the database answers from the index alone without visiting the table (an index-only scan)."
+      - plain: "How well a column narrows the choices is how picky it is."
+        reveal:
+          term: how-picky
+          definition: "Selectivity is the share of rows a condition removes. High selectivity (mostly unique values) makes an index worthwhile. A column with two values rarely does."
+  - beat: play
+    type: sortIt
+    title: "Does the phone book help?"
+    prompt: "There is one index, on (customer_id, created_at). Does each question below use it well?"
+    buckets: ["Uses the index well", "Cannot use it well"]
+    items:
+      - { text: "WHERE customer_id = 7", bucket: "Uses the index well" }
+      - { text: "WHERE customer_id = 7 AND created_at > last Monday", bucket: "Uses the index well" }
+      - { text: "WHERE created_at = today AND customer_id = 7 (the written order does not matter)", bucket: "Uses the index well" }
+      - { text: "WHERE customer_id = 7 ORDER BY created_at DESC LIMIT 20", bucket: "Uses the index well" }
+      - { text: "WHERE created_at > last Monday", bucket: "Cannot use it well" }
+      - { text: "WHERE status = 'open'", bucket: "Cannot use it well" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "To speed up 'show me active orders', Pip adds an index on the is_active column. 98 percent of orders are active. The query is still slow and the clerk ignores the new index."
+    question: "Why did the clerk skip the index?"
+    options:
+      - text: "The column is not picky. Reading 98 percent of the rows through an index is slower than a straight scan. Index a picky column instead, or build a small partial index on just the rare rows."
+        correct: true
+      - text: "The clerk has not noticed the index yet and must be restarted."
+        correct: false
+      - text: "Indexes only work on number columns."
+        correct: false
+    explanation: "An index pays off when it narrows the search to a small share of rows. Jumping around the index for most of the table costs more than reading it in order, so the planner rightly ignores it. The same column can be useful for the rare value, for example a partial index on only the inactive rows."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The page that shows Bo's newest 20 orders runs all day. Build one index on (customer_id, created_at), or two separate indexes?"
+    options:
+      - label: "One composite index (customer_id, created_at)"
+        pros: ["One walk finds Bo's orders already sorted by date, so no extra sorting", "One structure to keep up on every write"]
+        cons: ["Does little for questions on the date alone", "Column order must match the questions"]
+      - label: "Two separate indexes"
+        pros: ["Each column can be used alone for other questions", "Simple to reason about"]
+        cons: ["The clerk may use only one and filter or sort the rest by hand", "Twice the write cost and storage"]
+    bestOption: 0
+    explanation: "Put equality columns first, then the range or sort column. That makes one index serve the hot question completely. Add a separate index only for a different question that matters. A covering index can go one step further by including the columns the page shows."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A multi-column index is a phone book: sorted by the first column, then the second inside ties. Start with the first column or it is useless."
+      - "Put equality columns first, then the range or sort column. Include extra columns to answer from the index alone."
+      - "An index on a column with few distinct values barely narrows anything, so the planner may ignore it."
+    interviewCard:
+      question: "How do composite and covering indexes work, and how do you choose column order?"
+      answer: "A composite B-tree index on (a, b, c) is sorted by a, then b within a, then c. It serves filters on a, on a and b, and on a, b and c: the leftmost prefix rule. A filter on b alone cannot seek into it. I put equality columns first, then the range or ORDER BY column, so the index returns rows already in order: for 'latest 20 orders per customer' that is (customer_id, created_at DESC). Selectivity matters: an index on a boolean or a status column rarely helps unless I use a partial index on the rare value. A covering index includes every column the query reads, for example with INCLUDE, giving an index-only scan with no table visits, at the cost of a bigger index and slower writes. I confirm the choice with EXPLAIN."
+    sayItLikeAPro: "Equality columns first, then the range or sort column, and check the plan to see the index is actually used."
+    cliffhanger: "Pip now adds an index for every question anyone might ask. Then new orders start taking twice as long to save. Everything has a price."

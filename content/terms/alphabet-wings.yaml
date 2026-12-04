@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "alphabet-wings"
+"plain": "Alphabet wings"
+"real": "Range sharding"
+"oneLiner": "Each shard owns a contiguous range of key values. Range scans are easy, but sequential keys such as timestamps create a hot last shard."

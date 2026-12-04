@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "time-travel-pages",
+  "plain": "Time-travel pages",
+  "real": "MVCC",
+  "oneLiner": "Keeping several versions of each row so readers see a snapshot and never block writers."
+}

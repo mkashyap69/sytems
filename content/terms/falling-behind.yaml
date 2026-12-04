@@ -1,0 +1,5 @@
+kind: term
+id: falling-behind
+plain: "Falling behind"
+real: "Consumer lag"
+oneLiner: "How far consumers are behind the newest message, measured in messages or in time. Growing lag means consumers cannot keep up."

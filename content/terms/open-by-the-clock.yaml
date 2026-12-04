@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "open-by-the-clock"
+"plain": "Open by the clock"
+"real": "Scheduled scaling"
+"oneLiner": "Change capacity at fixed times for known patterns such as a daily peak or a planned sale."

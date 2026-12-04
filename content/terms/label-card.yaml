@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "label-card",
+  "plain": "Label card",
+  "real": "Metadata",
+  "oneLiner": "The small, queryable facts about a blob: owner, name, size, type, checksum and object key."
+}

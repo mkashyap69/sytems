@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "expiry-only"
+"plain": "Expiry only"
+"real": "TTL-based invalidation"
+"oneLiner": "Entries expire after a fixed time. Simple, and staleness is bounded by the TTL, but data can be old until then."

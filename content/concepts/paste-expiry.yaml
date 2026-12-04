@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "paste-expiry",
+  "title": "Expiry and cleanup",
+  "plainTitle": "The self-destruct date and the sweeper crew",
+  "summary": "Expiry is a stored time. Enforce it on every read, reclaim space with a background sweep, and keep cache lifetimes shorter than the record's life.",
+  "prerequisites": [
+    "time-based-keys",
+    "soft-deletes-audit"
+  ],
+  "interviewNotes": "Store expires_at (or TTL). Lazy expiry on read gives correctness. A sweeper deletes the object first, then the row, in batches, using an index on expires_at; handle failures idempotently. Object storage lifecycle rules are a coarse backstop (day granularity). Caches and CDN copies must not outlive the expiry: send Cache-Control max-age no more than the time left, and purge for sensitive items. Some stores offer native TTL (Redis, DynamoDB, Cassandra).",
+  "depth": {
+    "plain": "Every note has a date after which it is gone. The Kitchen refuses expired notes at the counter, and a sweeper crew empties the lockers later.",
+    "builder": "Each record carries the time it expires. A read checks that time and refuses expired items straight away. A background job later finds expired records and deletes them to free space. Any copies on kiosks must be told to expire no later than the original.",
+    "interview": "I separate correctness from reclamation: lazy check on read for access control, a sweeper plus lifecycle rules for space, native TTL where the store has it. I order deletes object first, then row, so a failure leaves a harmless row rather than a leak, and I bound cache lifetimes by the remaining life."
+  }
+}

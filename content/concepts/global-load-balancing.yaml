@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "global-load-balancing"
+"title": "Global load balancing"
+"plainTitle": "A map that sends you to the nearest city"
+"summary": "GeoDNS and anycast send each user to a nearby healthy region, which cuts delay and lets one region fail without taking everyone down."
+"prerequisites":
+  - "load-balancer-redundancy"
+  - "dns-steering"
+"interviewNotes": "GeoDNS: the DNS answer depends on the resolver's location, so users get the IP of a nearby region; limited by DNS TTL (failover takes the TTL, say 30 to 60 seconds, plus resolver caching that ignores TTLs) and by resolver location, not user location. Anycast: many sites announce the same IP and BGP routes each user to the nearest one; fast failover when a site withdraws, used by CDNs and DNS providers; harder for long TCP connections if routes shift. Combine with health checks, weighted routing and regional capacity that can absorb a failed neighbour."
+"depth":
+  "plain": "A town with branches in three cities hands out a map. Ask for the shop and you are pointed at the closest open branch. If a branch burns down, the map is updated and guests go to the next closest."
+  "builder": "Global load balancing chooses a region instead of a server. With GeoDNS, the name lookup returns a different address depending on where you are, so a user in Paris gets the Paris address. With anycast, many places announce the same address and the network delivers you to the nearest. Either way a region failure is handled by steering users elsewhere, though DNS changes can take a minute or more to spread."
+  "interview": "I use GeoDNS or latency-based routing with health checks for region choice, and anycast for edge services such as CDNs, DNS and TCP or UDP front doors. GeoDNS failover is bounded by TTL and resolver behaviour, so with a 60 second TTL I expect several minutes of tail, while anycast reroutes in seconds when a site withdraws its route. Each region must be sized to absorb its neighbour: with three regions each at 60 percent load, losing one pushes the others to 90 percent, so I either run lower or shed load with degradation. Data placement is the real constraint: routing users to another region is useless if their data is not there."

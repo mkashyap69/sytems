@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "cdn-edge-basics"
+"title": "CDN edge locations, pull and push"
+"plainTitle": "Street kiosks near every customer"
+"summary": "A CDN keeps copies of content in many places near users. In a pull CDN the kiosk fetches on the first request; in a push CDN you stock it yourself."
+"prerequisites":
+  - "cache-layers"
+  - "dns-steering"
+"interviewNotes": "Edge locations (points of presence) sit close to users, cutting round-trip time from, say, 150 ms across an ocean to 10 to 30 ms. Pull (origin pull): the edge fetches from the origin on a miss and caches it; zero upkeep, but the first user per edge is slow. Push: you upload content to the CDN ahead of time; good for large, rarely changing files such as software releases, but you manage uploads and cleanup. Requests reach the nearest edge through anycast or DNS steering. A CDN also absorbs traffic spikes and some attacks, and terminates TLS near the user."
+"depth":
+  "plain": "Instead of everyone travelling to the one big kitchen for the same poster, put kiosks in every district. The first guest at a kiosk waits while it fetches a copy. After that, everyone nearby gets the copy at once."
+  "builder": "A CDN is a network of servers spread around the world. Your files are copied to them, and each visitor is sent to the closest one, so photos load quickly and your own servers do less work. In a pull CDN, a kiosk fetches a file from your servers the first time someone asks, then keeps it. In a push CDN, you upload files to the kiosks yourself before anyone asks."
+  "interview": "I default to a pull CDN for websites and media: no upload pipeline, the origin stays the source of truth, and the cost is a slow first request per edge and per object, which I soften with pre-warming for launches. I use push for big, versioned artifacts like installers or video segments I know I need everywhere. The payoff is twofold: latency drops from a 100 to 200 ms transatlantic round trip to roughly 10 to 30 ms, and origin traffic drops by the hit ratio, so a 95 percent hit ratio means the origin serves one request in twenty. I report hit ratio and origin offload as the CDN's key metrics."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "split-by-columns"
+"plain": "Split by columns"
+"real": "Vertical partitioning"
+"oneLiner": "Move groups of columns or whole features to separate tables or databases. Isolates workloads, but each part is still one machine."

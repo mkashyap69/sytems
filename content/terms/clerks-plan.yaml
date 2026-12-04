@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "clerks-plan",
+  "plain": "The clerk's plan",
+  "real": "Query plan (EXPLAIN)",
+  "oneLiner": "The database's step-by-step strategy for a query, showing indexes, join methods and estimated costs."
+}

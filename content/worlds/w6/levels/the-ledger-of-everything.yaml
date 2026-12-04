@@ -1,0 +1,132 @@
+kind: level
+id: w6.the-ledger-of-everything
+order: 2
+world: w6
+chapter: thinking-in-events
+title: "The ledger of everything"
+plainTitle: "Event sourcing, CQRS and ready-made boards"
+concepts: [event-sourcing-cqrs]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer says her balance is wrong. We look at the table. It shows 40. How did it get there? Nobody knows."
+      - speaker: Post Master
+        text: "A bank never keeps just the balance. It keeps every deposit and withdrawal, and the balance is a sum. That is a ledger of changes."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Most shops keep one row: balance 40. When money moves, they overwrite the number. The history is gone."
+      - plain: "A ledger of changes keeps every entry: deposited 100, withdrew 30, withdrew 30. The balance is found by adding them up. Entries are never changed or removed."
+      - plain: "Mistakes are fixed with a new entry, not by erasing the old one. Every answer to 'how did we get here?' is already written down."
+      - plain: "Adding up a million entries per question would be slow. So every so often, the clerk saves a snapshot page: balance after entry 1,000,000. Replay starts there."
+      - plain: "Reading and writing often want different shapes. Two desks help: one checks the rules and writes entries, the other keeps ready-made boards for each screen."
+      - plain: "A ready-made board is built from the entries and is a moment behind. The price is that a customer may not see a new entry on the board for a moment."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Keeping every change instead of only the latest value is a ledger of changes."
+        reveal:
+          term: ledger-of-changes
+          definition: "Event sourcing stores state as an append-only sequence of events. Current state is derived by replay, which gives a full audit trail and the ability to rebuild any past view."
+      - plain: "A saved copy of the balance at a past point is a snapshot page."
+        reveal:
+          term: snapshot-page
+          definition: "A snapshot stores aggregate state at a given event number, so loading means reading the snapshot plus the few events after it."
+      - plain: "Separating the desk that writes from the desks that read is two desks."
+        reveal:
+          term: two-desks
+          definition: "CQRS splits the write model, which validates commands, from read models shaped for queries. It lets each side scale and be shaped on its own, at the cost of lag and complexity."
+      - plain: "A table prepared ahead for one screen is a ready-made board."
+        reveal:
+          term: ready-made-board
+          definition: "A materialized view is a precomputed read model, fed by events or changes. It makes reads fast, but is eventually consistent, so show 'updating' states where it matters."
+  - beat: play
+    type: sortIt
+    title: "Which desk does it?"
+    prompt: "Sort each job into the desk that does it."
+    buckets: ["Write desk (checks rules, adds entries)", "Read desk (ready-made boards)"]
+    items:
+      - text: "Refuse a withdrawal that would overdraw the account"
+        bucket: "Write desk (checks rules, adds entries)"
+      - text: "Append a 'Withdrawn 30' entry to the ledger"
+        bucket: "Write desk (checks rules, adds entries)"
+      - text: "Reject a transfer from a frozen account"
+        bucket: "Write desk (checks rules, adds entries)"
+      - text: "Show the last ten transactions on Pip's app screen"
+        bucket: "Read desk (ready-made boards)"
+      - text: "A monthly totals table for the statement page"
+        bucket: "Read desk (ready-made boards)"
+      - text: "A search index to find transactions by shop name"
+        bucket: "Read desk (ready-made boards)"
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's ledger"
+    prompt: "Vex says: 'We went event-sourced, and now everything is a perfect history!' Tap what is wrong."
+    vexSays: "Every change is recorded. What could go wrong?"
+    settings:
+      - { id: event-names, label: "What the events are called", value: "AccountUpdated, holding the whole new row each time" }
+      - { id: loading, label: "How an account is loaded", value: "Replay all 2 million events on every request" }
+      - { id: fixes, label: "How a wrong entry is corrected", value: "Edit the old entry in place" }
+      - { id: ui, label: "What the screen assumes", value: "The ready-made board always shows the entry just written" }
+      - { id: versions, label: "How two writers are kept apart", value: "Each entry carries the version it was based on, and a clash is rejected" }
+      - { id: rebuild, label: "How the ready-made boards are made", value: "A job reads the ledger in order and can rebuild any board from scratch" }
+    flaws:
+      - id: vague-events
+        kind: other
+        target: { setting: event-names }
+        plain: "'Account updated' says nothing about why, so the ledger tells us less than the old table did."
+        real: "CRUD-style events without intent"
+        explanation: "The point of the ledger is the story: deposited, withdrawn, reversed. A blob of new state loses the reason."
+        fix: "Name events after business facts, such as FundsWithdrawn with the amount and the reason."
+      - id: no-snapshots
+        kind: other
+        target: { setting: loading }
+        plain: "Every request reads two million entries just to know a balance."
+        real: "No snapshots"
+        explanation: "Replay cost grows with history, so long-lived accounts get slower forever."
+        fix: "Save a snapshot every few hundred or thousand events, and load the snapshot plus the events after it."
+      - id: edit-history
+        kind: other
+        target: { setting: fixes }
+        plain: "Editing an old entry means nobody can trust the history, and boards built from it silently disagree."
+        real: "Mutating past events"
+        explanation: "Events are facts. Changing one breaks audit, replays and every consumer that already saw it."
+        fix: "Append a correcting event, such as WithdrawalReversed, and leave the original alone."
+      - id: stale-ui
+        kind: staleReads
+        target: { setting: ui }
+        plain: "After Pip pays, the screen shows the old balance for a moment, and she pays twice."
+        real: "Assuming read-your-writes from an eventually consistent view"
+        explanation: "The board is built after the entry, so it lags a little."
+        fix: "Show the new entry optimistically from the write response, wait for the board's version number to catch up, or read the write side for that screen."
+    decoys:
+      - target: { setting: versions }
+        explanation: "Fine. This is optimistic concurrency: a writer whose view is out of date is rejected and retries, which keeps one entry order per account."
+      - target: { setting: rebuild }
+        explanation: "Fine, and it is a big benefit. Boards are disposable, because the ledger is the source of truth."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip's profile screen holds her name, theme and time zone. A payments ledger holds every transfer. Which approach fits each?"
+    options:
+      - label: "Event sourcing for both"
+        pros: ["One consistent style across the system", "Full history of everything, including profile edits"]
+        cons: ["Heavy for a screen where only the latest value matters", "Every simple change needs events, projections and versioning"]
+      - label: "Plain tables for the profile, a ledger of changes for payments"
+        pros: ["Effort goes where history and audit truly matter", "The profile stays simple, quick to build and easy to query"]
+        cons: ["Two styles in one system to learn", "Some audit needs for profiles must be met another way, such as a change log"]
+    bestOption: 1
+    explanation: "Event sourcing earns its cost where the history is the product: payments, orders, inventory moves. For ordinary settings, a row is enough. Most systems should be mostly plain tables with event sourcing only where it pays."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A ledger of changes keeps every entry and finds the state by adding up. Fix mistakes with new entries."
+      - "Snapshots keep loading fast. Two desks let writes check the rules and reads use ready-made boards."
+      - "A board is a moment behind. Design the screen for that, and use event sourcing only where history matters."
+    interviewCard:
+      question: "Event sourcing vs CRUD, and what is CQRS?"
+      answer: "In CRUD I store current state and overwrite it. In event sourcing I store an append-only sequence of domain events, and derive state by replaying them. The gains are a complete audit trail, temporal queries, the ability to rebuild new read models from history, and natural event publishing. The costs are real: replay needs snapshots, event schemas must be versioned forever, corrections are compensating events, queries are not direct, and the team needs new skills. I use it where history is core, such as payments, ledgers, order lifecycles and inventory, and not for ordinary profile data. CQRS separates the write side, which validates commands against the aggregate and appends events with optimistic concurrency, from read models, called projections or materialized views, shaped for queries, such as an orders-by-customer table or a search index. Projections are eventually consistent, typically milliseconds to seconds behind, so I handle read-your-writes by returning the new state, passing a version token, or reading the write side. They are disposable and rebuildable by replay. GDPR deletion needs a plan such as crypto-shredding per subject."
+    sayItLikeAPro: "Event sourcing where history is the product, snapshots for speed, CQRS with rebuildable projections, and design for lag."
+    cliffhanger: "A ledger and a board must stay in step. The danger is the moment between two writes, when one lands and the other does not."

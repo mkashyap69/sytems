@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "hot-wing",
+  "plain": "Hot wing",
+  "real": "Hot partition",
+  "oneLiner": "A partition that takes far more traffic than the rest because of a skewed key."
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "parts-in-parallel",
+  "plain": "Parts in parallel",
+  "real": "Multipart upload",
+  "oneLiner": "Splitting a large object into parts uploaded in parallel, with failed parts retried alone."
+}

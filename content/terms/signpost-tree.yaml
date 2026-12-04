@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "signpost-tree",
+  "plain": "Signpost tree",
+  "real": "B-tree (B+tree)",
+  "oneLiner": "A sorted tree of wide pages, only 3 to 4 levels deep for hundreds of millions of rows, with linked leaves for ranges."
+}

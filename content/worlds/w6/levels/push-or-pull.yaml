@@ -1,0 +1,127 @@
+kind: level
+id: w6.push-or-pull
+order: 2
+world: w6
+chapter: kinds-of-mailboxes
+title: "Push or pull?"
+plainTitle: "Who sets the pace, and two kinds of post office"
+concepts: [push-pull-consumers]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Yesterday the rail sent tickets to a cook faster than he could read them. He dropped half and quit."
+      - speaker: Wren
+        text: "That is the push-or-pull question. Who decides when the next note moves: the mailbox, or the reader?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "In the push style, the mailbox rings a bell and hands over each note the moment it arrives. Quick, but a busy reader can be buried."
+      - plain: "In the pull style, the reader walks to the mailbox when ready and says: give me the next ten. The reader sets the pace."
+      - plain: "Push can be made safer with a grab limit: never hold more than twenty unsigned notes. The mailbox waits until some are signed."
+      - plain: "Pull costs a little, because the reader keeps asking. Good systems let the reader wait at the counter for a moment, so empty trips are cheap."
+      - plain: "There are two styles of post office. One keeps a ticket for each note, hands it to one reader and tears it up once signed for."
+      - plain: "The other keeps a long diary, never tearing anything up for a while. Each reader remembers its own page. That one is built for pull."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "When the mailbox rings the bell and hands over notes by itself, that is a bell ring."
+        reveal:
+          term: bell-ring
+          definition: "A push consumer: the broker delivers messages as they arrive. Lowest delay, but needs a limit so a slow consumer is not flooded."
+      - plain: "When the reader walks over and asks when ready, that is picking up when ready."
+        reveal:
+          term: pick-up-when-ready
+          definition: "A pull consumer: it requests batches at its own speed. It gets natural backpressure and easy batching, and polls with long waits to stay cheap."
+      - plain: "The rule that stops the bell flooding a slow reader is a grab limit."
+        reveal:
+          term: grab-limit
+          definition: "A prefetch or in-flight limit: the broker stops sending after N unacknowledged messages. It keeps push and pull both bounded."
+      - plain: "A post office that tracks each ticket and tears it up when signed is a sorting counter."
+        reveal:
+          term: sorting-counter
+          definition: "A traditional queue broker such as RabbitMQ or SQS: it tracks each message, supports routing and per-message delays, and deletes on acknowledgment."
+      - plain: "A post office that keeps a long diary and lets readers hold bookmarks is keeping the diary."
+        reveal:
+          term: keep-the-diary
+          definition: "A distributed log broker such as Kafka: messages are appended to replicated, partitioned logs and kept for a time. Consumers pull and track offsets."
+  - beat: play
+    type: followPip
+    title: "Follow a ticket through the rail"
+    prompt: "Pip's order becomes a ticket. Follow it from the street, through the rail, to the Storeroom, and notice who decides when it moves."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Queue" }
+        - { id: cook, kind: worker, plainName: "Back-room staff", realName: "Consumer" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: street, to: kitchen, latencyMs: 20 }
+        - { from: kitchen, to: rail, latencyMs: 2 }
+        - { from: rail, to: cook, latencyMs: 2 }
+        - { from: cook, to: storeroom, latencyMs: 2 }
+    request: { kind: write, plain: "Pip places an order" }
+    path: [street, kitchen, rail, cook, storeroom]
+    hops:
+      - at: street
+        question: "Pip leaves the street. Where does the order slip go first?"
+        options: [kitchen, rail]
+        explanation: "Outside requests always go to the Kitchen. The rail is an inside building, and customers never see it."
+        latencySoFarMs: 0
+      - at: kitchen
+        question: "The Kitchen checks and charges, then hangs a ticket and replies to Pip. Where does the ticket go?"
+        options: [rail, storeroom]
+        explanation: "The ticket goes to the rail. Pip gets the answer as soon as the rail accepts it, which takes a few milliseconds, not the Storeroom's full time."
+        latencySoFarMs: 32
+      - at: rail
+        question: "The ticket waits on the rail. In a pull system, a free cook walks over and asks for the next ticket. Where does it go?"
+        options: [cook, storeroom]
+        explanation: "The cook pulls it when ready, so a busy cook is never buried. With push, the rail would hand it over at once, and a grab limit would cap how many a cook holds."
+        latencySoFarMs: 36
+      - at: cook
+        question: "The cook finishes the job and signs for the ticket. Where does the result go?"
+        options: [storeroom, kitchen]
+        explanation: "The cook writes the result to the Storeroom, then acknowledges the ticket, so the rail can tear it up. The Kitchen was done long ago."
+        latencySoFarMs: 50
+      - at: storeroom
+        question: "The order is saved. How long did Pip wait at the counter?"
+        explanation: "Pip waited only until the rail accepted the ticket. The rest happened behind the scenes, at the cook's pace."
+        latencySoFarMs: 60
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin starts a flash sale. The rail pushes 5,000 notes a second at a collector that can do 500. Its memory fills with notes, and it crashes. Everything it held comes back, and it crashes again."
+    question: "What stops the flood?"
+    options:
+      - text: "Cap the notes each collector may hold unsigned (a grab limit), or let collectors pull in small batches, and add more collectors if the rail still grows."
+        correct: true
+      - text: "Give the collector more memory so it can hold all 5,000 a second."
+        correct: false
+      - text: "Make the rail send faster, so the collector clears the pile sooner."
+        correct: false
+    explanation: "Pace must be set where the work is done. A limit on unacknowledged messages, or pulling only what you can handle, gives natural backpressure. More memory only delays the crash, and sending faster makes it worse."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "An email-sending service gets bursty traffic from the rail. Should the rail push to it, or should it pull?"
+    options:
+      - label: "Push with a grab limit"
+        pros: ["Messages arrive with the lowest delay", "The broker does the delivery work, so consumers stay simple"]
+        cons: ["The limit must be tuned: too high floods, too low wastes time", "Broker and consumer must agree on how pace is signalled"]
+      - label: "Pull in small batches"
+        pros: ["The consumer controls its own pace and batch size", "Easy to pause, replay and scale on lag"]
+        cons: ["Polling adds a little delay and a few empty requests", "The consumer is responsible for its own loop and offsets"]
+    bestOption: 1
+    explanation: "Either can be made safe. Pull gives the consumer control, which is why log-based systems use it, and batching is a big throughput win. Push suits low-latency, small-message cases if you set a grab limit."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Push is fast but can bury a reader. Pull lets the reader set the pace."
+      - "Either way, cap how many unsigned notes a reader may hold."
+      - "A sorting counter tracks each ticket and tears it up. A keep-the-diary office keeps the log and lets readers hold bookmarks."
+    interviewCard:
+      question: "Push vs pull consumers, and how do traditional brokers differ from log-based ones?"
+      answer: "Push brokers, such as RabbitMQ, deliver messages to consumers as they arrive, which gives low latency, but they need a prefetch limit so a slow consumer is not flooded. Pull consumers, such as Kafka or SQS consumers, request batches when they have capacity, which gives natural backpressure, easy batching and simple replay, at the cost of a polling loop, softened by long polling. A traditional broker tracks the state of each message, routes it to one consumer and deletes it on acknowledgment. It supports per-message features such as priorities, delays and dead-letter routing, and it scales by competing consumers. A distributed log broker appends messages to partitioned, replicated logs and retains them by time or size. Consumers track their own offsets, so many consumer groups can read independently and replay, and ordering is guaranteed within a partition. Logs reach very high throughput through sequential disk writes and batching, but per-message routing and delay are weaker. I pick a queue broker for task distribution and a log for event streams."
+    sayItLikeAPro: "Pull sets the pace at the reader; push needs a prefetch limit. Queues track messages, logs keep them and readers keep offsets."
+    cliffhanger: "The diary-keeping post office is the one the big systems use. It has volumes, page numbers and an odd way of forgetting. Let us read it properly."

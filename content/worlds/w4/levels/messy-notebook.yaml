@@ -1,0 +1,96 @@
+kind: level
+id: w4.messy-notebook
+order: 1
+world: w4
+chapter: why-not-files
+title: "The messy notebook"
+plainTitle: "Why a database beats a pile of files"
+concepts: [files-vs-databases]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Two cooks both sold the last lemon. The notebook said 'one lemon left' to each of them, and now two customers are waiting."
+      - speaker: Wren
+        text: "The notebook was fine for ten orders a day. Now it is a crowd, and a crowd needs a proper warehouse with a clerk who keeps the ledger."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "To find Bo's orders in a notebook, you read every page. With ten thousand pages, that takes all afternoon."
+      - plain: "If the lights go out while you are writing, a half-written line stays. Nobody can tell what was meant."
+      - plain: "Two cooks write at once. One tears out a page the other was copying. One of the updates is simply gone."
+      - plain: "Nothing stops a cook writing 'minus three lemons', or an order for a customer who does not exist."
+      - plain: "A warehouse clerk sits in front of the ledger. You ask a question, and the clerk finds the answer without reading every page."
+      - plain: "The clerk also writes a safe note first, takes turns between cooks, and refuses entries that break the rules."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The clerk who guards the ledger, answers questions and keeps it safe is a ledger clerk."
+        reveal:
+          term: ledger-clerk
+          definition: "A database management system (DBMS) sits between your app and the data on disk. It stores, finds, protects and shares the data for you."
+      - plain: "A question you ask the clerk, such as 'all orders over five lemons' is asking the ledger."
+        reveal:
+          term: ask-the-ledger
+          definition: "A query asks the database for data that matches a condition. The database can use an index to find it without reading everything."
+      - plain: "Data that is still whole after a power cut survives a spill."
+        reveal:
+          term: survives-a-spill
+          definition: "Durability: once the database says a write is done, it stays done, even through a crash or a power cut."
+      - plain: "The clerk making cooks take turns on the same page is taking turns."
+        reveal:
+          term: taking-turns
+          definition: "Concurrency control lets many users read and write at once without corrupting or losing each other's changes."
+      - plain: "The rules the clerk enforces, such as 'no negative lemons', are ledger rules."
+        reveal:
+          term: ledger-rules
+          definition: "Integrity constraints such as types, NOT NULL, UNIQUE and foreign keys are checked by the database on every write, so bad data is refused."
+  - beat: play
+    type: sortIt
+    title: "What is the notebook missing?"
+    prompt: "Each problem below is something the notebook cannot do. Which gift of the ledger clerk fixes it?"
+    buckets: ["Asking questions fast", "Surviving a crash", "Taking turns", "Enforcing rules"]
+    items:
+      - { text: "Find every order over five lemons from Tuesday without reading every page", bucket: "Asking questions fast" }
+      - { text: "Pull the plug mid-write, and the order is still complete afterwards", bucket: "Surviving a crash" }
+      - { text: "Two cooks change the lemon count at the same moment and neither change is lost", bucket: "Taking turns" }
+      - { text: "Refuse an order that names a customer who does not exist", bucket: "Enforcing rules" }
+      - { text: "Refuse a stock count below zero", bucket: "Enforcing rules" }
+      - { text: "Show the busiest day of the month in a fraction of a second", bucket: "Asking questions fast" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "One lemon is left. Cook Ana reads 'stock: 1'. Cook Bo reads 'stock: 1'. Each sells it and writes 'stock: 0'. Two customers paid for one lemon."
+    question: "What is the right fix?"
+    options:
+      - text: "Make the change in one step inside the database, such as UPDATE stock SET count = count - 1 WHERE count > 0, and check that a row changed."
+        correct: true
+      - text: "Ask the cooks to read and write faster, so they collide less often."
+        correct: false
+      - text: "Keep the stock count in each cook's own memory, so nobody else can touch it."
+        correct: false
+    explanation: "This is a lost update: both cooks read, then both write. Speed only makes it rarer, not impossible, and private copies make it worse. The database can apply the change as one step and refuse when the stock is empty. We meet other fixes later in this world."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand will take online orders from many people at once, and no order may be lost. Keep orders in a plain file, or in a database?"
+    options:
+      - label: "A plain file"
+        pros: ["Nothing extra to run, learn or pay for", "Easy to read, copy and keep in version control"]
+        cons: ["Finding anything means reading it all", "Two writers or one crash can corrupt it"]
+      - label: "A database"
+        pros: ["Fast questions, safe writes, turns between users, rules enforced", "Backups, access control and growth are well understood"]
+        cons: ["One more thing to run, secure and back up", "You must design the tables up front"]
+    bestOption: 1
+    explanation: "Files are a good fit for settings, logs, or one writer on a small amount of data. Once many writers, questions about the data and no-loss promises appear, you would end up rebuilding a database badly. Use the real one."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A database is a clerk in front of your data: it finds, protects and shares it."
+      - "It gives you four things a file does not: fast queries, durability, safe concurrent writes and enforced rules."
+      - "The price is one more system to run, and a shape you must design up front."
+    interviewCard:
+      question: "Why use a database instead of files?"
+      answer: "A file gives bytes. A database adds four guarantees. Queries: it finds rows through indexes without scanning everything. Durability: committed writes survive crashes because they are first recorded in a write-ahead log. Concurrency: many clients read and write at once under transactions and locks, so updates are not lost. Integrity: types, uniqueness and foreign keys reject bad data on every write. Files still win for config, logs, single-writer tools and large blobs, where I would keep a pointer in the database and the bytes in object storage. The costs are an extra system to operate, back up and secure, plus schema design and migrations."
+    sayItLikeAPro: "A database is a file plus queries, durability, concurrency control and integrity, and I pay for it with operations and schema work."
+    cliffhanger: "The clerk is ready, but the ledger needs a shape. Pip pours the orders into neat pages with named columns, and the first question is how to tell one order from another."

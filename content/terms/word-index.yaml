@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "word-index",
+  "plain": "Word index",
+  "real": "Inverted index and search engine",
+  "oneLiner": "A map from each word to the documents containing it, plus ranking, filters and typo tolerance."
+}

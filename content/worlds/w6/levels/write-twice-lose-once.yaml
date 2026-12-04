@@ -1,0 +1,91 @@
+kind: level
+id: w6.write-twice-lose-once
+order: 3
+world: w6
+chapter: thinking-in-events
+title: "Write twice, lose once"
+plainTitle: "The dual-write problem, the outbox and change data capture"
+concepts: [dual-write-outbox]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Order 42 is in the Storeroom. But the delivery team never heard about it, and the customer waits forever for a parcel nobody knows about."
+      - speaker: Post Master
+        text: "The Kitchen wrote to the Storeroom, then shouted to me. The first worked and the second did not. This is the oldest trap in the Post Office."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "To place an order, the Kitchen does two things: save it in the Storeroom, and tell the Post Office. They are in two different buildings."
+      - plain: "No handshake covers both buildings. If the first works and the Kitchen faints before the second, the order exists but nobody heard."
+      - plain: "Swap the order, and the risk flips: the news goes out, and the order was never saved. Now listeners act on something that does not exist."
+      - plain: "The fix is to write only in one place. The Kitchen saves the order and a note-to-send in the same Storeroom handshake. Both land, or neither does."
+      - plain: "A courier then carries unsent notes from the Storeroom to the Post Office, and ticks each off. If the courier faints after sending, the note is sent again, so listeners must cope with repeats."
+      - plain: "Or a watcher reads the Storeroom's own diary of changes and turns each into a notice. No extra code in the Kitchen, but one more tool to run."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Saving in the Storeroom and then telling the Post Office, as two separate steps, is writing in two places."
+        reveal:
+          term: write-in-two-places
+          definition: "A dual write: two systems updated one after the other with no shared transaction. A crash between them leaves the database and the broker out of agreement."
+      - plain: "A tray in the Storeroom that holds notes waiting to be sent is the outbox tray."
+        reveal:
+          term: outbox-tray
+          definition: "The transactional outbox saves the event to an outbox table in the same local transaction as the state change. Atomicity comes from the database, not from a distributed transaction."
+      - plain: "The courier who carries notes from the tray to the Post Office is the outbox courier."
+        reveal:
+          term: outbox-courier
+          definition: "A relay polls the outbox, publishes, then marks rows sent. If it crashes between publishing and marking, the row goes out again, so delivery is at-least-once."
+      - plain: "A watcher that reads the Storeroom's own diary of changes is the ledger watcher."
+        reveal:
+          term: ledger-watcher
+          definition: "CDC, for example Debezium, tails the database's write-ahead log and publishes each committed change. It captures changes with low delay and no polling load, but needs setup and care."
+  - beat: play
+    type: sequenceIt
+    title: "Place an order with an outbox"
+    prompt: "Put the steps of placing an order with an outbox tray in order."
+    steps:
+      - "The Kitchen opens one Storeroom transaction."
+      - "Inside it, the Kitchen writes the order row and an 'OrderPlaced' row in the outbox tray."
+      - "The transaction commits, so both rows exist, or neither does, and Pip gets an answer."
+      - "The outbox courier reads unsent rows from the tray and publishes each to the Post Office."
+      - "The courier marks each row as sent, so it is not sent again, except after a crash."
+      - "Listeners handle each notice, using its id to ignore any repeat."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Kitchen saves order 42, then crashes before it publishes OrderPlaced. Delivery never learns about the order, and nobody finds out for two days."
+    question: "What is the right fix?"
+    options:
+      - text: "Write the notice into an outbox table in the same database transaction as the order, then have a relay or change capture publish it. Make listeners repeat-proof."
+        correct: true
+      - text: "Publish first, then save the order, so the news is never missed."
+        correct: false
+      - text: "Retry the publish three times, and if it still fails, ignore it."
+        correct: false
+    explanation: "Publishing first just moves the gap: now listeners may act on an order that was never saved. Retries inside one process do not survive a crash. An outbox uses the database's own transaction to join the save and the notice. The relay then sends at-least-once, so listeners must handle duplicates."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The team picks how the outbox rows reach the Post Office. Which way?"
+    options:
+      - label: "A polling relay that reads unsent rows every second"
+        pros: ["Simple, with only your own code and the database", "Easy to reason about, test and debug"]
+        cons: ["Adds read load, and up to about a second of delay", "Needs care with several relays, such as row locks, to keep order"]
+      - label: "Change data capture on the database log"
+        pros: ["Low delay, and no polling queries", "Keeps commit order, and needs no changes to the Kitchen's code"]
+        cons: ["Another system to run and monitor, with its own failure modes", "Tied to the database type and to its log settings"]
+    bestOption: 0
+    explanation: "A polling relay is the easiest to start with, and enough for most teams. CDC wins at high volume or when you need very low delay and strict commit order. Either way, delivery is at-least-once, and listeners deduplicate."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Saving and then shouting are two writes in two buildings, and a crash can fall between them."
+      - "Put the notice in an outbox tray in the same Storeroom transaction. A courier or watcher then sends it."
+      - "Sending is at-least-once, so listeners must handle repeats."
+    interviewCard:
+      question: "What is the dual-write problem and the transactional outbox pattern?"
+      answer: "A dual write updates two systems, usually a database and a message broker, without a shared transaction. A crash between them leaves them inconsistent: state changed but no event, or an event for state that was rolled back. Retries inside the process do not survive a crash, and two-phase commit across a database and a broker is rarely available and costly. The transactional outbox solves it: in the same local database transaction as the business change, I insert the event into an outbox table. A separate relay reads unpublished rows in order, publishes to the broker, and marks them sent, or deletes them after a retention period. Alternatively, change data capture such as Debezium tails the database log and publishes outbox rows or table changes with low latency. Delivery is at-least-once, since the relay can publish and crash before marking, so consumers dedupe by event id. Ordering is per aggregate by keying on its id. The costs are an extra table, an extra component to run and monitor, and a slight delay between commit and publish. I monitor outbox age."
+    sayItLikeAPro: "Write the event with the state in one transaction, relay or CDC it out, at-least-once, consumers dedupe."
+    cliffhanger: "You can now carry events safely. Time to put it all together and design a system the whole town will lean on: notifications."

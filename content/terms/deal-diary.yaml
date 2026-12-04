@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "deal-diary",
+  "plain": "Deal diary",
+  "real": "Write-ahead log (WAL)",
+  "oneLiner": "A log written to disk before data pages change, replayed after a crash to recover committed work."
+}

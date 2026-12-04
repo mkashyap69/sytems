@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "deliberate-copy",
+  "plain": "Deliberate copy",
+  "real": "Denormalization",
+  "oneLiner": "Storing redundant data on purpose to speed up reads or keep a snapshot, and owning the cost of keeping it in step."
+}

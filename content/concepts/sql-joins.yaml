@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "sql-joins",
+  "title": "SQL joins",
+  "plainTitle": "Matching pages by number",
+  "summary": "A join combines rows from two tables where their keys match. INNER keeps matches only, and LEFT keeps every row from the left table.",
+  "prerequisites": [
+    "normalization",
+    "sql-basics"
+  ],
+  "interviewNotes": "INNER JOIN: rows with a match on both sides. LEFT JOIN: all left rows, NULL on the right when no match. Joins use indexes on the join keys (foreign key columns usually need an index). Typical bug: an inner join silently drops rows with no partner. Related: the N+1 query problem, where the app loops instead of joining.",
+  "depth": {
+    "plain": "To read an order with its customer's name, the clerk matches the two pages by number. A strict match drops lines with no partner. A left match keeps every line from the first page.",
+    "builder": "A join pairs rows from two tables on a condition, usually foreign key equals primary key. An inner join returns only pairs that match. A left join returns every row from the left table, with empty values when nothing matches. Index the join columns, or the join becomes a scan.",
+    "interview": "I choose the join type by asking which side must keep all its rows: customers with zero orders need a LEFT JOIN. Planners use nested-loop, hash or merge joins depending on sizes and indexes, which I check with EXPLAIN. I avoid N+1 by joining or batching with IN, and I watch for row multiplication when joining one-to-many tables before aggregating."
+  }
+}

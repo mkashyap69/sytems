@@ -1,0 +1,13 @@
+kind: concept
+id: queue-decoupling
+title: 'Queues: decoupling and spike absorption'
+plainTitle: A rail between two busy teams
+summary: A queue lets the sender and the worker run at their own pace. It soaks up a rush and lets failed work be retried, as long as the workers clear the rail faster than it fills on average.
+prerequisites:
+- sync-vs-async
+- bottleneck
+interviewNotes: 'A queue decouples producer and consumer in time, rate and failure. Producer latency is just the enqueue. Bursts are absorbed: backlog grows at arrival minus drain rate and drains later, provided average arrivals are below drain capacity. Consumers scale independently and retry without the producer knowing. Bound the queue, alert on depth and age of the oldest message, apply backpressure when full. An unbounded queue hides overload as delay and risks memory.'
+depth:
+  plain: A rail between the kitchen and the back room lets each work at its own speed. A rush makes the rail longer for a while, and it shortens again when the rush ends. If the rail never shortens, the back room is too slow.
+  builder: The producer only waits for the queue to accept the message, so a slow or restarting consumer does not touch it. During a spike, arrivals exceed the drain rate and the backlog grows by the difference every second. When the spike ends, the backlog drains. Set a maximum depth, run several consumers, and watch the age of the oldest message, not only the count.
+  interview: Backlog equals arrival rate minus drain rate, times time. With 1,000 arrivals per second for five minutes against 600 per second of drain, the backlog is 120,000 messages and the last one waits 200 seconds. The queue helps only if the average drain rate exceeds the average arrival rate, so I size consumers for that plus headroom, bound the queue, and use backpressure or shedding when it fills. The trade-off is added end-to-end latency, eventual consistency and another system to operate.

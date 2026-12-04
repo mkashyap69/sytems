@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "renumber-everyone"
+"plain": "Renumber everyone"
+"real": "Hash modulo N sharding"
+"oneLiner": "Placing a key by hash(key) mod N. Changing N moves about N/(N+1) of keys, so resizing is a massive migration and cold caches."

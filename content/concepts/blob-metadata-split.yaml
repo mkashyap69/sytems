@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "blob-metadata-split",
+  "title": "The blob and metadata split",
+  "plainTitle": "The photo and its label",
+  "summary": "Store big bytes in object storage and small queryable facts in a database, linked by an object key.",
+  "prerequisites": [
+    "object-storage",
+    "files-vs-databases"
+  ],
+  "interviewNotes": "Metadata row: id, owner, name, content type, size, checksum, status, object key, timestamps. Upload via presigned URL; mark ready only after confirming the object exists; then scan or resize in a background job. Failure modes: orphan objects and dangling rows; clean up with lifecycle rules on a pending prefix and a reconciliation job. Benefits: small fast database, cheap storage, direct transfer. Anti-pattern: blobs in database rows, which inflate disk, backups and replication.",
+  "depth": {
+    "plain": "The photo goes in a locker. A small label card in the ledger says whose it is and which locker holds it.",
+    "builder": "The database holds a row for each file: owner, name, size and the key of the object. The bytes live in object storage. To show a photo, you read the row, then fetch the object, often through a CDN. To upload, the client sends the bytes straight to storage with a signed link and then confirms.",
+    "interview": "I split blob from metadata so the database stays small, backups stay fast and storage scales cheaply. I design the upload as pending, upload, confirm, ready, with a cleanup job for strays, and I enforce size, type and permission limits in the signed URL and the metadata checks."
+  }
+}

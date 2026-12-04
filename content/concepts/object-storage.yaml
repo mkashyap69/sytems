@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "object-storage",
+  "title": "Object storage concepts",
+  "plainTitle": "The numbered lockers",
+  "summary": "Object storage offers buckets and keys, multipart upload, presigned URLs, storage classes and lifecycle rules.",
+  "prerequisites": [
+    "storage-types"
+  ],
+  "interviewNotes": "Bucket: namespace; key: name (slashes are just characters); object: bytes plus metadata. Multipart upload: parts of 5 MB to 5 GB for S3, parallel and individually retried; recommended above about 100 MB and required above 5 GB. Presigned URL: signed, expiring link for direct upload or download (minutes). Storage classes: hot, infrequent access, archive, trading price against retrieval time and fees. Lifecycle rules transition or expire objects by age or prefix. Keep buckets private; block public access. Durability about 11 nines through replication or erasure coding across zones.",
+  "depth": {
+    "plain": "Rent a row of lockers. Each item has a unique name. Huge items go in as numbered parts. A temporary pass lets a customer open one locker. Old items move to cheaper shelves by rule.",
+    "builder": "You create a bucket and put objects in under keys. Big files are uploaded in parts, in parallel, and a failed part is retried alone. Instead of passing files through your server, you hand the client a presigned URL that works for a few minutes. Lifecycle rules move old objects to cheaper classes or delete them.",
+    "interview": "I use object storage for blobs with generated keys, direct client transfer with short-lived presigned URLs, multipart for large files, private buckets with public access blocked, and lifecycle rules for cost. I know the limits: objects are immutable, listings are not a database, and latency is tens of milliseconds, so metadata lives in a database."
+  }
+}

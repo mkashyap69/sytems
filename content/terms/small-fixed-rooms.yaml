@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "small-fixed-rooms"
+"plain": "Small fixed rooms"
+"real": "Logical partitions (hash slots)"
+"oneLiner": "A fixed number of partitions, such as 1,024 or Redis Cluster's 16,384 slots, assigned to machines. Adding a machine moves whole partitions, with no rehashing."

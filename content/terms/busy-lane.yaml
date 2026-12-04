@@ -1,0 +1,5 @@
+kind: term
+id: busy-lane
+plain: "Busy lane"
+real: "Hot partition"
+oneLiner: "One partition that gets far more traffic than the others, often because the key is skewed. Its single consumer cannot keep up."

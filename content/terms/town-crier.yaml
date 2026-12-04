@@ -1,0 +1,5 @@
+kind: term
+id: town-crier
+plain: "Town crier"
+real: "Pub/sub topic"
+oneLiner: "A publisher sends a message to a topic and every subscriber gets its own copy. Publishers and subscribers do not know each other."

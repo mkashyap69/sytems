@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "vertical-horizontal-scaling"
+"title": "Vertical and horizontal scaling"
+"plainTitle": "A bigger kitchen or more kitchens"
+"summary": "Scaling up gives one server more power. Scaling out adds more servers that share the work. Scaling out lasts longer, and needs servers that keep no memory of you."
+"prerequisites":
+  - "single-server-limits"
+  - "stateless-servers"
+"interviewNotes": "Vertical: bigger machine, no code changes, simple, but it has a ceiling, costs more per unit at the top, and stays a single point of failure. Horizontal: many small identical machines behind a load balancer; near-linear capacity, survives a crash, but needs stateless servers, a load balancer and more moving parts. Start vertical while it is cheap and simple, then go horizontal for availability or when the biggest box is not enough. Databases are the hard part: stateless app servers scale out easily, stateful stores need replication and sharding."
+"depth":
+  "plain": "A bigger kitchen cooks faster, but there is a biggest kitchen you can buy, and if it closes the stand closes. More kitchens side by side keep going when one stops, but now someone must split the orders."
+  "builder": "Scaling up (vertical) means a stronger machine: more CPU, memory and disk. It needs no code change, but it has a ceiling, gets very expensive near the top, and is still one machine that can fail. Scaling out (horizontal) means more machines behind a load balancer. Capacity grows almost in a straight line, and one crash costs only a share of traffic. The price is a load balancer, and servers that do not keep your session in their own memory."
+  "interview": "I scale up first when it is the cheapest fix: doubling an app server takes minutes and no redesign. I move to scale out when one machine is the limit, or when I need to survive a machine failure, which means at least 2 to 3 instances in separate zones with a load balancer and health checks. It only works if the tier is stateless, so sessions go to Redis or a signed token, uploads go to object storage and background work goes to a queue. Capacity is then roughly instances times per-instance throughput, with headroom of 30 to 50 percent so losing one instance does not overload the rest. Data stores follow a different path: replicas for reads, then sharding for writes."

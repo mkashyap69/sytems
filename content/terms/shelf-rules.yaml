@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "shelf-rules",
+  "plain": "Shelf rules",
+  "real": "Storage classes and lifecycle rules",
+  "oneLiner": "Price-versus-speed tiers for objects, and rules that move or delete objects after set times."
+}

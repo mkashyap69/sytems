@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "ledger-line",
+  "plain": "Ledger line",
+  "real": "Row and column",
+  "oneLiner": "A row is one record in a table, and a column is one attribute that every row has."
+}

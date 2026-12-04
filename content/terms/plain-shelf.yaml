@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "plain-shelf"
+"plain": "Plain shelf"
+"real": "Memcached"
+"oneLiner": "A simple, multi-threaded in-memory key-value cache. No persistence, very predictable, easy to shard by key."

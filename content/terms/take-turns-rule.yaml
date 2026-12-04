@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "take-turns-rule"
+"plain": "Taking turns"
+"real": "Round robin"
+"oneLiner": "Send each new request to the next server in the list, in order. Fine for equal servers and similar requests."

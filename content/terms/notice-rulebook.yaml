@@ -1,0 +1,5 @@
+kind: term
+id: notice-rulebook
+plain: "Notice rulebook"
+real: "Schema registry"
+oneLiner: "A shared store of the exact shape of each event, with checks that a new version will not break existing readers."

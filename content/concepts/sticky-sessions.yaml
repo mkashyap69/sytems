@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "sticky-sessions"
+"title": "Sticky sessions"
+"plainTitle": "Always the same kitchen"
+"summary": "Sticky sessions send one user to the same server every time. They fix a problem that is better solved by sharing state, and they make balancing uneven."
+"prerequisites":
+  - "lb-health-draining"
+  - "stateless-servers"
+"interviewNotes": "Implemented with a cookie set by the balancer or by hashing the client IP. Problems: uneven load, a crashed server loses every session on it, rolling deploys and scale-down disrupt users, and autoscaling adds servers that receive few existing users. Prefer shared session storage (Redis) or signed tokens. Legitimate uses: WebSockets and long-lived streams, in-memory game rooms, and caches where locality matters, with a fallback when the server is lost."
+"depth":
+  "plain": "If your kitchen remembers your table, you must always return to it. That is easy for the host, but if that kitchen closes you lose your order, and a popular kitchen can get swamped."
+  "builder": "With sticky sessions the balancer remembers which server first served you, usually with a cookie, and sends you back every time. It lets a server keep your login in its own memory. The cost is that load is not even, a crashed server takes its users' sessions with it, and new servers sit idle. Putting the session in a shared store lets any server serve anyone, and is almost always better."
+  "interview": "I treat stickiness as a smell for ordinary HTTP and fix the cause by moving sessions to a shared store or a signed token, at the cost of about 1 ms per lookup. Where affinity is real, such as a WebSocket connection or an in-memory game room, I use it deliberately, keyed on connection or room id rather than IP, keep the durable state elsewhere, and make reconnects safe so a lost instance means a reconnect rather than data loss. I also watch for hot instances, since a few heavy users stuck on one server can overload it while the rest are idle."

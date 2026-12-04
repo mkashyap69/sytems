@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "out-of-order-story"
+"plain": "Out-of-order story"
+"real": "Consistent prefix violation"
+"oneLiner": "Related writes appear in the wrong order on a replica. Fix by keeping causally related writes in one partition, in order."

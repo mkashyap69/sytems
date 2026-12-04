@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "whole-folders",
+  "plain": "Whole folders",
+  "real": "Document database",
+  "oneLiner": "A store of self-contained JSON-like documents with flexible fields and queries inside them."
+}

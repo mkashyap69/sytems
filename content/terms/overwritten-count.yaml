@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "overwritten-count",
+  "plain": "Overwritten count",
+  "real": "Lost update",
+  "oneLiner": "Two transactions read the same value and both change it, so the second write wipes out the first."
+}

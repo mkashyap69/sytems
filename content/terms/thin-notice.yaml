@@ -1,0 +1,5 @@
+kind: term
+id: thin-notice
+plain: "Thin notice"
+real: "Event notification"
+oneLiner: "An event that carries little, often only an id: order 42 changed. Listeners call back to the source for details."

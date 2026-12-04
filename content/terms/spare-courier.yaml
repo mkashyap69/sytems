@@ -1,0 +1,5 @@
+kind: term
+id: spare-courier
+plain: "Spare courier"
+real: "Provider failover"
+oneLiner: "If the main email, SMS or push provider is failing, traffic switches to a backup provider, usually with a circuit breaker and a health check."

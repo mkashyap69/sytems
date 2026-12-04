@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "changing-number",
+  "plain": "Changing number",
+  "real": "Non-repeatable read",
+  "oneLiner": "Reading the same row twice in one transaction and getting different values because another transaction committed in between."
+}

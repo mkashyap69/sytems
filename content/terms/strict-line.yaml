@@ -1,0 +1,5 @@
+kind: term
+id: strict-line
+plain: "Strict line"
+real: "FIFO ordering"
+oneLiner: "Messages are handed out in the order they arrived. Usually only within one key or partition, since global order costs throughput."

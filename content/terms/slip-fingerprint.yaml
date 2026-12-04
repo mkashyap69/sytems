@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "slip-fingerprint"
+"plain": "Slip fingerprint"
+"real": "CDN cache key"
+"oneLiner": "The parts of a request, such as host, path and chosen query parameters, that identify an object. Extra varying parts split the cache and cut the hit ratio."

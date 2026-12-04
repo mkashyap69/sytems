@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "sorted-booklet",
+  "plain": "Sorted booklet",
+  "real": "SSTable",
+  "oneLiner": "An immutable sorted file written when the memtable is flushed."
+}

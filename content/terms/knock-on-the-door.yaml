@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "knock-on-the-door"
+"plain": "Knock on the door"
+"real": "Health check"
+"oneLiner": "A small request the balancer sends to each server, such as GET /healthz. After a few failures the server is taken out of rotation, and after a few successes it returns."

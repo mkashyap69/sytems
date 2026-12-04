@@ -1,0 +1,5 @@
+kind: term
+id: gather-the-pieces
+plain: "Gather the pieces"
+real: "Fan-in"
+oneLiner: "The results of many small jobs are collected and combined, usually when the last piece finishes."

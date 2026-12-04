@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "revoked-pen"
+"plain": "Revoked pen"
+"real": "Fencing token"
+"oneLiner": "A monotonically increasing number issued with each leadership term. Storage rejects writes carrying an older number, so a stale leader cannot do damage."

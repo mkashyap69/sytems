@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "shared-filing-room",
+  "plain": "Shared filing room",
+  "real": "File storage",
+  "oneLiner": "A shared file system with directories and paths that many machines can mount, such as NFS."
+}

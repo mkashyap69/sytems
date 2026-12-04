@@ -1,0 +1,19 @@
+{
+  "kind": "concept",
+  "id": "pastebin-design",
+  "title": "Design Pastebin",
+  "plainTitle": "The noticeboard",
+  "summary": "Pastebin stores text in object storage, metadata in a database, expires pastes on schedule, and caches heavily because pastes never change.",
+  "prerequisites": [
+    "blob-metadata-split",
+    "object-storage",
+    "soft-deletes-audit",
+    "rate-limit-algorithms"
+  ],
+  "interviewNotes": "Scale: 1 million pastes a day is about 12 writes per second; reads at 10 times about 120 per second; 10 KB each for five years is about 18 TB of blobs and about 360 GB of metadata. Write: validate, rate limit, store object, then metadata row. Read: CDN, then app server checking metadata and expiry, then object storage. IDs: random 8 to 10 base62 characters with a unique constraint. Expiry: lazy check on read, sweeper job, lifecycle rule as backstop; Cache-Control no longer than remaining life. Abuse: size cap, token bucket, scanning.",
+  "depth": {
+    "plain": "A noticeboard where anyone can pin a note of any size and get a link. Some notes vanish after a set time.",
+    "builder": "The text of each note goes into object storage under a random key. A small row in the database holds its owner, size, visibility and expiry date. Reading checks the row first, then fetches the text, usually from a kiosk copy. Because notes never change, copies are safe, as long as they never outlive the note.",
+    "interview": "I split blob and metadata, make pastes immutable so they cache well, check expiry on every read and sweep in the background, set cache lifetimes to the remaining life, and rate limit and size-cap writes. I estimate 12 writes and 120 reads per second and 18 TB over five years to show that traffic is modest and storage is the big number."
+  }
+}

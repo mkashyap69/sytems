@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "locker-formula",
+  "plain": "Locker formula",
+  "real": "Hash index",
+  "oneLiner": "An index that hashes a key straight to its location. Very fast for exact matches, useless for ranges."
+}

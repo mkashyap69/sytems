@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "skip-the-shelf"
+"plain": "Skip the shelf"
+"real": "Write-around"
+"oneLiner": "Writes go straight to the database and the cache fills only when something is read. Keeps one-time data from crowding the cache."

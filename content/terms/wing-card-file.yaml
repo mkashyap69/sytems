@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "wing-card-file"
+"plain": "Wing card file"
+"real": "Local secondary index"
+"oneLiner": "Each shard indexes only its own rows. Writes touch one shard, but a query on that field must ask every shard."

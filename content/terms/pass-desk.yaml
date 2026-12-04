@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "pass-desk"
+"plain": "Pass desk"
+"real": "Connection pooler (for example PgBouncer or RDS Proxy)"
+"oneLiner": "A proxy that multiplexes many client connections onto a small number of database connections."

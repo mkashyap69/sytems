@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "order-in-wing-key",
+  "plain": "Order-in-wing key",
+  "real": "Sort key (clustering key)",
+  "oneLiner": "The key that orders items within a partition, making ranges and newest-first one cheap walk."
+}

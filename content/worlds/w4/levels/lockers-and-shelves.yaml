@@ -1,0 +1,125 @@
+kind: level
+id: w4.lockers-and-shelves
+order: 1
+world: w4
+chapter: storing-big-stuff
+title: "Lockers and shelves"
+plainTitle: "Block, file and object storage, and how object storage works"
+concepts: [storage-types, object-storage]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Customers upload photos of their orders, some as big as a movie clip. The ledger groans every time one arrives."
+      - speaker: Wren
+        text: "A ledger is built for small, sharp facts. For big blobs the warehouse has other rooms. There are three kinds, and the third is the one you will use most."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Bare floor: an empty slab of concrete. A building decides for itself where everything goes. Fast and close, but only one building uses it."
+      - plain: "A shared filing room: folders inside folders, with names and paths. Many people can open the same folder at once."
+      - plain: "Self-storage lockers: you rent a row of lockers. Each item has a unique name and a label. You put a whole item in, or take a whole item out."
+      - plain: "Lockers cannot be edited in the middle. To change one, you replace the whole item. In return the hall is huge, cheap and very safe."
+      - plain: "A huge item goes in as numbered parts, carried in parallel. If one part fails, only that part is carried again."
+      - plain: "To let a customer fetch their own photo, you give them a temporary pass for that one locker. No one needs a key to the whole hall."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The empty slab a machine formats and manages itself is bare floor."
+        reveal:
+          term: bare-floor
+          definition: "Block storage is a raw virtual disk attached to one machine, with low latency. Databases and operating systems run on it. Examples: Amazon EBS, a laptop's SSD."
+      - plain: "The shared folders with paths are a shared filing room."
+        reveal:
+          term: shared-filing-room
+          definition: "File storage offers a shared file system with directories, paths and permissions, mounted by many machines. Examples: NFS, Amazon EFS."
+      - plain: "Rented lockers with a name for each item are numbered lockers."
+        reveal:
+          term: numbered-lockers
+          definition: "Object storage stores whole objects (data, metadata and a key) in flat buckets over an HTTP API. It is cheap, practically unlimited and durable (S3 is designed for 99.999999999 percent), with tens of milliseconds of latency. Objects are replaced, not edited."
+      - plain: "Carrying a huge item in separate parts is parts in parallel."
+        reveal:
+          term: parts-in-parallel
+          definition: "Multipart upload splits a large object into parts, uploads them in parallel, retries a failed part alone, and joins them at the end. In S3 it is recommended above about 100 MB, and required above 5 GB."
+      - plain: "A temporary pass for one locker is a locker pass."
+        reveal:
+          term: locker-pass
+          definition: "A presigned URL grants time-limited access to one object, for example upload or download, signed by the server so the client can talk to storage directly."
+      - plain: "Hot and cold shelves, and the rules that move things between them, are shelf rules."
+        reveal:
+          term: shelf-rules
+          definition: "Storage classes trade price against access speed (hot, infrequent, archive). Lifecycle rules move objects to cheaper classes and delete them after set times."
+  - beat: play
+    type: sortIt
+    title: "Which room?"
+    prompt: "Send each job to the right room of the warehouse."
+    buckets: ["Bare floor (block)", "Shared filing room (file)", "Numbered lockers (object)"]
+    items:
+      - { text: "The data disk of the main database", bucket: "Bare floor (block)" }
+      - { text: "A shared folder 50 machines mount like a drive, with ordinary paths", bucket: "Shared filing room (file)" }
+      - { text: "Ten million customer photos served over the web", bucket: "Numbered lockers (object)" }
+      - { text: "Seven years of nightly backups, rarely read", bucket: "Numbered lockers (object)" }
+      - { text: "The boot disk of one virtual machine", bucket: "Bare floor (block)" }
+      - { text: "Home folders for a team's build machines, all editing files in place", bucket: "Shared filing room (file)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A cook sees that photo downloads fail with 'access denied', so they switch the whole locker row to 'anyone can read'. Two weeks later, invoices stored in the same row appear in a web search."
+    question: "What should have been done?"
+    options:
+      - text: "Keep the row private and block public access. Give customers short-lived locker passes (presigned URLs) for the single object they may fetch."
+        correct: true
+      - text: "Hide the web address, since nobody will guess it."
+        correct: false
+      - text: "Leave it public, but rename the invoices with longer names."
+        correct: false
+    explanation: "Obscure names are not security. Public buckets are a common cause of data leaks. Keep buckets private, serve public files through a CDN or a pass with a short life (minutes), and use separate buckets for public and private data. Turn on the provider's 'block public access' setting at the account level."
+  - beat: choose
+    type: estimationSprint
+    title: "Size the lockers"
+    scenario: "The stand stores 10 million customer photos, 2 MB each, and sometimes accepts a 5 GB video."
+    prompt: "Estimate the total storage, and plan a big upload."
+    givens:
+      - { label: "Photos", value: "10 million" }
+      - { label: "Average photo", value: "2 MB" }
+      - { label: "Video upload", value: "5 GB in 100 MB parts" }
+    quantities:
+      - id: total-tb
+        label: "Total photo storage"
+        plainLabel: "How much locker space the photos need"
+        unit: "TB"
+        answer: 20
+        accepted: { min: 10, max: 40 }
+        steps:
+          - "10 million photos times 2 MB is 20 million MB."
+          - "1 million MB is 1 TB, so that is 20 TB."
+      - id: parts
+        label: "Parts in the video upload"
+        plainLabel: "How many parts the video is carried in"
+        unit: "parts"
+        answer: 50
+        accepted: { min: 40, max: 60 }
+        steps:
+          - "5 GB is about 5,000 MB."
+          - "At 100 MB a part that is 50 parts, uploaded in parallel, and a failed part is retried alone."
+      - id: photos-per-tb
+        label: "Photos per terabyte"
+        plainLabel: "How many photos fit in one terabyte"
+        unit: "photos"
+        answer: 500000
+        accepted: { min: 250000, max: 1000000 }
+        steps:
+          - "1 TB is about 1 million MB. At 2 MB a photo that is 500,000 photos."
+    rememberThis: "A terabyte holds about half a million 2 MB photos. Object storage handles this size cheaply."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Bare floor (block) for databases, a shared filing room (file) for shared folders, numbered lockers (object) for big blobs."
+      - "Lockers hold whole items by name, cheap and durable. Pass out temporary passes, never open the whole row."
+      - "Parts in parallel carry huge uploads, and shelf rules move old items to cheaper shelves or delete them."
+    interviewCard:
+      question: "Compare block, file and object storage, and describe how object storage works."
+      answer: "Block storage is a raw volume attached to one machine, with the lowest latency, used for database disks and OS volumes. File storage is a shared POSIX-like file system with directories and locking, mounted by many machines over NFS, good for shared working directories. Object storage, such as S3, stores immutable objects under a key in a flat bucket namespace through an HTTP API. It is virtually unlimited, cheap, and designed for 11 nines of durability through replication or erasure coding across zones, with tens of milliseconds of latency. Objects are replaced, not edited in place. Large objects use multipart upload: parts of 5 MB to 5 GB, uploaded in parallel and retried individually. Clients upload and download directly with presigned URLs that expire in minutes. Storage classes trade price for access latency, and lifecycle rules transition objects to cheaper classes or expire them. Buckets stay private by default."
+    sayItLikeAPro: "Object storage for blobs, keys not paths, multipart for big uploads, short-lived presigned URLs, and lifecycle rules for cost."
+    cliffhanger: "The lockers are ready. But how does the stand find the right locker for a customer's photo, and who is it for, when the ledger and the lockers are in different buildings?"

@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "cdn-cache-keys-ttl"
+"title": "CDN cache keys and TTLs"
+"plainTitle": "What counts as the same jar, and how long it lasts"
+"summary": "A CDN decides two things: which requests count as the same item (the cache key) and how long a copy may be reused (the TTL)."
+"prerequisites":
+  - "cdn-edge-basics"
+  - "http-caching"
+"interviewNotes": "Cache key: by default URL plus host, optionally query strings, selected headers (Accept-Encoding, Accept-Language) and cookies. Including too much (tracking query params, all cookies) fragments the cache and ruins the hit ratio; including too little can serve the wrong variant. Normalise: drop utm_ params, sort query strings, ignore irrelevant cookies. TTL comes from Cache-Control (s-maxage for shared caches, max-age for browsers) or CDN rules; immutable, content-hashed files can have a TTL of a year, while HTML gets short TTLs or revalidation with stale-while-revalidate."
+"depth":
+  "plain": "The kiosk needs to know which requests want the same jar. If it treats every slightly different order slip as a new item, it never finds a copy. Say which parts of the slip matter, and say how long each copy may be handed out."
+  "builder": "A cache key is the label the CDN uses to find a stored copy. If the label includes things that do not change the content, such as a tracking tag in the web address, every visitor gets a different label and the CDN keeps missing. A TTL says how long a copy may be reused before checking again. Files that never change, such as a photo with a fingerprint in its name, can be kept for a year."
+  "interview": "I design the cache key deliberately: host and path, only the query parameters that change the response, and Accept-Encoding for compression, with tracking parameters stripped, since each extra dimension multiplies the number of cached objects and divides the hit ratio. For TTLs I split by type: content-hashed assets get Cache-Control public, max-age 31536000, immutable; thumbnails of an uploaded photo can be immutable since a new upload gets a new id; HTML and APIs get a short s-maxage, 30 to 300 seconds, with stale-while-revalidate to hide origin latency. Vary headers and cookies are the usual cause of a surprisingly low hit ratio, so I check them first."

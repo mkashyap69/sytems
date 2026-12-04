@@ -1,0 +1,5 @@
+kind: term
+id: town-chronicle
+plain: "Town chronicle"
+real: "Log-based stream"
+oneLiner: "An append-only, ordered log kept for a set time. Many readers each keep their own position and can replay from any point."

@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "load-balancer-redundancy"
+"title": "Redundant load balancers"
+"plainTitle": "Two hosts at the gate"
+"summary": "A single load balancer is itself a single point of failure. Run at least two, in different zones, and let traffic reach either."
+"prerequisites":
+  - "lb-health-draining"
+  - "cloud-regions-azs"
+"interviewNotes": "Active-passive: a standby takes over a shared virtual IP via VRRP or keepalived within seconds. Active-active: multiple balancers all serve traffic, reached through DNS with several records or an anycast address. Managed cloud load balancers run as a distributed fleet across zones, so you get this by choosing at least two zones. The balancer fleet must be sized for peak, and health checks must cover the balancers too."
+"depth":
+  "plain": "If there is one host at the gate and he is sick, nobody gets in. So put two hosts at two gates. Guests can use either, and if one is gone the other keeps working."
+  "builder": "A load balancer protects you from a failed server, but it can fail too. The fix is two or more balancers in different zones. In active-passive, a spare one waits and takes over the shared address if the first stops. In active-active, both work all the time and DNS or the network sends users to either. Active-active wastes nothing and scales better, but each balancer must be able to carry the extra load if its partner dies."
+  "interview": "I remove the balancer as a single point of failure by using a managed multi-zone balancer, or two self-run instances in separate zones. Active-passive with a virtual IP fails over in a few seconds, but half the capacity idles. Active-active behind multiple DNS records or anycast uses everything, but each node must hold the whole load when one fails, so I run each below about 50 percent of its capacity. I also include the balancers in game-day failure tests, since failover that was never exercised often does not work."

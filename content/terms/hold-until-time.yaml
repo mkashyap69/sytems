@@ -1,0 +1,5 @@
+kind: term
+id: hold-until-time
+plain: "Hold until the time"
+real: "Delayed job"
+oneLiner: "A job that stays hidden until a set time, such as send this reminder in 30 minutes. Some brokers cap the delay, so long ones use a scheduler store."

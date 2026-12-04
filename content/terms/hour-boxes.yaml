@@ -1,0 +1,5 @@
+kind: term
+id: hour-boxes
+plain: "Hour boxes"
+real: "Tumbling window"
+oneLiner: "Time is cut into fixed, non-overlapping slices, such as each minute. Every event falls in exactly one slice."

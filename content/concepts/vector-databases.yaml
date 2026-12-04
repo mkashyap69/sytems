@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "vector-databases",
+  "title": "Vector databases",
+  "plainTitle": "The nearest-neighbours shelf",
+  "summary": "A vector database stores embeddings and finds the closest ones to a query vector, usually with an approximate index.",
+  "prerequisites": [
+    "search-engines"
+  ],
+  "interviewNotes": "An embedding is a list of numbers (often hundreds to thousands of dimensions) from a model; similar meaning means nearby vectors. Distance: cosine or dot product. Exact search is too slow at scale, so approximate nearest neighbour indexes such as HNSW or IVF trade a little recall for speed. Used for semantic search and retrieval for AI. pgvector adds this to PostgreSQL.",
+  "depth": {
+    "plain": "A shelf organised by meaning, not by alphabet. Similar items sit close together. Hand over a cake photo and get its nearest neighbours.",
+    "builder": "Each item is turned into a vector of numbers by a model. Items with similar meaning end up with nearby vectors. The database finds the closest vectors to your query with an approximate index, which is much faster than comparing with everything, and slightly less exact.",
+    "interview": "I explain the pipeline: embed documents, store vectors with metadata, embed the query, run an approximate nearest neighbour search with filters, and measure recall against exact search. I mention index memory use, filtered search cost, and re-embedding when the model changes. For modest data a vector extension in the main database is often enough."
+  }
+}

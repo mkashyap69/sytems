@@ -1,0 +1,147 @@
+"kind": "level"
+"id": "w5.moving-the-walls"
+"order": 3
+"world": "w5"
+"chapter": "splitting-the-ledger"
+"title": "Moving the walls"
+"plainTitle": "Adding wings without moving the whole town, and card files across wings"
+"concepts":
+  - "resharding-consistent-hashing"
+  - "sharded-secondary-indexes"
+"minutes": 10
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Pip"
+        "text": "We have four wings and need a fifth. Gus from accounting says: easy, just divide by five instead of four."
+      - "speaker": "Wren"
+        "text": "Gus has just asked us to move almost every guest in the town in one night. Let us find a gentler way."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "If guests are placed by guest number divided by the number of wings, then adding a wing changes the answer for almost everyone. Nearly every guest has to move, and every shelf of ready answers goes cold at once."
+      - "plain": "A gentler way: put the wings around a big circle, and put each guest at a spot on the circle too. A guest belongs to the next wing clockwise."
+      - "plain": "A new wing takes a spot on the circle and steals only the guests just before it. Everyone else stays where they were."
+      - "plain": "To keep the slices fair, give every wing many spots around the circle, not just one."
+      - "plain": "Another popular way: cut the town into a thousand small fixed rooms from the start, and give each wing a bunch of rooms. A new wing takes whole rooms from the others. Nobody is renumbered."
+      - "plain": "Last puzzle: finding guests by something other than the wing key, such as their email. Each wing can keep its own card file, which is cheap to update, but a search must ask every wing."
+      - "plain": "Or keep one town-wide card file, which is quick to search, but each new guest must be added to it too, and it may lag a little."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Placing guests by number divided by the count of wings is renumber everyone."
+        "reveal":
+          "term": "renumber-everyone"
+          "definition": "Placing a key by hash(key) mod N. Changing N moves about N/(N+1) of keys, so resizing is a massive migration and cold caches."
+      - "plain": "Wings around a circle, with each guest going to the next one, is a wing ring."
+        "reveal":
+          "term": "wing-ring"
+          "definition": "Servers and keys are hashed onto a ring and each key belongs to the next server clockwise. Adding or removing a server moves only about 1/N of the keys."
+      - "plain": "Giving each wing many spots on the circle is many spots per wing."
+        "reveal":
+          "term": "many-spots-per-wing"
+          "definition": "Each physical server owns many points on the ring, which smooths load and lets a new server take small slices from many neighbours."
+      - "plain": "A thousand small fixed rooms handed out to wings is small fixed rooms."
+        "reveal":
+          "term": "small-fixed-rooms"
+          "definition": "A fixed number of partitions, such as 1,024 or Redis Cluster's 16,384 slots, assigned to machines. Adding a machine moves whole partitions, with no rehashing."
+      - "plain": "Each wing keeping its own card file is a wing card file."
+        "reveal":
+          "term": "wing-card-file"
+          "definition": "Each shard indexes only its own rows. Writes touch one shard, but a query on that field must ask every shard."
+      - "plain": "One card file for the whole town is a town card file."
+        "reveal":
+          "term": "town-card-file"
+          "definition": "A separate index partitioned by the indexed value, so a lookup goes to one place, but writes touch another partition and may lag."
+  - "beat": "play"
+    "type": "estimationSprint"
+    "title": "How many guests move?"
+    "scenario": "The shop has 4 wings and 1,000,000 guests, and adds a fifth wing. Compare three ways of placing guests."
+    "prompt": "Estimate how many guests must move to the new wing under each plan."
+    "givens":
+      - "label": "Wings before and after"
+        "value": "4 then 5"
+      - "label": "Guests"
+        "value": "1,000,000"
+      - "label": "Small fixed rooms (third plan)"
+        "value": "1,024 rooms, evenly spread"
+    "quantities":
+      - "id": "renumber-moved"
+        "label": "Moved with hash mod N"
+        "plainLabel": "Guests moved if you renumber everyone"
+        "unit": "percent of guests"
+        "answer": 80
+        "accepted":
+          "min": 65
+          "max": 95
+        "steps":
+          - "A guest stays only if hash mod 4 equals hash mod 5. That happens for about 1 guest in 5."
+          - "So about 4 in 5 guests move: roughly 80 percent."
+      - "id": "ring-moved"
+        "label": "Moved with consistent hashing"
+        "plainLabel": "Guests moved if wings sit on a ring"
+        "unit": "percent of guests"
+        "answer": 20
+        "accepted":
+          "min": 10
+          "max": 30
+        "steps":
+          - "The new wing takes its fair share, 1 in 5, and nothing else moves."
+          - "That is roughly 20 percent, and every move goes to the new wing."
+      - "id": "rooms-moved"
+        "label": "Rooms moved with fixed logical partitions"
+        "plainLabel": "How many of the small rooms change wings"
+        "unit": "rooms"
+        "answer": 205
+        "accepted":
+          "min": 150
+          "max": 260
+        "steps":
+          - "With 1,024 rooms over 5 wings, each wing should hold about 205 rooms."
+          - "The new wing takes about 205 whole rooms from the old wings, and nothing is rehashed."
+    "rememberThis": "Modulo hashing moves about N/(N+1) of keys when you add a node. Consistent hashing, or fixed logical partitions, moves about 1/(N+1)."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "The midnight resize"
+    "event": "A team adds a fifth cache shelf machine, with keys placed by hash modulo the machine count. At midnight the change goes live. Eighty percent of keys now map to a different machine."
+    "question": "What do guests and the Storeroom experience next?"
+    "options":
+      - "text": "Most shelf lookups miss at once, because the jars are on the wrong machines, so the Storeroom takes a surge until the shelves refill. A ring would have moved far fewer keys."
+        "correct": true
+      - "text": "Nothing changes, since the shelves quietly copy their jars to the right place first."
+        "correct": false
+      - "text": "The Storeroom has less to do, since there are more shelf machines."
+        "correct": false
+    "explanation": "With modulo placement, resizing remaps most keys, so the cache's hit ratio drops to a fraction of its normal value and the database sees a miss storm exactly when you changed something risky. Consistent hashing with virtual nodes moves about 1/N of the keys, and fixed logical partitions move whole partitions. Always plan resizing as part of the design."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "Users are sharded by user id. Now you need to look up a user by email, as in a login form. Which kind of index fits, if logins are frequent and a few seconds of lag in a new account is fine?"
+    "options":
+      - "label": "Town card file (global index on email)"
+        "pros":
+          - "A login asks one place and is quick"
+          - "A unique email can be checked in one spot"
+        "cons":
+          - "Each new account writes to two places, and the index may lag"
+          - "One more thing to keep available"
+      - "label": "Wing card files (local indexes)"
+        "pros":
+          - "Writes touch only the user's own wing"
+          - "Always in step with the user row"
+        "cons":
+          - "Every login must ask every wing"
+          - "Cost and slowness grow with each added wing"
+    "bestOption": 0
+    "explanation": "When a secondary lookup is frequent and the read path must be fast, a global index, or a small separate mapping table sharded by email, wins. Local indexes are better when writes dominate or most queries already include the shard key. A global index usually updates asynchronously, so new accounts may take a moment to appear, and uniqueness needs care."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Renumbering everyone moves about four guests in five when you add a wing. A ring moves about one in five."
+      - "Many spots per wing keep the slices fair. Small fixed rooms let a new wing take whole rooms."
+      - "Wing card files are cheap to write and slow to search. A town card file is the opposite."
+    "interviewCard":
+      "question": "What is consistent hashing, how do you reshard, and how do secondary indexes work on sharded data?"
+      "answer": "With hash(key) mod N, going from N to N+1 changes the shard of about N/(N+1) of keys: 4 to 5 shards moves around 80 percent, a huge migration and a cold cache. Consistent hashing places servers and keys on a ring; a key belongs to the next server clockwise, so adding a server moves only about 1/(N+1) of keys, all of them to the new server. Virtual nodes, around 100 to 200 per server, smooth the distribution and allow weights. Another approach is a fixed number of logical partitions, say 1,024, or Redis Cluster's 16,384 hash slots, assigned to machines, so resharding moves whole partitions without rehashing. Online resharding copies a snapshot, streams changes, verifies, then flips routing, throttled so live traffic is not harmed. A local secondary index keeps writes on one shard but a non-key query scatters to all shards; a global index serves a lookup in one or two hops but makes writes distributed and usually asynchronous. For lookups like email to user id I often keep a small mapping table sharded by email."
+    "sayItLikeAPro": "Never mod N for anything that will grow: use a ring or fixed logical partitions, and choose local or global indexes by read-write mix."
+    "cliffhanger": "A town that grows by hand can only grow so fast. What if the Kitchens could open and close themselves as the crowd comes and goes?"

@@ -1,0 +1,99 @@
+kind: level
+id: w6.late-letters
+order: 2
+world: w6
+chapter: rivers-of-data
+title: "Late letters"
+plainTitle: "Event time, watermarks, late data and checkpoints"
+concepts: [event-time-watermarks]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Orders from the mountain village arrive twenty minutes late. The river says 'twelve o'clock' had 100 orders, but then it says 112."
+      - speaker: Post Master
+        text: "Letters are stamped when they were written, not when they arrive. A river must decide how long to wait for stragglers."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every letter has a stamp for when it was written. It also has a moment when it reaches the Post Office. These two times are not the same."
+      - plain: "Count by arrival time, and a traffic jam changes your answers. Count by stamped time, and the answers are right, but you must wait for stragglers."
+      - plain: "So the Post Office keeps a patience line: a guess that nothing older than this is still on its way. When the line passes the end of a slice, the slice closes."
+      - plain: "A letter that arrives after its slice closed is a late letter. Drop it, put it in a side box, or send a correction to the board. Decide ahead."
+      - plain: "A running tally remembers things between letters, like a count per card. That is a tally notebook. If the clerk faints, the notebook must not be lost."
+      - plain: "So every few seconds the clerk makes a save point: the notebook, and the page number in the chronicle. After a faint, the new clerk starts from the save point and reads on."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The time written on the letter is the stamped time."
+        reveal:
+          term: stamped-time
+          definition: "Event time is when the event occurred. Results by event time are reproducible, but require handling out-of-order and late events."
+      - plain: "The time the letter reaches the Post Office is the arrival time."
+        reveal:
+          term: arrival-time
+          definition: "Processing time is the processor's own clock. It is simple and low-latency, but a backlog or a delay changes the results."
+      - plain: "The guess that nothing older is still coming is the patience line."
+        reveal:
+          term: patience-line
+          definition: "A watermark is a moving lower bound on event time, often the newest event time minus an allowed lateness. It lets windows close without waiting forever."
+      - plain: "A letter that comes after its slice is closed is a late letter."
+        reveal:
+          term: late-letter
+          definition: "Late data is handled by dropping it, routing it to a side output, or allowing lateness and emitting an updated result. Each choice trades accuracy against delay."
+      - plain: "What the clerk remembers between letters is the tally notebook."
+        reveal:
+          term: tally-notebook
+          definition: "Stateful processing keeps per-key state, such as counts or the last seen event. It is partitioned by key, stored locally and made durable by checkpoints."
+      - plain: "A snapshot of the notebook and the page number is a save point."
+        reveal:
+          term: save-point
+          definition: "A checkpoint saves state and input offsets together, so recovery replays only a short stretch. With consistent checkpoints the state counts each event exactly once."
+  - beat: play
+    type: sequenceIt
+    title: "The clerk who fainted"
+    prompt: "Put a stream processor's crash and recovery in order."
+    steps:
+      - "The clerk reads events from the chronicle and keeps a running count per card in the tally notebook."
+      - "Every ten seconds the clerk writes a save point: the notebook, and the page numbers it has read to."
+      - "The clerk faints, and the notebook in memory is lost."
+      - "A new clerk loads the latest save point, restoring the notebook and the page numbers."
+      - "It reads the chronicle again from those page numbers, redoing the few seconds of work since the save point."
+      - "The counts match what they would have been with no fainting, because state and position were saved together."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Orders from phones with no signal are sent when they reconnect, sometimes an hour late. The stream processor closes each one-minute window the moment the clock passes it, so the late orders are silently thrown away. Hourly revenue is 4 percent too low."
+    question: "What is the best response?"
+    options:
+      - text: "Count by event time, set the patience line to allow some lateness (for example 10 minutes), send later letters to a side output, and correct totals by a batch run."
+        correct: true
+      - text: "Count by arrival time, so every order is counted when it shows up."
+        correct: false
+      - text: "Never close any window, so nothing is ever late."
+        correct: false
+    explanation: "Arrival time gives answers that move with traffic jams, and an open window never produces a result. A watermark with allowed lateness balances delay and accuracy. Very late data goes aside and is fixed by a batch reconciliation."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The live revenue board sets its patience line. How long should it wait for late letters?"
+    options:
+      - label: "Wait 1 minute"
+        pros: ["Board updates within about a minute of the real time", "Small state, because windows close soon"]
+        cons: ["Slow phones' orders arrive late and are missed in the live view", "More corrections are needed later"]
+      - label: "Wait 1 hour"
+        pros: ["Almost every late order is counted in the right window", "Fewer corrections"]
+        cons: ["Numbers are an hour old before they are final", "Windows stay open longer, so state and memory grow"]
+    bestOption: 0
+    explanation: "A live board wants fresh numbers, so a short wait with a way to correct later fits. Use the long wait where final accuracy matters more than speed, such as billing. A common pattern uses both: fast and approximate now, exact after the batch."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Count by the time on the letter, not the time it arrived, and use a patience line to know when to close a slice."
+      - "A late letter is dropped, set aside or used as a correction. Decide which, ahead of time."
+      - "Save the notebook and the page number together, so a fainted clerk resumes without double counting."
+    interviewCard:
+      question: "Explain event time vs processing time, watermarks and exactly-once in stream processing."
+      answer: "Event time is when something happened, from the event's timestamp, and processing time is when the processor sees it. Mobile clients, retries and partitions make events arrive late and out of order, so aggregating by processing time gives results that depend on delays. I aggregate by event time and use watermarks: a watermark at time T asserts that no more events with timestamp up to T are expected, usually the maximum seen event time minus a lateness bound. When the watermark passes a window's end, the window fires. Events later than the watermark are late: I drop them, route them to a side output or dead-letter store, or allow a lateness period and emit retractions or updated results. The bound trades latency against completeness. Stateful operators, such as per-key counts and joins, keep state locally in RocksDB, and periodic checkpoints store it with source offsets, as in Flink's barrier snapshots. After a failure, the job restores state and rewinds the source, so each event affects state exactly once. External sinks need transactional or idempotent writes to get end-to-end exactly-once. Reconciling with a batch job gives final numbers."
+    sayItLikeAPro: "Event time with watermarks and allowed lateness, side outputs for stragglers, checkpoints of state plus offsets."
+    cliffhanger: "You can read a river of events. The last exam sends a robot out to read the whole web, politely, without getting lost or stuck."

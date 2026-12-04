@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "numbered-lockers",
+  "plain": "Numbered lockers",
+  "real": "Object storage",
+  "oneLiner": "Whole objects stored under keys in flat buckets over HTTP: cheap, huge and durable, replaced rather than edited."
+}

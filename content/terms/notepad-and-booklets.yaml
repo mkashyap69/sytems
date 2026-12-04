@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "notepad-and-booklets",
+  "plain": "Notepad and booklets",
+  "real": "LSM tree",
+  "oneLiner": "A design that buffers writes in memory, flushes sorted immutable files and merges them in the background."
+}

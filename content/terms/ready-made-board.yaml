@@ -1,0 +1,5 @@
+kind: term
+id: ready-made-board
+plain: "Ready-made board"
+real: "Materialized view"
+oneLiner: "A precomputed table or index built from events or source data, kept up to date for fast reads, usually a little behind."

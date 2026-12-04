@@ -1,0 +1,108 @@
+kind: level
+id: w6.lanes-and-delays
+order: 1
+world: w6
+chapter: jobs-and-schedules
+title: "Crews, lanes and delays"
+plainTitle: "Task queues, worker pools, priorities and delayed jobs"
+concepts: [task-queues-priorities]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Marketing sent two million promo emails. The password-reset emails got stuck behind them, and customers locked out of their accounts waited forty minutes."
+      - speaker: Post Master
+        text: "One rail, one crew, one speed. Not every ticket is equal, and not every ticket should go now. Let me show you how a real back room is organized."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A back-room crew is a group of staff sharing one rail. More staff means more tickets handled at once. The crew can be a different size for each kind of job."
+      - plain: "Big, slow jobs and tiny, quick ones should not queue together. A report that takes ten minutes blocks a hundred two-second emails behind it."
+      - plain: "So give important tickets their own urgent lane, with their own crew. A flood of bulk tickets cannot starve it."
+      - plain: "Putting a priority number on one shared rail is cheaper, but a steady flood of high-priority tickets can starve the low ones forever."
+      - plain: "Some tickets should wait on purpose. A reminder to send in thirty minutes is hidden until its time, then appears on the rail."
+      - plain: "Each lane costs staff who may be idle. The price of isolation is paying for capacity you do not always use."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A group of staff sharing a rail is a back-room crew."
+        reveal:
+          term: back-room-crew
+          definition: "A worker pool is a set of workers consuming one queue. Its size caps concurrency. Size it by arrival rate times job time, per Little's law."
+      - plain: "A lane where important tickets are served on their own is an urgent lane."
+        reveal:
+          term: urgent-lane
+          definition: "Priority is best done with separate queues and separate workers per class, since one shared queue with priorities lets a flood of urgent work starve the rest."
+      - plain: "A ticket that stays hidden until a chosen moment is held until the time."
+        reveal:
+          term: hold-until-time
+          definition: "A delayed job becomes visible only at its run time. SQS delays are capped at 15 minutes, so longer ones use a store of due times that a scheduler polls."
+  - beat: play
+    type: build
+    title: "Give bulk its own lane"
+    prompt: "300 tickets a second arrive, a mix of bulk promo mail and urgent password resets. One rail with one crew clears only 200 a second, so everything waits. Add a second rail with its own crew for the bulk work, so the urgent lane is never stuck behind it."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 3000 }
+        - { id: urgent-rail, kind: queue, plainName: "Urgent lane", realName: "Queue" }
+        - { id: urgent-crew, kind: worker, plainName: "Urgent crew", realName: "Worker pool", capacityRps: 200 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 3000 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: urgent-rail }
+        - { from: urgent-rail, to: urgent-crew }
+        - { from: urgent-crew, to: storeroom }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 5 }
+    scenario: { readRps: 0, writeRps: 300, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: bulk-rail, kind: queue, plainName: "Bulk lane", realName: "Queue" }
+        - { id: bulk-crew, kind: worker, plainName: "Bulk crew", realName: "Worker pool", capacityRps: 200 }
+      edges:
+        - { from: kitchen, to: bulk-rail }
+        - { from: bulk-rail, to: bulk-crew }
+        - { from: bulk-crew, to: storeroom }
+    hints:
+      - "The new lane needs its own rail, its own crew, and a road to the Storeroom."
+      - "Here the Kitchen splits tickets between lanes evenly. In a real system it routes by kind: resets to the urgent lane, promos to the bulk lane."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "To fix the problem, someone puts one shared rail with a 'priority' number on each ticket. A steady flood of high-priority fraud checks arrives all day. The low-priority invoices never get picked up, and a week later accounting notices."
+    question: "What went wrong, and what is a better design?"
+    options:
+      - text: "Strict priority on one shared rail can starve low-priority work. Use separate rails and crews per class, or reserve a share of staff for each, and alert on the age of the oldest ticket in every lane."
+        correct: true
+      - text: "Priority numbers never work, so use one rail and hire more staff."
+        correct: false
+      - text: "Make every ticket high priority, so none are starved."
+        correct: false
+    explanation: "Starvation is the cost of strict priority. Separate lanes with reserved capacity guarantee each class a minimum. If everything is high priority, nothing is. Alert on the oldest ticket in each lane so a starved one cannot hide."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Send each customer a reminder 30 minutes after they leave a cart. How do you do it?"
+    options:
+      - label: "Put a delayed ticket on the rail when the cart is left"
+        pros: ["Each reminder fires at its own time, with no polling", "Cancelling is one lookup if the customer comes back"]
+        cons: ["Brokers cap delays, so long ones need a scheduler store", "Delayed tickets may be lost if the broker is not durable"]
+      - label: "Run a sweep every minute that looks for carts due a reminder"
+        pros: ["Easy to understand, and it uses the database you already have", "Cancelling is just changing the cart"]
+        cons: ["It scans every minute even when nothing is due", "Many instances need a lock, and bursts at minute edges"]
+    bestOption: 0
+    explanation: "A delayed job is the natural fit for per-item delays. A sweep is a fine answer for small tables, and is often safer for very long delays. Whichever you choose, the reminder job must check the cart is still abandoned before sending."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A crew is staff sharing one rail. Size it by arrivals times job time."
+      - "Give important work its own lane and crew. Priority numbers on one rail can starve the rest."
+      - "Delayed tickets stay hidden until their time. Check the facts again when they fire."
+    interviewCard:
+      question: "How do you design task queues with priorities and delayed jobs?"
+      answer: "I use one queue per job class with its own worker pool, so slow or bulk jobs cannot block fast or urgent ones, and I size each pool with Little's law: workers = arrival rate x average job time, plus headroom. Strict priorities on a single shared queue are cheap but can starve low priority work, so I prefer separate queues with reserved capacity, or weighted fair consumption, and I alert on the age of the oldest message per queue. Delayed jobs use the broker's delay feature, such as SQS DelaySeconds capped at 15 minutes, RabbitMQ delayed exchange or Redis sorted sets keyed by due time, and for long delays a scheduler table polled in batches that enqueues jobs when they are due. Jobs re-check state when they run, since the cart may have been completed or the user may have opted out. All jobs are idempotent, have timeouts, and set a visibility timeout above p99 runtime. Isolation costs idle capacity, and I accept that for the protection."
+    sayItLikeAPro: "Queue per class, pool sized by Little's law, alert on age per queue, delayed jobs re-check state."
+    cliffhanger: "Delayed tickets are alarm clocks for one job. But some chores run for the whole town on the clock. With many Kitchens, who rings the bell?"

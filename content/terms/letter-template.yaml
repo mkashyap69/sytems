@@ -1,0 +1,5 @@
+kind: term
+id: letter-template
+plain: "Letter template"
+real: "Notification template"
+oneLiner: "A fill-in-the-blanks message with per-language and per-channel versions, rendered with each customer's details at send time."

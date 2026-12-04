@@ -1,0 +1,21 @@
+kind: world
+id: w6
+title: "The Post Office"
+order: 6
+chapters:
+  - id: dont-make-them-wait
+    title: "Don't make them wait"
+  - id: kinds-of-mailboxes
+    title: "Kinds of mailboxes"
+  - id: delivery-promises
+    title: "Delivery promises"
+  - id: jobs-and-schedules
+    title: "Jobs and schedules"
+  - id: thinking-in-events
+    title: "Thinking in events"
+  - id: capstone-notification-system
+    title: "Capstone: the notification system"
+  - id: rivers-of-data
+    title: "Rivers of data"
+  - id: capstone-web-crawler
+    title: "Capstone: the web crawler"

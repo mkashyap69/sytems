@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "come-back-redirect",
+  "plain": "Come-back redirect",
+  "real": "HTTP 302 (or 307)",
+  "oneLiner": "A temporary redirect that is not cached by default, so every visit reaches you and can be counted."
+}

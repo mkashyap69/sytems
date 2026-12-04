@@ -1,0 +1,5 @@
+kind: term
+id: arrival-time
+plain: "Arrival time"
+real: "Processing time"
+oneLiner: "When the system happens to see the event. It is easy and always moving forward, but it changes with delays, so results depend on traffic jams."

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "one-runner-for-the-queue"
+"plain": "One runner for the queue"
+"real": "Request coalescing (single-flight)"
+"oneLiner": "Only one request rebuilds a missing entry while the others wait for its result or use a stale copy."

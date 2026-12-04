@@ -1,0 +1,5 @@
+kind: term
+id: late-letter
+plain: "Late letter"
+real: "Late data"
+oneLiner: "An event that arrives after its window has closed. It can be dropped, counted in a side output, or applied as a correction, depending on the rules."

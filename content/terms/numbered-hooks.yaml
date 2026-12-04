@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "numbered-hooks",
+  "plain": "Numbered hooks",
+  "real": "Key-value store",
+  "oneLiner": "A store that maps a key to a value with get, put and delete, very fast but queryable only by key."
+}

@@ -1,104 +1,128 @@
-# SAMPLE: Seven Doors drill. Sample quality, not final copy.
 kind: dojoDrill
 id: dojo.url-shortener
 system: "URL shortener"
 plainSystem: "A post office that turns long addresses into short codes and sends visitors to the right place"
-concepts: [requests-per-second, cache-hit-ratio]
+concepts: [url-shortener-design, short-code-generation, redirect-status-codes, sql-vs-nosql, cache-hit-ratio, indexes]
+level: w4.capstone-url-shortener
 doors:
   - door: 1
     name: Clarify
     prompt: "What would you ask before designing a URL shortener?"
-    plainPrompt: "Ask the Mayor what the short-address service must do and how big it will get."
+    plainPrompt: "Ask the Mayor what the short-address post office must do, how big it will get, and what it may leave out."
     timeBoxMin: 5
     modelAnswer:
-      - "Create a short link; open a short link and redirect."
-      - "Out of scope: analytics dashboards, custom domains."
-      - "Scale: 100M new links a month, reads about 100 times writes."
-      - "Redirects must feel instant; links should not be lost."
+      - "Functional: create a short link from a long URL; open a short link and redirect; optional expiry; optional custom alias; click analytics. Can a user edit or delete a link?"
+      - "Scale: 100 million new links a month and about 100 reads per write, kept for 5 years. Links are read-heavy and very skewed, since a few viral links get most traffic."
+      - "Non-functional: redirects under about 100 ms at p99 and highly available, because a broken redirect breaks every printed flyer. Links must never be lost or silently changed. Creation can be slower."
+      - "Behavior choices: the same long URL gives the same code or a new one? Are codes guessable? Are links private or public?"
+      - "Out of scope: a full analytics dashboard, custom domains and link previews. Abuse prevention is in scope in basic form."
     checklist:
-      - { id: functional, text: "States the create and redirect functions", weight: 3, mustHave: true }
+      - { id: functional, text: "States the create and redirect functions, and asks about expiry, aliases and analytics", weight: 3, mustHave: true }
+      - { id: scale, text: "Asks for or assumes scale in numbers, including the read to write ratio and retention", weight: 2 }
+      - { id: nonfunctional, text: "Names latency, availability and durability needs", weight: 2 }
+      - { id: behavior, text: "Asks about duplicate URLs, guessability and privacy", weight: 1 }
       - { id: scope, text: "Says what is out of scope", weight: 1 }
-      - { id: scale, text: "Asks for or assumes a scale in numbers", weight: 2 }
-      - { id: nonfunctional, text: "Names latency and availability needs", weight: 2 }
   - door: 2
     name: Estimate
-    prompt: "Estimate write and read traffic and the storage needed."
-    plainPrompt: "How many links a second, and how much shelf space over five years?"
+    prompt: "Estimate write and read traffic, storage, and the cache size."
+    plainPrompt: "How many links a second, how many visits a second, how much shelf space over five years, and how big a ready shelf?"
     timeBoxMin: 4
     modelAnswer:
-      - "100M links a month is about 40 writes per second."
-      - "Reads at 100 times writes: about 4,000 per second, peak a few times higher."
-      - "500 bytes per link x 6B links over 5 years is about 3 TB."
+      - "Writes: 100 million a month is about 100M / 2.6M seconds, roughly 40 per second."
+      - "Reads: 100 times writes is 4,000 per second on average. Peak at 3 times is about 12,000 per second."
+      - "Storage: about 500 bytes per link (long URL up to 2 KB at the extreme, but typically 100 to 200 bytes, plus code, timestamps, owner and expiry). 100M x 12 x 5 = 6 billion links x 500 bytes is about 3 TB, small enough for one replicated cluster or a few shards."
+      - "Cache: reads are skewed, so cache the hot 20 percent. If about 100 million distinct links are read in a day, the hot 20 million at 500 bytes is about 10 GB. Plan for 10 to 35 GB, which fits on a couple of cache nodes and gives an 80 to 90 percent hit ratio."
+      - "Code space: 7 base62 characters gives 62^7, about 3.5 trillion, versus 6 billion needed, so under 0.2 percent of the space is used."
     checklist:
-      - { id: write-qps, text: "Computes write QPS from monthly volume", weight: 2 }
+      - { id: write-qps, text: "Computes write rate from monthly volume (about 40 per second)", weight: 2 }
       - { id: read-qps, text: "Applies the read to write ratio and a peak factor", weight: 2 }
-      - { id: storage, text: "Estimates storage over a time horizon", weight: 2 }
-      - { id: uses-it, text: "Uses the numbers to choose a design", weight: 1, mustHave: true }
+      - { id: storage, text: "Estimates storage over the retention period (about 3 TB)", weight: 2 }
+      - { id: cache-size, text: "Sizes a cache from skewed popularity", weight: 1 }
+      - { id: uses-it, text: "Uses the numbers to choose a design, such as one database cluster plus a cache", weight: 1, mustHave: true }
   - door: 3
     name: Contract
-    prompt: "Define the API."
-    plainPrompt: "What do visitors and link creators hand to the post office, and what do they get back?"
+    prompt: "Define the API, including the redirect and its errors."
+    plainPrompt: "What do creators and visitors hand to the post office, and what do they get back, including when something is wrong?"
     timeBoxMin: 4
     modelAnswer:
-      - "POST /links with the long address returns a short code."
-      - "GET /{code} answers 301 or 302 with the long address."
-      - "Creating the same link twice must be safe to repeat."
+      - "POST /v1/links with {long_url, custom_alias?, expires_at?} returns 201 with {code, short_url, expires_at}. A custom alias that is taken returns 409. A bad or blocked URL returns 400 or 422. Over the creation limit returns 429 with Retry-After."
+      - "Creation is safe to repeat: an Idempotency-Key header, or returning the existing link for the same user and URL, so a retry does not create a second code."
+      - "GET /{code} returns 302 with a Location header. An unknown code returns 404, and an expired or deleted code returns 410. Use 301 only if analytics and later edits do not matter."
+      - "GET /v1/links/{code}/stats for owners (clicks by day), authenticated. DELETE /v1/links/{code} for the owner."
+      - "Validate the URL: http or https scheme only (never javascript: or data:), a length limit of about 2,048 characters, and a block list for known bad domains."
     checklist:
-      - { id: create, text: "Create endpoint with inputs and output", weight: 2, mustHave: true }
-      - { id: redirect, text: "Redirect endpoint and status code", weight: 2 }
-      - { id: idempotent, text: "Mentions safe repeats (idempotency)", weight: 2 }
-      - { id: errors, text: "Mentions errors such as unknown or expired codes", weight: 1 }
+      - { id: create, text: "Create endpoint with inputs, output and status codes", weight: 2, mustHave: true }
+      - { id: redirect, text: "Redirect endpoint with 301 versus 302 reasoning", weight: 2 }
+      - { id: idempotent, text: "Makes creation safe to repeat (idempotency)", weight: 1 }
+      - { id: errors, text: "Handles unknown, expired, taken-alias and invalid URL cases with right status codes", weight: 2 }
+      - { id: validation, text: "Validates URL scheme and length, and limits creation", weight: 1 }
   - door: 4
     name: Data
-    prompt: "Design the data model and pick storage."
-    plainPrompt: "What goes on each index card, and which cabinet holds them?"
+    prompt: "Design the data model, pick storage and explain how codes are generated."
+    plainPrompt: "What goes on each index card, which cabinet holds them, and how is each short code made?"
     timeBoxMin: 5
     modelAnswer:
-      - "One record per link: code (key), long address, created time, expiry."
-      - "Look-ups by code only, so a key-value or simple table works."
-      - "Generate codes with a counter encoded in base 62, or random codes checked for clashes."
+      - "One record per link: code (primary key), long_url, created_at, expires_at, owner_id, and optionally a click count kept elsewhere. About 500 bytes."
+      - "Access pattern: look up by code only, 4,000 times a second, and insert 40 a second. That fits a key-value or wide-column store (DynamoDB, Cassandra) with the code as partition key, or a relational table with a primary key on code, which handles this load with replicas for 3 TB. I would pick whichever the team operates well, and I would say so."
+      - "Code generation, option 1: a key-generation service or counter hands each app server a block of 1,000 IDs. Each server base62-encodes IDs locally, so there are no clashes and one coordination call per 1,000 links. IDs are sequential, so scramble them with a reversible permutation if guessability matters."
+      - "Option 2: random 7-character code, insert with a unique constraint, retry on a clash. At 6 billion in 3.5 trillion, about 0.2 percent of attempts clash at the end, which is cheap to retry."
+      - "Option 3: hash the long URL (MD5 or SHA-256), take 7 characters. The same URL gets the same code, but clashes are certain at this scale, so check and re-hash with a salt. I prefer 1 or 2."
+      - "Analytics: write click events to a queue and aggregate separately, never in the redirect path. Expiry: store expires_at, check it on read, and delete expired rows with a background job or native TTL."
     checklist:
-      - { id: record, text: "Lists the fields of a link record", weight: 2 }
-      - { id: access, text: "Ties storage choice to access patterns", weight: 2, mustHave: true }
-      - { id: code-gen, text: "Explains how codes are generated", weight: 2 }
-      - { id: partition, text: "Reasons about splitting data by key", weight: 1 }
+      - { id: record, text: "Lists the fields of a link record and its size", weight: 2 }
+      - { id: access, text: "Ties the storage choice to the access pattern (lookups by code)", weight: 2, mustHave: true }
+      - { id: code-gen, text: "Explains at least two ways to generate codes, with a collision story", weight: 3 }
+      - { id: space, text: "Shows the code space is large enough (62^7)", weight: 1 }
+      - { id: analytics-expiry, text: "Keeps analytics off the redirect path and handles expiry", weight: 1 }
   - door: 5
     name: Sketch
-    prompt: "Draw the high-level architecture."
-    plainPrompt: "Draw the buildings and arrows for creating and opening a link."
+    prompt: "Draw the high-level architecture and walk through both flows."
+    plainPrompt: "Draw the buildings and arrows for creating a link and for opening one."
     timeBoxMin: 9
     modelAnswer:
-      - "Client, load balancer, app servers, cache for hot codes, database."
-      - "Create path writes to the database; redirect path reads the cache first."
+      - "Clients, then a CDN or load balancer, then stateless app servers (about 4 to 6, plenty for 12,000 requests per second), then a cache (Redis), then the link store (replicated, in two or three zones)."
+      - "Redirect flow: parse the code, check the cache. On a hit, return 302. On a miss, read the store, check expiry, fill the cache with a TTL, and return 302. Unknown code, 404 and the result can be cached briefly as a negative entry."
+      - "Create flow: validate and rate limit, get a code (from this server's block, or random with insert and retry), write the record to the store, optionally warm the cache, return 201."
+      - "Side paths: click events go to a queue for an analytics pipeline. A cleanup job deletes expired links. A block-list check runs at creation."
+      - "No single point of failure: stateless servers behind a load balancer, a replicated cache and database, and a key-generation service with a standby (or servers that can keep issuing from their block for a while)."
     checklist:
-      - { id: boxes, text: "Shows the main boxes and arrows", weight: 2, mustHave: true }
-      - { id: flows, text: "Walks through both the create and redirect flows", weight: 2 }
-      - { id: cache, text: "Puts a cache on the read path", weight: 2 }
-      - { id: no-spof, text: "Avoids single points of failure", weight: 2 }
+      - { id: boxes, text: "Shows clients, load balancer, app servers, cache and store", weight: 2, mustHave: true }
+      - { id: flows, text: "Walks through both the create and the redirect flows", weight: 2 }
+      - { id: cache, text: "Puts a cache on the read path and says what happens on a miss", weight: 2 }
+      - { id: async, text: "Moves analytics and cleanup off the hot path", weight: 1 }
+      - { id: no-spof, text: "Avoids single points of failure, including the code generator", weight: 2 }
   - door: 6
     name: Deep Dive
-    prompt: "Go deep on code generation and the redirect path."
-    plainPrompt: "Explain exactly how a short code is made and how a redirect stays fast."
+    prompt: "Go deep on code generation, collisions and the 301 versus 302 choice."
+    plainPrompt: "Explain exactly how a short code is made without clashes, and what the visitor's browser does with the answer."
     timeBoxMin: 11
     modelAnswer:
-      - "Counter ranges handed to each server avoid clashes without a central lock."
-      - "Base 62 with 7 characters gives about 3.5 trillion codes."
-      - "A 301 can be cached by browsers (fast, no analytics); a 302 is not (slower, countable)."
+      - "Counter blocks: a small replicated store (or a database row incremented atomically) gives each server the next block of 1,000. A server crash wastes at most one block, which is fine with 3.5 trillion codes. Base62-encode the number: 6 billion needs 6 characters, and 7 leaves headroom."
+      - "Guessability: sequential codes let anyone enumerate links. Fix by permuting the number with a keyed bijection (for example a Feistel network or a multiplying by a large number coprime to 62^7, modulo 62^7), so codes look random but still never clash."
+      - "Random plus unique constraint: collision probability per attempt is n divided by 62^7, about 0.17 percent at 6 billion, so retries are rare. Do not check-then-insert: the check races, so insert and handle the duplicate-key error."
+      - "Custom alias: the same unique insert, 409 on conflict, plus reserved words (api, admin, login) and length and character rules. Aliases live in the same keyspace as generated codes, so generated codes must not collide with them (or use a separate prefix)."
+      - "301 versus 302: a 301 is cached by browsers, so repeat visits skip the service (less load, no counting, and edits or expiry may not take effect). A 302 or 307 hits the service each time, which gives accurate counts, expiry and edits at the cost of about 12,000 requests per second at peak, which the cache absorbs. I choose 302 with a cache, and a short Cache-Control only if I accept inexact counts."
     checklist:
-      - { id: mechanics, text: "Explains the mechanics correctly", weight: 3, mustHave: true }
-      - { id: alternatives, text: "Names an alternative approach", weight: 2 }
-      - { id: tradeoffs, text: "States the trade-offs between approaches", weight: 2 }
+      - { id: mechanics, text: "Explains code generation mechanics correctly (blocks or random plus unique insert)", weight: 3, mustHave: true }
+      - { id: collisions, text: "Handles collisions without a check-then-insert race", weight: 2 }
+      - { id: guess, text: "Discusses guessability and how to avoid sequential codes", weight: 1 }
+      - { id: redirect, text: "Compares 301 and 302 and picks one with reasons", weight: 3, mustHave: true }
+      - { id: alias, text: "Handles custom aliases and reserved words", weight: 1 }
   - door: 7
     name: Stress Test
-    prompt: "What breaks at 10 times the load or when a region fails?"
-    plainPrompt: "What happens when the post office is ten times busier or a building burns down?"
+    prompt: "What breaks at 10 times the load, when the cache fails, or when abusers arrive?"
+    plainPrompt: "What if ten times as many visitors arrive, the ready shelf burns down, or scammers use the post office?"
     timeBoxMin: 5
     modelAnswer:
-      - "Hot links: cache them and replicate the cache."
-      - "Database failure: replicas and failover; redirects keep working from cache."
-      - "Watch redirect latency, error rate and cache hit ratio."
+      - "10 times the load is 120,000 reads per second at peak. Add cache nodes and app servers, put a CDN in front for the hottest links (with a short TTL and 302), and shard or add replicas to the store. Writes at 400 per second stay easy."
+      - "Hot link: one viral code takes 100,000 requests a second. Cache it locally in each app server for a second or two, and let the CDN serve it. A single cache node key can be replicated under several suffixed keys."
+      - "Cache failure: the database sees up to 12,000 reads per second and may fall over. Protect it with request coalescing on a miss, a rate limit, a warm standby cache, and replicas. Plan for a cold start by warming the top links."
+      - "Database failure: replicas and automatic failover within a zone, and a multi-zone cluster. Redirects keep working from the cache while writes pause or retry. Region failure: replicate across regions, with DNS or anycast failover, and accept a short loss of the newest links."
+      - "Abuse: rate limit creation per user and IP, validate URLs, check against Safe Browsing style block lists, scan and quarantine reported links (return an interstitial warning), and allow takedown."
+      - "Monitor redirect latency p99, error rate, cache hit ratio, creation rate, code generator health and block usage, and the 404 rate for scanning attacks. I would revisit analytics accuracy and multi-region writes."
     checklist:
-      - { id: bottlenecks, text: "Names the likely bottlenecks", weight: 2 }
-      - { id: failure, text: "Describes failure modes and fixes", weight: 2, mustHave: true }
-      - { id: monitoring, text: "Mentions monitoring", weight: 1 }
-      - { id: honest, text: "Says what you would do differently or revisit", weight: 1 }
+      - { id: bottlenecks, text: "Names the bottlenecks at 10 times load (cache, store, hot links)", weight: 2 }
+      - { id: hot, text: "Handles a hot link or viral spike", weight: 2 }
+      - { id: failure, text: "Describes cache, database and region failure modes and fixes", weight: 2, mustHave: true }
+      - { id: abuse, text: "Covers abuse such as spam, malware links and enumeration", weight: 2 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }

@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "unique-number",
+  "plain": "Unique number",
+  "real": "Primary key",
+  "oneLiner": "A column that identifies each row, never repeats and is never empty."
+}

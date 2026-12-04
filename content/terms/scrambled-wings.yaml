@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "scrambled-wings"
+"plain": "Scrambled wings"
+"real": "Hash sharding"
+"oneLiner": "The shard is chosen from a hash of the key. Even spread, but no ordered range scans."

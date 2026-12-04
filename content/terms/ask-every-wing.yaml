@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "ask-every-wing"
+"plain": "Ask every wing"
+"real": "Scatter-gather query"
+"oneLiner": "The router sends a query to all shards and combines the results. Latency equals the slowest shard, and cost grows with shard count."

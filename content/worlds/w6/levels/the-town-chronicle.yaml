@@ -1,0 +1,95 @@
+kind: level
+id: w6.the-town-chronicle
+order: 3
+world: w6
+chapter: kinds-of-mailboxes
+title: "The town chronicle"
+plainTitle: "Topics, partitions, offsets and retention"
+concepts: [event-streams]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The Post Master keeps a chronicle of every order, and a huge crowd of readers keeps asking for it. How does one book serve everyone?"
+      - speaker: Post Master
+        text: "One book would break. So I keep it in numbered volumes, and every reader keeps their own bookmark."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The chronicle is named for what it records: orders, payments, deliveries. Each kind of entry has its own chronicle."
+      - plain: "One book is too small for a big town, so each chronicle is split into numbered volumes kept in different buildings."
+      - plain: "Entries are only ever added at the end of a volume, never changed. Each gets the next page number."
+      - plain: "A reader never takes pages away. They remember a page number, read forward, and update their bookmark. Two readers never disturb each other."
+      - plain: "The chronicle cannot keep every page forever. Some chronicles keep seven days. Others keep only the latest entry for each name."
+      - plain: "Bookmarks make it easy to replay: move the bookmark back to last Tuesday and read again. The price is storage, and a reader who falls too far behind may find its pages gone."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A chronicle of one kind of entry has a name, like a topic."
+        reveal:
+          term: named-chronicle
+          definition: "A topic groups messages of one kind. Producers append to it, and any number of consumer groups can read it."
+      - plain: "The separate volumes each chronicle is split into are numbered volumes."
+        reveal:
+          term: numbered-volumes
+          definition: "Partitions are ordered logs spread across machines. Order is guaranteed only inside one partition, and the partition count caps how many readers in a group can work in parallel."
+      - plain: "The position of an entry in a volume is its page number."
+        reveal:
+          term: page-number
+          definition: "An offset is a message's position in a partition. Consumers store the last offset they handled, and resume from it after a restart."
+      - plain: "How long entries are kept before the oldest are thrown away is keep for a while."
+        reveal:
+          term: keep-for-a-while
+          definition: "Retention deletes messages by age or size, regardless of whether they were read. Typical values are 1 to 7 days, or forever for key data, with a cost in disk."
+      - plain: "Keeping only the newest entry for each name is keep the latest per name."
+        reveal:
+          term: keep-latest-per-name
+          definition: "Log compaction retains at least the last message per key, so a reader can rebuild current state, such as each customer's latest address, without the full history."
+  - beat: play
+    type: sequenceIt
+    title: "One entry's journey"
+    prompt: "Put the life of one order entry in the chronicle in order."
+    steps:
+      - "The order service picks a volume by the order's number, so every entry for that order lands in the same volume."
+      - "The entry is added to the end of that volume and gets the next page number."
+      - "The volume is copied to other buildings, so one fire does not lose it."
+      - "A reader asks for pages after its bookmark and receives the next batch."
+      - "The reader does its work, then moves its bookmark forward."
+      - "After seven days, the oldest pages are thrown away, whether or not anyone read them."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The orders chronicle keeps seven days. A fraud team starts reading on day ten and asks for last month's orders. The pages are gone, and the team cannot learn what normal looks like."
+    question: "What is the best fix?"
+    options:
+      - text: "Raise retention for this chronicle, or copy old entries to cheap storage (object storage) as they age out, and replay from there when needed."
+        correct: true
+      - text: "Tell the fraud team to start earlier next time and keep up."
+        correct: false
+      - text: "Switch the chronicle to a private mailbox, which keeps everything until it is read."
+        correct: false
+    explanation: "Retention is a cost-for-history trade. Disk is cheap but not free, so many teams keep a few days hot and archive the rest to object storage. A private mailbox deletes notes once read, so it would keep even less."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A chronicle records every change to each customer's address. A new service wants to build its own table of current addresses. Which retention?"
+    options:
+      - label: "Keep seven days of everything"
+        pros: ["Simple, and bounded storage", "Full history of recent changes, good for debugging"]
+        cons: ["A customer who moved last month will be missing from the new table", "A new service must be seeded another way"]
+      - label: "Keep the latest entry per customer (compaction)"
+        pros: ["Any new reader can rebuild every customer's current address", "Storage grows with customers, not with changes"]
+        cons: ["History of older addresses is lost", "Deleting needs a special empty entry that marks removal"]
+    bestOption: 1
+    explanation: "When readers need current state, compaction is a good fit: it keeps the newest value per key. When they need the history of what happened, time-based retention fits. Many topics pick one, and some keep both with an archive."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A chronicle is split into numbered volumes. Entries are added at the end and get a page number."
+      - "Order exists only inside one volume. Readers keep their own bookmarks, so many can read and replay."
+      - "Retention decides how far back you can go. Compaction keeps the latest value per name."
+    interviewCard:
+      question: "How does a log-based stream such as Kafka work, and what are retention and compaction?"
+      answer: "A topic is split into partitions, each an append-only, ordered, replicated log on disk. Producers append, and a record's position is its offset. Consumers pull and keep their own committed offsets, so many independent consumer groups can read the same data, and replaying is just resetting an offset. Ordering is guaranteed only within a partition, and the key decides the partition, so all events for one key stay ordered. Retention deletes segments by age or size, such as 7 days, regardless of consumption, so a consumer that falls behind retention loses data. Compaction keeps at least the last record per key, with tombstones for deletes, which suits changelogs and rebuilding state. Throughput comes from sequential writes and batching, often hundreds of thousands of messages per second per broker. The costs are disk, operating a cluster, and that there is no per-message routing or priority."
+    sayItLikeAPro: "Partitioned append-only log, consumers own their offsets, retention by time, compaction by key."
+    cliffhanger: "Many readers share one chronicle. But how do they split the volumes between them without reading the same page twice?"

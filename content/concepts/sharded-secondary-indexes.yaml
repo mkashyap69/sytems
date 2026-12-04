@@ -1,0 +1,13 @@
+"kind": "concept"
+"id": "sharded-secondary-indexes"
+"title": "Local and global secondary indexes"
+"plainTitle": "Indexes when the data is split"
+"summary": "A secondary index on a sharded table is either kept inside each shard (fast to write, slow to query) or kept as one separate global index (fast to query, slower to write)."
+"prerequisites":
+  - "cross-shard-queries"
+  - "resharding-consistent-hashing"
+"interviewNotes": "Local (document-partitioned) index: each shard indexes only its own rows. Writes touch one shard; a query on a non-key field must scatter to all shards. Global (term-partitioned) index: the index itself is partitioned by the indexed value, so a query goes to one index partition, but a write may update an index partition on another shard, usually asynchronously, so the index can lag. Choose local for write-heavy workloads or when most queries include the shard key; global when queries by the secondary field dominate and slight staleness is acceptable. Examples: Elasticsearch is local per shard; DynamoDB offers global secondary indexes with eventual consistency."
+"depth":
+  "plain": "Each wing keeps its own small card file of its records. To find all red items you must ask every wing. Or keep one big card file for the whole town, sorted by colour. Finding is easy, but every new item means updating the big file too, which may be in a different building."
+  "builder": "A secondary index lets you look up rows by something other than the shard key, such as an email address. A local index means each shard keeps its own, so adding data is cheap, but a search must ask every shard. A global index is one index for the whole table, so a search asks one place, but each write has to update it too, and it may lag behind a little."
+  "interview": "I choose from the read-write mix. A local index keeps writes single-shard and atomic but makes secondary-field queries scatter-gather across all N shards, so tail latency and cost grow with N. A global index serves a lookup with one or two hops, but writes become distributed, so they are usually asynchronous and eventually consistent, and a unique constraint on a global field needs coordination. For lookups like email to user id I often keep a small separate mapping table, itself sharded by email, written together with the user row via an outbox, which is a hand-built global index. For rich queries I feed a search cluster from change events."

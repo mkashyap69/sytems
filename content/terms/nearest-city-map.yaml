@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "nearest-city-map"
+"plain": "Nearest-city map"
+"real": "GeoDNS"
+"oneLiner": "A DNS service that answers differently by where the asker is, so users get the address of a nearby region. Failover is slowed by DNS caching."

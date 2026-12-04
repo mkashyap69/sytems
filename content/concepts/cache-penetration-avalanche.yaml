@@ -1,0 +1,12 @@
+"kind": "concept"
+"id": "cache-penetration-avalanche"
+"title": "Cache penetration and avalanche"
+"plainTitle": "Missing jars and a collapsing shelf"
+"summary": "Penetration is a stream of requests for things that do not exist, so every one reaches the database. Avalanche is many entries, or the whole cache, vanishing at once."
+"prerequisites":
+  - "cache-stampede"
+"interviewNotes": "Penetration: requests for keys that are not in the DB (bugs, scans, attackers), so the cache never fills. Fixes: cache the negative result with a short TTL (negative caching), a Bloom filter of valid ids in front, input validation and rate limits. Avalanche: many keys expire together, or the cache cluster dies, sending all reads to the DB. Fixes: TTL jitter, replicated and sharded cache with failover, circuit breakers and load shedding in front of the DB, and a database that survives at least the miss rate of a cold cache for a short time."
+"depth":
+  "plain": "Penetration: someone keeps asking for a dish that does not exist. The shelf never has it and the storeroom is searched every time. Write a note: no such dish, for a minute. Avalanche: the whole shelf collapses and every guest goes to the storeroom at once."
+  "builder": "Cache penetration is when requests ask for data that does not exist, so the cache can never answer them and the database is asked each time. Remember the answer no for a short while, or use a small list that tells you quickly whether an id could possibly exist. Cache avalanche is when many cached items disappear together, so the database suddenly gets almost every request. Spread out expiry times, run more than one cache machine, and protect the database with limits."
+  "interview": "For penetration I add negative caching with a TTL of 30 to 60 seconds and, for large id spaces, a Bloom filter holding all valid ids, where a false positive of 1 percent costs a rare wasted database call and a negative is always correct; I also validate id formats and rate-limit abusers. For avalanche I add jitter to TTLs, run the cache with replicas and automatic failover across zones so a node loss moves only a share of the keys, and protect the database with a connection pool limit, a circuit breaker, and the ability to shed load. I size the database to survive a cold cache for the minutes it takes to warm, or I warm it from a snapshot or a replica before cutting traffic over."

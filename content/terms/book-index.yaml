@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "book-index",
+  "plain": "Index at the back of the book",
+  "real": "Database index",
+  "oneLiner": "A separate sorted structure that lets the database find rows without reading the whole table."
+}

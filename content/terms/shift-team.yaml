@@ -1,0 +1,5 @@
+kind: term
+id: shift-team
+plain: "Shift team"
+real: "Consumer group"
+oneLiner: "Consumers that share a topic: each partition is read by exactly one member, so the team splits the work. Another team reads the same data independently."

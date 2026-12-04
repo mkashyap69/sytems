@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "booklet-tidy-up",
+  "plain": "Booklet tidy-up",
+  "real": "Compaction",
+  "oneLiner": "Merging sorted files and dropping overwritten and deleted entries, which needs spare disk and I/O."
+}

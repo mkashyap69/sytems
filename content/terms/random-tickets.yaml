@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "random-tickets",
+  "plain": "Random tickets",
+  "real": "UUID version 4",
+  "oneLiner": "128 random bits that anyone can generate, unguessable but unordered, so index inserts scatter."
+}

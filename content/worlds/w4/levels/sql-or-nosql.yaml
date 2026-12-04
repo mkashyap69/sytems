@@ -1,0 +1,88 @@
+kind: level
+id: w4.sql-or-nosql
+order: 4
+world: w4
+chapter: nosql-family
+title: "Which cabinet should we buy?"
+plainTitle: "Choosing between SQL and NoSQL"
+concepts: [sql-vs-nosql]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Pip, the new loyalty program needs somewhere to keep its data. My nephew says 'use NoSQL, it scales'. A friend says 'use SQL, it is safe'. Who is right?"
+      - speaker: Wren
+        text: "Neither, yet. The shape of the data, the questions you will ask, and the promises you need decide it. Let me give you four questions to ask, in order."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Question one: what will we ask for? Fixed lookups by one key, or flexible questions across many things?"
+      - plain: "Question two: which promises must hold? Must several changes stand or fall together, as with money and stock?"
+      - plain: "Question three: how big, and how fast will it grow? One machine's worth, or many buildings' worth of writes?"
+      - plain: "Question four: how fixed is the shape? Do all records look alike, or does each differ and change often?"
+      - plain: "Many stands use several cabinets at once, each for the job it does best, and one remains the master record."
+      - plain: "Common sense: start with the cabinet your team knows best, and a plain ledger usually carries a stand a long way."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The list of questions you will ask the data is the question list."
+        reveal:
+          term: question-list
+          definition: "Access patterns are the queries and writes an application performs, with their frequency and latency needs. They decide the schema, indexes and database choice."
+      - plain: "Using several cabinets for several jobs is many cabinets."
+        reveal:
+          term: many-cabinets
+          definition: "Polyglot persistence uses different databases for different needs, such as SQL for orders, a cache for sessions and a search index for text, with one source of truth for each piece of data."
+  - beat: play
+    type: speedRound
+    title: "Quick: pick the cabinet"
+    prompt: "Answer fast. Each item has a quick rule of thumb behind it."
+    timeLimitSec: 60
+    items:
+      - { kind: trueFalse, id: money-transfer, statement: "Moving money between two accounts, where both changes must stand or fall together, points to a relational database.", answer: true, explanation: "Multi-row ACID transactions are the classic reason to pick SQL.", concept: sql-vs-nosql }
+      - { kind: pickOne, id: sessions, question: "Session data looked up only by id, a million times a second. Which shape?", choices: ["Key-value store", "Graph database", "Relational joins"], answerIndex: 0, explanation: "One key in, one value out is exactly what a key-value store is built for.", concept: key-value-stores }
+      - { kind: trueFalse, id: nosql-no-consistency, statement: "NoSQL databases cannot offer strong consistency.", answer: false, explanation: "Many offer strong reads or even transactions, for example DynamoDB's strongly consistent reads and MongoDB's multi-document transactions. The defaults and costs differ.", concept: sql-vs-nosql }
+      - { kind: pickOne, id: adhoc-report, question: "A report that filters and joins orders, customers, products and payments in new ways each week. Which?", choices: ["Key-value store", "Relational database", "Time-series database"], answerIndex: 1, explanation: "Flexible questions across related tables are what SQL and joins are for.", concept: relational-model }
+      - { kind: trueFalse, id: sql-one-machine, statement: "A relational database can never grow beyond one machine.", answer: false, explanation: "Read replicas, partitioning, sharding and distributed SQL systems all exist. Scaling writes beyond one machine is harder, though.", concept: sql-vs-nosql }
+      - { kind: pickOne, id: chat-history, question: "Billions of chat messages a day, always read as 'newest 50 for this chat'. Which?", choices: ["Wide-column store", "Single relational table", "Vector database"], answerIndex: 0, explanation: "Partition by chat, sort by time: one cheap walk, and writes spread over many nodes.", concept: wide-column-stores }
+      - { kind: trueFalse, id: schemaless, statement: "A schemaless database has no schema: the shape is simply enforced by the application instead of by the database.", answer: true, explanation: "The shape still exists. Without database checks, every writer in your code must agree on it.", concept: document-databases }
+      - { kind: pickOne, id: catalog, question: "A catalog where each product has different attributes, always shown as one whole page. Which?", choices: ["Document database", "Graph database", "Row-per-attribute SQL tables only"], answerIndex: 0, explanation: "A self-contained, flexible record read as a unit is the document sweet spot. Many SQL databases also offer JSON columns.", concept: document-databases }
+      - { kind: trueFalse, id: first-question, statement: "A good first question when choosing a database is: what queries will I run, and how often?", answer: true, explanation: "Access patterns come before products. The shape and the promises needed follow from them.", concept: sql-vs-nosql }
+      - { kind: pickOne, id: similar-photo, question: "'Find photos similar to this one.' Which cabinet?", choices: ["Vector database", "Key-value store", "Time-series database"], answerIndex: 0, explanation: "Similarity search on embeddings is the vector database's job.", concept: vector-databases }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A team chose a document database because 'schemas are annoying'. A year later they need reports that join orders, users and products, and they must keep stock correct across several documents. Their application code now does joins by hand, and stock counts are drifting."
+    question: "What does this story teach?"
+    options:
+      - text: "Their questions and promises (flexible joins, multi-record correctness) matched a relational database, and the choice was made without asking them. Move the core data to SQL, and keep documents for the parts that are truly document-shaped."
+        correct: true
+      - text: "Document databases are bad, and nobody should use them."
+        correct: false
+      - text: "They should add more servers, because stock counts drift when there is not enough capacity."
+        correct: false
+    explanation: "Document stores are excellent for aggregates read as a unit. The mistake was choosing on a feeling about schemas instead of on access patterns and promises. The opposite mistake is also common: picking SQL by habit for a huge, simple, key-based workload."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A new product: 50 GB of data, 300 writes a second, orders, payments and weekly reports. The team is small. What should it use?"
+    options:
+      - label: "A relational database, such as PostgreSQL"
+        pros: ["Transactions, joins and constraints cover orders and payments", "A single machine with replicas handles this size for years"]
+        cons: ["Schema changes need migrations", "Scaling writes beyond one machine would take real work later"]
+      - label: "A NoSQL store, because it scales"
+        pros: ["Scales out to far larger volumes", "Flexible shape for fast prototyping"]
+        cons: ["You must build joins, reports and multi-record correctness yourself", "You pay for scale you do not need"]
+    bestOption: 0
+    explanation: "300 writes a second is tiny. Pick the tool that gives you correctness and flexible questions, and revisit when a measured limit appears. 'It scales' is not a requirement until you can name a number."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Choose by questions: what you will ask, which promises must hold, how big it grows, how fixed the shape is."
+      - "SQL gives flexible questions and strong transactions. NoSQL gives scale and speed on questions planned ahead."
+      - "Many stands use several cabinets, with one master record for each piece of data."
+    interviewCard:
+      question: "SQL or NoSQL: how do you choose?"
+      answer: "I start from access patterns, consistency needs, scale and schema flexibility. Relational databases give ACID transactions, joins, constraints and flexible ad hoc queries, and a single node with replicas handles tens of terabytes and thousands of writes per second, which covers most systems. I move toward NoSQL when a specific measured need appears: a key-value or wide-column store for very high write rates or horizontal scale on known key-based queries; a document store for flexible aggregates read as a unit; a graph, time-series, search or vector store for those query shapes. The trade-off is giving up joins, ad hoc queries and often multi-record transactions, so I must model data around queries and denormalize. These are tendencies, not rules: PostgreSQL has JSON and full-text search, and DynamoDB has transactions. I often combine stores, with one source of truth for each piece of data and derived stores for search or caching."
+    sayItLikeAPro: "Start from access patterns and promises, default to a relational database, and move to NoSQL when a measured limit demands it."
+    cliffhanger: "Tables, documents and notepads can hold names and numbers. But the stand now has ten million customer photos, and a ledger page is no place for a photo."

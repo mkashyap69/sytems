@@ -1,0 +1,12 @@
+kind: concept
+id: push-pull-consumers
+title: Push and pull consumers, and broker styles
+plainTitle: Who sets the pace of delivery
+summary: A push broker hands messages over as they arrive. A pull consumer asks when it is ready. Traditional queue brokers track each message, while log brokers keep the log and let readers keep bookmarks.
+prerequisites:
+- messaging-models
+interviewNotes: 'Push: lowest latency, needs a prefetch limit so a slow consumer is not flooded. Pull: consumer sets pace, natural backpressure, batching, easy replay; costs a poll loop, softened by long polling. Traditional broker (RabbitMQ, SQS): tracks per-message state, ack deletes it, supports routing, priorities, delays, DLQ. Log broker (Kafka): partitioned replicated log, consumers keep offsets, retention, replay, ordering per partition, very high throughput, weaker per-message features.'
+depth:
+  plain: When the mailbox hands notes over by itself, a busy reader can be buried. When the reader fetches notes when ready, the reader sets the pace. Either way, a limit on how many unsigned notes you hold keeps things safe.
+  builder: In push, the broker sends each message and tracks acknowledgments, and a prefetch limit caps how many are in flight. In pull, the consumer asks for batches, usually waiting a moment if there is nothing yet. Traditional queue brokers route and delete each message when acknowledged. Log brokers append messages to partitioned logs and keep them, and consumers store their position.
+  interview: 'Push gives low latency but needs a prefetch or credit limit for backpressure. Pull gives consumers control of pace and batch size, makes replay simple, and costs polling, which long polling reduces. Traditional brokers track the state of each message, so they excel at routing, priorities, delayed delivery and dead-lettering with competing consumers. Log brokers append to replicated partitions, consumers track offsets, ordering is per partition, many groups read independently, and throughput reaches hundreds of thousands of messages per second per broker, with weaker per-message routing and delay. I choose by workload: task distribution on a queue broker, event streams and replay on a log.'

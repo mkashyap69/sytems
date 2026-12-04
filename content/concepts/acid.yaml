@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "acid",
+  "title": "ACID transactions",
+  "plainTitle": "The all-or-nothing handshake",
+  "summary": "A transaction groups steps that stand or fall together. ACID names its promises: atomicity, consistency, isolation and durability.",
+  "prerequisites": [
+    "database",
+    "persistence"
+  ],
+  "interviewNotes": "Atomicity: all or nothing via rollback/undo. Consistency: constraints hold before and after (partly the app's job). Isolation: concurrent transactions do not see partial work, to the degree the isolation level allows. Durability: committed data survives a crash, via the write-ahead log. COMMIT seals, ROLLBACK discards. Keep transactions short.",
+  "depth": {
+    "plain": "A handshake deal with the clerk: take five lemons off the shelf and write Bo's order, both or neither. If anything fails, the clerk tears up the deal and everything goes back.",
+    "builder": "A transaction wraps several statements. Atomic: all happen or none. Consistent: the rules still hold afterwards. Isolated: other deals do not see half of yours. Durable: after COMMIT, it stays done even after a crash. If something fails mid-way, ROLLBACK undoes everything.",
+    "interview": "I explain ACID with an example (debit one account, credit another), then say which parts are enforced by the engine (A, I, D) and which depend on constraints and the app (C). I keep transactions short to limit lock time, and I point out that many NoSQL stores offer atomicity only per item, so multi-item invariants need design."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "indexes",
+  "title": "Database indexes",
+  "plainTitle": "The index at the back of the book",
+  "summary": "An index is a sorted structure with pointers that lets the database find rows without reading the whole table. B-trees handle equality and ranges, and hash indexes only equality.",
+  "prerequisites": [
+    "sql-basics",
+    "data-sizes"
+  ],
+  "interviewNotes": "B+tree: wide pages (hundreds of keys), 3 to 4 levels for hundreds of millions of rows, sorted linked leaves for ranges, ORDER BY and prefix matches; top levels stay in memory. Hash index: equality only, no range or ordering. Without an index a lookup is a full scan of every page: 10 million rows at 100 per page is 100,000 pages. B-tree is the default.",
+  "depth": {
+    "plain": "A cookbook's index lists words in order with page numbers, so you jump to the page. The clerk keeps a sorted list for a column. The list is cut into pages with signposts, so a few steps find one entry among millions.",
+    "builder": "A B-tree index keeps the column values sorted in pages that hold hundreds of entries. A lookup walks from the top page down: with 500 entries per page, three levels cover over 100 million rows, so you read about 3 or 4 pages instead of 100,000. Bottom pages are linked in order, so ranges and sorting are cheap. A hash index goes straight to a bucket, which is fast for exact matches and useless for ranges.",
+    "interview": "I default to B-tree indexes: equality, range, ORDER BY and prefix all work, and the top levels are cached so a lookup is a few page reads. I use hash only for pure equality at very high rates, knowing engine support varies. The trade-off is extra write work and storage on every change, so I index real queries, not every column."
+  }
+}

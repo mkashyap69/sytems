@@ -1,0 +1,7 @@
+{
+  "kind": "term",
+  "id": "taking-turns",
+  "plain": "Taking turns",
+  "real": "Concurrency control",
+  "oneLiner": "Rules that let many users read and write at once without losing or corrupting each other's changes."
+}

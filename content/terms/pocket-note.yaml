@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "pocket-note"
+"plain": "Pocket note"
+"real": "In-process cache"
+"oneLiner": "A cache inside each app server's memory. Nanosecond reads, but every instance holds its own copy, so copies can disagree."

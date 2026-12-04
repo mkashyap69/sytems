@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "change-announcement"
+"plain": "Change announcement"
+"real": "Event-driven invalidation (CDC)"
+"oneLiner": "Changes in the database are published as events, and caches and indexes subscribe and clear the matching entries."

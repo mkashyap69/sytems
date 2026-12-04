@@ -1,0 +1,5 @@
+kind: term
+id: once-in-effect
+plain: "Once in effect"
+real: "Effectively-once processing"
+oneLiner: "At-least-once delivery plus an idempotent consumer, so a repeat changes nothing. The practical way to get one result per message."
