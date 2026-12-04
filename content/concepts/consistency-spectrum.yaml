@@ -1,0 +1,13 @@
+kind: concept
+id: consistency-spectrum
+title: The consistency spectrum
+plainTitle: Shades of true
+summary: Linearizable, sequential, causal and eventual consistency trade strictness for speed and availability.
+prerequisites:
+- cap-theorem
+- replication-lag-anomalies
+interviewNotes: 'Pick the weakest model that keeps the feature correct: linearizable for unique usernames, balances and locks; causal for threads and chat; eventual for counters and feeds. Stronger models need quorum round trips and lose availability in a partition.'
+depth:
+  plain: From one true ledger, to the same order for all, to question-before-reply, to catching up eventually. Stricter costs more.
+  builder: Linearizability means a read after a completed write sees it. Sequential keeps one global order. Causal orders only related events. Eventual only promises convergence.
+  interview: 'Pick the weakest model that keeps the feature correct: linearizable for unique usernames, balances and locks; causal for threads and chat; eventual for counters and feeds. Stronger models need quorum round trips and lose availability in a partition.'

@@ -1,0 +1,5 @@
+kind: term
+id: matching-bar
+plain: "Matching bar"
+real: "Similarity threshold"
+oneLiner: "the minimum score for a semantic-cache hit. Higher means fewer but safer hits."

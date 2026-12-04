@@ -1,0 +1,12 @@
+kind: concept
+id: cache-ring-and-replicas
+title: Cache ring, slots and replicas
+plainTitle: Where each key lives
+summary: Consistent hashing or hash slots place keys, and replicas keep a node loss from becoming a refill storm.
+prerequisites:
+- distributed-cache-design
+interviewNotes: Replicas double memory but keep the database calm. Warm new nodes before they take traffic.
+depth:
+  plain: A ring with many arcs per machine, or a fixed slot chart, so adding a machine moves only a small slice.
+  builder: Memcached uses client hashing or a proxy, Redis Cluster uses 16,384 slots with replicas and failover.
+  interview: Replicas double memory but keep the database calm. Warm new nodes before they take traffic.

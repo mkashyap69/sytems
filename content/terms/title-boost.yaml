@@ -1,0 +1,5 @@
+kind: term
+id: title-boost
+plain: "Title boost"
+real: "Field boosting"
+oneLiner: "Weighting some fields, such as the title, more than others when scoring."

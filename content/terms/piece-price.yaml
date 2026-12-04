@@ -1,0 +1,5 @@
+kind: term
+id: piece-price
+plain: "Piece price"
+real: "Cost per token"
+oneLiner: "providers charge separately for input tokens and output tokens, and output tokens usually cost several times more."

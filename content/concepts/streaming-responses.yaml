@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "streaming-responses",
+  "title": "Streaming responses",
+  "plainTitle": "Handing over each line as it is written",
+  "summary": "Streaming sends tokens to the client as they are generated, so perceived latency is the time to first token. Proxies that buffer can silently break it.",
+  "prerequisites": [
+    "llm-latency-cost",
+    "polling"
+  ],
+  "interviewNotes": "Use SSE or WebSocket. Disable proxy buffering and compression on the route, send keep-alive comments, handle client disconnects by cancelling generation, and test through the production path. Structured output needing validation may need the full response first.",
+  "depth": {
+    "plain": "Instead of mailing the whole letter at the end, the Oracle hands over each line as it is written.",
+    "builder": "The server keeps the HTTP response open and writes events as tokens arrive, usually as server-sent events. Any gateway, CDN or compression layer that waits for the full body hides the stream. If output must be validated as a whole, such as strict JSON, wait for it or stream a status first.",
+    "interview": "I stream chat for people, because perceived latency becomes TTFT, and I verify streaming through every hop in production, including buffering settings and idle timeouts. I cancel generation when the client disconnects to save cost, and I take final token usage from the stream end for metering."
+  }
+}

@@ -1,0 +1,12 @@
+kind: concept
+id: gossip-membership
+title: Gossip and membership
+plainTitle: Word gets around
+summary: Nodes swap state with random peers, spreading news in about log2 N rounds with constant work per node.
+prerequisites:
+- leaderless-replication
+interviewNotes: Gossip avoids the N squared cost of all-to-all heartbeats and any central monitor, but views are only eventually consistent. Use consensus for authoritative decisions.
+depth:
+  plain: Each round every branch tells one random branch what it knows. The news doubles each round.
+  builder: Each node keeps a roll-call with heartbeat counters and merges views by taking the highest. A thousand nodes converge in about 10 to 15 rounds.
+  interview: Gossip avoids the N squared cost of all-to-all heartbeats and any central monitor, but views are only eventually consistent. Use consensus for authoritative decisions.

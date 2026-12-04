@@ -1,0 +1,5 @@
+kind: term
+id: click-stamp
+plain: "Click stamp"
+real: "Signed click id"
+oneLiner: "A unique, signed id issued with the ad impression, so retries can be deduplicated and forged or replayed clicks rejected."

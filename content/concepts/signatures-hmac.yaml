@@ -1,0 +1,13 @@
+kind: concept
+id: signatures-hmac
+title: Digital signatures and HMAC
+plainTitle: The wax seal and the shared-secret stamp
+summary: A signature proves who sent a message and that nobody changed it. HMAC does the same with one shared secret, which is why webhooks are signed this way.
+prerequisites:
+- hash-encrypt-encode
+- webhooks
+interviewNotes: 'HMAC: hash(message) mixed with a shared secret key (HMAC-SHA256); receiver recomputes and compares in constant time. Gives integrity and authenticity between two parties who share the key, but not non-repudiation (either side could have made it). Webhook signing: send X-Signature over the raw body plus a timestamp; receiver rejects old timestamps (replay window of about 5 minutes) and tracks delivery ids. Digital signature: private key signs the hash, public key verifies (Ed25519, ECDSA, RSA-PSS). Anyone can verify; only the owner can sign; non-repudiation. Used for JWTs (RS256, EdDSA), software updates, certificates. Pitfalls: verifying after parsing instead of on raw bytes, string compare timing leaks, no timestamp so replays work, using the same key everywhere.'
+depth:
+  plain: A wax seal shows a letter came from the Mayor and was not opened. If two shops share a secret stamp, each can check the other's letters. A seal only the Mayor can press, but anyone can inspect, is better when many people must trust it.
+  builder: 'HMAC mixes a message with a shared secret to make a short tag. The sender sends the message and the tag. The receiver, who knows the same secret, recomputes the tag and compares. If they match, the message is real and unchanged. Payment providers sign webhooks like this, so you can tell a real notice from a forged one. Add a timestamp to the signed text, so a thief cannot replay an old valid notice. A digital signature uses a key pair: the owner signs with the private key, and anyone can check with the public key. That fits cases with many receivers, like software updates.'
+  interview: 'For webhooks I use HMAC-SHA256 over timestamp + "." + raw body with a per-endpoint secret, send it in a header, and the receiver verifies on the raw bytes before parsing, with a constant-time compare, rejects timestamps older than about 5 minutes, and de-duplicates by event id because delivery is at least once. Secrets can rotate with two valid at once. HMAC gives integrity and authenticity between parties who share a key, but not non-repudiation, since both could have produced the tag. When many parties must verify, or when I need non-repudiation, I use asymmetric signatures (Ed25519 or ECDSA): the signer holds the private key, verifiers get the public key, as with JWT signing keys published at a JWKS endpoint and rotated by key id.'

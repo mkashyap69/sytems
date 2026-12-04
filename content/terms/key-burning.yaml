@@ -1,0 +1,5 @@
+kind: term
+id: key-burning
+plain: "Burning one person's key so all their copies become unreadable"
+real: "Crypto-shredding"
+oneLiner: "Encrypt each person's data under its own key and delete the key to erase every copy."

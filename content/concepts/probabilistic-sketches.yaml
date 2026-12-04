@@ -1,0 +1,12 @@
+kind: concept
+id: probabilistic-sketches
+title: Probabilistic data structures
+plainTitle: Small notebooks that guess well
+summary: Bloom and cuckoo filters, HyperLogLog and count-min sketch trade bounded error for tiny memory.
+prerequisites:
+- bloom-filters
+interviewNotes: Use where an approximate answer is acceptable and wrong answers are cheap. Confirm 'maybe' answers before irreversible actions.
+depth:
+  plain: A checklist says definitely not or maybe. A tiny notebook counts different visitors.
+  builder: 'Bloom: about 10 bits per item for 1 percent false positives. HyperLogLog: 12 KB, 0.8 percent error. Count-min: over-counts, never under-counts.'
+  interview: Use where an approximate answer is acceptable and wrong answers are cheap. Confirm 'maybe' answers before irreversible actions.

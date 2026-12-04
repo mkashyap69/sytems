@@ -1,0 +1,5 @@
+kind: term
+id: walled-districts
+plain: "Districts with narrow gates between them"
+real: "Network segmentation"
+oneLiner: "Public, private and isolated zones where only needed flows are allowed, limiting how far a break-in spreads."

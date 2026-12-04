@@ -1,0 +1,5 @@
+kind: term
+id: live-board
+plain: Live board
+real: Service registry
+oneLiner: 'A service registry: a store such as Consul, etcd or the Kubernetes API holding the addresses and health of running service instances.'

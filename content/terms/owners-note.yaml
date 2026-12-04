@@ -1,0 +1,5 @@
+kind: term
+id: owners-note
+plain: Owner's note
+real: Hinted handoff
+oneLiner: 'Hinted handoff: the stand-in stores the write with a hint of its true owner and delivers it when the owner returns. Hints are kept for a limited time, such as a few hours.'

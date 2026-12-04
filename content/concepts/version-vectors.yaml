@@ -1,0 +1,13 @@
+kind: concept
+id: version-vectors
+title: Version vectors and merges
+plainTitle: The page diary
+summary: A version vector distinguishes an ancestor from a concurrent write, so siblings can be kept and merged.
+prerequisites:
+- lww-dangers
+- logical-clocks
+interviewNotes: Vector size grows with writers, so use dotted version vectors and prune by server. A union merge resurrects deletes without tombstones.
+depth:
+  plain: Compare diaries. If one saw the other, replace. If neither did, keep both pages and merge.
+  builder: Store a counter per replica with each value. Return siblings to the application, which merges, for example by cart union with tombstones.
+  interview: Vector size grows with writers, so use dotted version vectors and prune by server. A union merge resurrects deletes without tombstones.

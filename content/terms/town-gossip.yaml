@@ -1,0 +1,5 @@
+kind: term
+id: town-gossip
+plain: Town gossip
+real: Gossip protocol
+oneLiner: 'A gossip (epidemic) protocol: each node periodically exchanges state with a few random peers. Information reaches all N nodes in about log2(N) rounds, with constant work per node per round.'

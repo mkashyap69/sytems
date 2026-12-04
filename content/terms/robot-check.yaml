@@ -1,0 +1,5 @@
+kind: term
+id: robot-check
+plain: "Scoring each visitor on many signs and choosing a response"
+real: "Bot management"
+oneLiner: "Scoring requests by reputation, fingerprint and behavior, then allowing, throttling, challenging or blocking."

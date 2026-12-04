@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "offline-evals",
+  "title": "Offline evals",
+  "plainTitle": "The practice exam",
+  "summary": "A golden set of real cases, deterministic checks and a calibrated model judge score a pipeline before release, in slices, with noise in mind.",
+  "prerequisites": [
+    "rag-citations-freshness",
+    "llm-basics"
+  ],
+  "interviewNotes": "Golden set stratified by topic and difficulty, grown from production failures. Evaluate retrieval (recall@k, MRR) and generation (groundedness, correctness) separately. Cheap deterministic checks first, then LLM judge with a rubric calibrated against human labels, audited for length and position bias. Report slices, mark must-pass cases, repeat runs for noise.",
+  "depth": {
+    "plain": "A few hundred real questions with known good answers form a practice exam you can run on every change.",
+    "builder": "Run the pipeline on the set and score it. A second model can mark free text against a rubric, but it has biases, so compare it with human marks. Look at scores by topic, not only the average.",
+    "interview": "I build the set from real traffic, score parts of the pipeline separately, calibrate the judge to humans, report slices and confidence, and keep adding failures. Evals are the unit tests of an LLM feature."
+  }
+}

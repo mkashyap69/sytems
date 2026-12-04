@@ -1,0 +1,5 @@
+kind: term
+id: conductor
+plain: Conductor
+real: Orchestration
+oneLiner: 'Orchestration: a central workflow engine (such as Temporal or Step Functions) drives each step and each compensation, and keeps the flow in one place and visible.'

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "table-formats",
+  "title": "Table formats and the lakehouse idea",
+  "plainTitle": "A table of contents for a pile of crates",
+  "summary": "A table format adds a metadata layer over files in object storage, so a pile of Parquet files behaves like a real table with transactions, history and schema changes.",
+  "prerequisites": [
+    "columnar-file-formats",
+    "object-storage"
+  ],
+  "interviewNotes": "Apache Iceberg, Delta Lake and Apache Hudi keep metadata (a manifest or transaction log) listing exactly which data files make up each table version. A commit atomically swaps the pointer to new metadata, giving ACID for readers and writers using optimistic concurrency. Benefits: snapshots and time travel, safe concurrent writes, schema evolution, partition evolution, row-level deletes and upserts (via delete files or rewriting files), and file-level statistics for skipping. Maintenance: compact small files, expire old snapshots, remove orphan files. This is what turns a data lake into a lakehouse.",
+  "depth": {
+    "plain": "Without a table of contents, a pile of crates in the yard is just a pile. With one, you know which crates are current and what the table looked like last Tuesday. Nobody can swap half the crates mid-count.",
+    "builder": "Object storage only holds files. A table format records which files belong to the table now, in a small log. A writer adds new files and then publishes one new log entry; readers see either the old table or the new one, never a half-way mix. Old log entries let you read yesterday's table, and also undo a mistake.",
+    "interview": "I use an open table format such as Iceberg or Delta on object storage so the lake gets warehouse behaviour: atomic commits through an optimistic metadata swap, snapshot isolation for readers, time travel for audits and rollbacks, schema and partition evolution, and row-level upserts for CDC. The operating cost is maintenance: compacting small files, expiring snapshots and cleaning orphan files, which I schedule as regular jobs."
+  }
+}

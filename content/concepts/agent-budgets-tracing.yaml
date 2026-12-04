@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "agent-budgets-tracing",
+  "title": "Agent budgets and tracing",
+  "plainTitle": "The job purse and the run receipt",
+  "summary": "The runtime caps steps, tokens, dollars and time per run, detects loops, and records a trace of every model and tool call.",
+  "prerequisites": [
+    "tool-use-agent-loops",
+    "llm-latency-cost",
+    "queue-decoupling"
+  ],
+  "interviewNotes": "Caps per run and per tenant per day; loop detection on repeated calls or no progress; escalate with the trace. Cost per step rises with history, so total cost grows faster than linearly, and a 100-step run can cost tens of dollars at rough prices. Trim tool output, summarize history, use prefix caching. Trace: run id, calls, arguments, results, tokens, latency, cost. Long runs are asynchronous with a queue and checkpoints.",
+  "depth": {
+    "plain": "Each job gets a purse of coins, steps and minutes. Every step is written down so someone can replay it.",
+    "builder": "The runtime, not the prompt, enforces limits. A trace links all model and tool calls under one run id. Long agent runs go through a queue, run in workers and save checkpoints so they can resume.",
+    "interview": "I enforce budgets in the runtime, add loop detection, and treat traces as the basis for debugging, audits and evals. I report cost per task and success rate per team, and alert on stuck or expensive runs."
+  }
+}

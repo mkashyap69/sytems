@@ -1,0 +1,5 @@
+kind: term
+id: swapped-name-file
+plain: "Names swapped for codes, with a key that swaps them back"
+real: "Pseudonymization"
+oneLiner: "Direct identifiers replaced by pseudonyms; still personal data because it can be re-linked."

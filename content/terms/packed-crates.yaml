@@ -1,0 +1,5 @@
+kind: term
+id: packed-crates
+plain: "Packed crates"
+real: "Parquet and ORC"
+oneLiner: "Columnar binary files with types, compression and per-column statistics, so queries read only the columns and blocks they need."

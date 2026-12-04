@@ -1,0 +1,5 @@
+kind: term
+id: plain-menu
+plain: Plain menu
+real: Graceful degradation and fallbacks
+oneLiner: 'Graceful degradation with fallbacks: serve cached data, defaults or a simpler version of a feature when an optional dependency fails, instead of failing the whole request.'

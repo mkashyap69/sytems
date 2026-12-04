@@ -1,0 +1,5 @@
+kind: term
+id: newest-stamp-rule
+plain: Newest stamp rule
+real: Last-write-wins (LWW)
+oneLiner: 'Last-write-wins (LWW): the version with the highest timestamp survives and others are discarded. It is simple and always converges, but it silently drops concurrent updates and trusts synchronized clocks.'

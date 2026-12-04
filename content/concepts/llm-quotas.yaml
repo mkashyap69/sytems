@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "llm-quotas",
+  "title": "LLM quotas and rate limits",
+  "plainTitle": "The Oracle's turnstile that counts pieces",
+  "summary": "LLM limits count tokens as well as requests, per tenant and per key. Because output length is unknown, systems reserve an estimate and settle to actual usage.",
+  "prerequisites": [
+    "rate-limit-algorithms",
+    "rate-limit-responses",
+    "llm-latency-cost"
+  ],
+  "interviewNotes": "Limits: requests per minute, tokens per minute, max tokens per request, and a global fleet limit. Reserve estimated tokens (input plus max output), then settle to actual usage. 429 with Retry-After. Providers apply their own limits, so the gateway needs headroom awareness and backoff. Fair sharing prevents noisy neighbors.",
+  "depth": {
+    "plain": "The Oracle's turnstile counts word pieces, not visits, because one big question can cost as much as a hundred small ones.",
+    "builder": "Token buckets work well. Charge input tokens up front, reserve the maximum output tokens, then refund the unused part when the response completes. Enforce per tenant, per key and globally, and reply with 429 and Retry-After. Keep a maximum per request so one call cannot take a whole minute of allowance.",
+    "interview": "I enforce tokens per minute and requests per minute at tenant and key level, with a global limit set below the provider quota. I reserve then settle, keep counters in a sharded store like Redis, and fail open or closed per route. I alert on rejections per tenant and on the share of provider quota used, since provider limits are a capacity ceiling."
+  }
+}

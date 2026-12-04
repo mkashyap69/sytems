@@ -1,0 +1,5 @@
+kind: term
+id: totals-cube
+plain: "Totals cube"
+real: "OLAP cube"
+oneLiner: "Pre-aggregated measures for combinations of dimensions. The number of cells multiplies with every added dimension."

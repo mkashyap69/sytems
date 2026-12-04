@@ -1,0 +1,5 @@
+kind: term
+id: page-diary
+plain: Page diary
+real: Version vector
+oneLiner: 'A version vector: a map from replica ID to a counter, stored with each value. Comparing two vectors shows whether one value supersedes the other or they are concurrent.'

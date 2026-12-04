@@ -1,0 +1,163 @@
+kind: level
+id: w7.capstone-distributed-kv-store
+order: 1
+world: w7
+chapter: capstone-distributed-kv-store
+title: "Capstone: the distributed key-value store"
+plainTitle: "Design the town's shared notebook, spread over many machines"
+concepts: [kv-store-design, tunable-quorum-settings, kv-failure-handling]
+minutes: 14
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Every service in the city needs a notebook it can write to and read from by key, fast, all day. It must hold tens of terabytes, keep working when machines die, and never lose a write that we promised."
+      - speaker: Wren
+        text: "Everything you learned in this world is in this one design. Splitting the keys, keeping copies, voting on reads and writes, merging conflicts, spreading rumors, and surviving failures."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First, split the notebook. Keys are scrambled onto a ring, and each machine owns many small arcs of it. A new machine takes small slices from many neighbors."
+      - plain: "Each key is kept on three machines in a row on the ring. If one dies, two copies are still there."
+      - plain: "Any machine can take a request and act as the desk for it. It asks the three copies, and counts replies."
+      - plain: "Two dials set how strict it is: how many copies must confirm a write, and how many are asked on a read. Turn them for speed or for safety, per request."
+      - plain: "Copies can disagree after a failure. Each value carries a page diary, and twin pages are kept until merged."
+      - plain: "Machines gossip to learn who is alive, leave notes for the absent, fix stale copies while reading, and compare fingerprint trees in the background."
+      - plain: "On each machine, a write goes first in a written-down diary, then into a small memory pad. When the pad fills, it is saved as a sorted booklet. Booklets are merged in the background."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Keys scrambled onto a ring, with many arcs per machine, is the wing ring."
+        reveal:
+          term: wing-ring
+          definition: "Consistent hashing: servers and keys are hashed onto a ring and each key belongs to the next servers clockwise. Adding or removing a server moves only about 1/N of the keys."
+      - plain: "Keeping each key on three machines in a row is the three-copies rule."
+        reveal:
+          term: three-copies-rule
+          definition: "Replication factor N (usually 3): each key is stored on the next N distinct nodes on the ring, ideally in different racks or zones."
+      - plain: "The two dials, copies to confirm a write and copies to ask on a read, are the safety dials."
+        reveal:
+          term: safety-dials
+          definition: "Tunable consistency: N replicas, a write quorum W and a read quorum R. R + W > N favors consistency. W = 1 and R = 1 favor speed and availability. Many stores set it per request."
+      - plain: "The written-down diary, the memory pad and the sorted booklets form one storage design."
+        reveal:
+          term: notepad-and-booklets
+          definition: "An LSM tree: writes go to a commit log and an in-memory table, which is flushed as sorted immutable files and merged in the background. Reads check memory, then files, using Bloom filters to skip files."
+  - beat: play
+    type: build
+    title: "Copies for every wing"
+    prompt: "Customers send 900 reads and 90 writes a second to three storeroom wings. At second 8, wing 2 fails for 8 seconds. Add a branch copy behind each wing, so reads can still be answered from a copy while the wing is down. (Here the first copy takes the writes.)"
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: desk, kind: server, plainName: "Coordinator desk", realName: "Coordinator node", capacityRps: 3000 }
+        - { id: wing-1, kind: shard, plainName: "Wing 1", realName: "Partition 1 (primary)", capacityRps: 500 }
+        - { id: wing-2, kind: shard, plainName: "Wing 2", realName: "Partition 2 (primary)", capacityRps: 500 }
+        - { id: wing-3, kind: shard, plainName: "Wing 3", realName: "Partition 3 (primary)", capacityRps: 500 }
+      edges:
+        - { from: customers, to: desk }
+        - { from: desk, to: wing-1 }
+        - { from: desk, to: wing-2 }
+        - { from: desk, to: wing-3 }
+    palette: [readReplica]
+    goals:
+      - survives: { eventType: crash }
+      - errorRate: { max: 0.05 }
+    scenario:
+      readRps: 900
+      writeRps: 90
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 8, type: crash, target: wing-2, durationSec: 8 }
+    solution:
+      nodes:
+        - { id: copy-1, kind: readReplica, plainName: "Copy of wing 1", realName: "Replica of partition 1", config: { replicationLagMs: 100 } }
+        - { id: copy-2, kind: readReplica, plainName: "Copy of wing 2", realName: "Replica of partition 2", config: { replicationLagMs: 100 } }
+        - { id: copy-3, kind: readReplica, plainName: "Copy of wing 3", realName: "Replica of partition 3", config: { replicationLagMs: 100 } }
+      edges:
+        - { from: wing-1, to: copy-1 }
+        - { from: wing-2, to: copy-2 }
+        - { from: wing-3, to: copy-3 }
+    hints:
+      - "Each wing needs its own copy. Connect each wing to a copy behind it."
+      - "A real store would also accept writes for the dead wing on another copy. That is the stand-in and owner's note you learned."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's key-value store"
+    prompt: "Vex says: 'Three copies, writes confirmed by one, reads from one. Fast, and always the latest!' Tap what is wrong."
+    vexSays: "Mod-by-machines placement, one confirmation, a hard guarantee of 'always the latest'."
+    settings:
+      - { id: quorums, label: "Copies per key, write confirmations, read replies", value: "N = 3, W = 1, R = 1, and a promise of 'always reads the latest write'" }
+      - { id: placement, label: "How a key finds its machine", value: "hash(key) mod number of machines" }
+      - { id: conflicts, label: "Conflict rule for the same key written in two places", value: "Keep the larger client timestamp, drop the other" }
+      - { id: durability, label: "When a write is confirmed", value: "After it is in the memory table, before it is on disk" }
+      - { id: detector, label: "Failure rule", value: "1 second silence means dead, copy that machine's data away at once" }
+      - { id: compaction, label: "Storage cleanup", value: "Sorted files are merged in the background, with a Bloom filter per file" }
+      - { id: repair, label: "Repair of stale copies", value: "Read repair, hinted handoff, and a weekly Merkle-tree repair" }
+    flaws:
+      - id: weak-quorum
+        kind: other
+        target: { setting: quorums }
+        plain: "One confirmation and one answer can miss each other, so a read may be old while Vex promises it is not."
+        real: "R + W is not above N"
+        explanation: "With N = 3, W = 1 and R = 1, the read copy may be one the write never reached."
+        fix: "Use W = 2 and R = 2 for the latest, or relax the promise to 'eventually consistent' and say so."
+      - id: mod-placement
+        kind: other
+        target: { setting: placement }
+        plain: "Adding one machine changes the home of almost every key, so the whole notebook must move."
+        real: "Modulo hashing instead of consistent hashing"
+        explanation: "Going from 10 to 11 machines remaps about 90 percent of keys."
+        fix: "Use consistent hashing with many virtual nodes per machine, so only about 1/N of keys move."
+      - id: client-lww
+        kind: other
+        target: { setting: conflicts }
+        plain: "A phone with a fast clock wins every fight, and the other edit is lost without a word."
+        real: "Last-write-wins on client timestamps"
+        explanation: "Skew chooses the wrong winner, and concurrent writes silently vanish."
+        fix: "Use version vectors and return siblings for the application to merge, or use CRDT types where the data allows."
+      - id: ack-before-disk
+        kind: other
+        target: { setting: durability }
+        plain: "A power cut right after 'done' loses the write that was promised."
+        real: "No commit log before acknowledging"
+        explanation: "The memory table vanishes on a crash."
+        fix: "Append to a commit log (write-ahead log) and sync it to disk, or to a majority of replicas, before replying."
+      - id: trigger-happy-detector
+        kind: other
+        target: { setting: detector }
+        plain: "A 2-second pause makes the cluster copy terabytes for nothing, and then copy them back."
+        real: "Fixed short timeout with immediate rebalancing"
+        explanation: "Failure detection is a guess, and rebuilding is costly. Wrong guesses become load spikes."
+        fix: "Use an adaptive detector such as phi accrual, and wait a grace period (hours) before re-replicating. Rely on hinted handoff for short outages."
+    decoys:
+      - target: { setting: compaction }
+        explanation: "Fine. Background compaction and a Bloom filter per file are how LSM stores keep reads quick."
+      - target: { setting: repair }
+        explanation: "Fine. These are the standard three repair paths, each for a different kind of gap."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A store keeps N = 3 copies. A product-catalog service reads far more than it writes, and cannot show stale stock counts after a purchase. Which dials?"
+    options:
+      - label: "W = 2, R = 2"
+        pros: ["R + W = 4 > 3, so a read always meets the latest acknowledged write", "Survives one slow or dead copy for both reads and writes"]
+        cons: ["Every read waits for two replies, so latency follows the slower of the two", "Two copies down means no reads and no writes"]
+      - label: "W = 3, R = 1"
+        pros: ["Reads are the fastest possible, from one copy", "R + W = 4, so still consistent"]
+        cons: ["A write fails if any one copy is down", "Writes are as slow as the slowest copy"]
+    bestOption: 0
+    explanation: "Balanced quorums survive one failure on both paths. W = 3, R = 1 helps a read-heavy workload but turns every single failure into a write outage. Either way, say that you can change the dials per request."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Spread keys on a ring with many arcs per machine, keep each key on three machines, and let any machine be the desk."
+      - "Dials W and R set speed against safety. Version diaries keep concurrent writes, and repairs close the gaps."
+      - "Write the diary first, then memory, then sorted booklets. Guess failures carefully, because a wrong guess is costly."
+    interviewCard:
+      question: "Design a distributed key-value store."
+      answer: "Clarify: get, put, delete by key, values up to 1 MB (typically 1 KB), 1 million operations per second, tens of terabytes, tunable consistency, highly available with low single-digit millisecond latency. Estimate: 10 billion keys at 1 KB is 10 TB, times 3 replicas is 30 TB. At 2 TB of usable disk per node, about 15 nodes for capacity but about 50,000 operations per second per node needs 20, so I start with about 40 nodes with headroom. Partitioning: consistent hashing with virtual nodes (for example 128 per machine), so adding a node moves about 1/N of keys. Replication: N = 3 on distinct racks, any node coordinates. Tunable quorums: W = 2, R = 2 for read-your-writes, W = 1 for fast low-value writes, per request. Versioning: version vectors, returning siblings for the application to merge, or LWW only for safe data. Failure handling: gossip for membership with a phi accrual detector, sloppy quorums with hinted handoff for short outages, read repair, and Merkle-tree anti-entropy for long ones; rebuild a permanently dead node from replicas, throttled. Storage: LSM tree with a commit log (fsync) and a memtable, flushed into SSTables, merged by compaction, with a Bloom filter per file. Trade-offs: availability over strict consistency under partitions (PA/EL), unless the customer asks for the strict dials. Monitor p99 latency, hint backlog, compaction lag and repair duration."
+    sayItLikeAPro: "Consistent hashing, three copies, tunable quorums, version vectors, gossip, and an LSM engine with a commit log."
+    cliffhanger: "Copies are in sync. But some jobs must change several places at once, all or nothing, across machines that can each fail alone."

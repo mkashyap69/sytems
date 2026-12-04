@@ -1,0 +1,5 @@
+kind: term
+id: lookalike-mob
+plain: "A mob that looks like real visitors asking for dear dishes"
+real: "Application-layer DDoS"
+oneLiner: "HTTP floods on expensive endpoints that resemble real traffic."

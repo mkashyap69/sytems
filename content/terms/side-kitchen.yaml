@@ -1,0 +1,5 @@
+kind: term
+id: side-kitchen
+plain: Side kitchen
+real: Parallel run
+oneLiner: 'A parallel run: send each input to old and new implementations, serve only the old result, and compare outputs, with shadow traffic copying live requests to the new system.'

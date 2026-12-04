@@ -1,0 +1,5 @@
+kind: term
+id: lone-helper
+plain: "Lone helper"
+real: "Single-agent design"
+oneLiner: "one model loop with all the tools and context. Simpler, cheaper, and enough for most tasks."

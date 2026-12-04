@@ -1,0 +1,5 @@
+kind: term
+id: desk-size
+plain: "Desk size"
+real: "Context window"
+oneLiner: "the maximum tokens a model can take in per call, input and output together. Anything outside it does not exist for the model."

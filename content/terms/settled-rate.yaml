@@ -1,0 +1,5 @@
+kind: term
+id: settled-rate
+plain: "Settled rate"
+real: "Containment (deflection) rate"
+oneLiner: "share of conversations resolved without human help. It must be tracked together with answer quality, or the bot will optimize for refusing to escalate."

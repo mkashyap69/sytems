@@ -1,0 +1,5 @@
+kind: term
+id: second-opinion
+plain: Second opinion
+real: Indirect probing (SWIM)
+oneLiner: 'SWIM-style indirect probing: before declaring a node dead, ask several others to ping it. It cuts false alarms caused by one bad link. Used in Serf and Consul.'

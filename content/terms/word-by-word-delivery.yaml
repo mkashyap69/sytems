@@ -1,0 +1,5 @@
+kind: term
+id: word-by-word-delivery
+plain: "Word by word delivery"
+real: "Streaming"
+oneLiner: "send each token to the client as it is generated, so the user sees the first words after the TTFT instead of waiting for the whole answer."

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "tool-use-agent-loops",
+  "title": "Tool use and agent loops",
+  "plainTitle": "Hands for the Oracle and a loop to use them",
+  "summary": "With function calling the model proposes structured tool calls that code validates and runs. An agent loops until it finishes or a stop rule fires.",
+  "prerequisites": [
+    "llm-basics",
+    "input-validation"
+  ],
+  "interviewNotes": "Tool definitions with JSON schema; model returns a call; runtime validates, authorizes, executes and appends the result. Loop ends on final answer, step limit, budget or approval gate. Model output is untrusted input. Prefer a deterministic workflow when steps are known; use a free agent for open-ended tasks, with limits.",
+  "depth": {
+    "plain": "The Oracle fills in a form to use a tool. Our code checks and runs it, then shows the result, and the Oracle decides what to do next.",
+    "builder": "You list tools with names and parameter schemas. The model replies with a call. Your code validates the arguments, checks permissions, runs the tool and returns the result or a clear error, so the model can correct itself, with a retry cap.",
+    "interview": "I validate every call against the schema and the caller's permissions, cap retries and steps, and return structured errors. I choose workflows over agents when the process is known, because they are cheaper and testable, and add budgets, approvals and tracing for free-running agents."
+  }
+}

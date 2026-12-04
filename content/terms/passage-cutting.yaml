@@ -1,0 +1,5 @@
+kind: term
+id: passage-cutting
+plain: "Passage cutting"
+real: "Chunking"
+oneLiner: "splitting documents into pieces, often a few hundred tokens, ideally along headings and paragraphs, with a little overlap between neighbors."

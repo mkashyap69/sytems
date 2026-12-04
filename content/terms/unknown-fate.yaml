@@ -1,0 +1,5 @@
+kind: term
+id: unknown-fate
+plain: Unknown fate
+real: Unknown outcome
+oneLiner: 'Unknown outcome: after a timeout, a request may have run, not run, or run with a lost reply. Callers must be built for this with retries that are safe to repeat.'

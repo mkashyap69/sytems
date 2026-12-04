@@ -1,0 +1,5 @@
+kind: term
+id: locked-room
+plain: "Locked room"
+real: "Sandbox"
+oneLiner: "an isolated environment (container, microVM or similar) with limited files, no secrets by default, restricted network, and CPU, memory and time caps."

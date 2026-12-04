@@ -1,0 +1,5 @@
+kind: term
+id: oracle-fuse
+plain: "Oracle fuse"
+real: "Circuit breaker per provider"
+oneLiner: "after repeated failures, stop sending traffic for a short period and probe later, so a sick provider is not hammered."

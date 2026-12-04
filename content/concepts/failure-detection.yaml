@@ -1,0 +1,13 @@
+kind: concept
+id: failure-detection
+title: Failure detection
+plainTitle: The suspicion dial
+summary: Heartbeats and adaptive detectors such as phi accrual guess which nodes are down.
+prerequisites:
+- gossip-membership
+- slow-vs-dead
+interviewNotes: Trade false positives against detection time. Cassandra's phi threshold is around 8. Make wrong guesses cheap by not rebalancing immediately.
+depth:
+  plain: A fixed stopwatch is crude. A suspicion score based on how late signals usually are adapts to slow roads.
+  builder: Phi accrual models heartbeat arrival gaps. SWIM adds indirect probes before declaring death. Delay costly repairs by a grace period.
+  interview: Trade false positives against detection time. Cassandra's phi threshold is around 8. Make wrong guesses cheap by not rebalancing immediately.

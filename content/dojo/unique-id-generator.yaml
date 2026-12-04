@@ -1,0 +1,119 @@
+kind: dojoDrill
+id: dojo.unique-id-generator
+system: "Unique ID generator"
+plainSystem: "A numbering office that gives every order in every data center a number nobody else has"
+concepts: [id-generator-design, worker-id-assignment, multi-region-ids, snowflake-ids, id-generation-options]
+level: w7.capstone-unique-id-generator
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a unique ID generator?"
+    plainPrompt: "Ask the Mayor what the numbers are for and what must never happen."
+    timeBoxMin: 4
+    modelAnswer:
+      - "What are the IDs for: primary keys, URLs, events? Must they be numeric, and how many bits? Must they fit in 64 bits?"
+      - "Ordering: strictly increasing, roughly time-sorted, or no order? Strict global order needs a central sequencer."
+      - "Scale: 100,000 IDs per second at peak, 3 data centers, growth to 1 million per second."
+      - "Non-functional: no duplicates ever, generation in under 1 ms, available if a data center is down."
+      - "Out of scope: unguessable IDs (a security concern), and IDs that carry meaning."
+    checklist:
+      - { id: format, text: "Asks about size, type and use of IDs", weight: 2 }
+      - { id: order, text: "Asks whether order must be strict, rough or none", weight: 2, mustHave: true }
+      - { id: scale, text: "Gets scale in numbers and number of data centers", weight: 2 }
+      - { id: guarantees, text: "Names uniqueness and availability requirements", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate throughput, ID space and lifetime."
+    plainPrompt: "How many numbers a second, and will we ever run out?"
+    timeBoxMin: 3
+    modelAnswer:
+      - "100,000 IDs per second at peak, so about 8.6 billion per day and about 3 trillion per year."
+      - "Snowflake layout: 41 bits of milliseconds is about 69 years. 12 sequence bits give 4,096 IDs per millisecond per machine, about 4 million per second."
+      - "At 100,000 per second, even 10 machines each run at about 0.25 percent of their ceiling, so capacity is not the issue."
+      - "Worker space: 10 bits is 1,024 machines, for example 5 bits of data center and 5 of machine."
+      - "A ticket server by contrast does one database write per ID, around 10,000 per second per server."
+    checklist:
+      - { id: rate, text: "Converts per second into per day or year", weight: 1 }
+      - { id: bits, text: "Works out lifetime and per-machine capacity from the bit layout", weight: 2, mustHave: true }
+      - { id: headroom, text: "Shows capacity far exceeds need", weight: 1 }
+      - { id: compare, text: "Compares with a database-backed ticket server throughput", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the interface and what callers can rely on."
+    plainPrompt: "How does a service ask for a number, and what does it get?"
+    timeBoxMin: 3
+    modelAnswer:
+      - "Prefer a library or sidecar in each service that generates IDs locally in microseconds, with no network hop. Optionally a service: nextId() and nextIds(n)."
+      - "Return a 64-bit integer. In JSON for browsers, send it as a string, because JavaScript numbers are exact only to 2^53."
+      - "Guarantees: unique across the system, roughly time-ordered within clock skew, and not guessable only by chance."
+      - "Errors: if the clock moved backwards or the worker lease is lost, fail the call rather than risk a duplicate."
+    checklist:
+      - { id: local, text: "Generates locally or explains why not", weight: 2 }
+      - { id: string, text: "Sends 64-bit IDs to JavaScript clients as strings", weight: 2, mustHave: true }
+      - { id: guarantees, text: "States the ordering guarantee honestly", weight: 2 }
+      - { id: failfast, text: "Fails the call instead of risking a duplicate", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Design the ID layout and what state each generator keeps."
+    plainPrompt: "What goes into a number, and what does each machine remember?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "64 bits: 1 unused sign bit, 41 bits timestamp in milliseconds since a custom epoch, 5 bits data center, 5 bits machine, 12 bits sequence."
+      - "Per-generator state: last timestamp used, current sequence, and its worker ID. In memory only; no database per ID."
+      - "Sequence resets to 0 each new millisecond. If 4,096 IDs are used in one millisecond, wait for the next one."
+      - "Coordination state: worker ID leases in etcd or ZooKeeper, with a TTL and renewal."
+      - "Alternative: UUID v7 with 48 bits time and 74 random bits, 128 bits total, no coordination."
+    checklist:
+      - { id: layout, text: "Gives a bit layout that sums correctly", weight: 2, mustHave: true }
+      - { id: state, text: "Lists generator state: last timestamp and sequence", weight: 2 }
+      - { id: overflow, text: "Handles sequence overflow within a millisecond", weight: 1 }
+      - { id: alternative, text: "Names UUID v7 or a ticket server as alternatives", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture across three data centers."
+    plainPrompt: "Show the machines in each town and how they get their badges."
+    timeBoxMin: 6
+    modelAnswer:
+      - "Each service host runs an ID generator library. No call to another machine for each ID."
+      - "At startup, the host leases a worker ID from a small etcd or ZooKeeper cluster (3 or 5 nodes spread over the data centers), and renews it every few seconds."
+      - "Data center bits are fixed in configuration, so IDs from different data centers cannot collide."
+      - "If the coordination service is unreachable, hosts keep issuing until the lease expires, then stop."
+      - "For strict order needs, a separate sequencer service with replicated state, accepting higher latency."
+    checklist:
+      - { id: library, text: "Generates IDs locally in each service", weight: 2 }
+      - { id: lease, text: "Leases worker IDs from a coordination service", weight: 2, mustHave: true }
+      - { id: dc-bits, text: "Uses data center bits to avoid cross-region coordination", weight: 1 }
+      - { id: lease-loss, text: "Explains behavior when leases cannot be renewed", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on clocks and worker IDs."
+    plainPrompt: "What if a clock jumps backwards or two machines get the same badge?"
+    timeBoxMin: 8
+    modelAnswer:
+      - "Clock rollback: keep the last timestamp. If the clock is behind by a few milliseconds, wait. If far behind, refuse and alert, and run NTP in slew mode so it adjusts gradually."
+      - "Duplicate worker IDs would produce duplicate IDs, so use leases, never hostnames modulo 1,024 (birthday collisions begin at a few dozen machines)."
+      - "After a restart, a machine must not reuse a worker ID until its old lease has expired, and should also wait out the clock gap since its last timestamp."
+      - "Ordering is k-sorted only: skew between machines of a few milliseconds reorders IDs within that window. Strictly ordered IDs need one sequencer."
+      - "Exposure: IDs reveal creation time and volume, which matters for some products."
+    checklist:
+      - { id: rollback, text: "Handles clock rollback by waiting or refusing", weight: 2, mustHave: true }
+      - { id: worker, text: "Prevents duplicate worker IDs with leases", weight: 2 }
+      - { id: ksorted, text: "States that order is only approximate across machines", weight: 2 }
+      - { id: restart, text: "Considers restarts and lease reuse", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What fails, and how does the design scale 10 times?"
+    plainPrompt: "What if a whole town goes dark, or demand grows tenfold?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "10 times the load is 1 million IDs per second: no change, since each machine can do about 4 million per second. Only the number of machines using it grows."
+      - "Coordination service down: existing hosts continue until their leases expire, so size lease TTLs for realistic outages, such as 10 to 30 seconds renewal and minutes of grace."
+      - "Data center loss: other data centers keep their own bits and are unaffected. Brought back, it needs fresh worker IDs."
+      - "Worker ID space exhaustion with 1,024 slots: widen the machine bits by taking from the sequence, or move to 128-bit IDs."
+      - "Monitor rollback events, lease renewals, sequence exhaustion waits and duplicate detection at write time. Revisit: UUID v7 to drop the coordination dependency."
+    checklist:
+      - { id: scale, text: "Shows 10 times load needs no redesign", weight: 1 }
+      - { id: coord-down, text: "Describes behavior when coordination is down", weight: 2, mustHave: true }
+      - { id: exhaustion, text: "Considers worker ID or sequence exhaustion", weight: 1 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }
+      - { id: honest, text: "Says what would be revisited", weight: 1 }

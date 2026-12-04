@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "regression-gates",
+  "title": "Eval regression gates",
+  "plainTitle": "The grade gate",
+  "summary": "CI runs the eval suite on every change and blocks the release if key or critical-slice metrics fall, followed by staged rollout.",
+  "prerequisites": [
+    "offline-evals",
+    "feature-flags-experiments"
+  ],
+  "interviewNotes": "Compare with baseline per slice with a tolerance for noise, block on must-pass cases, record scores per commit, run on prompt, model and retrieval changes, roll out gradually behind a flag. Cost and latency are gated too.",
+  "depth": {
+    "plain": "No change goes out if the scores drop. A good change goes first to a small share of citizens.",
+    "builder": "The pipeline runs the exam in CI, compares with the last release and fails the build on a drop in important slices. Passing changes ship to a small percentage behind a flag.",
+    "interview": "I gate on quality slices, safety, cost and latency, use paired comparisons or repeats to avoid noise, and pair the gate with staged rollout and a kill switch."
+  }
+}

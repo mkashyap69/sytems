@@ -1,0 +1,5 @@
+kind: term
+id: page-notes-shelf
+plain: "Page notes shelf"
+real: "KV cache"
+oneLiner: "the stored attention keys and values for tokens already processed, so each new token reuses them. It speeds up generation but takes GPU memory for every active request."

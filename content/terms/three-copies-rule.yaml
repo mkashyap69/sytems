@@ -1,0 +1,5 @@
+kind: term
+id: three-copies-rule
+plain: Three copies rule
+real: Replication factor N
+oneLiner: 'Replication factor N (usually 3): each key is stored on the next N distinct nodes on the ring, ideally in different racks or zones.'

@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "late-events-reconciliation",
+  "title": "Late events and batch reconciliation",
+  "plainTitle": "Letters that arrive after the page is closed",
+  "summary": "Some events arrive late. The stream waits a little, accepts small corrections for a while, and a later batch recount fixes whatever still slipped by.",
+  "prerequisites": [
+    "event-time-watermarks",
+    "lambda-kappa"
+  ],
+  "interviewNotes": "Choices when an event arrives after the watermark: drop it, send it to a side output for later, or keep window state for an allowed-lateness period and emit updated results (upserts or retractions). A long watermark raises completeness and latency; a short one is fast but undercounts. Mobile clients can be hours late. Reconciliation: store immutable raw events, recompute closed windows with a batch job, and overwrite the stream's provisional numbers; compare the two and alert if drift exceeds a threshold (for example 0.1 percent). Show consumers a provisional versus final status. Late data skews counts if windows are cut by arrival time instead of event time.",
+  "depth": {
+    "plain": "A letter is stamped Monday but arrives Wednesday. If you count by arrival, Wednesday looks busy and Monday looks quiet. Count by the stamp, wait a bit, and recount the old pages at night.",
+    "builder": "Count by when the click happened, not when you heard about it. Wait a few minutes before closing each minute, and allow late clicks to correct the number for an hour or so. Very late clicks go in a side pile. At night, a batch job recounts yesterday from the raw log, and its answer replaces the live one.",
+    "interview": "I aggregate by event time with a watermark of a few minutes, allow lateness of about an hour with upserted corrections, and route anything later to a side output. The stream's numbers are provisional. A nightly batch job recomputes closed windows from the immutable raw log and overwrites them, and I alert when stream and batch differ by more than about 0.1 percent. The trade-off is latency versus completeness: a longer watermark means fewer corrections and slower first answers."
+  }
+}

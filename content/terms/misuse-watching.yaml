@@ -1,0 +1,5 @@
+kind: term
+id: misuse-watching
+plain: "Misuse watching"
+real: "Abuse monitoring"
+oneLiner: "track per-account patterns such as volume, off-topic use and repeated attack attempts, then rate limit, challenge or block."

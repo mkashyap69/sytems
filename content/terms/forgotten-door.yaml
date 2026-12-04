@@ -1,0 +1,5 @@
+kind: term
+id: forgotten-door
+plain: "A door left unlocked or open by factory setting"
+real: "Security misconfiguration"
+oneLiner: "Public buckets, default passwords, debug modes and open ports left in place."

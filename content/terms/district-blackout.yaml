@@ -1,0 +1,5 @@
+kind: term
+id: district-blackout
+plain: A district blackout
+real: Region outage
+oneLiner: A whole region becoming unavailable at once, through power, network or provider failure.

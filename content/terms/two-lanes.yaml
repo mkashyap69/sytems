@@ -1,0 +1,5 @@
+kind: term
+id: two-lanes
+plain: "Two lanes"
+real: "Lambda architecture"
+oneLiner: "A slow accurate batch layer and a fast approximate speed layer side by side. Costs two code paths that must agree."

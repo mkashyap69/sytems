@@ -1,0 +1,5 @@
+kind: term
+id: who-told-me-diary
+plain: Who told me diary
+real: Vector clock
+oneLiner: 'A vector clock: one counter per node. Comparing two vectors shows whether one event happened before the other, or whether they were concurrent.'

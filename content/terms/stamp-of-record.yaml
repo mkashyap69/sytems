@@ -1,0 +1,5 @@
+kind: term
+id: stamp-of-record
+plain: Stamp of record
+real: Commit (Raft commit index)
+oneLiner: 'Commit: a log entry is committed once stored on a majority of nodes. The commit index advances, and committed entries are never lost or changed.'

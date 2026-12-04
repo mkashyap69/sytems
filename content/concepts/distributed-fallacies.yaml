@@ -1,0 +1,13 @@
+kind: concept
+id: distributed-fallacies
+title: The fallacies of distributed computing
+plainTitle: Eight comfortable beliefs that are false
+summary: Assuming the network is reliable, quick, secure, fixed and uniform causes bugs that appear only on bad days.
+prerequisites:
+- request-response
+- latency
+interviewNotes: 'The classic list: reliable network, zero latency, infinite bandwidth, secure network, fixed topology, one administrator, zero transport cost, homogeneous network. In practice: deadlines on every call, idempotent retries with jittered backoff, latency budgets (0.5 ms in a data center, 100 ms or more across oceans), and TLS everywhere.'
+depth:
+  plain: Between towns the road is shared, slow some days and sometimes cut. Never plan as if it were a hallway inside one shop.
+  builder: Each remote call can fail, be slow, arrive twice or arrive out of order. So set timeouts, make retries safe, budget latency, encrypt traffic and expect the topology to change.
+  interview: 'The classic list: reliable network, zero latency, infinite bandwidth, secure network, fixed topology, one administrator, zero transport cost, homogeneous network. In practice: deadlines on every call, idempotent retries with jittered backoff, latency budgets (0.5 ms in a data center, 100 ms or more across oceans), and TLS everywhere.'

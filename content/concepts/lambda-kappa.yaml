@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "lambda-kappa",
+  "title": "Lambda and Kappa architectures",
+  "plainTitle": "Two lanes or one lane",
+  "summary": "Lambda runs a slow accurate batch lane and a fast approximate stream lane side by side. Kappa uses one stream lane and replays history when it needs a recount.",
+  "prerequisites": [
+    "batch-vs-stream",
+    "event-streams"
+  ],
+  "interviewNotes": "Lambda: a batch layer recomputes accurate views from the full master data on a schedule, a speed layer gives low-latency approximate results, and a serving layer merges them. Cost: two code paths that must agree, double operations. Kappa: a single stream-processing path over a replayable, long-retention log; to recompute, run the new job version from the start of the log in parallel, then switch. Needs long retention or tiered storage and a stream engine that handles state. Practical hybrid: a stream job for fresh numbers plus a periodic batch reconciliation from raw files. Unified engines (Flink, Spark Structured Streaming) let one codebase run both ways.",
+  "depth": {
+    "plain": "Lambda is two lanes. A slow lane counts everything carefully overnight. A fast lane gives a quick rough count now. Kappa is one lane, and when the rules change you rewind the chronicle and count again.",
+    "builder": "In the two-lane design, the fast lane shows today's numbers within seconds, and the slow lane later replaces them with exact ones. The pain is that you write the counting logic twice and they can disagree. In the one-lane design you write it once, and fix mistakes by replaying the stored events through a new version of the job.",
+    "interview": "I treat Lambda and Kappa as a spectrum. Pure Lambda doubles code and operations, so I avoid it unless batch is genuinely different. I prefer a Kappa-style single stream job over a replayable log, with raw events also landed in object storage, and a batch reconciliation job that recomputes closed periods and overwrites the stream's provisional numbers. That gives freshness in seconds and exactness for billing, and one set of business logic where the engine supports both modes."
+  }
+}

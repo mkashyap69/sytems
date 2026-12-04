@@ -1,0 +1,5 @@
+kind: term
+id: loud-neighbor
+plain: Loud neighbor
+real: Noisy neighbor
+oneLiner: 'A noisy neighbor: one tenant using a disproportionate share of CPU, connections, IOPS or queue throughput and degrading everyone else.'

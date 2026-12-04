@@ -1,0 +1,5 @@
+kind: term
+id: box-labels
+plain: "Labelling each box by how bad a leak would be"
+real: "Data classification"
+oneLiner: "Tiers such as public, internal, confidential and restricted, each with handling rules."

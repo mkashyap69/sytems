@@ -1,0 +1,5 @@
+kind: term
+id: minute-slot
+plain: "Minute slot"
+real: "Pre-aggregated time bucket"
+oneLiner: "One row per ad per minute, upserted by the stream job and served from a real-time OLAP store."

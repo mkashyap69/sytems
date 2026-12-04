@@ -1,0 +1,12 @@
+kind: concept
+id: partial-failure
+title: Partial failure
+plainTitle: Some of the town is dark
+summary: In a distributed system some parts fail while others work, and a caller often cannot tell which.
+prerequisites:
+- distributed-fallacies
+interviewNotes: Partial failure is the defining difficulty of distributed systems. Handle it with timeouts, idempotency keys, retries with backoff and jitter, circuit breakers, bulkheads and graceful degradation, and treat a timeout as unknown, never as failure.
+depth:
+  plain: On one machine, it works or it is off. Across towns, one branch can be dark while the rest carry on, and you may not know which.
+  builder: 'A request with no reply has an unknown outcome: it may have run, not run, or run with a lost reply. Design every call to be safe to repeat and to degrade when a dependency is missing.'
+  interview: Partial failure is the defining difficulty of distributed systems. Handle it with timeouts, idempotency keys, retries with backoff and jitter, circuit breakers, bulkheads and graceful degradation, and treat a timeout as unknown, never as failure.

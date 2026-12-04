@@ -1,0 +1,5 @@
+kind: term
+id: orders-errors-wait
+plain: Orders, errors, wait
+real: RED method
+oneLiner: For a service, watch Rate of requests, Errors, and Duration.

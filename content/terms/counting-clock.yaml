@@ -1,0 +1,5 @@
+kind: term
+id: counting-clock
+plain: Counting clock
+real: Lamport clock
+oneLiner: 'A Lamport clock: a single counter, incremented on each event, sent with messages, and set to max(own, received) + 1 on receipt. If A happened before B, then clock(A) < clock(B), but not the reverse.'

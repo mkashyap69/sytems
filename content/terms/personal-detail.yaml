@@ -1,0 +1,5 @@
+kind: term
+id: personal-detail
+plain: "A fact that points at a real person"
+real: "PII"
+oneLiner: "Data that identifies a person alone or combined, such as name, email, address, IP and ids."

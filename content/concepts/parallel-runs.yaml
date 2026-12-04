@@ -1,0 +1,13 @@
+kind: concept
+id: parallel-runs
+title: Parallel runs and shadow traffic
+plainTitle: Two cooks cook the same order; only one is served
+summary: Run the new system on the same inputs as the old one and compare answers, before anyone depends on the new one. Users only ever see the old answer until the results match.
+prerequisites:
+- strangler-fig
+- idempotency-keys
+interviewNotes: 'Parallel run (dark launch of a replacement): send each request to old and new, serve the old response, compare results offline or inline (diff reports), and investigate differences. Variants: shadow traffic (mirrored copy of production requests to the new system, response discarded); scientist-style experiments (GitHub Scientist); read-only comparisons for queries; replayed event logs for batch jobs. Cautions: the shadow must not cause side effects (no real payments, emails, or writes to shared stores; stub or isolate); it doubles load on shared dependencies; compare with tolerance for timestamps, ordering and floating point; sample if volume is high. Exit criteria: mismatch rate under a threshold (for example under 0.1 percent explained) for a window, then shift real traffic gradually.'
+depth:
+  plain: Before trusting a new cook, give him the same orders as the old cook, in a side kitchen. Compare the plates. The guest only gets the old cook's plate. When the plates match for a week, let the new cook serve.
+  builder: Copy each live request to the new system as well. The old system still answers the customer. Log both answers and compare. Differences show bugs in the new code, or hidden rules in the old. The new system must not charge cards or send emails while shadowing. When the mismatch rate is tiny, send a small share of real traffic, then more.
+  interview: 'For a risky extraction I run old and new in parallel: mirror production requests to the new service, return only the old response, and diff the two asynchronously, normalizing timestamps and ordering. The shadow path must be side-effect free, with payment and email calls stubbed or sandboxed and writes going to its own store. I track the mismatch rate and require it near zero, with the remaining differences understood, for a defined period, then ramp real traffic from 1 percent upward with the old path as rollback. Costs: extra load on shared dependencies and effort to build the comparison, justified for money paths and pricing logic.'

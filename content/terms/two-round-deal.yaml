@@ -1,0 +1,5 @@
+kind: term
+id: two-round-deal
+plain: Two round deal
+real: Two-phase commit (2PC)
+oneLiner: 'Two-phase commit (2PC): a prepare phase where every participant votes and durably promises, then a commit or abort phase. It gives atomicity across systems, at the cost of locks held across round trips.'

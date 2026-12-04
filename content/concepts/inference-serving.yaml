@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "inference-serving",
+  "title": "Inference serving",
+  "plainTitle": "The Oracle's desk: GPUs, batching and notes",
+  "summary": "GPUs serve LLMs efficiently only when requests are batched. Continuous batching refills slots at every step, and the KV cache trades GPU memory for speed.",
+  "prerequisites": [
+    "llm-latency-cost",
+    "autoscaling",
+    "throughput"
+  ],
+  "interviewNotes": "Decode is memory-bandwidth bound, so one request underuses a GPU. Batching raises throughput at some per-request latency cost. Continuous batching adds and removes requests at every token step. KV cache stores attention keys and values for processed tokens and takes GPU memory per active request, which caps concurrency. Scale on queue depth and GPU use, and remember GPU capacity is slow and costly to add.",
+  "depth": {
+    "plain": "The Oracle works at one costly desk. Grouping several questions into one trip keeps the desk busy. Notes about papers already read save rereading.",
+    "builder": "A GPU does thousands of sums at once, so answering one request at a time wastes it. Servers batch requests, and continuous batching lets new ones join as others finish, so a long answer does not block short ones. The KV cache avoids recomputing earlier tokens but uses memory for each active request, so memory often limits how many requests run together.",
+    "interview": "I use an inference engine with continuous batching and paged KV cache, and size concurrency from GPU memory after weights. I route with a dispatcher that balances replicas and keeps shared prefixes together, autoscale on queue depth and time to first token rather than CPU, and consider quantization or a smaller model. I track TTFT, tokens per second per GPU, utilization and queue time."
+  }
+}

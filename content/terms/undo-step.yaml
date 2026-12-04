@@ -1,0 +1,5 @@
+kind: term
+id: undo-step
+plain: Undo step
+real: Compensating action
+oneLiner: 'A compensating action: a new operation that semantically reverses an earlier one, such as a refund or a cancellation. It must be idempotent and retryable, and it may not be a perfect reversal.'

@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "llm-caching",
+  "title": "LLM caching",
+  "plainTitle": "Remembered answers and remembered prefaces",
+  "summary": "Exact caches, semantic caches and prefix caching cut cost and latency. Loose similarity thresholds, shared scope and stale entries are the main risks.",
+  "prerequisites": [
+    "cache-patterns",
+    "cache-invalidation",
+    "embeddings"
+  ],
+  "interviewNotes": "Exact-match response cache keyed on model, prompt and parameters. Semantic cache: embed query, reuse answer if similarity above threshold; tune on near-miss pairs. Prefix caching: stable instructions and shared documents first. Key by tenant and permissions, set TTL, purge on source change, monitor hit rate and sampled quality.",
+  "depth": {
+    "plain": "Repeat questions get the saved answer. Similar questions may too, if the match is close enough. Fixed instructions should come first, so the Oracle remembers it read them.",
+    "builder": "An exact cache is safe but only hits on identical requests. A semantic cache raises hits but a loose threshold returns wrong answers for near-miss questions. Provider prefix caching discounts repeated prompt starts, so volatile text such as dates and names goes last. Include the tenant in keys so private answers never leak.",
+    "interview": "I layer them: exact cache for deterministic, public queries; semantic cache only for FAQ-like traffic with a threshold tuned on labeled near-misses; prefix caching everywhere by ordering prompts stable-first. Keys include tenant and permission scope, TTLs follow data volatility, and I purge when source documents change. I report hit rate, saved tokens and hit-quality samples."
+  }
+}

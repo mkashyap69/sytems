@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "data-skew",
+  "title": "Data skew",
+  "plainTitle": "One pile is far bigger than the rest",
+  "summary": "Skew means a few keys hold most of the rows, so one worker gets a giant pile and the whole job waits for it.",
+  "prerequisites": [
+    "mapreduce-shuffle",
+    "hot-partitions"
+  ],
+  "interviewNotes": "Cause: uneven key distribution (a celebrity customer, null or 'unknown' keys, a default country). The job finishes when the slowest task finishes, so one straggler dominates. Detect: max task time far above the median, one task spilling to disk or running out of memory. Fixes: salting (add a random suffix 0..N-1 to hot keys, aggregate in two steps), combiners and pre-aggregation, broadcast join (send the small table to every worker so the big table is not shuffled), handle hot keys separately, filter null keys, adaptive query execution that splits skewed partitions. Costs: extra stages, and salted joins replicate the small side N times.",
+  "depth": {
+    "plain": "Every street's letters go to one clerk, but one street is the mayor's. That clerk drowns while 99 clerks go home early. The truck cannot leave until the last clerk is done.",
+    "builder": "Hashing sends the same key to the same worker. That is a problem when one key is huge. Salting fixes it: add a random number from 0 to 9 to the hot key, so it spreads over ten workers, then add the ten partial results together. Another cure, for joins, is to send the small table to everyone so the big one never moves.",
+    "interview": "I spot skew from task-time distributions: one task at 40 minutes while the median is 2 means skew, not too little hardware. Remedies in order: filter junk keys such as nulls, pre-aggregate with combiners, broadcast the small side of a join, and salt hot keys with a two-stage aggregation. I use adaptive execution where the engine supports it. Adding machines does not help, because the hot key still lands on one task. The cost of salting is an extra stage and, for joins, replicating the small side N times."
+  }
+}

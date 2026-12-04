@@ -1,0 +1,5 @@
+kind: term
+id: smallest-of-five-boards
+plain: "Smallest-of-five boards"
+real: "Count-min sketch"
+oneLiner: "A small grid of counters. Each item adds one per row, and the estimate is the smallest. It never undercounts."

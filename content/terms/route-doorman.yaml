@@ -1,0 +1,5 @@
+kind: term
+id: route-doorman
+plain: Route doorman
+real: Routing facade
+oneLiner: 'The facade in a strangler migration: a reverse proxy or gateway that routes each path to the old or new system and makes rollback a routing change.'

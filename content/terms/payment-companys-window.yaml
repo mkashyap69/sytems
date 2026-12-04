@@ -1,0 +1,5 @@
+kind: term
+id: payment-companys-window
+plain: "The payment company's own window for typing the card"
+real: "Hosted fields"
+oneLiner: "The card goes from the browser straight to the processor, so servers see only a token."

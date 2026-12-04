@@ -1,0 +1,5 @@
+kind: term
+id: set-aside-tag
+plain: Set-aside tag
+real: Inventory reservation
+oneLiner: 'An inventory reservation: an atomic conditional decrement or an expiring hold that removes stock from availability until it is committed as a sale or released.'

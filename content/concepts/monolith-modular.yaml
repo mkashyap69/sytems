@@ -1,0 +1,13 @@
+kind: concept
+id: monolith-modular
+title: Monoliths and modular monoliths
+plainTitle: One big department store
+summary: A monolith is one program, deployed as one unit. A modular monolith keeps that single deployment but splits the code into walled-off modules, so it stays easy to change.
+prerequisites:
+- scaling-journey
+- stateless-servers
+interviewNotes: 'Monolith: one codebase, one deploy, one database, in-process calls and real transactions. Strengths: simple to build, test, debug and run; no network between parts. Weaknesses: every change ships together, one bad module can take everything down, large teams collide, and you scale the whole thing even if only one part is hot. Modular monolith: strict module boundaries (own code, own tables, calls only through a public interface), enforced by tooling. Default recommendation for a young product or a team under about 20 to 30 engineers. Split later along the module seams.'
+depth:
+  plain: A department store sells everything under one roof. One manager, one till, one set of keys. It is easy to run when it is small. When it has 200 staff, any change to the shoe floor can close the whole store.
+  builder: A monolith is one codebase that builds into one deployable and usually talks to one database. Parts call each other as plain function calls, which are fast and can share a database transaction. A modular monolith keeps that, but each module owns its code and its tables, and other modules may only call its public interface. You get clear seams without a network between them.
+  interview: 'I start with a modular monolith. In-process calls take nanoseconds, not milliseconds, I get ACID transactions across modules, and one deploy is easy to reason about. I enforce boundaries in the build: no cross-module imports except through an interface, and each module owns its tables, with no joins across them. The signals to split are organizational and operational: teams blocked on each other''s release train, one component needing very different scaling or runtime, or a blast-radius problem. Because modules already have narrow interfaces, extracting one into a service later is mostly mechanical.'

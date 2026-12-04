@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "rag-citations-freshness",
+  "title": "Citations, abstention and freshness",
+  "plainTitle": "Footnotes, honest shrugs and shelf upkeep",
+  "summary": "RAG answers cite the passages used, abstain when retrieval is weak, and rely on an index kept fresh and monitored.",
+  "prerequisites": [
+    "chunking-retrieval",
+    "cache-invalidation"
+  ],
+  "interviewNotes": "Citations: chunk ids in the prompt, verify ids exist and support claims. Abstain on low retrieval confidence and offer a human. Freshness: event-driven incremental updates by source id, nightly reconciliation, alerts on index lag and failed ingests, updated-at in metadata and in citations, TTL for time-sensitive content. Purge caches for changed sources.",
+  "depth": {
+    "plain": "Answers point to their pages. If the library has nothing, the Oracle says so. When a book changes, the shelf is updated.",
+    "builder": "The prompt gives each passage an id and asks the model to cite ids. The app checks them. If the best passage scores below a threshold, the bot says it could not find an answer. Edits trigger a re-ingest that adds new chunks and removes old ones.",
+    "interview": "I treat freshness as a monitored metric: lag from document change to searchable, last successful sync per source, and failure counts. I show updated dates in citations, abstain below a tuned retrieval threshold, and verify citations programmatically."
+  }
+}

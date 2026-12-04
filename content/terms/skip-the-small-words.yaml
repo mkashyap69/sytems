@@ -1,0 +1,5 @@
+kind: term
+id: skip-the-small-words
+plain: "Skip the small words"
+real: "Stop-word removal"
+oneLiner: "Leaving out very common words. It saves index space but breaks phrase searches."

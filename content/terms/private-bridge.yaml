@@ -1,0 +1,5 @@
+kind: term
+id: private-bridge
+plain: "A road that never crosses the open street"
+real: "Private connectivity"
+oneLiner: "VPC endpoints, PrivateLink, VPN or dedicated links that keep traffic off the public internet."

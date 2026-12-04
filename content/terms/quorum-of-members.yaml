@@ -1,0 +1,5 @@
+kind: term
+id: quorum-of-members
+plain: Quorum of members
+real: Quorum
+oneLiner: 'A quorum: a group large enough that any two quorums overlap. A majority is (N / 2) + 1 nodes, so a cluster of N = 2f + 1 tolerates f failures.'

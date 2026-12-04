@@ -1,0 +1,5 @@
+kind: term
+id: repeat-safe-tool
+plain: "Repeat safe tool"
+real: "Idempotent tool"
+oneLiner: "calling it again with the same idempotency key has no extra effect. Essential because agents and runtimes retry."

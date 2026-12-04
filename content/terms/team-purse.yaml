@@ -1,0 +1,5 @@
+kind: term
+id: team-purse
+plain: "Team purse"
+real: "Budget cap"
+oneLiner: "a monthly or daily spend and token limit per team or key, with warnings before the cap and a defined behavior at it."

@@ -1,0 +1,5 @@
+kind: term
+id: notes-in-order
+plain: Notes in order
+real: Monotonic writes and writes-follow-reads
+oneLiner: 'Monotonic writes: a client''s writes apply in order. Writes-follow-reads: a write made after reading a value is ordered after the write that produced it.'

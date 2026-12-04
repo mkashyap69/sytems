@@ -1,0 +1,5 @@
+kind: term
+id: fig-method
+plain: Fig method
+real: Strangler fig pattern
+oneLiner: 'The strangler fig pattern: put a routing facade in front of the monolith, extract one capability at a time into a new service, shift that route''s traffic, and repeat until the monolith is empty.'

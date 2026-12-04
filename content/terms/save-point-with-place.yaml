@@ -1,0 +1,5 @@
+kind: term
+id: save-point-with-place
+plain: "Save point with place"
+real: "Checkpoint"
+oneLiner: "Operator state saved together with the source position, so recovery rewinds both and nothing is double counted."

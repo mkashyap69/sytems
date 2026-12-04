@@ -1,0 +1,13 @@
+kind: concept
+id: infrastructure-as-code
+title: Infrastructure as code
+plainTitle: The city's blueprints, kept in a binder
+summary: Describe servers, networks and settings in files, keep them in version control, and let a tool build them. You can recreate or review any environment from the blueprint.
+prerequisites:
+- cloud
+- deploy
+interviewNotes: 'Declarative definitions (Terraform/OpenTofu, Pulumi, CloudFormation, Kubernetes manifests, Helm) stored in git, reviewed in pull requests, applied by pipelines. Benefits: reproducible environments (staging matches production), audit trail, peer review, fast disaster recovery, no click-ops drift. Mechanics: a plan step shows the diff before apply; state file tracks real resources (store remotely with locking, protect it); modules for reuse. Pitfalls: drift when people change things by hand (detect and reconcile), secrets in code or state, huge blast radius from one apply (split state by environment and domain), and slow feedback. GitOps: the cluster pulls its desired state from git (Argo CD, Flux).'
+depth:
+  plain: A city keeps blueprints in a binder. Anyone can read them, change them with a review, and rebuild the building from scratch. Nobody fixes a wall in the night without telling the binder.
+  builder: 'Instead of clicking in a cloud console, you write files that say: two servers, one database, this network. A tool compares the files with what exists and shows a plan, such as add 1, change 2. You review the plan, then apply it. The files live in git, so every change has an author and a history, and you can build an identical test environment.'
+  interview: I define infrastructure declaratively (Terraform or Pulumi, plus Kubernetes manifests) in git, with changes going through pull request review and a plan step in CI before an automated apply. Remote state with locking, split per environment and domain to limit blast radius, prevents one mistake from touching everything. I detect drift with scheduled plans and forbid manual console changes in production. Secrets stay out of code and state, using a secrets manager. For clusters I prefer GitOps, where an agent such as Argo CD pulls the desired state from git, giving audit and easy rollback by reverting a commit.

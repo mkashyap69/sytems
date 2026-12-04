@@ -1,0 +1,5 @@
+kind: term
+id: thinking-engine
+plain: "Thinking engine"
+real: "GPU"
+oneLiner: "a processor built for massive parallel math. LLM inference needs GPUs with a lot of fast memory to hold the weights, and they are scarce and costly."

@@ -1,0 +1,5 @@
+kind: term
+id: one-lane
+plain: "One lane"
+real: "Kappa architecture"
+oneLiner: "A single stream path over a replayable log. To recompute, run the new job from the start of the log, then switch."

@@ -1,0 +1,5 @@
+kind: term
+id: loose-notes
+plain: "Loose notes"
+real: "CSV and JSON"
+oneLiner: "Row-oriented text files with no enforced types and no column skipping. Easy to read, bulky, and every query parses every byte."

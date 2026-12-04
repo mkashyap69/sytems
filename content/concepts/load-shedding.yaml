@@ -1,0 +1,14 @@
+kind: concept
+id: load-shedding
+title: Load shedding and backpressure
+plainTitle: Turn visitors away so the shop keeps working
+summary: When demand is more than you can serve, refuse some of it on purpose, early and cheaply, so the rest still gets quick, good service. The alternative is to slow down for everyone until you fall over.
+prerequisites:
+- backpressure-lag
+- rate-limit-placement
+- cascading-failures
+interviewNotes: 'An overloaded server that accepts everything sees queues grow, latency spike past client timeouts, and goodput collapse (it does work for requests nobody is waiting for). Load shedding rejects excess early (HTTP 503 with Retry-After, or 429), preferring cheap rejection at the edge. Prioritize: shed low-priority and non-critical traffic first (batch before interactive, anonymous before paying), use admission control based on in-flight requests, queue delay or CPU rather than a fixed rate, adaptive concurrency limits (AIMD), and drop requests whose deadline already passed. Backpressure signals upstream to slow down (bounded queues, flow control, 429 with hints) instead of buffering without limit. Result: bounded latency for admitted work, higher goodput.'
+depth:
+  plain: When the shop is full, a doorman turns some visitors away politely. Guests inside get served fast. Without the doorman, everyone waits an hour, the cooks panic, and even the guests who were first leave hungry.
+  builder: A server has a capacity, say 1,000 requests a second. At 1,500, a queue builds, replies become slow, and clients give up while the server is still working on their requests. That wasted work makes things worse. Shedding rejects the extra 500 right away with a 503, so the 1,000 it accepts are answered quickly. Rank traffic so less important requests are shed first.
+  interview: 'Overload without shedding turns into goodput collapse: queues grow, latency exceeds client timeouts, and the server burns CPU on responses nobody reads. I shed early and cheaply, at the edge or at the start of the request, with a fast 503 and Retry-After. The trigger is concurrency or queue delay rather than a fixed rate, ideally an adaptive concurrency limit, and priority decides who goes first: background and batch before interactive, and checkout last. Bounded queues and 429 or 503 signals give backpressure to callers, and requests whose deadline has already passed are dropped. The trade-off is knowingly failing some users to protect everyone else.'

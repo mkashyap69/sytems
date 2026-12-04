@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "online-evals",
+  "title": "Online evaluation and A/B tests",
+  "plainTitle": "Watching the live town",
+  "summary": "Production metrics, feedback and A/B tests with guardrail metrics reveal what offline sets miss.",
+  "prerequisites": [
+    "offline-evals",
+    "feature-flags-experiments"
+  ],
+  "interviewNotes": "Resolution and escalation rate, thumbs, rephrase rate, latency, cost per conversation, sampled human review. A/B: random assignment, primary metric chosen in advance, guardrail metrics for quality, safety and cost, enough traffic and duration. Failures feed the golden set.",
+  "depth": {
+    "plain": "Quiet signals from real use tell us how the bot is doing. Half the citizens can try a new version to compare.",
+    "builder": "Track outcomes by topic and segment, compare versions on a split of users, and look at quality and cost together. Roll out in steps with a kill switch.",
+    "interview": "I choose the primary metric before the test, add guardrails for quality, safety and cost, size the test for the effect I care about, and loop failures back into the offline set."
+  }
+}

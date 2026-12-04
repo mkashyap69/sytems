@@ -1,0 +1,5 @@
+kind: term
+id: dock-address
+plain: Dock address
+real: Kubernetes Service and Ingress
+oneLiner: 'A Kubernetes Service: a stable virtual IP and DNS name that load balances across the healthy pods behind it. An Ingress routes outside HTTP traffic to Services.'

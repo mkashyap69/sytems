@@ -1,0 +1,5 @@
+kind: term
+id: first-word-wait
+plain: "First word wait"
+real: "Time to first token (TTFT)"
+oneLiner: "the delay from sending a request until the first output token. It grows with the length of the input."

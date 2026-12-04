@@ -1,0 +1,5 @@
+kind: term
+id: nearby-homes-search
+plain: "Nearby homes search"
+real: "Semantic search (k-nearest-neighbor)"
+oneLiner: "embed the query, then return the k stored vectors with the highest similarity."

@@ -1,0 +1,5 @@
+kind: term
+id: roll-up-drill-down
+plain: "Roll up and drill down"
+real: "Roll-up and drill-down"
+oneLiner: "Roll-up aggregates to a coarser level, such as day to month. Drill-down moves to a finer level, such as region to store."

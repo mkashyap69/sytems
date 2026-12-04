@@ -1,0 +1,5 @@
+kind: term
+id: desk-memory
+plain: "Desk memory"
+real: "Short-term memory"
+oneLiner: "the current context window. It is fast and exact, but limited in size and gone when the call or session ends."

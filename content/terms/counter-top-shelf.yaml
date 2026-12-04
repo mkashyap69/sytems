@@ -1,0 +1,5 @@
+kind: term
+id: counter-top-shelf
+plain: Counter top shelf
+real: Local (near) cache
+oneLiner: 'A local (in-process) cache, or near cache: a small, short-lived cache in each app server for hot keys. It removes load from a single hot cache node, at the cost of some staleness.'

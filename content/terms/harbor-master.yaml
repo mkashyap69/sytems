@@ -1,0 +1,5 @@
+kind: term
+id: harbor-master
+plain: Harbor master
+real: Kubernetes
+oneLiner: 'Kubernetes: a declarative orchestrator that schedules containers onto machines, replaces failed ones and keeps the desired number running.'

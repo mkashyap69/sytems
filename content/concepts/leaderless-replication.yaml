@@ -1,0 +1,13 @@
+kind: concept
+id: leaderless-replication
+title: Leaderless replication
+plainTitle: No head librarian
+summary: Any replica accepts writes; quorums, hints and read repair keep copies converging.
+prerequisites:
+- quorums
+- multi-leader-replication
+interviewNotes: Dynamo, Cassandra, Riak. N = 3, W = 2, R = 2. Hint windows are limited (about 3 hours in Cassandra), so scheduled anti-entropy repair is needed.
+depth:
+  plain: Any branch holding the page can take a write. Write to W copies, read from R, and they overlap.
+  builder: Sloppy quorums and hinted handoff keep writes flowing during failures, at the cost of the overlap guarantee. Read repair fixes copies noticed by reads.
+  interview: Dynamo, Cassandra, Riak. N = 3, W = 2, R = 2. Hint windows are limited (about 3 hours in Cassandra), so scheduled anti-entropy repair is needed.

@@ -1,0 +1,5 @@
+kind: term
+id: term-of-office-number
+plain: Term of office number
+real: Fencing token
+oneLiner: 'A fencing token: a monotonically increasing number issued with each lock or leadership grant. The resource rejects any request carrying a lower number than one it has already seen.'

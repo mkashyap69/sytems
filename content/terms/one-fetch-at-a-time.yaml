@@ -1,0 +1,5 @@
+kind: term
+id: one-fetch-at-a-time
+plain: One fetch at a time
+real: Request coalescing (single-flight)
+oneLiner: 'Request coalescing or single-flight: on a miss, one caller loads from the database and the others wait for its result. It prevents a cache stampede.'

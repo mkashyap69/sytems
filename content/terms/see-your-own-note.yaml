@@ -1,0 +1,5 @@
+kind: term
+id: see-your-own-note
+plain: See your own note
+real: Read-your-writes
+oneLiner: 'Read-your-writes: after a client writes, its later reads show that write. One of the session guarantees.'

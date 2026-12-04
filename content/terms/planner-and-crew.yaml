@@ -1,0 +1,5 @@
+kind: term
+id: planner-and-crew
+plain: "Planner and crew"
+real: "Multi-agent (planner and workers, or orchestrator and sub-agents)"
+oneLiner: "one agent decomposes the task, and sub-agents run in their own context, returning summaries."

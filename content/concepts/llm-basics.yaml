@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "llm-basics",
+  "title": "Large language models",
+  "plainTitle": "The Oracle that guesses the next word piece",
+  "summary": "An LLM is a neural network trained to predict the next token. Training builds it once, inference answers each request, and it can state falsehoods fluently.",
+  "prerequisites": [
+    "latency"
+  ],
+  "interviewNotes": "LLM: neural network trained on large text corpora to predict the next token. Training is a one-time, costly job that sets the weights; inference is the per-request cost. Stateless between calls. Hallucination: fluent output not grounded in fact, mitigated by grounding in retrieved documents, validation and abstention.",
+  "depth": {
+    "plain": "The Oracle read a huge pile of books and learned which word pieces tend to follow which. It writes one piece at a time. It sounds sure even when it is wrong.",
+    "builder": "An LLM predicts the next token from the tokens so far, then repeats. Training sets its weights over weeks on large GPU clusters, and inference uses them on every request. The model keeps no memory between calls, so the app sends the context each time. Because it optimizes for plausible text, it can hallucinate, especially for facts it did not see.",
+    "interview": "I treat the model as a stateless, probabilistic function. Training cost is paid by the vendor or once by us, and inference cost is per request in production. Its output is plausible, not verified, so for factual tasks I ground it in retrieved documents, ask for citations, validate structure, and let it abstain. I never rely on its memory for facts that change."
+  }
+}

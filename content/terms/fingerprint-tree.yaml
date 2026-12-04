@@ -1,0 +1,5 @@
+kind: term
+id: fingerprint-tree
+plain: Fingerprint tree
+real: Merkle tree
+oneLiner: 'A Merkle tree: leaves hold hashes of data ranges, and parents hash their children. Two replicas compare roots, and descend only into subtrees whose hashes differ, so only differing ranges are copied. This is anti-entropy repair.'

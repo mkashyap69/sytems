@@ -1,0 +1,5 @@
+kind: term
+id: sort-after-unloading
+plain: "Sort after unloading"
+real: "ELT"
+oneLiner: "Load raw data into the warehouse or lake first, then transform it there with SQL."

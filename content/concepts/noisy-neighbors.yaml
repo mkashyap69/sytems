@@ -1,0 +1,14 @@
+kind: concept
+id: noisy-neighbors
+title: Noisy neighbors and per-tenant limits
+plainTitle: One loud guest in the shared kitchen
+summary: In shared systems, one tenant's heavy use can slow everyone else. Per-tenant limits, fair queues and separate pools keep one customer from hogging the shared resources.
+prerequisites:
+- multi-tenancy
+- bulkheads
+- rate-limit-placement
+interviewNotes: 'Noisy neighbor: a tenant consuming a disproportionate share of CPU, database connections, IOPS, queue throughput or cache, degrading others. Controls: per-tenant rate limits and quotas (requests, concurrent requests, storage, jobs), fair queuing or weighted fair scheduling in shared queues (per-tenant sub-queues, round robin), bulkheads (separate pools or workers for large or premium tenants), resource limits per workload (cgroups, query timeouts and statement cost limits), per-tenant metrics and alerts (to find the neighbor and bill), and moving heavy tenants to dedicated capacity (silo). Pitfalls: limits by global rate only (hot tenant still wins), shared connection pools, unbounded batch jobs, big-bang imports. Communicate limits clearly (429 with Retry-After) and offer higher tiers.'
+depth:
+  plain: 'In a shared kitchen, one loud guest orders a hundred pizzas, and everyone else waits. Fix it with a fair rule: each guest gets a share of the ovens, and a big party gets its own oven.'
+  builder: In a shared system, a tenant that runs a huge report or floods the API can use most of the database or the workers. Others slow down for no fault of their own. Give each tenant a limit, such as 100 requests a second. Give each its own slot in the job queue, and serve slots in turn. Move heavy tenants to their own machines.
+  interview: 'I assume some tenant will misbehave, and design isolation in layers: per-tenant rate limits and quotas at the gateway, per-tenant sub-queues with round-robin or weighted fair scheduling in shared queues so one tenant''s backlog cannot starve others, query timeouts and concurrency caps per tenant in the database layer, and bulkheaded pools or dedicated capacity for the largest tenants. I tag every metric and log line with tenant id so I can find the noisy neighbor within minutes and attribute cost. Limits return 429 with Retry-After and are tied to plan tiers. A global limit alone does not work, because the loudest tenant still takes the whole allowance.'

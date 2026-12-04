@@ -1,0 +1,5 @@
+kind: term
+id: visit-and-read
+plain: Visit and read the dials
+real: Pull-based collection
+oneLiner: A central scraper fetches metrics from each service on a schedule, as Prometheus does.

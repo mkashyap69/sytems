@@ -1,0 +1,5 @@
+kind: term
+id: live-scoreboard
+plain: "Live scoreboard"
+real: "Real-time analytics"
+oneLiner: "A stream processor adds events into time buckets and a fast store serves them, so numbers are seconds old."

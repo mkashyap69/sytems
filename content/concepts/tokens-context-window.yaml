@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "tokens-context-window",
+  "title": "Tokens and context windows",
+  "plainTitle": "Word pieces and the size of the Oracle's desk",
+  "summary": "Models read and write tokens, small chunks of text. The context window is the maximum tokens per call, input and output together, and everything outside it is invisible.",
+  "prerequisites": [
+    "llm-basics",
+    "data-sizes"
+  ],
+  "interviewNotes": "Token: sub-word chunk, roughly 4 characters or three quarters of an English word as a rough rule. Cost, latency and limits are all in tokens. Context window caps input plus output per call. Long chats need trimming or summarizing, and very long contexts cost more and can dilute attention.",
+  "depth": {
+    "plain": "The Oracle reads small word pieces. Its desk has a fixed size. Papers beyond the edge fall off and cannot be seen.",
+    "builder": "Text is split into tokens by a tokenizer. A rough rule is that 100 tokens are about 75 English words, and other languages and code often use more. The context window limits input plus output tokens, so the app resends the conversation each call and must trim or summarize when it gets long. Stable rules belong in a fixed instruction block that is always sent.",
+    "interview": "I budget the window explicitly: system instructions, retrieved passages, history and a reserved output allowance. I measure tokens with the real tokenizer, not word counts. When history grows I summarize or drop old turns on purpose, because silent truncation loses rules. Bigger windows cost more and add latency, and models can overlook details in the middle of long prompts, so I send the relevant text rather than everything."
+  }
+}

@@ -1,0 +1,5 @@
+kind: term
+id: meaning-address
+plain: "Meaning address"
+real: "Embedding"
+oneLiner: "a vector of numbers, often a few hundred to a few thousand long, produced by a model so that texts with similar meaning get nearby vectors."

@@ -1,0 +1,5 @@
+kind: term
+id: yard-table-of-contents
+plain: "Yard table of contents"
+real: "Table format (Iceberg, Delta Lake, Hudi)"
+oneLiner: "A metadata log of which data files make up each table version, committed atomically, giving ACID, time travel and schema evolution."

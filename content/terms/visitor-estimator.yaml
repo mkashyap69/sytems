@@ -1,0 +1,5 @@
+kind: term
+id: visitor-estimator
+plain: Visitor estimator
+real: HyperLogLog
+oneLiner: 'HyperLogLog: estimates the number of distinct items from the longest runs of leading zero bits in hashes. Redis uses 12 KB per counter, with a standard error of about 0.81 percent, and counters can be merged.'

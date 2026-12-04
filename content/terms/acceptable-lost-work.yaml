@@ -1,0 +1,5 @@
+kind: term
+id: acceptable-lost-work
+plain: How much work you can lose
+real: RPO (recovery point objective)
+oneLiner: The most data, measured in time, that a recovery may lose, such as the last 5 minutes.

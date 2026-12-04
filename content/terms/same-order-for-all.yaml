@@ -1,0 +1,5 @@
+kind: term
+id: same-order-for-all
+plain: Same order for all
+real: Sequential consistency
+oneLiner: 'Sequential consistency: all nodes see operations in the same single order, which respects each client''s own order, but need not match real time.'

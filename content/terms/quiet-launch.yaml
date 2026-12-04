@@ -1,0 +1,5 @@
+kind: term
+id: quiet-launch
+plain: Quiet launch
+real: Dark launch with feature flags
+oneLiner: 'A dark launch behind a feature flag: deploy and release are separate. Exposure widens in steps, and flipping the flag off or redeploying the last artifact is the rollback.'

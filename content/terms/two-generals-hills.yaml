@@ -1,0 +1,5 @@
+kind: term
+id: two-generals-hills
+plain: Two generals hills
+real: Two Generals problem
+oneLiner: 'The Two Generals problem: over an unreliable channel, two parties cannot guarantee they have agreed on a plan. Acknowledgements need their own acknowledgements, so certainty never arrives.'

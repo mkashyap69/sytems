@@ -1,0 +1,5 @@
+kind: term
+id: lookup-tag
+plain: "A short tag that finds a locked slip by exact match"
+real: "Blind index"
+oneLiner: "An HMAC of a field's value stored beside the encrypted field, for exact-match search."

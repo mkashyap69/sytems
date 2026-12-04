@@ -1,0 +1,5 @@
+kind: term
+id: note-with-a-pulse
+plain: Note with a pulse
+real: Ephemeral key / session lease
+oneLiner: 'An ephemeral key or session lease: the entry exists only while its owner keeps renewing, so a crashed owner''s claim vanishes by itself.'

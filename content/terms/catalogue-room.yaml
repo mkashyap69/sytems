@@ -1,0 +1,5 @@
+kind: term
+id: catalogue-room
+plain: "Catalogue room"
+real: "Search shard"
+oneLiner: "A slice of the index chosen by hashing the document id. Aim for roughly 10 to 50 GB per shard."

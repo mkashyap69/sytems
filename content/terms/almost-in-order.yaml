@@ -1,0 +1,5 @@
+kind: term
+id: almost-in-order
+plain: Almost in order
+real: K-sortable IDs
+oneLiner: 'K-sortable: IDs sort by creation time to within the clock skew between machines. They are not strictly ordered across machines.'

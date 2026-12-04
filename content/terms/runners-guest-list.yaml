@@ -1,0 +1,5 @@
+kind: term
+id: runners-guest-list
+plain: "A short list of places the runner may visit"
+real: "Allowlist"
+oneLiner: "Only listed destinations are allowed, so unknown tricks fail by default."

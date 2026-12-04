@@ -1,0 +1,5 @@
+kind: term
+id: shipping-box
+plain: Shipping box
+real: Container
+oneLiner: 'A container: an isolated process, built from an immutable image, that shares the host''s kernel and starts in about a second.'

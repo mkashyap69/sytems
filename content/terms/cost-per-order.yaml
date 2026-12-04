@@ -1,0 +1,5 @@
+kind: term
+id: cost-per-order
+plain: Cost per order
+real: Unit cost (cost per request)
+oneLiner: The monthly bill divided by the useful work done, which shows whether growth is efficient.

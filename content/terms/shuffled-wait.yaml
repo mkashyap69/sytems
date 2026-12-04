@@ -1,0 +1,5 @@
+kind: term
+id: shuffled-wait
+plain: Shuffled wait
+real: Randomized election timeout
+oneLiner: 'Randomized election timeout (for example 150 to 300 ms): followers that miss the leader''s heartbeat start an election after a random delay, which makes split votes rare.'

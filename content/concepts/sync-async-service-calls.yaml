@@ -1,0 +1,14 @@
+kind: concept
+id: sync-async-service-calls
+title: Sync versus async calls between services
+plainTitle: Ask and wait, or leave a note
+summary: A synchronous call waits for the answer, which is simple but ties your availability to theirs. An asynchronous call sends a message or event and carries on, which is more resilient but less immediate.
+prerequisites:
+- sync-vs-async
+- event-driven-architecture
+- microservices-tradeoffs
+interviewNotes: 'Synchronous (HTTP, gRPC): request-reply, simple, immediate result, but temporal coupling: caller needs the callee up now, latencies add, availability multiplies (three 99.9 percent services in a chain is about 99.7 percent). Asynchronous (queue, event log): decouples in time, buffers spikes, enables fan-out, but adds eventual consistency, ordering and duplicate handling, and harder tracing. Guidance: use sync for queries and for steps whose result the user needs now (price, availability); use async for commands that can finish later (email, analytics, fulfillment) and for notifying many parties. Avoid long sync chains and avoid sync calls on the write path to non-essential services. Always set timeouts on sync calls.'
+depth:
+  plain: Calling a shop and holding the line until they answer is quick but you are stuck if they are busy. Leaving a note in their mailbox lets you walk away. But now you must handle a reply that comes later, or never.
+  builder: In a synchronous call, service A sends a request to B and waits. It is simple, but if B is slow, A is slow, and if B is down, A fails. In an asynchronous call, A puts a message on a queue or log and moves on, and B handles it when ready. That survives B being down for a while, but results arrive later and messages may repeat.
+  interview: 'My rule: synchronous when the user needs the answer to proceed, such as price and stock checks, and asynchronous for everything that can complete later or has many consumers, like receipts, analytics and fulfillment. Sync chains multiply latency and multiply failure probability, so I keep them short, put timeouts and circuit breakers on each hop, and avoid calling non-critical services in the user''s request path. Async brings its own bill: at-least-once delivery means idempotent consumers, ordering only per key, and eventual consistency that the UI must be honest about, for example an order shown as Processing.'

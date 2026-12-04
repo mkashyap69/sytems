@@ -1,0 +1,5 @@
+kind: term
+id: label-skipping
+plain: "Label skipping"
+real: "Predicate pushdown and column pruning"
+oneLiner: "File statistics let the engine skip blocks and columns that cannot match the query before reading them."

@@ -1,0 +1,5 @@
+kind: term
+id: compartment
+plain: Compartment
+real: Bulkhead
+oneLiner: 'A bulkhead: separate thread pools, connection pools or queues per dependency, so one slow dependency cannot consume every resource.'

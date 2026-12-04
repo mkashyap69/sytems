@@ -1,0 +1,5 @@
+kind: term
+id: work-loop
+plain: "Work loop"
+real: "Agent loop"
+oneLiner: "model decides, tool runs, result is appended to the context, repeat until a stop condition such as a final answer, a step limit or a budget."

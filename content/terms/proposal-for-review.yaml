@@ -1,0 +1,5 @@
+kind: term
+id: proposal-for-review
+plain: "Proposal for review"
+real: "Pull request as the output"
+oneLiner: "the agent pushes to its own branch and opens a PR. Branch protection, required tests and a human reviewer decide whether it merges."

@@ -1,0 +1,13 @@
+kind: concept
+id: database-per-service
+title: Database per service
+plainTitle: Every shop keeps its own ledger
+summary: Each service owns its data and no one else reads its tables. That keeps services free to change, but you lose cross-service joins and shared transactions.
+prerequisites:
+- bounded-contexts
+- acid
+interviewNotes: 'Each service has private data (its own schema or database); others access it only through the service''s API or events. Benefits: independent schema changes, independent scaling and technology choice, no hidden coupling. Costs: no joins or ACID across services, so use API composition (a gateway or aggregator calls several services), CQRS read models built from events, and sagas for multi-service writes. Data duplication is normal and intentional (e.g. Orders keeps a copy of the product name and price at purchase time). Shared database is the classic coupling trap. Eventual consistency becomes the default between services.'
+depth:
+  plain: In a street of shops, every shop keeps its own ledger. Nobody else may open it. If the florist wants to know the baker's stock, she asks. That keeps each shop free to change its books.
+  builder: A service's database is private. Other services ask through its API or listen to its events. This lets you change a table without telling anyone. The cost is that you cannot join across services or wrap two of them in one transaction. You combine data by calling several services or by keeping a copy built from events, and you accept short delays between copies.
+  interview: 'Database per service is what makes the boundary real: private schema, access only through the API or events. It gives independent schema evolution and scaling, but removes joins and cross-service ACID. I handle reads with API composition for simple cases and event-fed read models when I need joins or speed, and I handle writes spanning services with sagas. Copying data is deliberate: Orders snapshots price and product name at purchase time, which is also the correct business behavior. If two services need the same table, the boundary is probably wrong, or one of them should call the other.'

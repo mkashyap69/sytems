@@ -1,0 +1,5 @@
+kind: term
+id: twin-desks
+plain: Twin desks
+real: Ticket server pair
+oneLiner: 'A ticket server pair (as at Flickr): two databases issue IDs with auto-increment offset and step 2, so one gives odd and one even IDs. It survives one failing, but IDs are only roughly ordered.'

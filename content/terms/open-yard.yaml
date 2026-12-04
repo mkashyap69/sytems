@@ -1,0 +1,5 @@
+kind: term
+id: open-yard
+plain: "Open yard"
+real: "Data lake"
+oneLiner: "Raw files of any kind in cheap object storage, with meaning applied when read. Flexible, but needs governance."

@@ -1,0 +1,5 @@
+kind: term
+id: word-count-clue
+plain: "Word-count clue"
+real: "Term frequency (TF)"
+oneLiner: "How often a term appears in a document. In BM25 it saturates, so repeated mentions add less and less."

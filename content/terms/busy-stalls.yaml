@@ -1,0 +1,5 @@
+kind: term
+id: busy-stalls
+plain: "Busy stalls"
+real: "Heavy hitters"
+oneLiner: "Items whose frequency is far above the rest. Sketches estimate them well, while rare items drown in noise."

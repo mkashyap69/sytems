@@ -1,0 +1,5 @@
+kind: term
+id: guest-list-at-the-shelf
+plain: "Guest list at the shelf"
+real: "Permission-aware retrieval"
+oneLiner: "store access rules as metadata and filter by the caller's identity at query time, before any text reaches the model."

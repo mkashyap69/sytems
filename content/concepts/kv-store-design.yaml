@@ -1,0 +1,15 @@
+kind: concept
+id: kv-store-design
+title: Designing a key-value store
+plainTitle: The town's shared notebook
+summary: A distributed KV store combines partitioning, replication, quorums, versioning, gossip, repair and an LSM engine.
+prerequisites:
+- leaderless-replication
+- resharding-consistent-hashing
+- storage-engines
+- version-vectors
+interviewNotes: 'Quantify: 10 billion 1 KB keys is 10 TB, 30 TB replicated, about 40 nodes. State PA/EL by default with tunable strictness.'
+depth:
+  plain: Spread keys on a ring, keep three copies, let any machine be the desk, and write to a diary before memory.
+  builder: Consistent hashing with virtual nodes, N = 3 across racks, coordinator per request, commit log plus memtable plus SSTables with Bloom filters.
+  interview: 'Quantify: 10 billion 1 KB keys is 10 TB, 30 TB replicated, about 40 nodes. State PA/EL by default with tunable strictness.'

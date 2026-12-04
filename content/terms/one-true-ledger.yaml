@@ -1,0 +1,5 @@
+kind: term
+id: one-true-ledger
+plain: One true ledger
+real: Linearizability
+oneLiner: 'Linearizability: operations appear to happen at one instant, in real-time order, on a single copy. A read after a completed write always sees it.'

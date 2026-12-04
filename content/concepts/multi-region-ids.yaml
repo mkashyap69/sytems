@@ -1,0 +1,12 @@
+kind: concept
+id: multi-region-ids
+title: IDs across regions
+plainTitle: A badge per data center
+summary: Data-center bits keep IDs unique across regions without cross-region calls.
+prerequisites:
+- id-generator-design
+interviewNotes: Compare with UUID v7 (no coordination, 128 bits) and central sequencers (strict order, latency). State the order guarantee honestly.
+depth:
+  plain: Each town has its own prefix, so nobody ever needs to phone another town for a number.
+  builder: Reserve bits for the data center, generate locally, and accept only rough order across regions because clocks differ.
+  interview: Compare with UUID v7 (no coordination, 128 bits) and central sequencers (strict order, latency). State the order guarantee honestly.

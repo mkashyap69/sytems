@@ -1,0 +1,150 @@
+kind: level
+id: w7.capstone-unique-id-generator
+order: 1
+world: w7
+chapter: capstone-unique-id-generator
+title: "Capstone: the unique ID generator"
+plainTitle: "Design numbering for every data center in the city"
+concepts: [id-generator-design, worker-id-assignment, multi-region-ids]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Orders now come from three data centers. Every order needs a number that no other order ever has. I want them roughly in time order, small enough to store cheaply, and never a duplicate."
+      - speaker: Wren
+        text: "This is the chapter's final exam. Choosing the shape of the number, handing out machine badges safely, and surviving a clock that misbehaves."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First, the shape. Time at the front so numbers sort. A data-center badge and a machine badge in the middle. A small tally at the end for the same millisecond."
+      - plain: "Each machine needs a badge no other machine uses. If two machines wear the same badge at the same time, they will make the same numbers."
+      - plain: "So badges must be handed out carefully. Machines ask a small council hall, which lends a badge for a limited time and takes it back if the machine goes quiet."
+      - plain: "A cheaper trick is number blocks: a central desk hands each machine a block of 1,000 numbers to use locally. Few trips to the desk, but numbers are only roughly ordered."
+      - plain: "Clocks can jump backwards. The machine remembers the last time it used, and refuses to issue until the clock catches up."
+      - plain: "And if the one desk that hands out numbers closes, the whole town stalls. Keep at least two desks open."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The three-part layout of time, place and tally is the number recipe."
+        reveal:
+          term: number-recipe
+          definition: "A Snowflake-style layout: timestamp bits for sorting, data-center and machine bits for uniqueness, and a per-millisecond sequence. A common split is 41 + 5 + 5 + 12 bits."
+      - plain: "The badge given to a machine for a limited time is a machine badge."
+        reveal:
+          term: machine-badge
+          definition: "A worker ID assigned from a coordination service (an ephemeral key or lease in etcd or ZooKeeper), so two live machines never share one. It is released or expires when the machine stops."
+      - plain: "A desk that gives out a block of numbers at a time is a number desk."
+        reveal:
+          term: number-blocks
+          definition: "Range allocation: a central store hands each server a block of IDs to use locally, so there are no clashes and no per-request coordination."
+      - plain: "Refusing to hand out numbers until the clock catches up is waiting for the clock."
+        reveal:
+          term: wait-for-the-clock
+          definition: "Clock rollback protection: the generator keeps its last timestamp. If the clock is behind it, it waits if the gap is small (a few milliseconds), and otherwise fails and alerts."
+      - plain: "Numbers sorted by roughly when they were made, with small mix-ups between branches, are almost in order."
+        reveal:
+          term: almost-in-order
+          definition: "K-sortable: IDs sort by creation time to within the clock skew between machines. They are not strictly ordered across machines."
+  - beat: play
+    type: build
+    title: "Open a second ticket booth"
+    prompt: "Every order needs a number, so every order talks to a ticket booth (an ID service). Right now there is only one booth, and at second 6 it breaks for 10 seconds. Add a second booth next to it, connected to the Kitchen, so numbers keep flowing."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "Order service", capacityRps: 3000 }
+        - { id: booth-a, kind: database, plainName: "Ticket booth A", realName: "ID service node (odd numbers)", capacityRps: 800 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: booth-a }
+    palette: [database]
+    goals:
+      - survives: { eventType: crash }
+      - errorRate: { max: 0.05 }
+    scenario:
+      readRps: 0
+      writeRps: 600
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 6, type: crash, target: booth-a, durationSec: 10 }
+    solution:
+      nodes:
+        - { id: booth-b, kind: database, plainName: "Ticket booth B", realName: "ID service node (even numbers)", capacityRps: 800 }
+      edges:
+        - { from: kitchen, to: booth-b }
+    hints:
+      - "A second booth must be able to handle all the traffic alone while the first is down."
+      - "Booth B would hand out even numbers and booth A odd ones, so they never repeat each other. That is the twin-desks idea."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's ID generator"
+    prompt: "Vex says: 'Each server builds its own 64-bit number. No coordination, no problem!' Tap what is wrong."
+    vexSays: "Machines pick a badge from their hostname hash. What could collide?"
+    settings:
+      - { id: worker-source, label: "Where each machine's badge comes from", value: "Hash of its hostname, taken modulo 1,024" }
+      - { id: clock-check, label: "If the clock goes backwards", value: "Keep issuing with the new, earlier time" }
+      - { id: client-format, label: "How IDs are sent to browsers", value: "As JSON numbers" }
+      - { id: epoch, label: "Start date for the time bits", value: "A custom date set at launch" }
+      - { id: layout, label: "Bit layout", value: "41 time, 5 data center, 5 machine, 12 sequence" }
+      - { id: ordering, label: "What the team promises about order", value: "Strictly increasing across all machines" }
+    flaws:
+      - id: badge-clash
+        kind: other
+        target: { setting: worker-source }
+        plain: "Two hostnames can hash to the same badge, and then those two machines will make identical numbers."
+        real: "Worker ID collisions"
+        explanation: "With 1,024 slots, the birthday effect makes a clash likely once you have a few dozen machines."
+        fix: "Lease badges from a coordination service (etcd, ZooKeeper) so two live machines never share one."
+      - id: clock-rewind
+        kind: other
+        target: { setting: clock-check }
+        plain: "After a clock step back, the machine repeats times it has already used."
+        real: "No clock rollback protection"
+        explanation: "The same time, badge and sequence give the same ID, which is a duplicate."
+        fix: "Store the last timestamp, wait out small rewinds, and refuse and alert on big ones."
+      - id: js-precision
+        kind: other
+        target: { setting: client-format }
+        plain: "A 64-bit number loses its last digits when read by a browser, so different IDs look the same."
+        real: "64-bit IDs overflow JavaScript numbers"
+        explanation: "JavaScript numbers are 64-bit floats and only hold integers exactly up to 2^53."
+        fix: "Send IDs as strings in JSON, or use a text-based ID such as ULID."
+      - id: strict-order-promise
+        kind: other
+        target: { setting: ordering }
+        plain: "Different machines have different clocks, so a number made slightly later can get a smaller value."
+        real: "Promising strict global ordering"
+        explanation: "Without one central sequencer, IDs are only k-sorted, within the clock skew."
+        fix: "Promise 'roughly time-ordered', and use a sequencer or the database if exact order is required."
+    decoys:
+      - target: { setting: epoch }
+        explanation: "Fine. A custom start date makes the 41 time bits last for about 69 years from launch."
+      - target: { setting: layout }
+        explanation: "Fine. 5 data-center bits and 5 machine bits give 32 data centers with 32 machines each, and 41 + 5 + 5 + 12 = 63 bits, leaving the sign bit free."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Three data centers must create IDs independently. IDs are stored in an indexed table and shown in URLs. Which design?"
+    options:
+      - label: "Snowflake-style 64-bit IDs with leased machine badges"
+        pros: ["8 bytes, so smaller indexes and keys", "Sorts by time, which keeps inserts at the right edge of the index"]
+        cons: ["Needs a coordination service for badges and a clock check", "Time and badge leak when the ID was made and how many machines exist"]
+      - label: "UUID v7 (128 bits)"
+        pros: ["No badge assignment and no coordination at all", "Time-sortable and standard in libraries"]
+        cons: ["16 bytes, so larger indexes and URLs", "Randomness makes the full ID longer to read and type"]
+    bestOption: 0
+    explanation: "Both are good answers. If you can run a coordination service and want compact keys at very high volume, Snowflake wins. If you want zero coordination and simpler operations, UUID v7 wins. Say which you pick and why."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Shape the number as time, place, tally. It sorts roughly by time and cannot clash across machines."
+      - "Hand out machine badges through a coordination service, and keep the last time used to survive clock rewinds."
+      - "Promise 'roughly in order', not 'strictly in order', and send big numbers as strings."
+    interviewCard:
+      question: "Design a unique ID generator that works across data centers."
+      answer: "Clarify: 64-bit or 128-bit, must IDs sort by time, strict or approximate order, scale. Assume 100,000 IDs per second at peak across 3 data centers, roughly time-sorted, no duplicates ever. Design: Snowflake-style 64 bits: 41 bits of millisecond timestamp from a custom epoch (about 69 years), 5 bits for data center, 5 bits for machine (or 10 for a machine ID) and 12 bits of sequence (4,096 per ms per machine, about 4 million per second). Each ID is generated locally in microseconds with no network hop. At 100,000 per second, 3 data centers and a handful of machines each give plenty of headroom. Worker IDs are leased from etcd or ZooKeeper with ephemeral keys and renewed, so two live machines never share one. Clock safety: store the last timestamp, wait if the clock is a few milliseconds behind, error and alert if it is far behind, and run NTP in slew mode. Alternatives: ticket servers with odd/even offsets give small ordered numbers but a central bottleneck; UUID v7 needs no coordination but is 128 bits. Failure modes: lost coordination service (machines keep their lease until it expires, then stop), worker-ID exhaustion, and IDs only k-sorted across machines. Send IDs to JavaScript clients as strings."
+    sayItLikeAPro: "Time, data center, machine and sequence in 64 bits, with leased machine IDs and a clock-rollback guard."
+    cliffhanger: "Numbers are handled. Next the branches must keep copies of the same ledger in sync, with no head librarian at all."

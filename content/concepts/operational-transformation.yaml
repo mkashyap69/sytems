@@ -1,0 +1,12 @@
+kind: concept
+id: operational-transformation
+title: Operational transformation
+plainTitle: The text referee
+summary: OT transforms concurrent operations against each other, using a central server to order them.
+prerequisites:
+- crdts
+interviewNotes: OT needs central ordering and tricky transformation functions. Sequence CRDTs work peer to peer and offline, at the cost of metadata.
+depth:
+  plain: A referee adjusts each edit to fit the edits that came first.
+  builder: A server assigns order and transforms incoming operations. Used by Google Docs.
+  interview: OT needs central ordering and tricky transformation functions. Sequence CRDTs work peer to peer and offline, at the cost of metadata.

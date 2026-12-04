@@ -1,0 +1,5 @@
+kind: term
+id: hop-on-seating
+plain: "Hop on seating"
+real: "Continuous batching"
+oneLiner: "the server adds new requests to the running batch at every step, instead of waiting for the whole batch to finish. It keeps the GPU busy and cuts queueing."

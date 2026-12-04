@@ -1,0 +1,13 @@
+kind: concept
+id: cache-failure-modes
+title: Cache failure modes
+plainTitle: Stampede, avalanche and the star item
+summary: Synchronized expiry, simultaneous misses, node loss and hot keys all push load back to the database.
+prerequisites:
+- distributed-cache-design
+- cache-penetration-avalanche
+interviewNotes: Monitor hit ratio, evictions, per-node load and hottest keys, and rate-limit refills.
+depth:
+  plain: Jitter shelf lives, coalesce fetches, keep twins, and give the star item a private shelf.
+  builder: TTL jitter, request coalescing, stale-while-revalidate, negative caching, local caches for hot keys.
+  interview: Monitor hit ratio, evictions, per-node load and hottest keys, and rate-limit refills.

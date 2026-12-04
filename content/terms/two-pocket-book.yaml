@@ -1,0 +1,5 @@
+kind: term
+id: two-pocket-book
+plain: "A book where every coin leaves one pocket and enters another"
+real: "Double-entry ledger"
+oneLiner: "Every transaction's entries sum to zero, so money is neither created nor lost."

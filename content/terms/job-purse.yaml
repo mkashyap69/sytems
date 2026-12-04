@@ -1,0 +1,5 @@
+kind: term
+id: job-purse
+plain: "Job purse"
+real: "Agent budget"
+oneLiner: "hard limits on tokens or dollars, wall-clock time, tool calls and loop iterations per run, enforced by the runtime, not by the model."

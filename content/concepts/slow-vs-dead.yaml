@@ -1,0 +1,12 @@
+kind: concept
+id: slow-vs-dead
+title: Slow versus dead
+plainTitle: 'A quiet friend: asleep, or gone?'
+summary: From outside, a slow node, a crashed node and a cut link all look like silence, so failure detection is a timeout guess.
+prerequisites:
+- two-generals
+interviewNotes: In an asynchronous network, failure detection can only be a guess (FLP and Two Generals). Choose timeouts a little above p99, use heartbeats with several misses before suspicion, and combine with circuit breakers to avoid exhausting threads on a dead dependency.
+depth:
+  plain: No reply in three seconds might mean gone, or only slow. Too short a wait cuts off friends, too long a wait strands you.
+  builder: A timeout trades false alarms against slow detection. Set it from measured latency, add retries with jitter and a circuit breaker, and make wrong guesses cheap.
+  interview: In an asynchronous network, failure detection can only be a guess (FLP and Two Generals). Choose timeouts a little above p99, use heartbeats with several misses before suspicion, and combine with circuit breakers to avoid exhausting threads on a dead dependency.

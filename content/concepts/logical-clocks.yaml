@@ -1,0 +1,12 @@
+kind: concept
+id: logical-clocks
+title: Lamport and vector clocks
+plainTitle: Counting who told whom
+summary: Counters instead of clocks order events by cause, and vectors also detect concurrency.
+prerequisites:
+- physical-clocks
+interviewNotes: Lamport guarantees A before B implies L(A) < L(B) but not the converse. Vector clocks give the exact happens-before relation at O(nodes) metadata per value, pruned or dotted in practice.
+depth:
+  plain: Count messages, not minutes. A diary of what each branch knows tells whether one event led to another.
+  builder: 'Lamport: increment, attach, take max plus one on receipt. Vector clocks keep a counter per node, so you can tell before, after and concurrent.'
+  interview: Lamport guarantees A before B implies L(A) < L(B) but not the converse. Vector clocks give the exact happens-before relation at O(nodes) metadata per value, pruned or dotted in practice.

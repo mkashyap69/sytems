@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "count-min-sketch",
+  "title": "Count-min sketch and heavy hitters",
+  "plainTitle": "A few tally boards, take the smallest",
+  "summary": "A count-min sketch estimates how often each item appeared using a small grid of counters. It can over-count a little but never under-counts.",
+  "prerequisites": [
+    "hashing",
+    "bloom-filters"
+  ],
+  "interviewNotes": "A grid of d rows by w counters. Adding an item increments one counter per row, chosen by d different hash functions; the estimate is the minimum of those d counters. Collisions only add, so it never underestimates and overestimates by at most epsilon times the total N with probability 1 minus delta, where w is about e over epsilon and d about ln(1/delta). With epsilon 0.1 percent and delta 1 percent: w about 2,700 and d about 5, around 14,000 counters, roughly 54 KB with 4-byte counters. Mergeable by adding grids. For top-k: pair with a small heap of candidates. Accurate for heavy hitters, poor for rare items, where error dominates. Alternatives: Space-Saving and Misra-Gries.",
+  "depth": {
+    "plain": "Several tally boards, each with its own way of sorting names into boxes. Different names sometimes share a box, so a box can read too high. Ask every board and trust the lowest answer.",
+    "builder": "Each time a topic is mentioned, add one to a counter on each of five boards, in the box chosen by hashing its name. To ask how popular a topic is, read its five boxes and take the smallest. Other topics may have inflated some boxes, but rarely all five. It is tiny, and best at telling which topics are very popular.",
+    "interview": "I use a count-min sketch when exact per-item counts would not fit in memory, such as a million-plus distinct topics per window. It never undercounts, and the overcount is bounded by epsilon times total events, so it is reliable for heavy hitters and unreliable for rare items. With epsilon 0.1 percent and delta 1 percent it needs about 14,000 counters, around 54 KB. For top-k I keep a small min-heap of candidates next to the sketch, and I merge sketches across partitions by adding them."
+  }
+}

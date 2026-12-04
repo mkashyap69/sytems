@@ -1,0 +1,12 @@
+kind: concept
+id: quorums
+title: Quorums
+plainTitle: Groups whose word counts
+summary: A majority quorum is N/2 + 1, and R + W > N makes read and write quorums overlap.
+prerequisites:
+- why-consensus
+interviewNotes: N = 3, W = 2, R = 2 survives one failure on both paths. W = 1 or R = 1 trade consistency for latency. Sloppy quorums break the overlap guarantee.
+depth:
+  plain: Any two majorities share a member, so two decisions cannot silently disagree.
+  builder: A cluster of 2f + 1 nodes survives f failures. For replicated data, with N copies, writes to W and reads from R, R + W > N guarantees overlap.
+  interview: N = 3, W = 2, R = 2 survives one failure on both paths. W = 1 or R = 1 trade consistency for latency. Sloppy quorums break the overlap guarantee.

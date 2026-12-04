@@ -1,0 +1,5 @@
+kind: term
+id: card-with-history
+plain: "Card with history"
+real: "Type 2 slowly changing dimension"
+oneLiner: "Each change closes the current row with an end date and adds a new row with a start date and a new surrogate key."

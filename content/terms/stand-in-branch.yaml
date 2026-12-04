@@ -1,0 +1,5 @@
+kind: term
+id: stand-in-branch
+plain: Stand in branch
+real: Sloppy quorum
+oneLiner: 'A sloppy quorum: if some of a key''s home replicas are unreachable, the write goes to other healthy nodes so it still succeeds. Availability goes up, but R + W > N no longer guarantees a read sees the write.'

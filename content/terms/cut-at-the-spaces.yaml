@@ -1,0 +1,5 @@
+kind: term
+id: cut-at-the-spaces
+plain: "Cut at the spaces"
+real: "Tokenization"
+oneLiner: "Splitting text into tokens on whitespace and punctuation. Some languages need dictionary or n-gram tokenizers."

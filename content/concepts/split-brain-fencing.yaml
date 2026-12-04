@@ -1,0 +1,13 @@
+kind: concept
+id: split-brain-fencing
+title: Split brain and fencing tokens
+plainTitle: Two bosses and the term-of-office number
+summary: Two leaders at once corrupt data. Majorities prevent it at election, fencing tokens at the resource.
+prerequisites:
+- quorums
+- failover-promotion
+interviewNotes: Tokens can be ZooKeeper zxid or etcd revision. Pauses (GC, VM stalls) can outlast leases, so the resource, not the holder, must enforce safety.
+depth:
+  plain: A frozen mayor wakes up not knowing it was replaced. The vault checks the number on each signature and rejects old ones.
+  builder: Each lock or leadership grant carries a rising token. The protected resource remembers the highest seen and rejects lower tokens.
+  interview: Tokens can be ZooKeeper zxid or etcd revision. Pauses (GC, VM stalls) can outlast leases, so the resource, not the holder, must enforce safety.

@@ -1,0 +1,5 @@
+kind: term
+id: three-layers
+plain: "Three layers"
+real: "Bronze, silver and gold layers"
+oneLiner: "Raw as ingested, cleaned and conformed, then aggregated and business-ready. Also called the medallion layers."

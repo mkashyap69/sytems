@@ -1,0 +1,87 @@
+kind: level
+id: w7.eight-false-comforts
+order: 1
+world: w7
+chapter: why-its-hard
+title: "Eight false comforts"
+plainTitle: "The fallacies of distributed computing and partial failure"
+concepts: [distributed-fallacies, partial-failure]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "We opened branches in three towns. Yesterday one order was charged twice and shipped never. Every branch swears it did its part."
+      - speaker: Wren
+        text: "In one shop, a slip either reaches the kitchen or the shop is closed. Between towns, a lot of things can happen in between."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Inside one shop, a slip crosses the room in a blink and never gets lost. We start to trust that."
+      - plain: "Between towns, the road is shared, sometimes slow, sometimes cut. Slips are lost, delayed or delivered twice."
+      - plain: "Eight comfortable beliefs sneak in. The road is reliable. It is quick. It is wide. It is safe. It never changes. One person runs it. It is free. Every town builds things the same way."
+      - plain: "All eight are false. Each one hides a bug that shows up only on a bad day, usually at night."
+      - plain: "In one shop, either everything works or the shop is closed. Across towns, one branch can be fine while another is dark."
+      - plain: "When you send a slip and hear nothing back, you cannot tell if it was lost, if the branch is busy, or if only the reply was lost."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The eight comfortable beliefs are the eight false comforts."
+        reveal:
+          term: eight-false-comforts
+          definition: "The fallacies of distributed computing: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology does not change; there is one administrator; transport cost is zero; the network is homogeneous."
+      - plain: "Some parts break while the rest keep working. This half-broken state is a branch down while others run."
+        reveal:
+          term: half-broken-town
+          definition: "Partial failure: some components fail while others keep running, and a caller often cannot tell which. It is the defining difficulty of distributed systems, since one machine is either up or down."
+      - plain: "A slip sent with no reply has a fate nobody knows. It may have been done, or not."
+        reveal:
+          term: unknown-fate
+          definition: "Unknown outcome: after a timeout, a request may have run, not run, or run with a lost reply. Callers must be built for this with retries that are safe to repeat."
+  - beat: play
+    type: sortIt
+    title: "Do you know what happened?"
+    prompt: "For each thing Pip sees after sending a charge request to another town, decide whether Pip knows what happened, or cannot know."
+    buckets: ["Pip knows", "Pip cannot know"]
+    items:
+      - { text: "A clear reply: 'card declined'", bucket: "Pip knows" }
+      - { text: "No reply at all after 5 seconds", bucket: "Pip cannot know" }
+      - { text: "The branch's phone line was refused instantly: nobody home", bucket: "Pip knows" }
+      - { text: "The line dropped halfway through the reply", bucket: "Pip cannot know" }
+      - { text: "A reply: 'charged, receipt 4411'", bucket: "Pip knows" }
+      - { text: "An 'internal error' reply with no detail", bucket: "Pip cannot know" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin lets the charge reach the other town, and the card is charged. Then it swallows the reply. Pip's request times out."
+    question: "What should Pip do?"
+    options:
+      - text: "Treat the result as unknown. Retry with the same idempotency key, or ask the other town what happened, so a repeat cannot charge twice."
+        correct: true
+      - text: "Assume it failed and send a fresh charge with a new key."
+        correct: false
+      - text: "Assume it worked and tell the customer the order is done."
+        correct: false
+    explanation: "A timeout says nothing about whether the work happened. Guessing either way is a bug waiting for the Gremlin. An idempotency key lets Pip safely repeat the request, and the other town recognizes the repeat."
+  - beat: choose
+    type: speedRound
+    title: "Comfort or fallacy?"
+    prompt: "True or false, quickly."
+    timeLimitSec: 40
+    items:
+      - { kind: trueFalse, id: s1, statement: "If a call to another machine did not time out, it succeeded.", answer: false, explanation: "A reply can be an error, and a timeout can hide a success. Check the answer itself.", concept: distributed-fallacies }
+      - { kind: trueFalse, id: s2, statement: "A call across a network is much slower than a call inside one process.", answer: true, explanation: "Inside one data center a round trip is about 0.5 ms, and between continents 100 ms or more, against nanoseconds inside a process.", concept: distributed-fallacies }
+      - { kind: trueFalse, id: s3, statement: "In a distributed system, one machine can be broken while the rest work fine.", answer: true, explanation: "That is partial failure, and it is what makes these systems hard.", concept: partial-failure }
+      - { kind: pickOne, id: s4, question: "After a timeout on a payment call, the payment...", choices: ["definitely failed", "definitely worked", "may have worked or failed"], answerIndex: 2, explanation: "The caller cannot tell. That is why payment calls carry idempotency keys.", concept: partial-failure }
+      - { kind: trueFalse, id: s5, statement: "The network between your servers is the same on every day of the year.", answer: false, explanation: "Routes change, links get congested and cables get cut. Code must not assume a fixed topology.", concept: distributed-fallacies }
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "The eight false comforts: the road is not reliable, quick, wide, safe, fixed, single-run, free or uniform."
+      - "Partial failure means some parts are broken while others work, and you often cannot tell which."
+      - "No reply is not a no. It is an unknown, so design every call to be safe to repeat."
+    interviewCard:
+      question: "What makes distributed systems hard? Name some fallacies of distributed computing."
+      answer: "The core difficulty is partial failure: parts of the system fail independently while others continue, and the caller cannot distinguish a slow node, a dead node and a lost message. The classic fallacies are that the network is reliable, latency is zero, bandwidth is infinite, the network is secure, topology does not change, there is one administrator, transport cost is zero, and the network is homogeneous. The practical consequences: every remote call needs a timeout, because without one a hung dependency ties up threads; retries need backoff with jitter and must be safe to repeat, so I use idempotency keys; I assume messages can be lost, duplicated and reordered; and I treat latency as a budget, since 0.5 ms inside a data center is 200 times a local memory read at 100 ns, and 150 ms across oceans is far more."
+    sayItLikeAPro: "A timeout is not a failure, it is an unknown, so every remote call needs a deadline and must be safe to repeat."
+    cliffhanger: "Pip waited five seconds and gave up. But was the other town dead, or just slow? And can two towns ever be certain they agree?"

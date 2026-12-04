@@ -1,0 +1,5 @@
+kind: term
+id: self-merging-data
+plain: Self merging data
+real: CRDT
+oneLiner: 'A CRDT (conflict-free replicated data type): a data type whose merge is commutative, associative and idempotent, so replicas that receive the same updates in any order converge without coordination.'

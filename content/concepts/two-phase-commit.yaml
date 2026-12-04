@@ -1,0 +1,13 @@
+kind: concept
+id: two-phase-commit
+title: Two-phase commit
+plainTitle: The two-round deal
+summary: 2PC gets all participants to commit or abort together, but blocks if the coordinator fails.
+prerequisites:
+- acid
+- partial-failure
+interviewNotes: Use inside one platform with a replicated coordinator. Across services prefer sagas.
+depth:
+  plain: Ask everyone to promise, then tell everyone to do it. A fainting coordinator leaves shops stuck.
+  builder: Prepare votes with durable promises and locks, then commit or abort. 3PC adds a pre-commit round but assumes bounded delays and is rarely used.
+  interview: Use inside one platform with a replicated coordinator. Across services prefer sagas.

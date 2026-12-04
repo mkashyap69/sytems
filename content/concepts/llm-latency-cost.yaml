@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "llm-latency-cost",
+  "title": "LLM latency and cost",
+  "plainTitle": "The first-word wait and the piece price",
+  "summary": "Latency is time to first token plus output tokens divided by decode speed. Cost is input and output tokens at their prices, with output costing more per token.",
+  "prerequisites": [
+    "llm-basics",
+    "tokens-context-window",
+    "latency"
+  ],
+  "interviewNotes": "TTFT grows with input length. Decode is sequential at tens of tokens per second per request (rough). Total time is about TTFT plus output tokens over speed. Cost is input tokens times input price plus output tokens times output price; output often several times pricier. Levers: stream, cap output, shorten prompts, cache prefixes, route to smaller models.",
+  "depth": {
+    "plain": "Waiting has two parts: the pause before the first word and the time to write the rest. You pay for every piece read and written.",
+    "builder": "Time to first token depends on prompt length, and the rest of the answer arrives at the decode speed. A 400-token answer at about 50 tokens a second takes about 8 seconds. Providers bill input and output tokens separately. Shorter prompts, a cap on output length, streaming and smaller models reduce the wait and the bill.",
+    "interview": "I model both: latency is TTFT plus output over speed, cost is the token sums at the model price, using rough current numbers that I recheck. I track tokens, TTFT and cost per request and per feature, set budget alerts, and decide on routing from measured quality per dollar. I optimize prompt length first because it affects both TTFT and cost."
+  }
+}

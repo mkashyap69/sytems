@@ -1,0 +1,5 @@
+kind: term
+id: piece-ledger
+plain: "Piece ledger"
+real: "Usage metering"
+oneLiner: "record input and output tokens, model, team and cost for every request, from the final streamed usage, to support chargeback, budgets and alerts."

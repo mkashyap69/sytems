@@ -1,0 +1,5 @@
+kind: term
+id: pre-count-at-the-table
+plain: "Pre-count at the table"
+real: "Combiner"
+oneLiner: "Aggregating on the map side before the shuffle, so far less data travels. It suits sums, counts and maximums."

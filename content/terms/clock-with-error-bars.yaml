@@ -1,0 +1,5 @@
+kind: term
+id: clock-with-error-bars
+plain: Clock with error bars
+real: Bounded-uncertainty time (TrueTime)
+oneLiner: 'Bounded-uncertainty time, such as Google Spanner''s TrueTime: the API returns an interval [earliest, latest]. A writer waits out the interval before committing, so commit order matches real time.'

@@ -1,0 +1,5 @@
+kind: term
+id: writing-speed
+plain: "Writing speed"
+real: "Tokens per second (decode speed)"
+oneLiner: "Tokens per second (decode speed). A rough range for hosted models is tens of tokens per second per request, so a 500-token answer takes several seconds."

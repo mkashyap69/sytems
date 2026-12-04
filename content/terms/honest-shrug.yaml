@@ -1,0 +1,5 @@
+kind: term
+id: honest-shrug
+plain: "Honest shrug"
+real: "Abstention or fallback"
+oneLiner: "when retrieval confidence is low, the bot says it does not know and offers a human, instead of guessing from the model's memory."

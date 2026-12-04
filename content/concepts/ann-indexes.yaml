@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "ann-indexes",
+  "title": "Approximate nearest-neighbor indexes",
+  "plainTitle": "Shortcuts on the meaning shelf",
+  "summary": "ANN indexes such as HNSW and IVF find near neighbors in milliseconds by giving up a little recall, and are tuned with recall, memory and latency in mind.",
+  "prerequisites": [
+    "embeddings",
+    "vector-databases"
+  ],
+  "interviewNotes": "Exact search is O(N x d). HNSW: layered proximity graph, high recall, in-memory, parameters M and efSearch. IVF: cluster then probe nprobe clusters, often with product quantization to cut memory. Measure recall@k against exact search, including with real filters. Filtering can hurt recall. Many systems rescore with full vectors.",
+  "depth": {
+    "plain": "Walking every aisle is too slow. The librarian uses shortcuts that find almost the closest passages, very fast.",
+    "builder": "HNSW hops between neighbors through layers, giving fast and accurate searches but using RAM. IVF sorts vectors into clusters and checks only the nearest few, and compression shrinks it further. You tune knobs to trade speed, memory and recall.",
+    "interview": "I default to HNSW up to a few million vectors, and move to IVF-PQ or disk-based indexes at hundreds of millions where memory dominates cost. I validate recall@k with production-like filters, budget memory for vectors plus graph overhead, and plan rebuilds and re-embedding downtime."
+  }
+}

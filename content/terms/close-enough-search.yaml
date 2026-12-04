@@ -1,0 +1,5 @@
+kind: term
+id: close-enough-search
+plain: "Close enough search"
+real: "Approximate nearest neighbor (ANN) search"
+oneLiner: "finds vectors very close to the query, not always the exact closest, in milliseconds instead of scanning everything."

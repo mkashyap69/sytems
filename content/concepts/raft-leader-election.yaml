@@ -1,0 +1,12 @@
+kind: concept
+id: raft-leader-election
+title: Raft leader election
+plainTitle: Standing for chair
+summary: Raft elects one leader per numbered term by majority vote after a randomized timeout.
+prerequisites:
+- why-consensus
+interviewNotes: Election timeouts of 150 to 300 ms against heartbeats around 50 ms make split votes rare. A node that sees a higher term steps down. The log-up-to-date rule guarantees the winner holds all committed entries.
+depth:
+  plain: Each session has at most one chair. A member who misses the chair's signal waits a random time, then stands.
+  builder: Candidates increment the term, vote for themselves, ask for votes, and win with a majority. Voters give one vote per term and only to a candidate with an up-to-date log.
+  interview: Election timeouts of 150 to 300 ms against heartbeats around 50 ms make split votes rare. A node that sees a higher term steps down. The log-up-to-date rule guarantees the winner holds all committed entries.

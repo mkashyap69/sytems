@@ -1,0 +1,5 @@
+kind: term
+id: allowlist-gate
+plain: "Allowlist gate"
+real: "Egress allowlist"
+oneLiner: "the sandbox may only reach approved hosts, such as the package mirror and the model gateway, through a proxy that logs requests."

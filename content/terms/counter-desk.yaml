@@ -1,0 +1,5 @@
+kind: term
+id: counter-desk
+plain: Counter desk
+real: Sequence / auto-increment
+oneLiner: 'A database sequence or auto-increment: one authority issues 1, 2, 3 in order. It is compact and sorted, but it is a bottleneck and a single point of failure. Often 5,000 to 20,000 inserts per second.'

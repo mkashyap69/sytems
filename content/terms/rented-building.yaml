@@ -1,0 +1,5 @@
+kind: term
+id: rented-building
+plain: Rented building
+real: Virtual machine
+oneLiner: 'A virtual machine: a full guest operating system run by a hypervisor. Stronger isolation, but heavier and slower to start.'

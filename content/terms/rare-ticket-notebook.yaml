@@ -1,0 +1,5 @@
+kind: term
+id: rare-ticket-notebook
+plain: "Rare-ticket notebook"
+real: "HyperLogLog"
+oneLiner: "Estimates how many different items were seen in about 12 KB with roughly 1 percent error. Sketches merge by taking the maximum per register."

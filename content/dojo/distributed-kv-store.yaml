@@ -1,0 +1,122 @@
+kind: dojoDrill
+id: dojo.distributed-kv-store
+system: "Distributed key-value store"
+plainSystem: "A shared notebook spread over many machines that keeps working when some fail"
+concepts: [kv-store-design, tunable-quorum-settings, kv-failure-handling, leaderless-replication, version-vectors]
+level: w7.capstone-distributed-kv-store
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a distributed key-value store?"
+    plainPrompt: "Ask the Mayor what goes in the notebook, how fast it must be, and what may go wrong."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: get, put and delete by key, with optional TTL. Value size up to 1 MB, typically 1 KB. No range scans or joins."
+      - "Consistency needs: strong per request or eventual by default? Can we ever show stale data, and do concurrent writes need merging?"
+      - "Scale: 1 million operations per second, 10 billion keys, tens of terabytes, 90 percent reads."
+      - "Non-functional: p99 under 10 ms, available through a node or zone loss, durable once acknowledged."
+      - "Out of scope: transactions across keys, secondary indexes and multi-region active-active, unless asked."
+    checklist:
+      - { id: ops, text: "Asks for the API, value size and access patterns", weight: 2, mustHave: true }
+      - { id: consistency, text: "Asks about consistency, staleness and conflicts", weight: 2 }
+      - { id: scale, text: "Gets scale in numbers (ops per second, keys, data size)", weight: 2 }
+      - { id: nonfunctional, text: "Names latency, availability and durability targets", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate storage, node count and per-node load."
+    plainPrompt: "How big is the notebook, and how many machines does it take?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "10 billion keys at 1 KB is 10 TB of data. With 3 replicas it is 30 TB."
+      - "At 2 TB of usable disk per node and 50 percent headroom, capacity needs about 30 nodes."
+      - "Throughput: 1 million operations per second at about 50,000 per node needs 20 nodes, with writes costing 3 replicas each."
+      - "So start at about 40 nodes, which also leaves room to lose a zone. Memory for hot keys and Bloom filters adds a few GB per node."
+      - "Network: 1 million ops at 1 KB is about 1 GB per second in, plus replication traffic times 3."
+    checklist:
+      - { id: storage, text: "Computes data size and multiplies by replication factor", weight: 2, mustHave: true }
+      - { id: nodes, text: "Derives node count from both capacity and throughput", weight: 2 }
+      - { id: headroom, text: "Leaves headroom for zone loss and growth", weight: 1 }
+      - { id: write-amp, text: "Notes write amplification from replication", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the client API and its guarantees."
+    plainPrompt: "What can a client ask the notebook, and what does each answer promise?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "get(key, consistency) returns the value or siblings with a version context; put(key, value, context, consistency) and delete(key, context)."
+      - "Consistency level per request: ONE, QUORUM or ALL, mapped to R and W."
+      - "The context (version vector) comes back with every read and must be passed on writes so the store can tell ancestors from concurrent writes."
+      - "Errors: timeout means unknown outcome, so puts are idempotent by key and version; return 503 when a quorum cannot be reached."
+      - "Optional: compare-and-set on version, TTL, and conditional put for locks."
+    checklist:
+      - { id: api, text: "Defines get, put and delete with a version context", weight: 2, mustHave: true }
+      - { id: levels, text: "Offers per-request consistency levels", weight: 2 }
+      - { id: unknown, text: "Treats timeouts as unknown and makes puts safe to retry", weight: 1 }
+      - { id: cas, text: "Mentions compare-and-set or conditional writes", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the partitioning, replication and on-disk data layout."
+    plainPrompt: "Where does each key live, how many copies exist, and how is it stored on a machine?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Partitioning: consistent hashing with about 128 virtual nodes per machine, so adding a node moves about 1/N of keys and load spreads evenly."
+      - "Replication: each key on the next N = 3 distinct nodes on the ring, in different racks or zones, with a preference list of extra nodes for stand-ins."
+      - "Each value stores a version vector, and tombstones for deletes kept until all replicas have seen them."
+      - "Storage engine: an LSM tree. Append to a commit log, write to a memtable, flush to sorted SSTables, compact in the background, with a Bloom filter per file to skip disk reads."
+      - "Why LSM: sequential writes give high write throughput. The trade-offs are read and write amplification and compaction load."
+    checklist:
+      - { id: ring, text: "Uses consistent hashing with virtual nodes", weight: 2, mustHave: true }
+      - { id: replicas, text: "Places N replicas across racks or zones", weight: 2 }
+      - { id: versions, text: "Stores version metadata and tombstones", weight: 2 }
+      - { id: lsm, text: "Describes an LSM engine with commit log, memtable, SSTables and Bloom filters", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the high-level architecture and walk through a write and a read."
+    plainPrompt: "Show the machines and follow one write and one read."
+    timeBoxMin: 8
+    modelAnswer:
+      - "Peer nodes, all equal, on the ring. Clients (or a thin proxy) send a request to any node, which acts as the coordinator."
+      - "Write: coordinator finds the 3 replicas, sends the write to all, and returns after W = 2 acknowledgements. Each replica appends to its commit log first."
+      - "Read: coordinator asks R = 2 replicas (or one for data and others for digests), returns the newest by version vector, and triggers read repair if they differ."
+      - "Membership by gossip with a phi accrual detector, so every node knows the ring."
+      - "Background: hinted handoff for short outages, Merkle-tree anti-entropy for long ones, compaction for storage."
+    checklist:
+      - { id: coordinator, text: "Explains the coordinator and peer-to-peer layout", weight: 2 }
+      - { id: write-path, text: "Walks through a write with W acknowledgements and commit log", weight: 2, mustHave: true }
+      - { id: read-path, text: "Walks through a read with R replies and read repair", weight: 2 }
+      - { id: membership, text: "Covers membership and failure detection by gossip", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on quorums, versioning and conflict resolution."
+    plainPrompt: "How do the safety dials and the page diaries really work?"
+    timeBoxMin: 10
+    modelAnswer:
+      - "Quorums: R + W > N means a read overlaps the latest acknowledged write. N = 3, W = 2, R = 2 tolerates one failure on both paths. W = 1 is fastest but a single failure can lose the write."
+      - "Sloppy quorums let writes succeed on stand-ins when home nodes are down, so availability improves but overlap is not guaranteed until hints are delivered."
+      - "Conflicts: last-write-wins by timestamp is simple but drops concurrent writes and trusts clocks, so I use version vectors, return siblings, and let the client merge."
+      - "Merge example: a cart is the union of items with tombstones for removals, so deleted items do not return. For counters or sets, CRDTs merge automatically."
+      - "Vector growth: prune or use dotted version vectors, and cap the number of siblings."
+    checklist:
+      - { id: overlap, text: "States R + W > N and gives a concrete setting", weight: 2, mustHave: true }
+      - { id: sloppy, text: "Explains sloppy quorums and what they weaken", weight: 2 }
+      - { id: lww, text: "Explains why last-write-wins is dangerous", weight: 2 }
+      - { id: vectors, text: "Explains version vectors, siblings and merging", weight: 2 }
+      - { id: crdt, text: "Mentions CRDTs or tombstones for safe merges", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, or when machines and zones fail?"
+    plainPrompt: "What if the notebook grows tenfold, a machine dies, or a whole district goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is 10 million operations per second: about 400 nodes, adding in small batches so only 1/N of keys move each time, with streaming throttled."
+      - "One node fails: reads and writes continue through the other 2 replicas, hints accumulate, and a replacement streams data from replicas."
+      - "A zone fails: with replicas spread across 3 zones, quorum survives. If a network partition splits the cluster, the majority side serves quorum requests and the minority serves only level ONE."
+      - "A false failure detection must not trigger mass rebalancing, so use phi accrual and a grace period of hours before re-replicating."
+      - "Monitor p99 latency, hint backlog, compaction lag, repair duration, disk usage and hot keys. Revisit: tiered storage and per-key leadership if strong consistency becomes common."
+    checklist:
+      - { id: scale, text: "Scales out with small, throttled rebalancing", weight: 2 }
+      - { id: failure, text: "Describes node and zone failure behavior with quorums", weight: 2, mustHave: true }
+      - { id: detector, text: "Avoids rebalancing on false failure detection", weight: 1 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }
+      - { id: honest, text: "Says what would be revisited", weight: 1 }

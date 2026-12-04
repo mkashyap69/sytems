@@ -1,0 +1,5 @@
+kind: term
+id: permanent-line
+plain: "A line that is never erased or changed"
+real: "Immutable entry"
+oneLiner: "Append-only ledger entry; corrections are new cancelling entries."

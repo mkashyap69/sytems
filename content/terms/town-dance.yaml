@@ -1,0 +1,5 @@
+kind: term
+id: town-dance
+plain: Town dance
+real: Choreography
+oneLiner: 'Choreography: services react to each other''s events with no central controller. It is loosely coupled but the flow is hard to see.'

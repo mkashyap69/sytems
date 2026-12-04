@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "agent-sandboxes",
+  "title": "Agent sandboxes",
+  "plainTitle": "The locked room where the Oracle works",
+  "summary": "Agents run generated code in isolated environments with scoped credentials, restricted network and resource limits, so a mistake or attack stays contained.",
+  "prerequisites": [
+    "tool-use-agent-loops",
+    "containers-vs-vms"
+  ],
+  "interviewNotes": "Container or microVM per task, ephemeral file system, no ambient credentials, scoped short-lived tokens, egress allowlist via a logging proxy, CPU, memory, disk and time caps, warm pools for fast start. MicroVMs give a stronger boundary than containers when running untrusted code for many tenants.",
+  "depth": {
+    "plain": "The Oracle runs its programs in a sealed room with no master keys and only the tools it needs.",
+    "builder": "Each task gets a fresh sandbox from a warm pool with a copy of the code. It holds a short-lived token for one repository, can reach only allowlisted hosts, and is killed on limits. Results leave as a branch or file, not by direct access.",
+    "interview": "I choose microVMs for multi-tenant untrusted code and hardened containers for a single trusted team, keep warm pools for fast starts, give no ambient credentials, and log all egress. I size pools from task rate and duration, for example 10,000 tasks a day at 10 minutes is about 70 concurrent on average."
+  }
+}

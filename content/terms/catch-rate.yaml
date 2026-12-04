@@ -1,0 +1,5 @@
+kind: term
+id: catch-rate
+plain: "Catch rate"
+real: "Recall@k"
+oneLiner: "the fraction of the true top-k neighbors that the approximate index returns. It is the standard way to measure what ANN gives up."

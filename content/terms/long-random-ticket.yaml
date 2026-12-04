@@ -1,0 +1,5 @@
+kind: term
+id: long-random-ticket
+plain: Long random ticket
+real: UUID v4
+oneLiner: 'UUID version 4: 122 random bits, no coordination, a collision is astronomically unlikely. It has no order, and is 16 bytes, which scatters inserts across a B-tree.'

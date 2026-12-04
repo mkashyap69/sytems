@@ -1,0 +1,13 @@
+kind: concept
+id: threat-modeling
+title: Threat modeling and attack surface
+plainTitle: Walk the city like a thief
+summary: Before building locks, list what is worth stealing, who might try, and every door they could use. Then rank the dangers and defend the likeliest, costliest ones first.
+prerequisites:
+- firewall
+- authn-vs-authz
+interviewNotes: 'Four questions: what are we building, what can go wrong, what do we do about it, did we do a good job. List assets (data, money, accounts, uptime), actors (anonymous user, logged-in user, insider, partner, automated bot) and entry points (APIs, uploads, admin panels, webhooks, third-party libraries). Draw a data-flow diagram and mark trust boundaries. STRIDE per element: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege. Attack surface is the sum of reachable entry points: shrink it by removing features, closing ports and tightening access. Rank by likelihood times impact, and write down what you accept.'
+depth:
+  plain: A good guard first walks the city as a thief would. What is worth stealing? Who might try? Which doors and windows are open? Then the guard locks the most tempting, most costly ones first.
+  builder: 'Threat modeling is planning for attackers on paper before they show up. List your assets, such as customer data and money. List the actors, from curious visitors to dishonest staff. List the entry points, such as the login page, file uploads and webhooks. Then ask six questions for each part, known as STRIDE: can someone pretend to be another (spoofing), change data (tampering), deny what they did (repudiation), see what they should not (information disclosure), knock it over (denial of service) or gain powers they should not have (elevation of privilege)? The set of doors a thief can reach is the attack surface. Fewer doors means less to defend.'
+  interview: 'I run a lightweight model early: a data-flow diagram with trust boundaries (internet to edge, edge to services, services to data), assets ranked by harm if lost, actors with realistic capability, and STRIDE applied to each flow that crosses a boundary. Each threat gets a likelihood and impact, so the output is a ranked list with a mitigation or a written acceptance, not a wall of fears. I shrink attack surface first, since a removed endpoint cannot be exploited: delete unused routes, close default ports, put admin tools on a private network. I revisit the model when the architecture changes, such as adding a webhook receiver or a new third-party integration, because the new boundary is where mistakes cluster.'

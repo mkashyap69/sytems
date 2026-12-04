@@ -1,0 +1,5 @@
+kind: term
+id: running-total
+plain: "The total kept beside the lines and checked against them"
+real: "Running balance"
+oneLiner: "A derived balance updated in the same transaction as the entries and verified against their sum."

@@ -1,0 +1,14 @@
+kind: concept
+id: service-discovery
+title: Service discovery
+plainTitle: Finding which shop is open, and where
+summary: Services start, stop and move, so their addresses change. Service discovery keeps a live registry of who is where. Callers either look it up themselves or ask a load balancer that does.
+prerequisites:
+- load-balancing-algorithms
+- lb-health-draining
+- dns-lookup
+interviewNotes: 'A service registry (Consul, etcd, Eureka, Kubernetes API) holds instance addresses and health. Registration is self-registration or done by the platform; health checks and TTLs remove dead instances. Client-side discovery: the client queries the registry and load balances itself (smart client or sidecar); fewer hops, more logic in each client. Server-side discovery: the client calls a stable address (load balancer, kube-proxy, DNS name) and the infrastructure picks an instance; simple clients, one extra hop. In Kubernetes, a Service gives a stable virtual IP and DNS name, so most apps use server-side discovery without extra code. DNS-based discovery caches (TTL) can serve stale addresses, so keep TTLs short and clients retry.'
+depth:
+  plain: Shops open, close and move house all day. A phone book would be wrong by lunch. So the town keeps a live board of which shops are open and where. A customer can read the board, or ask a doorman who knows.
+  builder: 'Services run on machines that come and go, so you cannot hard-code addresses. Instances register with a registry and report that they are healthy. Callers find them in one of two ways. Client-side: the caller reads the registry and picks an instance. Server-side: the caller uses one stable name, and a load balancer reads the registry and picks for it.'
+  interview: 'I prefer server-side discovery on a platform like Kubernetes: a Service gives a stable virtual IP and DNS name, health checks (readiness probes) remove bad pods, and application code stays simple. I use client-side discovery, often through a sidecar or mesh, when I need smarter routing such as zone-aware or weighted balancing, accepting the cost of more logic at the edge of every service. Whatever the style, instances must deregister quickly on shutdown, health checks must reflect real readiness, and clients need timeouts and retries because registry data is always slightly stale.'

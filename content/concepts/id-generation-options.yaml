@@ -1,0 +1,13 @@
+kind: concept
+id: id-generation-options
+title: ID generation options
+plainTitle: Ways to number every ticket
+summary: Sequences, ticket servers, UUID v4, UUID v7 and ULID differ in order, size and coordination.
+prerequisites:
+- id-schemes
+- physical-clocks
+interviewNotes: 'Sequence: 5,000 to 20,000 inserts per second per writer and a single point of failure. UUID v4: 16 bytes, scatters B-tree inserts. UUID v7: sortable, no coordination. Choose by order, size and coordination needs.'
+depth:
+  plain: A counter desk is tidy but a queue. Random tickets need no desk but do not sort. Time-first tickets do both.
+  builder: A sequence gives compact ordered IDs from one writer. Two ticket servers use odd and even offsets. UUID v4 is 122 random bits. UUID v7 and ULID start with a 48-bit millisecond timestamp.
+  interview: 'Sequence: 5,000 to 20,000 inserts per second per writer and a single point of failure. UUID v4: 16 bytes, scatters B-tree inserts. UUID v7: sortable, no coordination. Choose by order, size and coordination needs.'

@@ -1,0 +1,13 @@
+kind: concept
+id: bulkheads
+title: Bulkheads
+plainTitle: Watertight compartments in the ship
+summary: A bulkhead gives each dependency or customer group its own separate pool of workers and connections. If one fills up, the others still have room, like compartments on a ship.
+prerequisites:
+- resource-pools
+- timeouts-retries
+interviewNotes: 'Isolate resources so one failure cannot consume all: separate thread pools or semaphores per downstream dependency, separate connection pools, separate queues per tenant or priority, separate instance groups for critical versus bulk traffic, and cell-based architecture (whole stacks per slice of users) at the larger scale. Sizing: pool size about arrival rate x latency (Little''s law) plus headroom. Trade-off: less sharing means less efficient use of capacity; many small pools can each be too small. Combine with timeouts and breakers: the bulkhead caps how much damage a slow dependency can do, the breaker stops sending.'
+depth:
+  plain: A ship has watertight compartments. A leak floods one room, not the whole ship. Give each dependency its own compartment of workers, so one slow neighbor cannot use up every cook.
+  builder: Say your service calls Payments and Recommendations from one pool of 50 threads. If Recommendations hangs, it can hold all 50 threads and Payments calls starve. A bulkhead gives each its own pool, say 40 for Payments and 10 for Recommendations. The slow one fills its own 10 and the rest stay free. You pay with less flexible sharing.
+  interview: 'I separate pools per downstream so a slow, non-critical dependency cannot starve critical paths: for example 40 threads or semaphore permits for payments and 10 for recommendations, sized by Little''s law (concurrency about equals request rate times latency) with headroom. The same idea applies to queues per tenant or priority and to dedicated instance groups for critical traffic. The trade-off is lower utilization, because spare capacity in one pool cannot help another. I pair bulkheads with timeouts, which free slots, and breakers, which stop traffic to a failing dependency.'

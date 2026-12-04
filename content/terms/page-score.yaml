@@ -1,0 +1,5 @@
+kind: term
+id: page-score
+plain: "Page score"
+real: "BM25"
+oneLiner: "The default text ranking in Lucene, Elasticsearch and OpenSearch, mixing saturating term frequency, IDF and length normalization."

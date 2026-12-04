@@ -1,0 +1,5 @@
+kind: term
+id: confident-slip
+plain: "Confident slip"
+real: "Hallucination"
+oneLiner: "fluent output that is not grounded in fact. The model optimizes for plausible text, so it can invent details, especially for facts it never saw."

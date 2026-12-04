@@ -1,0 +1,5 @@
+kind: term
+id: convenience-key
+plain: Convenience key
+real: Efficiency lock
+oneLiner: 'An efficiency lock: if it fails and two workers run, the cost is wasted work. A single Redis instance with a lease is usually enough.'

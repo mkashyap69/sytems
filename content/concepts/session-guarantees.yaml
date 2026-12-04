@@ -1,0 +1,13 @@
+kind: concept
+id: session-guarantees
+title: Session guarantees
+plainTitle: Small promises to one customer
+summary: Read-your-writes, monotonic reads, monotonic writes and writes-follow-reads give each client a sane view cheaply.
+prerequisites:
+- consistency-spectrum
+- replication-lag-anomalies
+interviewNotes: 'Session guarantees are per client and cheap. Read-your-writes: route to the leader or a replica at least as new as a token. Monotonic reads: sticky replica. Together with eventual consistency they remove most user-visible anomalies.'
+depth:
+  plain: You always see your own note, time never runs backwards for you, and your notes stay in order.
+  builder: Implement with sticky replica routing, version tokens that replicas must meet, or reading from the leader briefly after a write. They cost little compared with global agreement.
+  interview: 'Session guarantees are per client and cheap. Read-your-writes: route to the leader or a replica at least as new as a token. Monotonic reads: sticky replica. Together with eventual consistency they remove most user-visible anomalies.'

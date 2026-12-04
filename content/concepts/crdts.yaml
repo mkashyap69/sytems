@@ -1,0 +1,12 @@
+kind: concept
+id: crdts
+title: CRDTs
+plainTitle: Data that merges itself
+summary: CRDTs have commutative, associative, idempotent merges, so replicas converge without coordination.
+prerequisites:
+- version-vectors
+interviewNotes: 'Cost is metadata such as tombstones and slots needing compaction. Good for counters, presence, sets and offline-first apps. Libraries: Yjs, Automerge.'
+depth:
+  plain: A tally with one column per branch merges by taking the larger number in each column.
+  builder: G-counters, PN-counters, LWW and multi-value registers, OR-sets and sequence CRDTs. State-based ones ship state, op-based ones ship operations over causal delivery.
+  interview: 'Cost is metadata such as tombstones and slots needing compaction. Good for counters, presence, sets and offline-first apps. Libraries: Yjs, Automerge.'

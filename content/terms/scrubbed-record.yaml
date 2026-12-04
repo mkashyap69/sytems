@@ -1,0 +1,5 @@
+kind: term
+id: scrubbed-record
+plain: "A record changed so nobody can tell whose it was"
+real: "Anonymization"
+oneLiner: "Irreversibly removing identifiability, which is hard because rare combinations can single people out."

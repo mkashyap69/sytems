@@ -1,0 +1,5 @@
+kind: term
+id: session-number
+plain: Session number
+real: Raft term
+oneLiner: 'A Raft term: a number that increases with each election. A node that sees a higher term steps down, so stale leaders are ignored.'

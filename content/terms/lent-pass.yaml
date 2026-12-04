@@ -1,0 +1,5 @@
+kind: term
+id: lent-pass
+plain: "Lent pass"
+real: "Scoped, short-lived credential"
+oneLiner: "a token limited to one repo and a few permissions, issued per task and revoked when the task ends."

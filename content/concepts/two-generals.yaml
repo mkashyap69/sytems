@@ -1,0 +1,12 @@
+kind: concept
+id: two-generals
+title: The Two Generals problem
+plainTitle: Two hills and a lost messenger
+summary: Over a channel that can lose messages, two parties can never be certain they agree.
+prerequisites:
+- partial-failure
+interviewNotes: Two Generals shows that no finite exchange gives both sides common knowledge over a lossy link. It motivates idempotent operations, at-least-once delivery plus dedupe, and quorum-based protocols that make progress without certainty.
+depth:
+  plain: Two generals on hills must attack together, but their messenger may be caught. Each confirmation needs its own confirmation, forever.
+  builder: Because the last message might be lost, certainty is impossible. Real protocols accept that and use retries, acknowledgements and idempotency to reach practical agreement.
+  interview: Two Generals shows that no finite exchange gives both sides common knowledge over a lossy link. It motivates idempotent operations, at-least-once delivery plus dedupe, and quorum-based protocols that make progress without certainty.

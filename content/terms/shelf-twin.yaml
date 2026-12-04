@@ -1,0 +1,5 @@
+kind: term
+id: shelf-twin
+plain: Shelf twin
+real: Cache replica
+oneLiner: 'A cache replica: a standby copy of a cache node''s data, promoted on failure. It protects the database from a refill storm, at the price of double the memory.'

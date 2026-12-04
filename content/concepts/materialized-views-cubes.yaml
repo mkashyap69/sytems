@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "materialized-views-cubes",
+  "title": "Materialized views and OLAP cubes",
+  "plainTitle": "Pre-made answers on the shelf",
+  "summary": "A materialized view stores the result of a heavy query so it can be read instantly. An OLAP cube pre-computes totals for combinations of dimensions.",
+  "prerequisites": [
+    "star-snowflake-schemas",
+    "cache-invalidation"
+  ],
+  "interviewNotes": "Materialized view: query result stored as a table, refreshed fully, incrementally or on a schedule; staleness equals refresh delay; incremental refresh needs the engine to track changes. OLAP cube: pre-aggregate measures across dimension combinations to allow roll-up, drill-down, slice and dice. Size: cells are the product of dimension cardinalities, for example 20 products by 12 months by 50 regions is 12,000 cells versus billions of raw rows; but with n dimensions there are 2 to the n possible groupings, so cubes explode. Modern columnar engines scan fast, so pre-aggregate only hot queries. Same trade-off as any cache: faster reads, stale data, refresh cost.",
+  "depth": {
+    "plain": "Instead of adding a million receipts whenever the mayor asks, a clerk writes the monthly totals on a board. Asking is instant. The board is a little behind, and someone must keep updating it.",
+    "builder": "A normal view re-runs its query every time. A materialized view saves the answer, like a cache for a query. Dashboards then read a small table instead of scanning billions of rows. It must be refreshed, so it can be a little out of date. A cube takes this further and stores totals for many combinations, such as product by month by region.",
+    "interview": "I add materialized views or rollup tables for the handful of dashboard queries that dominate cost, refreshed incrementally on a schedule matched to how stale the business tolerates. A full cube is rarely worth it: with n dimensions there are 2 to the n groupings, and a fast columnar engine can scan the rest. I name the trade-off plainly: faster reads and cheaper dashboards against staleness, storage and refresh jobs, and I put a freshness timestamp on the dashboard so users know."
+  }
+}

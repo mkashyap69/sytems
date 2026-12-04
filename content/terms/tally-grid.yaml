@@ -1,0 +1,5 @@
+kind: term
+id: tally-grid
+plain: Tally grid
+real: Count-min sketch
+oneLiner: 'A count-min sketch: a small matrix of counters with one hash per row. An item''s estimate is the minimum of its cells. It over-counts, never under-counts, and is used for heavy hitters.'

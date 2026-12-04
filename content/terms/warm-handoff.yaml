@@ -1,0 +1,5 @@
+kind: term
+id: warm-handoff
+plain: "Warm handoff"
+real: "Human escalation"
+oneLiner: "transfer the case to an agent with the conversation and the retrieved context, triggered by low confidence, user request or sensitive topics."

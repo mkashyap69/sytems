@@ -1,0 +1,5 @@
+kind: term
+id: carry-the-small-book
+plain: "Carry the small book"
+real: "Broadcast join"
+oneLiner: "Send the small table to every worker so the big table is joined in place and never shuffled."

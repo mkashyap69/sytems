@@ -1,0 +1,5 @@
+kind: term
+id: replace-the-page
+plain: "Replace the page"
+real: "Idempotent job"
+oneLiner: "A job whose repeat runs give the same result, usually by overwriting its own day's partition instead of appending."

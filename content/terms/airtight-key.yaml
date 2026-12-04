@@ -1,0 +1,5 @@
+kind: term
+id: airtight-key
+plain: Airtight key
+real: Correctness lock
+oneLiner: 'A correctness lock: two holders would corrupt data. It needs a consensus-based service (etcd, ZooKeeper) and fencing tokens on every write to the resource.'

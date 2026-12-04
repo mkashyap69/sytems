@@ -1,0 +1,5 @@
+kind: term
+id: spelling-tree
+plain: Spelling tree
+real: Trie
+oneLiner: 'A trie (prefix tree): each path from the root spells a key. Lookup costs the key length, and all keys with a prefix share a subtree. Used for autocomplete and IP routing tables.'

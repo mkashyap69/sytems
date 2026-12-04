@@ -1,0 +1,12 @@
+kind: concept
+id: skip-lists-and-tries
+title: Skip lists, tries and Merkle trees
+plainTitle: Express lanes and spelling trees
+summary: Skip lists give expected log n ordered operations, tries give prefix lookups, Merkle trees compare data cheaply.
+prerequisites:
+- probabilistic-sketches
+interviewNotes: 'State the complexities: skip list O(log n) expected, trie O(key length), Merkle comparison O(differences x log n).'
+depth:
+  plain: Express lanes over a list, a tree that spells words, and a tree of fingerprints.
+  builder: Skip lists are used in Redis sorted sets and LSM memtables. Tries power autocomplete and IP routing.
+  interview: 'State the complexities: skip list O(log n) expected, trie O(key length), Merkle comparison O(differences x log n).'

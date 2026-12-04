@@ -1,0 +1,5 @@
+kind: term
+id: mapmaker-service
+plain: "Mapmaker service"
+real: "Embedding model (served as an embedding service)"
+oneLiner: "turns text into vectors. It is a different, usually smaller and cheaper model than the one that writes answers."

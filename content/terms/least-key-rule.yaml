@@ -1,0 +1,5 @@
+kind: term
+id: least-key-rule
+plain: "Least key rule"
+real: "Least privilege for agents"
+oneLiner: "scoped, short-lived credentials per task, read-only by default, and no access to secrets that the task does not require."

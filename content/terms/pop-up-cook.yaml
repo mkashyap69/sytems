@@ -1,0 +1,5 @@
+kind: term
+id: pop-up-cook
+plain: Pop-up cook
+real: Serverless function
+oneLiner: 'A serverless function (FaaS): code that the platform starts on demand, scales automatically, including to zero, and bills by use.'

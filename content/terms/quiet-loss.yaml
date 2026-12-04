@@ -1,0 +1,5 @@
+kind: term
+id: quiet-loss
+plain: Quiet loss
+real: Lost update
+oneLiner: 'A lost update: two concurrent writes happen, and one overwrites the other without notice. LWW makes this the default behavior for concurrent writes.'

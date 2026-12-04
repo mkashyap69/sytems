@@ -1,0 +1,14 @@
+kind: concept
+id: cascading-failures
+title: Cascading failures and retry storms
+plainTitle: One slow shop clogs the whole street
+summary: 'A cascading failure starts small and spreads: one slow service holds up its callers, who pile up and fail, taking down their callers. Retries make it worse, because every failed call comes back as more calls.'
+prerequisites:
+- circuit-breaker
+- bulkheads
+- timeouts-retries
+interviewNotes: 'Typical chain: a dependency slows, callers'' threads and connections block, queues fill, callers time out, clients retry, load multiplies, healthy instances overload, and the failure spreads upward. Retry amplification: with 3 layers each retrying 3 times, the bottom service sees up to 27 attempts per user request (a retry storm). Metastable failures: the system stays broken after the trigger is gone because the retry load sustains the overload. Defenses: timeouts shorter than the caller''s deadline, retry at one layer only, jittered backoff, retry budgets, circuit breakers, bulkheads, load shedding, and capacity headroom. Recover by shedding load or disabling retries, then ramp up traffic slowly.'
+depth:
+  plain: One shop on the street slows down. Customers queue outside, then the neighboring shops fill with queuing customers. Everyone who failed tries again at once, so the crowd grows. The trouble spreads street by street.
+  builder: 'A cascade starts when one service gets slow. Its callers wait, tie up threads, then time out. Clients retry, which adds load to a service already struggling, and the problem moves up the chain. Retries stack across layers: three layers retrying three times send 27 calls to the bottom for one user click. Timeouts, breakers, limits on retries and bulkheads cut the chain.'
+  interview: 'Cascades are driven by resource exhaustion plus amplification. A slow dependency holds threads, connections and queue slots; upstream timeouts trigger retries; retries multiply by layer (3 layers x 3 tries is 27x at the bottom). Some systems become metastable: load stays high from retries even after the original trigger is gone. My defenses, in order: deadlines that shrink down the call chain, retry in one layer with jittered backoff and a budget, breakers and bulkheads to contain, load shedding to protect capacity, and headroom. In an incident, I cut load first, by disabling retries or shedding, before adding capacity.'

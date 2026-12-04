@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "real-time-analytics",
+  "title": "Real-time analytics",
+  "plainTitle": "The live scoreboard",
+  "summary": "Real-time analytics turns a stream of events into numbers people can query within seconds, usually by pre-adding them into small time buckets.",
+  "prerequisites": [
+    "lambda-kappa",
+    "columnar-storage"
+  ],
+  "interviewNotes": "Pipeline: events to a stream, a stream processor aggregates into time buckets (per minute by dimension), results go to a store that answers queries quickly: a real-time OLAP engine (ClickHouse, Druid, Pinot) or a key-value store for fixed lookups. Freshness is seconds, query latency tens to hundreds of ms. Pre-aggregation fixes the query shapes and cuts storage, but drops detail, so keep raw events in object storage for ad-hoc work. Watch dimension cardinality, which multiplies rows. Roll up older data into coarser buckets with retention tiers (minutes for a week, hours for a year).",
+  "depth": {
+    "plain": "A scoreboard at the town square that updates every few seconds. Behind it, clerks add each new tally into the right minute slot, so reading the board is quick.",
+    "builder": "Instead of storing every click and counting on request, a stream job adds each click into a row for its ad and minute. Reading the clicks for the last hour is then 60 small rows. The raw clicks are also kept on cheap storage, in case someone asks a question the rows cannot answer.",
+    "interview": "I ingest into a partitioned stream, aggregate with a stream processor into per-minute buckets keyed by the dimensions I need, and serve from a real-time OLAP store so queries return in under a second. I write raw events to object storage for ad-hoc work and reconciliation. I control dimension cardinality, since every extra dimension multiplies rows, and add rollups with retention tiers. The trade-off is that pre-aggregation fixes the questions you can ask cheaply."
+  }
+}

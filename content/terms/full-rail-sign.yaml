@@ -1,0 +1,5 @@
+kind: term
+id: full-rail-sign
+plain: Full-rail sign
+real: Backpressure
+oneLiner: 'Backpressure: a signal such as a bounded queue or a 429 that makes upstream callers slow down instead of buffering without limit.'

@@ -1,0 +1,13 @@
+kind: concept
+id: cap-theorem
+title: The CAP theorem
+plainTitle: 'The bridge falls: stay open or stay in agreement'
+summary: During a network partition a system must choose between consistency and availability.
+prerequisites:
+- partial-failure
+- leader-follower-replication
+interviewNotes: 'CAP: under partition choose linearizable consistency or availability; it is not a menu of three. CP examples: etcd, ZooKeeper, Spanner. AP: Dynamo-style stores such as Cassandra. Choose per feature: money and locks consistent, feeds and carts available.'
+depth:
+  plain: When the bridge collapses, a branch can keep selling from its own book or close. It cannot do both agree and stay open.
+  builder: Partitions will happen, so the real choice is made during one. CP systems refuse requests on the side without a majority. AP systems keep answering and reconcile later.
+  interview: 'CAP: under partition choose linearizable consistency or availability; it is not a menu of three. CP examples: etcd, ZooKeeper, Spanner. AP: Dynamo-style stores such as Cassandra. Choose per feature: money and locks consistent, feeds and carts available.'

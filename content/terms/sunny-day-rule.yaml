@@ -1,0 +1,5 @@
+kind: term
+id: sunny-day-rule
+plain: Sunny day rule
+real: PACELC
+oneLiner: 'PACELC: if Partitioned, choose Availability or Consistency; Else, choose Latency or Consistency. Even without a partition, strong consistency costs round trips.'

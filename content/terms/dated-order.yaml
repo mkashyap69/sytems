@@ -1,0 +1,5 @@
+kind: term
+id: dated-order
+plain: "Dated order"
+real: "Logical date parameter"
+oneLiner: "The job is told which day of data to handle, instead of reading the clock, so reruns and backfills are deterministic."

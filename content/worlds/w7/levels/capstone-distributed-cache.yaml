@@ -1,0 +1,162 @@
+kind: level
+id: w7.capstone-distributed-cache
+order: 1
+world: w7
+chapter: capstone-distributed-cache
+title: "Capstone: the distributed cache"
+plainTitle: "Design a ready shelf that spans many machines"
+concepts: [distributed-cache-design, cache-ring-and-replicas, cache-failure-modes]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "One ready shelf cannot hold the whole town's favourites, and one shelf cannot take a million lookups a second. I want a shelf spread over many machines that never makes the storeroom suffer."
+      - speaker: Wren
+        text: "You know the pieces: the ring, copies, hot keys, expiry, and the stampede. Now decide where each one goes."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Split the shelf over many machines with a ring, so each key has one home. Adding a machine moves only a small slice of keys."
+      - plain: "Someone must know which machine holds what. It can be the shop's own helper library, a middleman who routes for everyone, or the machines themselves, each owning a range of slots."
+      - plain: "Each machine has a twin that takes over in seconds if it fails. Without twins, a lost machine means a slice of the shelf is empty, and the storeroom takes the rush."
+      - plain: "One famous item can swamp its home machine. Give the shops a tiny private shelf for the few hottest items, or keep several copies of that one key."
+      - plain: "Give each item a shelf life with some random wobble, so thousands of items do not all expire in the same second."
+      - plain: "When an item expires, let one shop fetch it while the rest wait, so the storeroom is asked once, not a thousand times."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A ring with many arcs per machine is the wing ring."
+        reveal:
+          term: many-spots-per-wing
+          definition: "Virtual nodes: each physical cache node owns many points on the hash ring, which smooths the load and lets a new node take small slices from many neighbours."
+      - plain: "A fixed number of slots, shared out among machines, is the slot chart."
+        reveal:
+          term: slot-chart
+          definition: "Hash slots (Redis Cluster uses 16,384): a key maps to a slot by hash, and slots are assigned to nodes. Moving a slot moves a known set of keys, and clients cache the map."
+      - plain: "A twin that takes over when its partner fails is the shelf twin."
+        reveal:
+          term: shelf-twin
+          definition: "A cache replica: a standby copy of a cache node's data, promoted on failure. It protects the database from a refill storm, at the price of double the memory."
+      - plain: "A tiny private shelf inside each shop for the hottest items is a counter-top shelf."
+        reveal:
+          term: counter-top-shelf
+          definition: "A local (in-process) cache, or near cache: a small, short-lived cache in each app server for hot keys. It removes load from a single hot cache node, at the cost of some staleness."
+      - plain: "Letting one shop fetch while others wait is one-fetch-at-a-time."
+        reveal:
+          term: one-fetch-at-a-time
+          definition: "Request coalescing or single-flight: on a miss, one caller loads from the database and the others wait for its result. It prevents a cache stampede."
+  - beat: play
+    type: build
+    title: "Two shelves, one storeroom"
+    prompt: "Customers send 2,000 reads and 50 writes a second. The storeroom can only answer 1,500. Right now there is one ready shelf, and at second 8 it breaks for 8 seconds. Add a second shelf next to it. Kitchens ask both, so one failing does not send everyone to the storeroom."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 3000 }
+        - { id: shelf-1, kind: cache, plainName: "Ready shelf 1", realName: "Cache node 1", config: { hitRatioTarget: 0.9, warmupTauSec: 0.2 } }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1500 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: shelf-1 }
+        - { from: shelf-1, to: storeroom }
+    palette: [cache]
+    goals:
+      - survives: { eventType: crash }
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: cache }
+    scenario:
+      readRps: 2000
+      writeRps: 50
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 8, type: crash, target: shelf-1, durationSec: 8 }
+    solution:
+      nodes:
+        - { id: shelf-2, kind: cache, plainName: "Ready shelf 2", realName: "Cache node 2", config: { hitRatioTarget: 0.9, warmupTauSec: 0.2 } }
+      edges:
+        - { from: kitchen, to: shelf-2 }
+        - { from: shelf-2, to: storeroom }
+    hints:
+      - "The second shelf needs a road from the Kitchen and a road to the Storeroom, like the first."
+      - "While one shelf is down, the other must take all the reads."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's cache cluster"
+    prompt: "Vex says: 'Six cache nodes, keys placed by hash mod 6, every item lives for exactly one hour.' Tap what is wrong."
+    vexSays: "Simple routing, simple expiry, no twins needed."
+    settings:
+      - { id: routing, label: "Which node holds a key", value: "hash(key) mod number of nodes" }
+      - { id: ttl, label: "Item lifetime", value: "Exactly 1 hour for everything, set at warm-up" }
+      - { id: miss-path, label: "What happens on a miss for a popular item", value: "Every caller reads the database and refills" }
+      - { id: replicas, label: "Copies of each cache node", value: "None. The database covers any loss" }
+      - { id: hot-keys, label: "A star item with 40 percent of reads", value: "Lives on one node only" }
+      - { id: eviction, label: "When memory is full", value: "Evict the least recently used items" }
+      - { id: write-path, label: "On a write", value: "Update the database, then delete the cached key" }
+    flaws:
+      - id: mod-routing
+        kind: other
+        target: { setting: routing }
+        plain: "Adding or losing one machine changes the home of most keys, so the whole shelf looks empty at once."
+        real: "Modulo placement"
+        explanation: "Going from 6 to 7 nodes remaps about 6 of every 7 keys, which means a flood of misses."
+        fix: "Use consistent hashing with virtual nodes, or hash slots, so only about 1/N of keys move."
+      - id: synchronized-expiry
+        kind: other
+        target: { setting: ttl }
+        plain: "Everything stocked at the same time expires at the same time, and the storeroom takes the rush."
+        real: "Synchronized TTLs (cache avalanche)"
+        explanation: "A uniform TTL set at warm-up makes a wave of misses an hour later."
+        fix: "Add random jitter to each TTL, and refresh popular items early."
+      - id: stampede
+        kind: other
+        target: { setting: miss-path }
+        plain: "A thousand shops all fetch the same missing item from the storeroom at once."
+        real: "Cache stampede"
+        explanation: "Every concurrent miss goes to the database."
+        fix: "Coalesce requests so one caller loads while others wait, or serve slightly stale data while refreshing."
+      - id: no-twins
+        kind: other
+        target: { setting: replicas }
+        plain: "If one machine dies, a sixth of the shelf is empty and the storeroom must serve all of those reads."
+        real: "No replicas, so a node loss pushes load to the database"
+        explanation: "At 90 percent hit rate the database sees 10 percent of reads. Losing one of six nodes adds about 15 percent more misses."
+        fix: "Give each node a replica, or overprovision the database. Warm a new node before it takes traffic."
+      - id: single-hot-node
+        kind: other
+        target: { setting: hot-keys }
+        plain: "The star item overloads its one home machine, however many machines there are."
+        real: "Hot key on a single cache node"
+        explanation: "Adding nodes does not help, since the key still lives on one."
+        fix: "Add a small local cache in each app server, or store several copies of the hot key under suffixed names."
+    decoys:
+      - target: { setting: eviction }
+        explanation: "Fine. LRU or an approximation of it is the standard policy."
+      - target: { setting: write-path }
+        explanation: "Fine. Delete-after-write (invalidate) is safer than updating the cache in place, and a short TTL covers rare races."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A cache cluster's nodes hold 64 GB each. Should each node have a replica, or should you add more nodes and rely on the database after a failure?"
+    options:
+      - label: "A replica for each node"
+        pros: ["A failed node is replaced in seconds with warm data, so the database stays calm", "Replicas can also serve some reads"]
+        cons: ["Doubles the memory cost", "Replication is asynchronous, so a promoted replica may lack the last writes"]
+      - label: "No replicas, more nodes, and a strong database"
+        pros: ["Cheapest per GB of cache", "A failure only loses 1/N of the cache"]
+        cons: ["The database takes the miss storm after any loss, and needs capacity for it", "Refill takes minutes, and latency spikes meanwhile"]
+    bestOption: 0
+    explanation: "If the database cannot survive the refill, replicas are worth the cost. If it can, and the cache is purely an accelerator, skip them. Always warm a new node before sending it live traffic, and limit refill load."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Spread keys with a ring or slots, so a lost or added machine moves only a small slice."
+      - "Protect the storeroom: twins, jittered shelf lives, one-fetch-at-a-time, and counter-top shelves for hot keys."
+      - "Pick consistency on purpose: delete on write, short shelf lives, and accept brief staleness."
+    interviewCard:
+      question: "Design a distributed cache."
+      answer: "Clarify: an in-memory key-value cache in front of a database, reads far above writes, 1 million reads per second, 90 percent hit rate target, p99 under 5 ms, values around 1 KB, acceptable staleness of seconds. Estimate: a 500 GB hot working set, at 64 GB per node and room for headroom, is about 10 nodes; each Redis or Memcached node handles roughly 100,000 operations per second, so 10 nodes carry 1 million; at 90 percent hits the database sees 100,000 reads per second, so it needs its own replicas, or the hit rate must reach 99 percent. Partitioning: consistent hashing with virtual nodes (Memcached via client library or mcrouter proxy) or 16,384 hash slots (Redis Cluster), so adding a node moves about 1/N of keys. Replication: one replica per primary with automatic failover for Redis, to avoid refill storms. Policy: cache-aside, delete on write, TTL with jitter, LRU or LFU eviction. Hot keys: a local near cache of a few seconds in each app server, or replicate the hot key under suffixed names. Stampede: request coalescing, stale-while-revalidate, and early refresh. Penetration: cache negative results briefly or use a Bloom filter. Failure: lose a node, lose 1/N of cache, so keep database headroom, warm new nodes first, and rate-limit refill. Monitor hit ratio, evictions, p99 latency, per-node load and the hottest keys."
+    sayItLikeAPro: "Consistent hashing, a replica per node, jittered TTLs, single-flight on misses, and a local cache for hot keys."
+    cliffhanger: "You have seen how many minds can agree, disagree and cooperate. The kingdom is about to split into services of its own."

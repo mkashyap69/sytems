@@ -1,0 +1,5 @@
+kind: term
+id: library-backed-answering
+plain: "Library backed answering"
+real: "Retrieval-augmented generation (RAG)"
+oneLiner: "retrieve relevant documents for the question, put them in the prompt, and have the model answer from them. It grounds the answer in your data without retraining."

@@ -1,0 +1,5 @@
+kind: term
+id: domino-street
+plain: Domino street
+real: Cascading failure
+oneLiner: 'A cascading failure: one slow or failed dependency exhausts its callers'' resources, which makes them fail, and the failure spreads upward.'

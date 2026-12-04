@@ -1,0 +1,13 @@
+kind: concept
+id: tunable-quorum-settings
+title: Tunable quorum settings
+plainTitle: The safety dials
+summary: N, W and R set the balance of consistency, latency and availability, per request.
+prerequisites:
+- quorums
+- kv-store-design
+interviewNotes: Explain per-request levels such as Cassandra's ONE, QUORUM and ALL, and the latency cost of waiting for the slowest of the quorum.
+depth:
+  plain: Turn the dials for speed or safety. Two and two out of three is the balanced default.
+  builder: R + W > N for latest reads. W = 3, R = 1 speeds reads but a write fails with any copy down.
+  interview: Explain per-request levels such as Cassandra's ONE, QUORUM and ALL, and the latency cost of waiting for the slowest of the quorum.

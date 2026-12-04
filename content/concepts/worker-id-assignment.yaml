@@ -1,0 +1,12 @@
+kind: concept
+id: worker-id-assignment
+title: Worker ID assignment
+plainTitle: Lending machine badges
+summary: Machines lease unique worker IDs from a coordination service so no two live machines share one.
+prerequisites:
+- id-generator-design
+interviewNotes: Hashing hostnames collides by the birthday effect. Handle exhaustion, reuse after expiry only after a safe delay, and static config for small fleets.
+depth:
+  plain: A machine borrows a badge from the council hall. If it goes quiet, the badge returns.
+  builder: Use ephemeral keys or leases in etcd or ZooKeeper, renewed regularly. A machine that loses its lease stops issuing.
+  interview: Hashing hostnames collides by the birthday effect. Handle exhaustion, reuse after expiry only after a safe delay, and static config for small fleets.

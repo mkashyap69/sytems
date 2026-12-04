@@ -1,0 +1,5 @@
+kind: term
+id: half-hello-mob
+plain: "A mob that never finishes saying hello"
+real: "SYN flood"
+oneLiner: "Half-open connections exhaust the gate's connection table."

@@ -1,0 +1,5 @@
+kind: term
+id: double-checking-search
+plain: "Double checking search"
+real: "Hybrid search"
+oneLiner: "run keyword and vector search, then fuse the ranked lists, commonly with reciprocal rank fusion. It covers each method's blind spots."

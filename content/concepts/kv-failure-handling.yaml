@@ -1,0 +1,14 @@
+kind: concept
+id: kv-failure-handling
+title: Key-value store failure handling
+plainTitle: Keeping going when machines die
+summary: Sloppy quorums, hints, read repair, anti-entropy and careful detectors handle short and long failures.
+prerequisites:
+- kv-store-design
+- failure-detection
+- anti-entropy-merkle
+interviewNotes: Delay re-replication by a grace period, write to a commit log before acknowledging, and monitor hint backlog and repair time.
+depth:
+  plain: Leave notes for the absent, fix stale copies while reading, compare fingerprints, and do not panic over a short pause.
+  builder: 'Short outage: hints. Hot data: read repair. Long outage: Merkle repair or rebuild from replicas, throttled.'
+  interview: Delay re-replication by a grace period, write to a commit log before acknowledging, and monitor hint backlog and repair time.

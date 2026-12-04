@@ -1,0 +1,5 @@
+kind: term
+id: town-time-keeper
+plain: Town time keeper
+real: NTP
+oneLiner: 'NTP (Network Time Protocol): clients sync to time servers, estimating and correcting network delay. Accuracy is about 1 ms on a good LAN and tens of milliseconds over the internet.'

@@ -1,0 +1,5 @@
+kind: term
+id: brave-few
+plain: Brave few
+real: Canary release
+oneLiner: 'A canary release: send a small share of traffic, such as 1, 5, 25 then 100 percent, to the new version, compare errors and latency with the baseline, and promote or roll back.'

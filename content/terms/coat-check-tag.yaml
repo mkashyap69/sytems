@@ -1,0 +1,5 @@
+kind: term
+id: coat-check-tag
+plain: "A random stand-in for a card number"
+real: "Tokenization"
+oneLiner: "A random token replaces a sensitive value, with the mapping kept in a guarded vault."

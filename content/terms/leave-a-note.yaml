@@ -1,0 +1,5 @@
+kind: term
+id: leave-a-note
+plain: Leave a note
+real: Asynchronous call
+oneLiner: 'An asynchronous call: the caller sends a message or event and continues. It survives a slow or absent receiver, at the price of delayed results and repeats.'

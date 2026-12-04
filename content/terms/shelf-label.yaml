@@ -1,0 +1,5 @@
+kind: term
+id: shelf-label
+plain: "Shelf label"
+real: "Chunk metadata"
+oneLiner: "source, section, URL, updated time, language and access rules, stored with each vector. It enables filtering, citations and cleanup."

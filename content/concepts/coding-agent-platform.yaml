@@ -1,0 +1,21 @@
+{
+  "kind": "concept",
+  "id": "coding-agent-platform",
+  "title": "Design an AI coding-agent platform",
+  "plainTitle": "A town where Oracles do programming jobs safely",
+  "summary": "A coding-agent platform queues tasks, runs each in a sandbox with scoped credentials, enforces budgets, produces pull requests for review, and traces every run.",
+  "prerequisites": [
+    "agent-sandboxes",
+    "prompt-injection",
+    "human-in-the-loop",
+    "idempotent-agent-tools",
+    "agent-budgets-tracing",
+    "task-queues-priorities"
+  ],
+  "interviewNotes": "API stamps task and budget, durable queue, runners lease tasks with visibility timeout and checkpoints, ephemeral microVM or container from warm pool, scoped short-lived repo token, egress allowlist, model gateway, budgets and loop detection, output is a branch and pull request, human review. 10,000 tasks a day at 10 minutes is about 70 concurrent on average (rough). Observability: trace per run, queue depth, sandbox start time, cost and success per team.",
+  "depth": {
+    "plain": "Tasks wait on a rail, each runs in its own locked room, and results come back as proposals for a person to review.",
+    "builder": "Accept fast, queue, run in isolation with minimal credentials, bound by budgets, and deliver through review. Everything is traced.",
+    "interview": "I focus on isolation, least privilege, budgets and review, because the main risks are injection, secret leakage, runaway cost and bad merges, and I size runner pools from rate and duration."
+  }
+}

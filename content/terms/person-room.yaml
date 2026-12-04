@@ -1,0 +1,5 @@
+kind: term
+id: person-room
+plain: "One guarded room for personal details"
+real: "PII store"
+oneLiner: "A dedicated store keyed by an opaque user id so other systems never hold identities."

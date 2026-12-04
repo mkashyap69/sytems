@@ -1,0 +1,5 @@
+kind: term
+id: labelled-shelves
+plain: Labelled shelves
+real: Shared schema with tenant_id
+oneLiner: 'Shared database and shared schema: every table has a tenant_id column. Cheapest at scale, but isolation is only logical, so enforce it with row-level security and tenant-scoped queries.'

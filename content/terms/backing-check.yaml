@@ -1,0 +1,5 @@
+kind: term
+id: backing-check
+plain: "Backing check"
+real: "Groundedness check"
+oneLiner: "verify that the answer's claims are supported by the retrieved passages, using rules or a second model, and block or flag answers that are not."

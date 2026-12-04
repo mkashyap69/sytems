@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "chunking-retrieval",
+  "title": "Chunking and RAG ingestion",
+  "plainTitle": "Cutting the books for the library",
+  "summary": "RAG retrieves relevant passages and puts them in the prompt. Ingestion cleans, chunks, embeds and stores passages with metadata, incrementally and idempotently.",
+  "prerequisites": [
+    "embeddings",
+    "vector-databases"
+  ],
+  "interviewNotes": "Chunk by structure (headings, paragraphs), often a few hundred tokens with 10 to 15 percent overlap as a rough default. Store source id, URL, section, updated time, language and ACL as metadata. Incremental ingestion with content hashes, upsert by source id and delete old chunks. Same embedding model for documents and queries.",
+  "depth": {
+    "plain": "The Oracle checks the library before answering. Books are cut into good passages, given labels and shelved once, ahead of time.",
+    "builder": "Load, clean, split along natural seams, embed, and store vector, text and metadata. Too-small chunks lose context, too-large chunks blur meaning and waste the context window. Labels allow citations, filters, refresh and deletion. Test with real questions.",
+    "interview": "I start with structure-aware chunks of a few hundred tokens and overlap, tune on a retrieval eval, and often retrieve small chunks then expand to the parent section. The pipeline is event-driven and idempotent with content hashes, a nightly reconciliation, and a full rebuild path for embedding model changes."
+  }
+}

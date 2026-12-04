@@ -1,0 +1,5 @@
+kind: term
+id: column-tally
+plain: Column tally
+real: G-counter
+oneLiner: 'A G-counter: each node increments its own slot; merge takes the per-slot max; the value is the sum. A PN-counter pairs two G-counters to allow decrements.'

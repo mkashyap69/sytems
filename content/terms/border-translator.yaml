@@ -1,0 +1,5 @@
+kind: term
+id: border-translator
+plain: Border translator
+real: Anti-corruption layer
+oneLiner: 'An anti-corruption layer: an adapter that converts between the legacy model and the new service''s clean model in both directions, so legacy concepts do not leak in.'

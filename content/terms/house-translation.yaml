@@ -1,0 +1,5 @@
+kind: term
+id: house-translation
+plain: "House translation"
+real: "Provider abstraction"
+oneLiner: "a common request and response format that the gateway maps to each provider's API, including streaming, tool calls and errors."

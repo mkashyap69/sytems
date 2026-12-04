@@ -1,0 +1,5 @@
+kind: term
+id: delivery-conveyor
+plain: Delivery conveyor
+real: CI/CD pipeline
+oneLiner: 'A CI/CD pipeline: automated build, test, scan, package and deploy, where continuous integration merges small changes often and continuous delivery keeps every passing change shippable.'

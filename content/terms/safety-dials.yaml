@@ -1,0 +1,5 @@
+kind: term
+id: safety-dials
+plain: Safety dials
+real: Tunable consistency (N, R, W)
+oneLiner: 'Tunable consistency: N replicas, a write quorum W and a read quorum R. R + W > N favors consistency. W = 1 and R = 1 favor speed and availability. Many stores set it per request.'

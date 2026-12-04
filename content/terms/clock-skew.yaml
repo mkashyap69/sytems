@@ -1,0 +1,5 @@
+kind: term
+id: clock-skew
+plain: Clock skew
+real: Clock skew
+oneLiner: 'Clock skew: the difference between two nodes'' clocks at the same moment. Even with syncing it is usually milliseconds, and can be seconds when syncing fails.'

@@ -1,0 +1,5 @@
+kind: term
+id: visitors-book
+plain: "A book of who opened which file that nobody can edit"
+real: "Audit log"
+oneLiner: "An append-only, tamper-evident record of who did what to which record, and when."

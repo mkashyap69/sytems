@@ -1,0 +1,5 @@
+kind: term
+id: door-guards
+plain: "Door guards"
+real: "Guardrails"
+oneLiner: "input and output filters for safety, policy and format, such as injection screening, topic limits, toxicity and leak checks, and schema validation, backed by monitoring."

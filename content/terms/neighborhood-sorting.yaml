@@ -1,0 +1,5 @@
+kind: term
+id: neighborhood-sorting
+plain: "Neighborhood sorting"
+real: "IVF (inverted file index)"
+oneLiner: "cluster the vectors, then search only the nearest clusters. Smaller and cheaper to build than HNSW, with a tuning knob for how many clusters to probe."

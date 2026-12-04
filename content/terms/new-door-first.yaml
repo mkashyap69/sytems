@@ -1,0 +1,5 @@
+kind: term
+id: new-door-first
+plain: New door first
+real: Expand and contract
+oneLiner: 'Expand and contract (parallel change): add the new shape, migrate data and readers, then remove the old shape in a later release, so old and new code both work throughout.'

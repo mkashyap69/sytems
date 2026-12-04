@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "relevance-ranking",
+  "title": "Relevance ranking: TF-IDF and BM25",
+  "plainTitle": "Which page deserves first place",
+  "summary": "Search ranks pages by how often a word appears in them, how rare the word is overall, and how long the page is.",
+  "prerequisites": [
+    "text-analysis"
+  ],
+  "interviewNotes": "TF-IDF: term frequency (more occurrences in a document raise its score) times inverse document frequency (rare terms across the corpus matter more, about log(N over df)). BM25, the default in Lucene, Elasticsearch and OpenSearch, refines it: term frequency saturates (a parameter k1 around 1.2, so the 50th mention adds little, which defeats keyword stuffing) and a length normalization (b around 0.75) stops long documents winning just by being long. Real ranking mixes signals: field boosts (title above body), freshness, popularity and personalization. Learning-to-rank models re-rank the top 100 or so. Evaluate with NDCG and click data.",
+  "depth": {
+    "plain": "A word that shows up in a page often, and is rare in town, is a good clue. 'The' is everywhere and tells you nothing. A giant book mentioning lemon once is less about lemon than a short note on it.",
+    "builder": "Three ideas: pages that mention your word more often score higher, but with diminishing returns. Rare words count more than common ones. Long pages are scored a bit less, so they do not win just by size. BM25 combines these. Search engines then add boosts, such as titles counting more than body text.",
+    "interview": "I explain ranking as BM25 over analyzed fields: IDF to favour rare terms, saturating term frequency so stuffing a keyword 500 times does not help, and length normalization. I then boost titles over body, add freshness or popularity as signals, and use a learning-to-rank model to re-rank the top 100 candidates with richer features. I evaluate with NDCG on judged queries and with click-through, and I keep ranking changes behind A/B tests."
+  }
+}

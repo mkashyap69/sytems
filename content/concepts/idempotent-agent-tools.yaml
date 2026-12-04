@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "idempotent-agent-tools",
+  "title": "Idempotent agent tools",
+  "plainTitle": "Repeat-safe actions",
+  "summary": "Tools that change state take an idempotency key, so retries by the runtime or the model do not repeat side effects.",
+  "prerequisites": [
+    "idempotency-keys",
+    "tool-use-agent-loops",
+    "timeouts-retries"
+  ],
+  "interviewNotes": "Derive the key from run id and step. Server stores the first result and returns it on repeats. Needed because retries happen at the network, runtime and model levels. Prefer reversible operations and dry-run modes.",
+  "depth": {
+    "plain": "Every action gets a stamp. If the same stamp arrives twice, the first result is returned and nothing happens twice.",
+    "builder": "The tool checks the key before acting. If seen, it returns the stored result. This protects refunds, emails and deployments from duplicates caused by timeouts and retries.",
+    "interview": "I make all mutating tools idempotent with keys from run id and step number, store results with a TTL, and prefer reversible actions with compensation when needed. I test with injected duplicates."
+  }
+}

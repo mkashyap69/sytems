@@ -1,0 +1,5 @@
+kind: term
+id: tool-request
+plain: "Tool request"
+real: "Tool call"
+oneLiner: "the model's structured output naming a tool and its arguments. Your code validates and runs it; the model never executes anything itself."

@@ -1,0 +1,5 @@
+kind: term
+id: second-reader
+plain: "Second reader"
+real: "Re-ranking"
+oneLiner: "a more accurate, slower model (a cross-encoder) scores the query against each candidate, and the best few are kept. It trades a little latency for quality."

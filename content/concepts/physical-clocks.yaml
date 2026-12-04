@@ -1,0 +1,12 @@
+kind: concept
+id: physical-clocks
+title: Physical clocks, skew and NTP
+plainTitle: Wall clocks wander
+summary: Machine clocks drift and disagree, so timestamps from different machines cannot reliably order events.
+prerequisites:
+- distributed-fallacies
+interviewNotes: 'Do not order cross-machine events by wall clock: LWW on timestamps can drop the newer write. Use logical or hybrid clocks, a single sequencer, or bounded-uncertainty clocks such as TrueTime.'
+depth:
+  plain: Every branch clock runs a little fast or slow. Two branches can show different times, even after a time keeper corrects them.
+  builder: Drift is typically 10 to 100 parts per million. NTP syncs to about 1 ms on a LAN and tens of ms online, and can step the clock backwards. Use monotonic clocks for durations.
+  interview: 'Do not order cross-machine events by wall clock: LWW on timestamps can drop the newer write. Use logical or hybrid clocks, a single sequencer, or bounded-uncertainty clocks such as TrueTime.'

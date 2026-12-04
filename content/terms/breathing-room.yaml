@@ -1,0 +1,5 @@
+kind: term
+id: breathing-room
+plain: Breathing room
+real: Headroom
+oneLiner: Capacity kept spare so bursts and failures do not push utilization into the steep part of the curve.

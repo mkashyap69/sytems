@@ -1,0 +1,5 @@
+kind: term
+id: split-in-the-road
+plain: Split in the road
+real: Network partition
+oneLiner: 'A network partition: some nodes cannot reach others, though each side still runs. Partitions will happen, so a distributed system must decide how to behave during one.'

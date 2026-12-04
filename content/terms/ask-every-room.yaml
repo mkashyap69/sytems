@@ -1,0 +1,5 @@
+kind: term
+id: ask-every-room
+plain: "Ask every room"
+real: "Scatter-gather query"
+oneLiner: "A coordinator sends the query to one copy of each shard and merges their top results. Latency equals the slowest shard."

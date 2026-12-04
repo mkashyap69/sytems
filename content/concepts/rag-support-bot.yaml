@@ -1,0 +1,21 @@
+{
+  "kind": "concept",
+  "id": "rag-support-bot",
+  "title": "Design a RAG support chatbot",
+  "plainTitle": "The help desk where the Oracle checks the library first",
+  "summary": "A support bot combines query rewriting, hybrid permission-aware retrieval, re-ranking, grounded and cited answers, human handoff, caching and an eval loop.",
+  "prerequisites": [
+    "chunking-retrieval",
+    "hybrid-search-reranking",
+    "rag-citations-freshness",
+    "permission-aware-retrieval",
+    "llm-caching",
+    "offline-evals"
+  ],
+  "interviewNotes": "Pipeline: rewrite, hybrid retrieve with permission filter, re-rank, prompt with passages, stream with citations, groundedness check, abstain or hand off. Event-driven ingestion with freshness alerts. Cost about 1 to 2 cents per answer at 3,000 input and 400 output tokens (rough), reduced by caching and routing. Evals: golden set, online escalation and thumbs, sampled review.",
+  "depth": {
+    "plain": "The Oracle checks the library, answers from it, cites it and passes the hard cases to a person.",
+    "builder": "Question, rewrite, search, filter, re-rank, answer from passages with citations, check the answer, send or hand off. Behind it sit ingestion, a cache, a fallback provider and daily grading.",
+    "interview": "I design the bot as retrieval first, with abstention thresholds tuned on a golden set, groundedness checks, human handoff for sensitive topics, a response cache and tenant-scoped permission filtering, with metrics for resolution quality as well as containment."
+  }
+}

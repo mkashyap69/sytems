@@ -1,0 +1,5 @@
+kind: term
+id: town-pulse
+plain: Town pulse
+real: Heartbeat
+oneLiner: 'A heartbeat: a small message sent on a fixed interval to show a node is alive. Missing several in a row triggers suspicion.'

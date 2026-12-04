@@ -1,0 +1,5 @@
+kind: term
+id: call-fuse
+plain: Call fuse
+real: Circuit breaker
+oneLiner: 'A circuit breaker: a client-side guard that counts failures to a dependency, stops calling when they pass a threshold, and tests recovery carefully.'

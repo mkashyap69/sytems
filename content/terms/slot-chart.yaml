@@ -1,0 +1,5 @@
+kind: term
+id: slot-chart
+plain: Slot chart
+real: Hash slots
+oneLiner: 'Hash slots (Redis Cluster uses 16,384): a key maps to a slot by hash, and slots are assigned to nodes. Moving a slot moves a known set of keys, and clients cache the map.'

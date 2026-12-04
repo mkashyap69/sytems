@@ -1,0 +1,5 @@
+kind: term
+id: watchful-teller
+plain: "A teller who scores each payment for risk"
+real: "Fraud scoring"
+oneLiner: "Rules and a model produce allow, step-up, review or decline for each payment."

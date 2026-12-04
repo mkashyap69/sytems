@@ -1,0 +1,15 @@
+kind: concept
+id: distributed-cache-design
+title: Designing a distributed cache
+plainTitle: A ready shelf over many machines
+summary: A cache cluster partitions keys, replicates nodes, and protects the database from stampedes and hot keys.
+prerequisites:
+- cache-patterns
+- cache-stampede
+- hot-keys
+- resharding-consistent-hashing
+interviewNotes: Quantify nodes by working set and ops per node, and state the database headroom needed at the target hit rate.
+depth:
+  plain: Spread the shelf over many machines, give each a twin, and let one shop fetch while others wait.
+  builder: Cache-aside, delete on write, jittered TTLs, LRU or LFU eviction, near caches for hot keys.
+  interview: Quantify nodes by working set and ops per node, and state the database headroom needed at the target hit rate.

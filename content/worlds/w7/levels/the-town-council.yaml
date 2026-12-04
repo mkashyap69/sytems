@@ -1,0 +1,92 @@
+kind: level
+id: w7.the-town-council
+order: 1
+world: w7
+chapter: agreeing
+title: "The town council"
+plainTitle: "Why consensus, and coordination services"
+concepts: [why-consensus, coordination-services]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Last night two branches each decided they were in charge of the midnight payroll. Everyone was paid twice. Nobody was ever told to stop."
+      - speaker: Mayor Hale
+        text: "We need something firmer than 'I think I am the boss'. A single official answer that survives a few branches being asleep."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Some questions need exactly one answer for the whole town: who is in charge tonight? Who holds the vault key? Which menu is official?"
+      - plain: "If each branch decides alone, two may disagree. That is how the payroll was paid twice."
+      - plain: "So the branches hold a council. Someone proposes an answer. The council votes. Once a majority agrees, the answer is final and nobody can change it."
+      - plain: "A majority matters. If 5 members sit and 2 are asleep, 3 can still decide. And no two separate groups can both reach a majority."
+      - plain: "Running a council is hard to do right. So most shops do not run their own. They rent a small, careful council hall with a notice board anyone can read."
+      - plain: "The hall holds small, important notes: who is mayor, which settings are live, who holds the vault key. It is not a warehouse, so only small notes fit."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Getting several branches to settle on one answer, even when some fail, is the council vote."
+        reveal:
+          term: council-vote
+          definition: "Consensus: a set of nodes agree on one value, tolerating failures. It must be safe (never two different answers) and, as long as a majority is up, live (it finishes)."
+      - plain: "Electing one branch to be in charge is the mayor vote."
+        reveal:
+          term: mayor-vote
+          definition: "Leader election: nodes choose a single leader. It is one of the most common uses of consensus, with configuration agreement and distributed locks."
+      - plain: "The small, careful council hall with a notice board is the council hall."
+        reveal:
+          term: council-hall
+          definition: "A coordination service such as etcd, ZooKeeper or Consul: a small, replicated, strongly consistent store (usually 3 or 5 nodes) for leader election, configuration, service discovery and locks."
+      - plain: "A note that disappears if its owner stops checking in is a note with a pulse."
+        reveal:
+          term: note-with-a-pulse
+          definition: "An ephemeral key or session lease: the entry exists only while its owner keeps renewing, so a crashed owner's claim vanishes by itself."
+  - beat: play
+    type: sortIt
+    title: "Does this need the council?"
+    prompt: "Decide which jobs need a strongly agreed answer, and which a plain replicated database can handle."
+    buckets: ["Needs the council", "A plain database is fine"]
+    items:
+      - { text: "Choosing which server runs the nightly payroll", bucket: "Needs the council" }
+      - { text: "Storing customers' order history", bucket: "A plain database is fine" }
+      - { text: "Deciding who holds the lock on the vault key", bucket: "Needs the council" }
+      - { text: "Keeping the list of which servers are in the cluster", bucket: "Needs the council" }
+      - { text: "Counting page views", bucket: "A plain database is fine" }
+      - { text: "Storing the product photos", bucket: "A plain database is fine" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The branches use a homemade rule: 'the branch with the lowest number that answers a ping is mayor'. The Gremlin cuts the road between branch 1 and branch 2. Each can still reach the customers."
+    question: "What happens, and what do the council rules add?"
+    options:
+      - text: "Both branches decide they are lowest among those they can reach, so both become mayor. A majority vote prevents this, since only one side can hold a majority."
+        correct: true
+      - text: "Nothing: pings always tell the truth about whether a node is alive."
+        correct: false
+      - text: "Both branches shut down, since the rule has no mayor."
+        correct: false
+    explanation: "A ping only tells you what you can reach, not what is true. Consensus protocols use majorities, so two sides of a split can never both win. The side without a majority waits, and an availability cost is the price of safety."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Your service needs a leader. Do you write your own election code, or lean on a coordination service such as etcd or ZooKeeper?"
+    options:
+      - label: "Use a coordination service"
+        pros: ["Battle-tested consensus and leases", "Small client code: take a lock, watch a key"]
+        cons: ["One more cluster to run, usually 3 or 5 nodes", "Writes go through a majority, so they cost milliseconds and have limited throughput"]
+      - label: "Write your own election"
+        pros: ["No new dependency", "Total control over behavior"]
+        cons: ["Subtle bugs show up only during partitions and pauses", "You are rebuilding what is already proven"]
+    bestOption: 0
+    explanation: "Distributed consensus is famously easy to get wrong. Rent it. Keep only small, rarely changing data there: a coordination service handles on the order of thousands of writes per second, not millions."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Some answers must be single and final: who leads, who holds the lock, which config is live. That is consensus."
+      - "A majority vote is the trick: two separate groups can never both hold a majority."
+      - "Rent a council hall (etcd, ZooKeeper) for small, important notes instead of building your own."
+    interviewCard:
+      question: "Why do we need consensus, and what is a coordination service used for?"
+      answer: "Consensus lets a set of nodes agree on a single value, such as the current leader, the next log entry or a configuration, even when some nodes crash or messages are lost. It must be safe (never two different decisions) and live as long as a majority of nodes can talk to each other. It underlies leader election, distributed locks, atomic broadcast and replicated state machines. Rather than embed it, I use a coordination service such as etcd (Raft), ZooKeeper (ZAB) or Consul, run as 3 or 5 nodes, tolerating 1 or 2 failures respectively. I keep only small metadata there, because every write goes through a majority and a leader, giving a few thousand writes per second and single-digit millisecond latency inside a region. Typical uses: leader election with ephemeral keys, service discovery, feature flags and config, and distributed locks with leases."
+    sayItLikeAPro: "I do not build consensus. I rent it from etcd or ZooKeeper and keep only small, critical facts in it."
+    cliffhanger: "The council votes, but how, exactly? What does a branch do when the mayor goes quiet?"

@@ -1,0 +1,5 @@
+kind: term
+id: bounce-desk
+plain: "Bounce desk"
+real: "Click tracking redirect"
+oneLiner: "An endpoint that logs a click, then answers with a 302 redirect to the advertiser. The log write must not slow the visitor."

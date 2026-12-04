@@ -1,0 +1,5 @@
+kind: term
+id: watchers-watchers
+plain: Who watches the watchers
+real: Dead man's switch
+oneLiner: A heartbeat alert that fires when the monitoring system itself goes silent.

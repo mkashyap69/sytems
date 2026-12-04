@@ -1,0 +1,5 @@
+kind: term
+id: council-vote
+plain: Council vote
+real: Consensus
+oneLiner: 'Consensus: a set of nodes agree on one value, tolerating failures. It must be safe (never two different answers) and, as long as a majority is up, live (it finishes).'

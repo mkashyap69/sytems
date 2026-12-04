@@ -1,0 +1,5 @@
+kind: term
+id: taste-test
+plain: "Taste test"
+real: "Data quality checks"
+oneLiner: "Automatic checks on freshness, row counts, keys and values. Serious failures stop the pipeline, mild ones raise an alert."

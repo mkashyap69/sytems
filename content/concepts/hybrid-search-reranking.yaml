@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "hybrid-search-reranking",
+  "title": "Hybrid search and re-ranking",
+  "plainTitle": "Two librarians and a second reader",
+  "summary": "Hybrid search fuses keyword and vector results. A re-ranker then reorders a short candidate list so the best few reach the prompt.",
+  "prerequisites": [
+    "search-engines",
+    "ann-indexes"
+  ],
+  "interviewNotes": "BM25 handles exact terms; vector search handles meaning; fuse with reciprocal rank fusion. Retrieve 50 to 100 candidates, re-rank with a cross-encoder, keep 3 to 8. Re-ranking adds latency (hundreds of ms as a rough anchor). De-duplicate or diversify results. Measure recall@k and answer quality.",
+  "depth": {
+    "plain": "One librarian matches words, another matches meaning. A careful second reader sorts the short list before the Oracle sees it.",
+    "builder": "Run both searches and merge the ranked lists. The first stage favors speed and recall, so it returns many candidates. A cross-encoder reads the query with each candidate and scores them more accurately, at a latency cost. Only the top few go into the prompt.",
+    "interview": "I use hybrid retrieval with RRF to cover error codes and names as well as meaning, a cross-encoder re-ranker on a bounded candidate set, de-duplication, and parent-section expansion. I bound re-ranker latency with batching and a smaller model, and justify it with eval deltas."
+  }
+}

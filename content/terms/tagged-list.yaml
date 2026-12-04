@@ -1,0 +1,5 @@
+kind: term
+id: tagged-list
+plain: Tagged list
+real: Observed-remove set (OR-set)
+oneLiner: 'An observed-remove set (OR-set): each add gets a unique tag; remove deletes only the tags it has seen, so a concurrent add survives. Registers (last-write-wins or multi-value) are other common CRDTs.'

@@ -1,0 +1,5 @@
+kind: term
+id: house-merge-rule
+plain: House merge rule
+real: Application-level merge
+oneLiner: 'Application-level merge: domain-specific resolution of siblings, such as the union of two carts. It must be written carefully, since a naive union can bring back deleted items.'

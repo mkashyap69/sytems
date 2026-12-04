@@ -1,0 +1,5 @@
+kind: term
+id: neighbor-web
+plain: "Neighbor web"
+real: "HNSW (hierarchical navigable small world)"
+oneLiner: "a layered graph of vectors; search hops from coarse layers down to fine ones. Fast and accurate, but it keeps the graph in memory."

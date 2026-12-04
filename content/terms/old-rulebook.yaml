@@ -1,0 +1,5 @@
+kind: term
+id: old-rulebook
+plain: Old rulebook
+real: Paxos
+oneLiner: 'Paxos: a family of consensus protocols with proposers, acceptors and two phases (prepare/promise, then accept/accepted). Multi-Paxos repeats it for a log. Same safety as Raft, harder to explain.'

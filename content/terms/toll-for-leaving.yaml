@@ -1,0 +1,5 @@
+kind: term
+id: toll-for-leaving
+plain: A toll for leaving the district
+real: Egress cost
+oneLiner: The fee for data leaving a cloud provider, and often for crossing zones or regions.

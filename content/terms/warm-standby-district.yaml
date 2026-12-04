@@ -1,0 +1,5 @@
+kind: term
+id: warm-standby-district
+plain: A small kitchen kept warm
+real: Warm standby
+oneLiner: A scaled-down but running copy in a second region that grows to full size on failover.

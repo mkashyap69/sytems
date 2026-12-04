@@ -1,0 +1,5 @@
+kind: term
+id: trim-the-endings
+plain: "Trim the endings"
+real: "Stemming"
+oneLiner: "Reducing words to a root so 'running' and 'runs' match 'run'. Lemmatization is the dictionary-based cousin."

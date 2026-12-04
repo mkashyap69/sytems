@@ -1,0 +1,5 @@
+kind: term
+id: source-notes
+plain: "Source notes"
+real: "Citations"
+oneLiner: "the answer links to the retrieved chunks it relied on. Built by having the model reference chunk ids, then checking those ids exist and support the claim."

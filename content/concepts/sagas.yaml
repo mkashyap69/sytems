@@ -1,0 +1,13 @@
+kind: concept
+id: sagas
+title: Sagas
+plainTitle: A chain of deals with undo steps
+summary: A saga runs local transactions and compensates in reverse on failure, with no global locks.
+prerequisites:
+- two-phase-commit
+- dual-write-outbox
+interviewNotes: Sagas give no isolation, so add pending states or semantic locks. Use the outbox for atomic state and event.
+depth:
+  plain: Do each step as its own deal, and if one fails cancel the earlier ones.
+  builder: Choreography reacts to events. Orchestration uses a conductor such as Temporal. Compensations must be idempotent and retried.
+  interview: Sagas give no isolation, so add pending states or semantic locks. Use the outbox for atomic state and event.

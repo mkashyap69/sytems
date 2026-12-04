@@ -1,0 +1,5 @@
+kind: term
+id: district
+plain: District
+real: Bounded context
+oneLiner: 'A bounded context: an explicit boundary where one model and one set of words apply consistently. It is the best guide for service boundaries.'

@@ -1,0 +1,12 @@
+kind: concept
+id: pacelc
+title: PACELC
+plainTitle: The sunny-day price of agreement
+summary: Even with no partition, strong consistency costs latency, so the choice is Latency or Consistency.
+prerequisites:
+- cap-theorem
+interviewNotes: Dynamo-style systems are PA/EL, Spanner is PC/EC. Naming both halves shows you understand the everyday cost of consistency, not just the failure case.
+depth:
+  plain: Even when the bridge is fine, waiting for every branch to confirm takes time. Faster answers mean looser agreement.
+  builder: 'PACELC reads: if Partitioned choose Availability or Consistency; Else choose Latency or Consistency. A quorum round trip costs about 1 ms in a zone and 50 to 150 ms across regions.'
+  interview: Dynamo-style systems are PA/EL, Spanner is PC/EC. Naming both halves shows you understand the everyday cost of consistency, not just the failure case.

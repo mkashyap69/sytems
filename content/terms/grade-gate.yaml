@@ -1,0 +1,5 @@
+kind: term
+id: grade-gate
+plain: "Grade gate"
+real: "Regression gate"
+oneLiner: "a CI check that runs the eval suite and fails the change if key metrics drop below the baseline or a threshold."

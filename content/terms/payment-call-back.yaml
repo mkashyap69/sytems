@@ -1,0 +1,5 @@
+kind: term
+id: payment-call-back
+plain: "The payment company's phone call with the real outcome"
+real: "Payment webhook"
+oneLiner: "The provider notifies you of a payment's outcome, at least once and possibly out of order."

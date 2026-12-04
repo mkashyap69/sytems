@@ -1,0 +1,5 @@
+kind: term
+id: sleepy-start
+plain: Sleepy start
+real: Cold start
+oneLiner: 'A cold start: extra delay, from tens of milliseconds to seconds, when the platform must create a new instance before running the code.'

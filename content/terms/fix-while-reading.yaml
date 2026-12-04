@@ -1,0 +1,5 @@
+kind: term
+id: fix-while-reading
+plain: Fix while reading
+real: Read repair
+oneLiner: 'Read repair: when a read sees replicas disagree, the coordinator returns the newest value and writes it back to the stale replicas.'

@@ -1,0 +1,5 @@
+kind: term
+id: mayor-vote
+plain: Mayor vote
+real: Leader election
+oneLiner: 'Leader election: nodes choose a single leader. It is one of the most common uses of consensus, with configuration agreement and distributed locks.'

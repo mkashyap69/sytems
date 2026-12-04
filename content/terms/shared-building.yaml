@@ -1,0 +1,5 @@
+kind: term
+id: shared-building
+plain: Shared building
+real: Multi-tenancy
+oneLiner: 'Multi-tenancy: one platform serves many tenants. Models are shared schema (tenant_id column), schema per tenant, and database per tenant, from cheapest to most isolated.'

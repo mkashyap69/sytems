@@ -1,0 +1,5 @@
+kind: term
+id: gossip-catch-up
+plain: Gossip catch up
+real: Eventual consistency
+oneLiner: 'Eventual consistency: if writes stop, all replicas converge to the same value. It says nothing about what you read in the meantime.'

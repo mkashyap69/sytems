@@ -1,0 +1,5 @@
+kind: term
+id: guest-list-peek
+plain: "Learning who has an account from how the desk answers"
+real: "Account enumeration"
+oneLiner: "Differences in login, signup or reset responses reveal which accounts exist."

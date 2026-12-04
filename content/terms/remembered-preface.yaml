@@ -1,0 +1,5 @@
+kind: term
+id: remembered-preface
+plain: "Remembered preface"
+real: "Prompt caching (prefix caching)"
+oneLiner: "the provider or server reuses the computed state of a repeated prompt prefix, so the shared part costs less and starts faster. The prefix must be identical, so put stable text first."

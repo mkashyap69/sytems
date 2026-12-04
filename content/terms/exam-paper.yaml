@@ -1,0 +1,5 @@
+kind: term
+id: exam-paper
+plain: "Exam paper"
+real: "Golden set (eval set)"
+oneLiner: "curated examples with expected answers, expected sources or a grading rubric. A few hundred well-chosen cases beat thousands of random ones."

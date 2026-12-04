@@ -1,0 +1,21 @@
+{
+  "kind": "concept",
+  "id": "llm-gateway",
+  "title": "Design an LLM inference gateway",
+  "plainTitle": "One front desk for every Oracle",
+  "summary": "A gateway gives teams one API, with tenant auth, token quotas, caching, routing, fallbacks, guardrails and metering from actual usage.",
+  "prerequisites": [
+    "llm-quotas",
+    "model-routing-fallbacks",
+    "llm-caching",
+    "streaming-responses",
+    "guardrails-pii",
+    "api-gateway"
+  ],
+  "interviewNotes": "Stateless horizontally scaled service: authenticate and map key to tenant, redact and screen input, token quota by reserve then settle, tenant-scoped cache, route by model, cost and health, retries with backoff, per-provider breaker, ordered fallback within a deadline, stream with buffering off, emit trace and metering events. Redis for counters, config store for rules, warehouse for usage. Watch provider quota headroom, TTFT, error rate per provider, cache hit rate and spend per tenant.",
+  "depth": {
+    "plain": "One desk for all teams: a pass each, fair allowances, shelves, spares and one bill.",
+    "builder": "Check the pass and allowance, look on the shelf, pick a house, fail over if needed, stream the answer through, count the real pieces used.",
+    "interview": "I keep the gateway stateless, meter from final usage including partial streams, set global limits below provider quotas, give each tenant a budget and alerts, and test failover and streaming through the full path."
+  }
+}

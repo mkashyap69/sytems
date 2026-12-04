@@ -1,0 +1,5 @@
+kind: term
+id: separate-tables
+plain: Separate tables
+real: Concurrent events
+oneLiner: 'Concurrent events: neither could have influenced the other. A vector clock detects them, so a store can keep both versions instead of silently dropping one.'

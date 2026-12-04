@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "data-quality-checks",
+  "title": "Data quality checks",
+  "plainTitle": "Taste the fuel before shipping",
+  "summary": "Quality checks test freshness, volume, shape and values before data is published, and stop the pipeline when the data looks wrong.",
+  "prerequisites": [
+    "batch-pipelines-dags"
+  ],
+  "interviewNotes": "Check types: freshness (latest timestamp), volume (row count versus a rolling expectation), schema (columns and types), completeness (null rates), uniqueness (keys), validity (ranges, enums), referential integrity, and distribution drift. Place checks at ingest, after each transform, and before publishing. Write-audit-publish: write to a staging table, audit it, then swap it in atomically. Severity: blocking checks stop the pipeline, warning checks alert. Quarantine bad rows rather than dropping them silently. Tools: dbt tests, Great Expectations, Deequ. Data contracts agree the shape with the producer.",
+  "depth": {
+    "plain": "Before fuel leaves the Refinery, a tester tastes a sample. Too little fuel? Wrong colour? Someone empty a barrel of water in it? The truck waits until the tester says yes.",
+    "builder": "A quality check is a small test on a table: is the newest row recent, is the row count near yesterday's, is the key unique, is the amount never negative. Run them after loading and before publishing. Serious failures stop the pipeline so dashboards keep showing yesterday's good data instead of today's bad data. Mild failures send an alert.",
+    "interview": "I put checks at three points: at ingest for schema and freshness, after transforms for uniqueness and referential integrity, and before publish for volume and value ranges. I use write-audit-publish, so bad data never reaches the published table, and I separate blocking from warning checks to avoid alert fatigue. Failed rows go to a quarantine table. A stale-but-correct dashboard is better than a fresh-but-wrong one. I also agree a data contract with producing teams so schema changes are announced."
+  }
+}

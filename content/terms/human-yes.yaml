@@ -1,0 +1,5 @@
+kind: term
+id: human-yes
+plain: "Human yes"
+real: "Human-in-the-loop approval"
+oneLiner: "the agent pauses on high-impact actions, shows what it will do, and waits for a person to approve, edit or reject."

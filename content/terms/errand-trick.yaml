@@ -1,0 +1,5 @@
+kind: term
+id: errand-trick
+plain: "Making the runner fetch an address to reach private rooms"
+real: "SSRF"
+oneLiner: "The server requests a user-chosen URL and so reaches internal services from its trusted position."

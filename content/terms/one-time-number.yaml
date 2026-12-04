@@ -1,0 +1,5 @@
+kind: term
+id: one-time-number
+plain: "A number on each attempt that makes a repeat harmless"
+real: "Idempotency key"
+oneLiner: "A repeat with the same key returns the saved result instead of acting twice."

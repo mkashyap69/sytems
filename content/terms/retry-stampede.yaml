@@ -1,0 +1,5 @@
+kind: term
+id: retry-stampede
+plain: Stampede of retries
+real: Retry storm
+oneLiner: 'A retry storm: retries multiply load on a struggling service, often by layer (3 layers x 3 tries = 27 calls), and can keep it down after the trigger is gone.'

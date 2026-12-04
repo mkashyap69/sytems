@@ -1,0 +1,5 @@
+kind: term
+id: rarity-clue
+plain: "Rarity clue"
+real: "Inverse document frequency (IDF)"
+oneLiner: "How rare a term is across all documents. Rare terms carry more weight than common ones."

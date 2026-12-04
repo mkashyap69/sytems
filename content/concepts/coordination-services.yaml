@@ -1,0 +1,12 @@
+kind: concept
+id: coordination-services
+title: Coordination services
+plainTitle: The council hall
+summary: etcd, ZooKeeper and Consul are small strongly consistent stores for election, config, discovery and locks.
+prerequisites:
+- why-consensus
+interviewNotes: Expect thousands of writes per second and single-digit ms latency in a region. Keep large data out, and avoid making them a hot path dependency.
+depth:
+  plain: A small careful hall with a notice board. Only small, important notes fit there.
+  builder: They offer watches, ephemeral keys tied to sessions, and compare-and-set, so clients can build elections and locks. Writes go through a majority.
+  interview: Expect thousands of writes per second and single-digit ms latency in a region. Keep large data out, and avoid making them a hot path dependency.

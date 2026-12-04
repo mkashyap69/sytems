@@ -1,0 +1,5 @@
+kind: term
+id: tool-menu
+plain: "Tool menu"
+real: "Tool definitions (function calling)"
+oneLiner: "names, descriptions and JSON-schema parameters given to the model, which responds with a structured call instead of plain text."

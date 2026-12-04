@@ -1,0 +1,5 @@
+kind: term
+id: fix-with-an-owner
+plain: A fix with a name and a date
+real: Action item
+oneLiner: A specific follow-up with one owner and a deadline, so lessons become changes.

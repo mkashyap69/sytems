@@ -1,0 +1,5 @@
+kind: term
+id: word-pieces
+plain: "Word pieces"
+real: "Tokens"
+oneLiner: "chunks of text, often 3 to 4 characters, so roughly 4 tokens for 3 English words (a rough rule). Models, limits and prices are all counted in tokens."

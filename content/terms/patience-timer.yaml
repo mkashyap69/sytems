@@ -1,0 +1,5 @@
+kind: term
+id: patience-timer
+plain: Patience timer
+real: Timeout
+oneLiner: 'A timeout: the longest we wait for a reply before treating the peer as failed. It is a guess, not a fact.'

@@ -1,0 +1,5 @@
+kind: term
+id: bus-sized-grouping
+plain: "Bus sized grouping"
+real: "Batching"
+oneLiner: "processing several requests together so the GPU does one pass for all of them. It raises throughput at the cost of a little extra wait per request."

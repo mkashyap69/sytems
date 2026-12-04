@@ -1,0 +1,12 @@
+kind: concept
+id: hybrid-and-bounded-clocks
+title: Hybrid logical clocks and bounded uncertainty
+plainTitle: Clocks that stay near real time
+summary: HLCs add a counter to physical time, and TrueTime reports error bars and waits them out.
+prerequisites:
+- logical-clocks
+interviewNotes: HLCs (CockroachDB, MongoDB) give causality with timestamps near wall time. Spanner's TrueTime uses GPS and atomic clocks for a few ms of uncertainty, giving external consistency at the price of commit-wait latency.
+depth:
+  plain: A clock with a tiebreaker stays near real time and never goes backwards. A clock with error bars says how wrong it might be.
+  builder: HLC is physical time plus a logical counter, 8 to 16 bytes. TrueTime returns an interval and commit wait delays commits until it has passed.
+  interview: HLCs (CockroachDB, MongoDB) give causality with timestamps near wall time. Spanner's TrueTime uses GPS and atomic clocks for a few ms of uncertainty, giving external consistency at the price of commit-wait latency.

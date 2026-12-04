@@ -1,0 +1,5 @@
+kind: term
+id: grace-period
+plain: "Grace period"
+real: "Watermark delay and allowed lateness"
+oneLiner: "Keep a window open a little after its end for stragglers, then emit corrections. Longer waits mean fewer corrections but slower answers."

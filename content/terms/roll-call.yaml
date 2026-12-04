@@ -1,0 +1,5 @@
+kind: term
+id: roll-call
+plain: Roll call
+real: Membership list
+oneLiner: 'Membership list: each node''s view of who is in the cluster, usually with a heartbeat counter and a status. Views merge by taking the highest counter, so they converge.'

@@ -1,0 +1,120 @@
+kind: dojoDrill
+id: dojo.distributed-cache
+system: "Distributed cache"
+plainSystem: "A ready shelf spread over many machines that shields the storeroom from the crowd"
+concepts: [distributed-cache-design, cache-ring-and-replicas, cache-failure-modes, probabilistic-sketches]
+level: w7.capstone-distributed-cache
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a distributed cache?"
+    plainPrompt: "Ask the Mayor what goes on the shelf, how fresh it must be, and how much traffic it faces."
+    timeBoxMin: 4
+    modelAnswer:
+      - "What is cached: database rows, rendered pages, sessions? Value size, and is it read-heavy?"
+      - "Freshness: how stale can a read be, seconds or minutes? Is a cache outage acceptable if the database can cope?"
+      - "Scale: 1 million reads per second, 90 percent target hit rate, 500 GB hot working set."
+      - "Non-functional: p99 under 5 ms, survive a node loss without overloading the database."
+      - "Out of scope: the cache being the source of truth, and transactions across keys."
+    checklist:
+      - { id: what, text: "Asks what is cached and how it is accessed", weight: 2 }
+      - { id: fresh, text: "Asks about staleness tolerance", weight: 2, mustHave: true }
+      - { id: scale, text: "Gets read rate, hit rate and working set size", weight: 2 }
+      - { id: nonfunctional, text: "Names latency and failure expectations", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate nodes, memory and database load."
+    plainPrompt: "How many shelf machines, and how many requests still reach the storeroom?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "500 GB hot set at 64 GB per node with 70 percent usable memory is about 12 nodes."
+      - "1 million reads per second at about 100,000 operations per node needs 10 nodes for throughput, so about 12 to 15 covers both."
+      - "At a 90 percent hit rate the database still sees 100,000 reads per second, which is likely too many. Aim for 99 percent, or 10,000 reads per second."
+      - "Losing 1 of 12 nodes removes about 8 percent of the shelf, so misses rise from 1 percent to about 9 percent: 90,000 reads per second hit the database."
+      - "With one replica per node, memory doubles, but the refill storm disappears."
+    checklist:
+      - { id: nodes, text: "Derives node count from working set and throughput", weight: 2, mustHave: true }
+      - { id: db-load, text: "Computes database load from the miss rate", weight: 2 }
+      - { id: loss, text: "Estimates the effect of losing a node", weight: 2 }
+      - { id: replica-cost, text: "Notes the memory cost of replicas", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the client API and the caching rules callers follow."
+    plainPrompt: "How do shops use the shelf, and what do they do on a miss?"
+    timeBoxMin: 3
+    modelAnswer:
+      - "get(key), set(key, value, ttl), delete(key), and batch get for many keys in one trip."
+      - "Pattern: cache-aside. On a miss the application loads from the database and sets the key with a TTL. On a write, update the database, then delete the key."
+      - "Every set carries a TTL with random jitter of about 10 percent."
+      - "Clients must treat the cache as optional: on a timeout, go to the database with a limit, not retry endlessly."
+    checklist:
+      - { id: api, text: "Defines get, set with TTL and delete", weight: 1 }
+      - { id: pattern, text: "Uses cache-aside with delete on write", weight: 2, mustHave: true }
+      - { id: jitter, text: "Adds TTL jitter", weight: 1 }
+      - { id: optional, text: "Treats the cache as optional and limits fallback load", weight: 2 }
+  - door: 4
+    name: Data
+    prompt: "Choose the partitioning, eviction and key design."
+    plainPrompt: "Which machine holds which key, and what is thrown away when the shelf is full?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Partitioning: consistent hashing with virtual nodes, or 16,384 hash slots as in Redis Cluster, so adding a node moves about 1/N of keys."
+      - "Keys are namespaced and versioned (for example user:42:v3) to allow bulk invalidation by changing the version."
+      - "Eviction: LRU or LFU per node, with memory limits. Large values are capped."
+      - "Replication: one replica per primary, asynchronous, promoted on failure."
+      - "Hot keys tracked by sampling, and replicated under suffixed names or held in a local near cache."
+    checklist:
+      - { id: placement, text: "Uses consistent hashing or slots, not modulo", weight: 2, mustHave: true }
+      - { id: eviction, text: "Names an eviction policy", weight: 1 }
+      - { id: versioned, text: "Uses key namespaces or versions for invalidation", weight: 1 }
+      - { id: hot, text: "Plans for hot keys", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk through a read and a write."
+    plainPrompt: "Show the shops, the shelf machines and what happens on a hit, a miss and a write."
+    timeBoxMin: 7
+    modelAnswer:
+      - "App servers, each with a small local cache, talk to a routing layer (client library or proxy such as mcrouter) that maps keys to cache nodes, each with a replica."
+      - "Read: local cache, then the cache node, then on a miss the database with request coalescing, then set the key with a jittered TTL."
+      - "Write: update the database, then delete the key on the cache node (and the near caches, by short TTL or pub/sub invalidation)."
+      - "A config service or the cluster itself shares the ring or slot map, and failover is automatic."
+      - "The database sits behind the cache with read replicas, sized for the refill case."
+    checklist:
+      - { id: routing, text: "Shows how clients find the right node", weight: 2 }
+      - { id: read, text: "Walks through hit, miss and refill", weight: 2, mustHave: true }
+      - { id: write, text: "Walks through a write with invalidation", weight: 2 }
+      - { id: failover, text: "Includes replicas and failover", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on hot keys, stampedes and consistency."
+    plainPrompt: "What if one item is wildly popular, many items expire at once, or the shelf and storeroom disagree?"
+    timeBoxMin: 10
+    modelAnswer:
+      - "Stampede: on a miss, one request takes a short lock (single-flight) and loads while others wait or get slightly stale data (stale-while-revalidate). Refresh popular keys before expiry."
+      - "Avalanche: jitter TTLs so thousands of keys do not expire together, and warm replacement nodes before use."
+      - "Hot key: a 40 percent share of 1 million reads is 400,000 per second on one node, far above its 100,000 ceiling. Add a 1 to 5 second local cache in each app server, or split the key into 10 copies and pick one at random."
+      - "Consistency: delete on write plus a TTL bounds staleness. A race between a slow reader and a writer can re-cache an old value, so use short TTLs, or versioned keys and compare-and-set."
+      - "Penetration: cache negative results for a short time, or use a Bloom filter of valid keys."
+    checklist:
+      - { id: stampede, text: "Explains stampede protection", weight: 2, mustHave: true }
+      - { id: avalanche, text: "Explains TTL jitter and warming", weight: 1 }
+      - { id: hotkey, text: "Quantifies a hot key and gives two fixes", weight: 2 }
+      - { id: race, text: "Explains staleness and the read-write race", weight: 2 }
+      - { id: penetration, text: "Mentions negative caching or a Bloom filter", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, or when nodes and zones fail?"
+    plainPrompt: "What if traffic grows tenfold, a shelf machine dies, or the whole shelf is lost?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: add nodes in steps. With consistent hashing, each added node moves about 1/N of keys, and the database must absorb the temporary misses, so add nodes gradually."
+      - "One node fails: its replica is promoted in seconds, and misses stay near normal. Without a replica, 1/N of keys miss until refilled, so rate-limit refills."
+      - "The whole cache is lost: the database would take 100 percent of reads, so add load shedding, a circuit breaker and request coalescing, and warm the cache gradually."
+      - "A zone fails: spread primaries and replicas across zones so a zone loss still leaves one copy."
+      - "Monitor hit ratio, evictions, p99 latency, per-node memory and the hottest keys. Revisit: tiered caching with a CDN or local layer for the hottest data."
+    checklist:
+      - { id: scale, text: "Scales out gradually and protects the database", weight: 2 }
+      - { id: node-loss, text: "Describes node loss with and without replicas", weight: 2, mustHave: true }
+      - { id: cold-start, text: "Covers total cache loss and load shedding", weight: 2 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }
+      - { id: honest, text: "Says what would be revisited", weight: 1 }

@@ -1,0 +1,5 @@
+kind: term
+id: machine-badge
+plain: Machine badge
+real: Worker ID lease
+oneLiner: A worker ID assigned from a coordination service (an ephemeral key or lease in etcd or ZooKeeper), so two live machines never share one. It is released or expires when the machine stops.

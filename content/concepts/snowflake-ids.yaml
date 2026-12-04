@@ -1,0 +1,12 @@
+kind: concept
+id: snowflake-ids
+title: Snowflake IDs
+plainTitle: Time, badge and tally
+summary: 64 bits of timestamp, machine and sequence give sortable unique IDs with no per-ID coordination.
+prerequisites:
+- id-generation-options
+interviewNotes: IDs are k-sorted within clock skew. Need unique worker IDs and rollback protection. Send as strings to JavaScript clients.
+depth:
+  plain: Build each number from the time, the branch badge and a tally within the millisecond.
+  builder: 41 bits of millisecond time (about 69 years), 10 bits of machine, 12 bits of sequence (4,096 per ms per machine). A clock that goes backwards can repeat IDs, so guard it.
+  interview: IDs are k-sorted within clock skew. Need unique worker IDs and rollback protection. Send as strings to JavaScript clients.

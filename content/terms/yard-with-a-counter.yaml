@@ -1,0 +1,5 @@
+kind: term
+id: yard-with-a-counter
+plain: "Yard with a counter"
+real: "Lakehouse"
+oneLiner: "Open table formats and SQL engines on lake storage, so one copy of the data serves dashboards and machine learning."

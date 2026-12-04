@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "search-cluster-scaling",
+  "title": "Sharding and replicating a search cluster",
+  "plainTitle": "Many catalogue rooms, each with spares",
+  "summary": "A big search index is split into shards held on different machines, each with replica copies. A query asks every shard and merges the answers.",
+  "prerequisites": [
+    "relevance-ranking",
+    "partitioning-vs-sharding",
+    "leader-follower-replication"
+  ],
+  "interviewNotes": "The index is split into N primary shards by document id hash; in Elasticsearch the count is fixed at creation, so plan for growth (aim for roughly 10 to 50 GB per shard). Each shard has R replicas for read throughput and availability, not extra write capacity. Query: a coordinating node scatters to one copy of every shard, each returns its local top-k, the coordinator merges; latency is set by the slowest shard, so tail latency matters. Near-real-time indexing: new documents sit in an in-memory buffer and a translog for durability; a refresh (default every 1 second) writes an immutable searchable segment; background merges combine segments. Longer refresh intervals raise indexing throughput. Feed from the source database through CDC or a stream, and keep the ability to reindex. Too many tiny shards waste overhead.",
+  "depth": {
+    "plain": "A catalogue so big it spans many rooms. Each room holds part of the cards. Every room has a spare copy. To search, ask every room at once, then sort the best finds together.",
+    "builder": "Sharding splits the index so each machine holds a slice and does part of the work on each query. Replicas are extra copies: they answer questions when a machine fails and share the load. New documents become searchable about a second later, once the engine publishes a new segment. That small delay is the price of fast indexing.",
+    "interview": "I size shards at roughly 10 to 50 GB, choose the shard count for the growth I expect, and use 1 or 2 replicas for availability and read capacity. A query is scatter-gather: every shard returns its local top-k and the coordinator merges them, so p99 is set by the slowest shard, which I hedge with replicas and timeouts. Indexing is near-real-time: a refresh every second by default, longer during bulk loads. Writes come from the primary database via CDC, and I can rebuild by reindexing. Costs: shards add overhead, and replicas add storage."
+  }
+}

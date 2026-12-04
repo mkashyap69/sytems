@@ -1,0 +1,5 @@
+kind: term
+id: stay-in-agreement
+plain: Stay in agreement
+real: Consistency (CAP, linearizability)
+oneLiner: 'Consistency (the C in CAP, meaning linearizability): every read sees the latest write, as if there were one copy. Nodes that cannot confirm this refuse to answer.'

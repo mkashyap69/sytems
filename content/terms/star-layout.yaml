@@ -1,0 +1,5 @@
+kind: term
+id: star-layout
+plain: "Star layout"
+real: "Star schema"
+oneLiner: "A fact table joined directly to wide, denormalized dimensions. Simple SQL and few joins."

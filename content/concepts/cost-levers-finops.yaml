@@ -1,0 +1,12 @@
+kind: concept
+id: cost-levers-finops
+title: Reserved, spot, tiers, egress and FinOps
+plainTitle: The levers on the bill
+summary: Commit for steady load, use spare capacity for interruptible work, tier cold data, watch data-transfer fees, and give every cost an owner.
+prerequisites:
+- cloud-cost-models
+interviewNotes: 'Purchase options: on-demand (flexible, highest), reserved or savings plans for 1 to 3 years (often 30 to 60% off for steady baseline), spot or preemptible (often 60 to 90% off, can be reclaimed with about 2 minutes notice; for stateless batch, CI, workers). Storage tiers: hot, infrequent access, archive, with lower storage price but retrieval fees and delays; use lifecycle rules. Egress: data leaving the provider or crossing regions is billed per GB (roughly $0.05 to $0.09 per GB for internet egress), ingress is generally free; use CDNs, compression, keep chatty services in one zone. FinOps: tagging, showback or chargeback, budgets and anomaly alerts, regular reviews. Prices vary by provider and change; check current pricing.'
+depth:
+  plain: Rent a kitchen by the hour, or sign a long lease for a discount on the kitchens you always need. Borrow spare kitchens cheaply for jobs that can stop at any time. Keep old things in a cool or freezer shelf. Being shipped out of the district costs a toll.
+  builder: On-demand costs the most but needs no promise. Reserved capacity commits you for a year or three in exchange for a big discount, so use it for the steady base load. Spot machines are cheap spare capacity that can be taken back with two minutes notice, so use them for jobs that can restart. Old data can move to cheaper storage tiers. Data leaving the cloud, or crossing regions, costs per gigabyte, so keep heavy traffic close. FinOps means every team can see and own its costs.
+  interview: 'I cover the steady baseline with 1-year commitments, usually 60 to 70 percent of normal usage so I do not over-commit, run peaks on-demand, and put batch, CI and stateless workers on spot with checkpointing and a fallback. Storage gets lifecycle rules: hot for 30 days, infrequent access after that, archive after 180 days, balanced against retrieval fees and minimum durations. For network, serving 50 TB a month straight from storage at about 9 cents per GB is roughly 4,500 dollars, and a CDN with a good hit ratio cuts both the rate and the volume. I tag everything, show each team its spend, set budget and anomaly alerts, and review monthly. Numbers vary by provider, so I check current pricing.'

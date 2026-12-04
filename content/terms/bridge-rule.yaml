@@ -1,0 +1,5 @@
+kind: term
+id: bridge-rule
+plain: Bridge rule
+real: CAP theorem
+oneLiner: 'The CAP theorem: when a network partition happens, a system must choose between consistency and availability. It is not a menu of three choices, because partitions are not optional.'

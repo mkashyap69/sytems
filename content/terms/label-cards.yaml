@@ -1,0 +1,5 @@
+kind: term
+id: label-cards
+plain: "Label cards"
+real: "Dimension tables"
+oneLiner: "Small, wide tables of descriptive attributes, such as customer, product, store and date, that you filter and group by."

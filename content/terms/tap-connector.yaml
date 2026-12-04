@@ -1,0 +1,5 @@
+kind: term
+id: tap-connector
+plain: Tap connector
+real: Branch by abstraction
+oneLiner: 'Branch by abstraction: introduce an interface over the old implementation, move callers to it, build the new implementation behind it, switch over, then remove the old one, all on the main trunk.'

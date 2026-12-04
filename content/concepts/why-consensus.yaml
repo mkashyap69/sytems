@@ -1,0 +1,12 @@
+kind: concept
+id: why-consensus
+title: Why consensus
+plainTitle: The town council
+summary: Consensus lets nodes agree on one value despite failures, underpinning leader election, config and locks.
+prerequisites:
+- cap-theorem
+interviewNotes: Do not build it. Use Raft or ZAB based services, 3 or 5 nodes, tolerating 1 or 2 failures, for small critical metadata.
+depth:
+  plain: Some answers must be single and final. A majority vote makes sure two groups cannot both decide.
+  builder: 'Consensus is safe (never two answers) and live while a majority is up. Uses: leader election, configuration, distributed locks, ordered logs.'
+  interview: Do not build it. Use Raft or ZAB based services, 3 or 5 nodes, tolerating 1 or 2 failures, for small critical metadata.

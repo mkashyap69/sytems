@@ -1,0 +1,5 @@
+kind: term
+id: word-prep-line
+plain: "Word-prep line"
+real: "Analyzer"
+oneLiner: "The chain of filters, tokenizer and token filters applied to text. It must run at both index time and query time."

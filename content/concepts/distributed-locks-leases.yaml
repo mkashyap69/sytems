@@ -1,0 +1,13 @@
+kind: concept
+id: distributed-locks-leases
+title: Distributed locks and leases
+plainTitle: The borrowed key
+summary: A lock with a lease expires if its holder goes silent, but pauses and failover make it tricky.
+prerequisites:
+- split-brain-fencing
+- coordination-services
+interviewNotes: Distinguish efficiency from correctness locks. Redlock is debated for correctness. Prefer idempotency and optimistic checks over locks.
+depth:
+  plain: A key lent for a limited time. A frozen cook may keep working after the key went back.
+  builder: Use SET NX PX with a unique value and safe release. Correctness locks need consensus and fencing tokens.
+  interview: Distinguish efficiency from correctness locks. Redlock is debated for correctness. Prefer idempotency and optimistic checks over locks.

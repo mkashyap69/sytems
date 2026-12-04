@@ -1,0 +1,5 @@
+kind: term
+id: wait-for-the-clock
+plain: Wait for the clock
+real: Clock rollback protection
+oneLiner: 'Clock rollback protection: the generator keeps its last timestamp. If the clock is behind it, it waits if the gap is small (a few milliseconds), and otherwise fails and alerts.'

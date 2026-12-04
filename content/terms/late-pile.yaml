@@ -1,0 +1,5 @@
+kind: term
+id: late-pile
+plain: "Late pile"
+real: "Side output for late events"
+oneLiner: "Events beyond allowed lateness go to a separate stream or table, so the batch recount can include them."

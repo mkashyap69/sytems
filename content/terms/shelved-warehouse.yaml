@@ -1,0 +1,5 @@
+kind: term
+id: shelved-warehouse
+plain: "Shelved warehouse"
+real: "Data warehouse"
+oneLiner: "Curated, structured, schema-on-write and SQL-first storage built for fast analytics, such as BigQuery, Snowflake or Redshift."

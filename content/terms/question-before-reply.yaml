@@ -1,0 +1,5 @@
+kind: term
+id: question-before-reply
+plain: Question before reply
+real: Causal consistency
+oneLiner: 'Causal consistency: if one operation could have influenced another, everyone sees them in that order. Unrelated operations may differ in order.'

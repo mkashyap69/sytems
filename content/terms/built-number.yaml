@@ -1,0 +1,5 @@
+kind: term
+id: built-number
+plain: Built number
+real: Snowflake-style ID
+oneLiner: 'A Snowflake-style ID: 64 bits made of about 41 bits of millisecond time, 10 bits of machine ID and 12 bits of sequence. It is small, sortable, and needs no per-ID coordination.'

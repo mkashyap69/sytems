@@ -1,0 +1,5 @@
+kind: term
+id: payments-progress-card
+plain: "A payment's stages, moved only forward"
+real: "Payment intent state machine"
+oneLiner: "States such as created, processing, succeeded and failed, advanced idempotently by events."

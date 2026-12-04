@@ -1,0 +1,5 @@
+kind: term
+id: order-book
+plain: "Order book"
+real: "Fact table"
+oneLiner: "One row per business event at a declared grain, holding numeric measures and keys to dimensions. Huge, narrow and append-mostly."

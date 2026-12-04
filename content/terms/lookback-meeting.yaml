@@ -1,0 +1,5 @@
+kind: term
+id: lookback-meeting
+plain: The lookback meeting
+real: Postmortem
+oneLiner: A written review after an incident covering what happened, why, and what to change.

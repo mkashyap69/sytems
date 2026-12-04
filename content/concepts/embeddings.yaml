@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "embeddings",
+  "title": "Embeddings",
+  "plainTitle": "Meaning as a place on a map",
+  "summary": "An embedding model turns text into a vector so that similar meanings are close together. Similarity search then finds related text without matching words.",
+  "prerequisites": [
+    "llm-basics",
+    "vector-databases"
+  ],
+  "interviewNotes": "Embedding: dense vector (hundreds to a few thousand floats) from an embedding model. Compare with cosine similarity or dot product. Memory is items x dimensions x 4 bytes for float32. Vectors from different models are not comparable, so store the model version and re-embed everything on upgrade. Embeddings do not capture exact tokens well, so hybrid search helps.",
+  "depth": {
+    "plain": "A sentence gets a home on a huge map. Sentences that mean the same live close together, even with different words.",
+    "builder": "An embedding model maps text to a vector. To search, embed the documents once and the query at request time, then return the nearest vectors. Different models give different spaces, so queries and documents must use the same model, and an upgrade means re-embedding all data and switching over together.",
+    "interview": "I size memory as chunks x dimensions x 4 bytes, for example 5 million chunks at 1,536 dimensions is about 31 GB, and consider smaller dimensions or quantization. I store the model name and version with every vector, run upgrades as a side-by-side rebuild with a cutover, and measure retrieval on my own questions instead of trusting leaderboards."
+  }
+}

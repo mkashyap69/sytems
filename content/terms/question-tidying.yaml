@@ -1,0 +1,5 @@
+kind: term
+id: question-tidying
+plain: "Question tidying"
+real: "Query rewriting"
+oneLiner: "use the chat history to turn a follow-up into a standalone search query before retrieval."

@@ -1,0 +1,5 @@
+kind: term
+id: stopwatch-clock
+plain: Stopwatch clock
+real: Monotonic clock
+oneLiner: 'A monotonic clock: it never goes backwards, so it is right for measuring durations and timeouts, but its value means nothing across machines.'

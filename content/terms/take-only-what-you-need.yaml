@@ -1,0 +1,5 @@
+kind: term
+id: take-only-what-you-need
+plain: "Ask only what the job needs and keep it briefly"
+real: "Data minimization"
+oneLiner: "Collect and keep the least data for the shortest time."

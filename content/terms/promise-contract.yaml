@@ -1,0 +1,5 @@
+kind: term
+id: promise-contract
+plain: The contract with penalties
+real: SLA (service level agreement)
+oneLiner: A written promise to customers, with refunds or credits if the service falls below a stated level.

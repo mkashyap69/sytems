@@ -1,0 +1,5 @@
+kind: term
+id: eight-false-comforts
+plain: Eight false comforts
+real: Fallacies of distributed computing
+oneLiner: 'The fallacies of distributed computing: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology does not change; there is one administrator; transport cost is zero; the network is homogeneous.'

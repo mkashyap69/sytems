@@ -1,0 +1,5 @@
+kind: term
+id: spare-room
+plain: "Spare room"
+real: "Replica shard"
+oneLiner: "A copy of a shard that adds read throughput and availability. It does not add write capacity."

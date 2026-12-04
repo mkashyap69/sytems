@@ -1,0 +1,5 @@
+kind: term
+id: clock-with-tiebreaker
+plain: Clock with tiebreaker
+real: Hybrid logical clock (HLC)
+oneLiner: 'A hybrid logical clock (HLC): physical time plus a logical counter, kept close to real time and never going backwards. Used by CockroachDB and others.'

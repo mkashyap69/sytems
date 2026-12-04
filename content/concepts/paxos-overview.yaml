@@ -1,0 +1,12 @@
+kind: concept
+id: paxos-overview
+title: Paxos
+plainTitle: The old rulebook
+summary: Paxos is the older family of consensus protocols with proposers and acceptors in two phases.
+prerequisites:
+- raft-log-replication
+interviewNotes: Know the phases and that Raft was designed for understandability; Spanner and Chubby use Paxos variants.
+depth:
+  plain: An older recipe for the same job, harder to follow.
+  builder: Prepare/promise then accept/accepted, with Multi-Paxos reusing a stable leader for a log. Same safety as Raft.
+  interview: Know the phases and that Raft was designed for understandability; Spanner and Chubby use Paxos variants.

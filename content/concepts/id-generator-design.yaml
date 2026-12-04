@@ -1,0 +1,13 @@
+kind: concept
+id: id-generator-design
+title: Designing an ID generator
+plainTitle: The numbering office for every data center
+summary: A cross-data-center ID service picks a layout, leases machine IDs and guards against clock rollback.
+prerequisites:
+- snowflake-ids
+- coordination-services
+interviewNotes: 'Say what you promise: uniqueness, rough time order, 64 bits. Compare ticket servers, number blocks, Snowflake and UUID v7, and state failure modes.'
+depth:
+  plain: Shape the number as time, place and tally, then run two desks so one failure never stops numbering.
+  builder: Generate locally in microseconds. Use 41 + 5 + 5 + 12 bits or similar, with leased worker IDs and a stored last timestamp. Promise rough, not strict, order.
+  interview: 'Say what you promise: uniqueness, rough time order, 64 bits. Compare ticket servers, number blocks, Snowflake and UUID v7, and state failure modes.'

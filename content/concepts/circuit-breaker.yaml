@@ -1,0 +1,13 @@
+kind: concept
+id: circuit-breaker
+title: Circuit breakers
+plainTitle: The fuse box
+summary: A circuit breaker watches calls to a neighbor. When too many fail, it stops sending for a while, which spares the neighbor and gives you a fast answer. It tests carefully before reopening.
+prerequisites:
+- timeouts-retries
+- microservices-tradeoffs
+interviewNotes: 'States: closed (calls flow, failures counted over a rolling window), open (calls fail fast without touching the dependency for a cool-down, e.g. 30 s), half-open (a few probe calls; success closes, failure reopens). Trip on error rate (e.g. over 50 percent across at least 20 calls) or slow-call rate, not on a single failure. Benefits: protects the dependency from a retry storm, frees your threads and connections, gives fast failure and a hook for fallbacks. Pitfalls: thresholds too sensitive (flapping) or too lax; one breaker per dependency (or per host), not one global; must be paired with timeouts; open state needs a fallback or a clear error; observe state changes. Implemented in libraries (Resilience4j, Polly) or the mesh.'
+depth:
+  plain: A fuse box cuts power when a wire overheats, so the house does not burn. A circuit breaker does the same for calls. If the neighbor keeps failing, stop calling for a bit. Later, try one call to see if it is better.
+  builder: 'The breaker has three states. Closed: calls go through, and failures are counted. Open: too many failed, so calls are refused at once for, say, 30 seconds. Half-open: a few test calls go through. If they work, close again. If not, open again. Failing fast frees your threads, and the sick service gets quiet time to recover.'
+  interview: 'I put a breaker per dependency on the client side. It trips when the error or slow-call rate in a rolling window passes a threshold, say 50 percent over at least 20 calls, stays open for a cool-down such as 30 seconds, then goes half-open with a handful of probes. It complements timeouts: a timeout bounds one call, the breaker stops the next thousand. Open breakers need a defined behavior, a fallback, cached data or a clear error. I alert on state changes and tune against false trips. Without one, a slow dependency can hold every thread and cascade upward.'

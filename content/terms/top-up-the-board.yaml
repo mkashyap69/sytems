@@ -1,0 +1,5 @@
+kind: term
+id: top-up-the-board
+plain: "Top up the board"
+real: "Incremental refresh"
+oneLiner: "Apply only new or changed rows to a materialized view instead of recomputing it from scratch."

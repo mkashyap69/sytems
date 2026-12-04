@@ -1,0 +1,5 @@
+kind: term
+id: second-opinion-order
+plain: A second order for the slow ones
+real: Hedged request
+oneLiner: Sending a duplicate request to another replica after a short wait and using whichever answers first.

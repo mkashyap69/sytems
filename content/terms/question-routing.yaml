@@ -1,0 +1,5 @@
+kind: term
+id: question-routing
+plain: "Question routing"
+real: "Model routing"
+oneLiner: "choose which model answers each request, by task type, difficulty, cost, latency or tenant. Often a cheap model first and a stronger one for hard cases."

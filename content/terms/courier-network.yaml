@@ -1,0 +1,5 @@
+kind: term
+id: courier-network
+plain: Courier network
+real: Service mesh
+oneLiner: 'A service mesh: sidecar proxies (the data plane) managed by a control plane that pushes policy and certificates. It gives mutual TLS, retries, timeouts, traffic splitting and metrics.'

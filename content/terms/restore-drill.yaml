@@ -1,0 +1,5 @@
+kind: term
+id: restore-drill
+plain: A restore drill
+real: Restore testing
+oneLiner: Regularly rebuilding a system from backups to prove the backups work and to time the recovery.

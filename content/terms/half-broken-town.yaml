@@ -1,0 +1,5 @@
+kind: term
+id: half-broken-town
+plain: Half broken town
+real: Partial failure
+oneLiner: 'Partial failure: some components fail while others keep running, and a caller often cannot tell which. It is the defining difficulty of distributed systems, since one machine is either up or down.'

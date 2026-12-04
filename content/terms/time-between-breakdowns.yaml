@@ -1,0 +1,5 @@
+kind: term
+id: time-between-breakdowns
+plain: Time between breakdowns
+real: MTBF (mean time between failures)
+oneLiner: The average time a system runs between one failure and the next.

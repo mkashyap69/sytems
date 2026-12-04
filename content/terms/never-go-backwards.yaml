@@ -1,0 +1,5 @@
+kind: term
+id: never-go-backwards
+plain: Never go backwards
+real: Monotonic reads
+oneLiner: 'Monotonic reads: a client never reads older data than it already read.'

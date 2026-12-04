@@ -1,0 +1,5 @@
+kind: term
+id: twin-shop
+plain: Twin shop
+real: Blue-green deployment
+oneLiner: 'Blue-green deployment: two full environments; deploy and test on the idle one, then switch the router. Rollback is switching back, at the price of double capacity.'

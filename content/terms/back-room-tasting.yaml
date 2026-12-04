@@ -1,0 +1,5 @@
+kind: term
+id: back-room-tasting
+plain: Back-room tasting
+real: Shadow traffic
+oneLiner: 'Shadow traffic: mirror live requests to the new version and discard its responses. It carries no user risk, but the shadow must have no side effects.'

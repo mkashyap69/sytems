@@ -1,0 +1,5 @@
+kind: term
+id: shop-copies-team
+plain: Shops copy the teams
+real: Conway's law
+oneLiner: 'Conway''s law: organizations design systems that mirror their communication structure. The inverse Conway maneuver shapes teams to get the architecture you want.'

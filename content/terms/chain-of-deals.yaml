@@ -1,0 +1,5 @@
+kind: term
+id: chain-of-deals
+plain: Chain of deals
+real: Saga
+oneLiner: 'A saga: a sequence of local transactions, each with a compensating action. If step k fails, run the compensations for steps k-1 to 1. There is no global lock, but intermediate states are visible.'

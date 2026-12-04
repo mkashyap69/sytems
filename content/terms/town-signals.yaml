@@ -1,0 +1,5 @@
+kind: term
+id: town-signals
+plain: "Town signals"
+real: "Online metrics"
+oneLiner: "user feedback, escalation rate, resolution rate, retry and rephrase rate, latency, cost per conversation, and sampled human review of live traffic."

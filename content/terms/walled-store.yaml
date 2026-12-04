@@ -1,0 +1,5 @@
+kind: term
+id: walled-store
+plain: Walled store
+real: Modular monolith
+oneLiner: 'A modular monolith: one deployable unit whose modules own their code and tables and talk only through public interfaces.'

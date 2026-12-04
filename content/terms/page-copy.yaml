@@ -1,0 +1,5 @@
+kind: term
+id: page-copy
+plain: Page copy
+real: Backfill
+oneLiner: 'A backfill: copy existing rows to the new store in throttled, idempotent, resumable batches while the old store keeps serving.'

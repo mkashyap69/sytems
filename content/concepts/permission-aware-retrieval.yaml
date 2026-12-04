@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "permission-aware-retrieval",
+  "title": "Permission-aware retrieval",
+  "plainTitle": "A guest list at the shelf",
+  "summary": "Access rules are stored with each chunk and applied to the caller's identity at query time, before any text reaches the model.",
+  "prerequisites": [
+    "ann-indexes",
+    "access-control-models",
+    "rag-citations-freshness"
+  ],
+  "interviewNotes": "Store ACL metadata per chunk, filter inside the search with the caller's groups, never rely on instructing the model to hide secrets, propagate permission changes quickly, verify high-risk documents against the source system, and scope caches and logs. Post-filtering leaves too few results and risks leaks.",
+  "depth": {
+    "plain": "Before a passage reaches the Oracle, check that this customer may read it. Once the Oracle has seen a secret it may repeat it.",
+    "builder": "Each chunk carries who may read it. The search applies the caller's identity as a filter so forbidden chunks are never returned. Filtering during ANN search is harder to tune than post-filtering but safer and keeps recall.",
+    "interview": "I enforce permissions in the retrieval layer using the caller's identity from the gateway, with filtered ANN or per-tenant indexes, make permission changes propagate in minutes, and add a final source-of-truth check for sensitive content. Cache keys and logs carry the same scope."
+  }
+}

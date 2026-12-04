@@ -1,0 +1,5 @@
+kind: term
+id: locked-vault
+plain: "The locked shelves for stored data and backups"
+real: "Encryption at rest"
+oneLiner: "Disks, databases, object storage and backups are encrypted so stolen media is unreadable without the key."

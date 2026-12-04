@@ -1,0 +1,13 @@
+kind: concept
+id: anti-entropy-merkle
+title: Anti-entropy and Merkle trees
+plainTitle: Comparing fingerprints
+summary: Replicas compare hash trees and copy only the ranges that differ.
+prerequisites:
+- leaderless-replication
+- hashing
+interviewNotes: Repair cost is proportional to differences, not data size, but building trees is costly, so run repair on a schedule within tombstone retention.
+depth:
+  plain: If the top fingerprint matches, everything matches. If not, walk down only the part that differs.
+  builder: A Merkle tree hashes key ranges at the leaves and combines hashes upward. Compare roots, then descend into mismatching children.
+  interview: Repair cost is proportional to differences, not data size, but building trees is costly, so run repair on a schedule within tombstone retention.

@@ -1,0 +1,5 @@
+kind: term
+id: translation-slip
+plain: "Rewriting data in another alphabet so it fits"
+real: "Encoding"
+oneLiner: "A reversible format change such as Base64 or hex that anyone can undo and that hides nothing."

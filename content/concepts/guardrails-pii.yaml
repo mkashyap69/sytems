@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "guardrails-pii",
+  "title": "Guardrails and PII redaction",
+  "plainTitle": "Door guards and hidden details",
+  "summary": "Input and output guardrails, PII redaction before storage or vendor calls, and abuse monitoring with quotas bound safety, privacy and cost risks.",
+  "prerequisites": [
+    "prompt-injection",
+    "llm-quotas",
+    "input-validation"
+  ],
+  "interviewNotes": "Input: injection screening, topic limits, PII masking. Output: leak, policy, groundedness and schema checks. Redact PII before logs and third-party calls; short retention; access control. Abuse monitoring: per-account quotas, anomaly alerts. Filters reduce risk but can be bypassed, so pair with least privilege.",
+  "depth": {
+    "plain": "Guards at the door in and out hide private details and block obvious misuse. Watchers spot accounts misusing the bot.",
+    "builder": "Run detectors on the way in and on the way out. Mask card numbers and personal data before they are logged or sent to a vendor. Count usage per account and alert on odd patterns.",
+    "interview": "I layer guardrails with redaction at the gateway, treat logs as a liability with short retention, enforce per-account quotas, and test guardrails against an attack set. I never treat a filter as the only defense."
+  }
+}

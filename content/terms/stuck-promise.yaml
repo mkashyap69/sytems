@@ -1,0 +1,5 @@
+kind: term
+id: stuck-promise
+plain: Stuck promise
+real: Blocking problem in 2PC
+oneLiner: 'The blocking problem: if the coordinator fails after participants vote yes, they cannot commit or abort on their own and hold locks until it recovers. Fixed in practice by a replicated, highly available coordinator.'

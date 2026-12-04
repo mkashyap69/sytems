@@ -1,0 +1,5 @@
+kind: term
+id: minutes-book
+plain: Minutes book
+real: Replicated log
+oneLiner: 'The replicated log: an ordered list of commands that every node applies in the same order. If all nodes run the same log on the same code, they reach the same state.'

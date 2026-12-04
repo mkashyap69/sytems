@@ -1,0 +1,5 @@
+kind: term
+id: piece-allowance
+plain: "Piece allowance"
+real: "Token quota"
+oneLiner: "a limit on tokens per minute or per day for a tenant or key. Often paired with a limit on requests per minute and on tokens per single request."

@@ -1,0 +1,5 @@
+kind: term
+id: express-lane-list
+plain: Express lane list
+real: Skip list
+oneLiner: 'A skip list: layered sorted linked lists where each higher layer skips more nodes. Expected O(log n) search and insert, and simpler to make concurrent than a balanced tree. Used by Redis sorted sets and in LSM memtables.'

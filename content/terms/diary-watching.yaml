@@ -1,0 +1,5 @@
+kind: term
+id: diary-watching
+plain: Diary watching
+real: Change data capture (CDC)
+oneLiner: 'Change data capture (CDC): read the source database''s transaction log, for example with Debezium, and stream every change to the new store in order.'

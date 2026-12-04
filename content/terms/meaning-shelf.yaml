@@ -1,0 +1,5 @@
+kind: term
+id: meaning-shelf
+plain: "Meaning shelf"
+real: "Semantic cache"
+oneLiner: "embed the query, find the nearest cached query, and reuse its answer if similarity is above a threshold. Raises hit rate, but a loose threshold returns wrong answers."

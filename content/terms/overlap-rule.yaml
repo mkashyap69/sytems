@@ -1,0 +1,5 @@
+kind: term
+id: overlap-rule
+plain: Overlap rule
+real: Quorum overlap (R + W > N)
+oneLiner: 'R + W > N: with N replicas, a read quorum of R and a write quorum of W always share at least one replica, so a read sees the latest acknowledged write (given no sloppy quorum or clock tricks).'

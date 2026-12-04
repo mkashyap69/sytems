@@ -1,0 +1,5 @@
+kind: term
+id: suspicion-dial
+plain: Suspicion dial
+real: Phi accrual failure detector
+oneLiner: 'A phi accrual failure detector (Akka, Cassandra): it learns the normal gaps between heartbeats and outputs a suspicion value phi. A threshold (for example 8) decides when to treat a node as down, adapting to slow networks.'

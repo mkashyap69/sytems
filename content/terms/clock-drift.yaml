@@ -1,0 +1,5 @@
+kind: term
+id: clock-drift
+plain: Clock drift
+real: Clock drift
+oneLiner: 'Drift: a hardware clock runs slightly fast or slow, typically 10 to 100 parts per million, which is up to about 9 seconds a day if never corrected.'

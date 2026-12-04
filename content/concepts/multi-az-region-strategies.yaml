@@ -1,0 +1,13 @@
+kind: concept
+id: multi-az-region-strategies
+title: Multi-AZ and multi-region strategies
+plainTitle: One district or two
+summary: Multi-AZ survives a building loss. Multi-region survives a district loss, with choices from pilot light to warm standby to active-active.
+prerequisites:
+- failover-modes
+- cloud-regions-azs
+interviewNotes: 'Multi-AZ: the default for production; synchronous replication within a region is cheap (about 1 to 2 ms). Multi-region: for region outages, latency to distant users, and data residency; cross-region latency is about 50 to 150 ms so replication is asynchronous. DR strategies by cost and speed: backup and restore (hours), pilot light (data replicated, compute off; tens of minutes), warm standby (scaled-down running copy; minutes), active-active (both serve; seconds, highest cost and data complexity). Choose from RTO and RPO.'
+depth:
+  plain: A building can lose power. A whole district can lose roads. Another building protects against the first. Another district protects against the second, but it costs much more.
+  builder: 'Spread across zones inside a region first. That handles a building failure and is cheap. A second region protects against a whole-region outage. Three styles: a pilot light keeps only the data copy running and lights the kitchens when needed. A warm standby keeps a small running copy that grows. Active-active has both regions serving all the time. Faster recovery costs more and makes the data harder.'
+  interview: I start with multi-AZ for everything critical, and add multi-region only when the RTO, RPO or user latency demands it, because it multiplies cost and complexity. Backup and restore gives an RTO of hours at the lowest cost. Pilot light gives tens of minutes. Warm standby gives minutes at perhaps 20 to 40 percent extra cost. Active-active gives seconds but needs conflict handling for writes and about double the spend. Cross-region replication is asynchronous, so a failover can lose the last seconds of writes, which I state as the RPO. I also plan failback, and I test with a game day.

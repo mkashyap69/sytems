@@ -1,0 +1,5 @@
+kind: term
+id: candidate-count
+plain: "Candidate count"
+real: "Top-k"
+oneLiner: "the number of results a stage returns. A common pattern is to retrieve about 20 to 100 candidates, re-rank, then keep about 3 to 8 for the prompt."

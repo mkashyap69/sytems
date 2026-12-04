@@ -1,0 +1,5 @@
+kind: term
+id: streamed-answer
+plain: "Streamed answer"
+real: "Streaming responses"
+oneLiner: "the server sends tokens as they are generated, often over server-sent events (SSE) or a WebSocket, so the user sees text after the first-token time."

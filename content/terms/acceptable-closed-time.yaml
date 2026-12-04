@@ -1,0 +1,5 @@
+kind: term
+id: acceptable-closed-time
+plain: How long you can stay closed
+real: RTO (recovery time objective)
+oneLiner: The longest the service may be down before it must be back, such as 1 hour.

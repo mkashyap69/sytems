@@ -1,0 +1,5 @@
+kind: term
+id: blueprint-binder
+plain: Blueprint binder
+real: Infrastructure as code
+oneLiner: 'Infrastructure as code: servers, networks and settings described in versioned files, reviewed in pull requests, previewed with a plan and applied by tooling.'

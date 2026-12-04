@@ -1,0 +1,5 @@
+kind: term
+id: marking-oracle
+plain: "Marking oracle"
+real: "LLM-as-judge"
+oneLiner: "a model scores outputs against a rubric. Cheap and scalable, but biased toward length and position, so calibrate it against human labels."

@@ -1,0 +1,5 @@
+kind: term
+id: council-hall
+plain: Council hall
+real: Coordination service (etcd, ZooKeeper)
+oneLiner: 'A coordination service such as etcd, ZooKeeper or Consul: a small, replicated, strongly consistent store (usually 3 or 5 nodes) for leader election, configuration, service discovery and locks.'

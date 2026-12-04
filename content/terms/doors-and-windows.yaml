@@ -1,0 +1,5 @@
+kind: term
+id: doors-and-windows
+plain: "Every door and window a stranger could try"
+real: "Attack surface"
+oneLiner: "All the places an outsider can send input or reach the system, such as APIs, uploads and admin panels."

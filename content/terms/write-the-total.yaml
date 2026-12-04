@@ -1,0 +1,5 @@
+kind: term
+id: write-the-total
+plain: "Write the total"
+real: "Idempotent sink"
+oneLiner: "Aggregates are upserted by entity and window, so replaying a window overwrites the value instead of adding to it."

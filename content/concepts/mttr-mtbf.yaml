@@ -1,0 +1,12 @@
+kind: concept
+id: mttr-mtbf
+title: MTTR and MTBF
+plainTitle: How often it breaks and how fast we fix it
+summary: MTBF is the average time between failures. MTTR is the average time to recover. Availability is about MTBF / (MTBF + MTTR).
+prerequisites:
+- availability-nines
+interviewNotes: 'Availability = MTBF / (MTBF + MTTR). Cutting MTTR is usually cheaper than raising MTBF: faster detection (alerts), faster mitigation (rollback, feature flags, failover), good runbooks. MTTR splits into time to detect, time to respond, time to mitigate. Averages hide long tails of incidents, so also look at percentiles.'
+depth:
+  plain: How often does a kitchen break down, and how long does it take to fix? Fewer breakdowns help. Faster fixes help just as much, and are often cheaper.
+  builder: 'MTBF is the mean time between failures, MTTR the mean time to recover. Availability is roughly MTBF divided by MTBF plus MTTR. A service that fails every 200 hours and takes 20 minutes to recover loses about 72 minutes in 30 days. Halving the repair time saves as much as doubling the time between failures. Repair time is usually easier to cut: alert faster, roll back faster, keep a runbook.'
+  interview: I focus first on MTTR, because failures in complex systems are inevitable. I break it into detect, triage, mitigate and resolve and I measure each. Detection comes from symptom-based alerts, mitigation from one-click rollback, feature flags and automated failover, and resolution from a good postmortem. At MTBF of 720 hours and MTTR of 1 hour, availability is 99.86 percent; cutting MTTR to 15 minutes gives 99.97 percent, which is more than I would get from a heroic effort to double MTBF. I report medians and the worst incidents, since means hide the long ones.

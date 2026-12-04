@@ -1,0 +1,19 @@
+{
+  "kind": "concept",
+  "id": "model-routing-fallbacks",
+  "title": "Model routing and fallbacks",
+  "plainTitle": "Choosing an Oracle and keeping a spare",
+  "summary": "A router picks a model per request by task, cost and health. A fallback chain with breakers and deadlines keeps features alive through provider outages.",
+  "prerequisites": [
+    "provider-failover",
+    "timeouts-retries",
+    "retries-backoff-dlq",
+    "llm-latency-cost"
+  ],
+  "interviewNotes": "Routing by task, difficulty, cost, latency, tenant. Cascade: cheap model first, escalate on validator or confidence failure. Fallback chain across providers with per-provider circuit breaker, backoff with jitter, an overall deadline, and prompts tested on each model. Check data-handling terms for each vendor. Log the model used.",
+  "depth": {
+    "plain": "Easy questions go to a small cheap Oracle, hard ones to the grand one. If one house closes, the desk asks another.",
+    "builder": "A gateway holds an ordered list of models per use case. On timeout, 5xx or 429 it retries with backoff, then moves to the next. Breakers stop traffic to a sick provider. Prompts and output formats must be tested on the fallback models, and the answer records which model replied.",
+    "interview": "I design routing from measured quality and cost per task, with a cascade for easy traffic. For availability I use at least two vendors or regions, breakers, a request deadline, and capacity checks, because a fallback that cannot carry the load adds a second outage. I handle data residency and vendor terms, and I regression-test every prompt on every fallback."
+  }
+}

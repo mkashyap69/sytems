@@ -1,0 +1,5 @@
+kind: term
+id: time-to-fix
+plain: Time to fix
+real: MTTR (mean time to recover)
+oneLiner: The average time from a failure starting to service being restored.

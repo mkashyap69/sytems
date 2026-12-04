@@ -1,0 +1,5 @@
+kind: term
+id: closeness-score
+plain: "Closeness score"
+real: "Vector similarity"
+oneLiner: "Vector similarity, usually cosine similarity or dot product. Higher means more similar in meaning."

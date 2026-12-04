@@ -1,0 +1,5 @@
+kind: term
+id: doormans-no
+plain: Doorman's no
+real: Load shedding
+oneLiner: 'Load shedding: deliberately rejecting excess or low-priority requests early and cheaply, such as with a fast 503 and Retry-After, so admitted work stays fast.'

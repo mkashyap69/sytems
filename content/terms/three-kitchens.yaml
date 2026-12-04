@@ -1,0 +1,5 @@
+kind: term
+id: three-kitchens
+plain: Three kitchens
+real: 'Environments: dev, staging, production'
+oneLiner: 'Environments: dev, staging and production. Staging mirrors production through the same infrastructure code, and each has its own accounts, credentials and data.'

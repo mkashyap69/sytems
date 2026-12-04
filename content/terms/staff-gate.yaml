@@ -1,0 +1,5 @@
+kind: term
+id: staff-gate
+plain: "The one watched gate staff must use"
+real: "Bastion or access proxy"
+oneLiner: "A single audited entry for administrators with MFA, short sessions and recording."

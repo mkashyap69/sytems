@@ -1,0 +1,5 @@
+kind: term
+id: cook-by-cook
+plain: Cook by cook
+real: Rolling update
+oneLiner: 'A rolling update: replace instances gradually, with limits such as maxSurge and maxUnavailable. Cheap, but old and new versions coexist, so changes must be backward compatible.'

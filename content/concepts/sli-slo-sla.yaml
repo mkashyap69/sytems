@@ -1,0 +1,12 @@
+kind: concept
+id: sli-slo-sla
+title: SLI, SLO and SLA
+plainTitle: What you measure, what you aim for, what you promised
+summary: An SLI is a measurement, an SLO is the target for it, and an SLA is a contract with penalties if you miss.
+prerequisites:
+- availability-nines
+interviewNotes: 'SLI: a ratio of good events to valid events, such as requests under 300 ms and not an error. SLO: a target for the SLI over a window, such as 99.9% over 30 days. SLA: a customer contract with credits, and always looser than the internal SLO. Choose a few SLIs users care about: availability, latency, correctness, freshness. Measure at the edge.'
+depth:
+  plain: A promise has three parts. What you measure, such as the share of orders delivered in two seconds. The goal you set, such as 99.9 out of 100. And the contract with refunds, which you make looser than the goal.
+  builder: The SLI is a measured ratio, for example good requests divided by all requests. The SLO is the target for that ratio over a window, like 99.9 percent over 30 days. The SLA is the legal promise with penalties, such as credits, and it is set looser than the SLO so you notice trouble before you owe money. Teams usually pick SLIs for availability and latency, and use a rolling window.
+  interview: I pick two or three SLIs that match user journeys, for example checkout success rate and the share of searches under 400 ms, measured at the load balancer. The SLO is 99.9 percent over a rolling 30 days. The SLA to customers is 99.5 percent, so the internal objective trips first. I define good and valid events precisely, such as excluding client 4xx errors, because ambiguity causes arguments during an incident. Each SLO has an owner and a policy that says what happens when the budget is spent.

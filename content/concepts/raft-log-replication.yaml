@@ -1,0 +1,12 @@
+kind: concept
+id: raft-log-replication
+title: Raft log replication
+plainTitle: The minutes book
+summary: The leader appends commands to a log, replicates them, and commits once a majority has stored them.
+prerequisites:
+- raft-leader-election
+interviewNotes: Writes cost one majority round trip, 1 to 5 ms in a region and 50 to 150 ms across regions. Uncommitted entries can vanish at a leader change, so clients retry with idempotency.
+depth:
+  plain: Only the chair writes the minutes. An entry is official once a majority has copied it.
+  builder: AppendEntries carries entries and the commit index. Followers with diverging logs are overwritten to match. Clients get an answer after commit.
+  interview: Writes cost one majority round trip, 1 to 5 ms in a region and 50 to 150 ms across regions. Uncommitted entries can vanish at a leader change, so clients retry with idempotency.

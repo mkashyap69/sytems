@@ -1,0 +1,5 @@
+kind: term
+id: schooling-vs-answering
+plain: "Schooling vs answering"
+real: "Training vs inference"
+oneLiner: "Training builds the model's weights over weeks on huge GPU clusters. Inference uses the finished weights to answer a request, in seconds, on every call."

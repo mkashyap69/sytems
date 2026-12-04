@@ -1,0 +1,5 @@
+kind: term
+id: live-pipe
+plain: "Live pipe"
+real: "Server-sent events (SSE)"
+oneLiner: "a long-lived HTTP response that the server keeps writing events into. Proxies and gateways that buffer the response break it."

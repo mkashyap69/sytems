@@ -1,0 +1,5 @@
+kind: term
+id: shelf-upkeep
+plain: "Shelf upkeep"
+real: "Index freshness"
+oneLiner: "re-ingest changed documents (via events, webhooks or scheduled crawls), delete removed ones, and monitor how stale the index is."

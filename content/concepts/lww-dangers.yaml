@@ -1,0 +1,13 @@
+kind: concept
+id: lww-dangers
+title: Last-write-wins and its dangers
+plainTitle: The newest-stamp rule
+summary: LWW keeps the highest timestamp and silently drops concurrent updates, trusting clocks.
+prerequisites:
+- physical-clocks
+- leaderless-replication
+interviewNotes: Prefer version vectors, CRDTs or per-field LWW for user data. Never trust client clocks.
+depth:
+  plain: Keep the later page and bin the other, so one edit vanishes without a word.
+  builder: Skewed clocks pick the wrong winner, and whole-value overwrites lose changes to different parts. Fine for caches and last-seen times.
+  interview: Prefer version vectors, CRDTs or per-field LWW for user data. Never trust client clocks.

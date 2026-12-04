@@ -1,0 +1,5 @@
+kind: term
+id: seen-it-checklist
+plain: "Seen-it checklist"
+real: "Bloom filter for membership"
+oneLiner: "Answers whether an item was seen using about 10 bits per item for roughly 1 percent false positives and no false negatives."

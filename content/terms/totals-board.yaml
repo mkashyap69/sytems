@@ -1,0 +1,5 @@
+kind: term
+id: totals-board
+plain: "Totals board"
+real: "Materialized view"
+oneLiner: "The stored result of a heavy query, refreshed on a schedule. Reads are fast, and staleness equals the refresh delay."

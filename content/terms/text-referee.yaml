@@ -1,0 +1,5 @@
+kind: term
+id: text-referee
+plain: Text referee
+real: Operational transformation (OT)
+oneLiner: 'Operational transformation (OT): a server orders operations and transforms each one against concurrent ones so intentions are kept. Used by Google Docs. It needs a central ordering.'

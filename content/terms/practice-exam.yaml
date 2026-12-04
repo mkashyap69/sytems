@@ -1,0 +1,5 @@
+kind: term
+id: practice-exam
+plain: "Practice exam"
+real: "Offline evaluation"
+oneLiner: "score a model, prompt or pipeline on a fixed dataset, for retrieval (recall@k), answer quality, safety and cost."

@@ -1,0 +1,5 @@
+kind: term
+id: long-notebook
+plain: "Long notebook"
+real: "Long-term memory"
+oneLiner: "facts, preferences and past results saved in a database or vector store and retrieved when relevant. It needs rules for what to save, update and forget."

@@ -1,0 +1,5 @@
+kind: term
+id: word-matching
+plain: "Word matching"
+real: "Keyword search (BM25)"
+oneLiner: "scores documents by how often and how rarely the query's words appear. Great for exact terms such as codes, names and phrases."

@@ -1,0 +1,5 @@
+kind: term
+id: door-courier
+plain: Door courier
+real: Sidecar proxy
+oneLiner: 'A sidecar: a proxy such as Envoy that runs beside each service instance and handles its network traffic.'

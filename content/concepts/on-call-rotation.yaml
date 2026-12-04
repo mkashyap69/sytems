@@ -1,0 +1,12 @@
+kind: concept
+id: on-call-rotation
+title: On-call
+plainTitle: Who answers the phone at 3 a.m.
+summary: On-call is a fair rota of engineers who answer pages. Good alerts, runbooks and handoffs keep it humane.
+prerequisites:
+- symptom-alerting-burn-rate
+interviewNotes: 'A primary and a secondary on-call, rotating weekly, with follow-the-sun if teams span time zones. Escalation policy: if not acknowledged in 5 minutes, page the secondary, then the manager. Healthy targets: under about 2 pages per 12-hour shift, with time off after a rough night. Handoff notes, runbooks linked from alerts, and compensation. Measure: page count, time to acknowledge, noisy alerts. Engineers who build it run it.'
+depth:
+  plain: A roster names who answers the alarm each night. If they do not answer, the next person is called. A fair roster, clear cards and few false alarms keep people willing to do it.
+  builder: 'On-call means a named person answers pages for a service during a shift. There is a primary and a backup, and an escalation if nobody responds in a few minutes. Teams that build the service carry the pager, so they feel the cost of noisy alerts. Good practice: few pages, a runbook link in every page, handoff notes, and rest after a bad night.'
+  interview: 'I design on-call as a system. Primary and secondary rotations of one week, with escalation to a manager after 5 minutes unacknowledged, and follow-the-sun when I have teams in 3 time zones. I keep pages under about two per 12-hour shift, track acknowledgement time, and treat noisy alerts as bugs. Every page links a runbook, and I give people time off after a night page. Rotations need at least 6 to 8 people to be sustainable. You build it, you run it: ownership of the pager drives better design.'

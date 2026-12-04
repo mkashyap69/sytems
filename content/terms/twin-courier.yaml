@@ -1,0 +1,5 @@
+kind: term
+id: twin-courier
+plain: Twin courier
+real: Hedged request
+oneLiner: 'A hedged request: after waiting about the p95 latency, send the same idempotent request to another replica and use the first reply.'

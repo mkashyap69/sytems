@@ -1,0 +1,13 @@
+kind: concept
+id: anti-corruption-layer
+title: Anti-corruption layer
+plainTitle: A translator at the border
+summary: When the new service must talk to the old system, a translation layer converts between their models, so the old system's odd names and shapes do not leak into the new code.
+prerequisites:
+- bounded-contexts
+- strangler-fig
+interviewNotes: 'DDD pattern: a layer (adapter, facade, translator) between a new bounded context and a legacy or external model that converts concepts, data shapes and protocols in both directions, so the new model stays clean. Typical forms: an adapter service, a library in the new service, or event translation at the boundary. Use during strangler migrations, when integrating third-party APIs, or across contexts with different languages. Costs: extra code and a place for translation bugs; temporary if the legacy dies, permanent for third parties. Keep it thin, tested with contract tests, and owned by the new side.'
+depth:
+  plain: The old store calls a coat a 'garment unit, type 7'. The new shop says 'coat'. A translator stands at the border and rewrites every slip, so the new shop never has to learn the old store's odd words.
+  builder: The legacy system stores a customer as three tables with cryptic codes. If the new service uses those shapes directly, the old mess spreads. Instead, an anti-corruption layer reads from or calls the old system and turns the data into the new clean model, and turns new requests back into the old format. When the old system is retired, delete the layer.
+  interview: During a strangler migration I put an anti-corruption layer between the new service and the monolith, so the new bounded context keeps its own model and language. It is an adapter that translates data shapes, codes and protocols in both directions, for example mapping legacy status code 7 to PaymentPending, and it is owned by the new team. I cover it with contract tests against the legacy behavior and keep it thin. It adds latency and code, but it prevents legacy concepts from leaking into the new design. For internal legacy it is temporary; for a third-party API it can be permanent.

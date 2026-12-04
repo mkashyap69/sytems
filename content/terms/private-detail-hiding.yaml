@@ -1,0 +1,5 @@
+kind: term
+id: private-detail-hiding
+plain: "Private detail hiding"
+real: "PII redaction"
+oneLiner: "detect and mask personal data such as card numbers, emails and ID numbers in prompts, logs and traces, using patterns and models, before storage or third-party calls."

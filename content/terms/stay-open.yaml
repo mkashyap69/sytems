@@ -1,0 +1,5 @@
+kind: term
+id: stay-open
+plain: Stay open
+real: Availability (CAP)
+oneLiner: 'Availability (the A in CAP): every request to a working node gets an answer, even if it may not reflect the latest write.'

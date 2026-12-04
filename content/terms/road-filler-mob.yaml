@@ -1,0 +1,5 @@
+kind: term
+id: road-filler-mob
+plain: "A mob that fills the road with junk"
+real: "Volumetric DDoS"
+oneLiner: "Floods the network itself with traffic, so only a far larger edge can absorb it."

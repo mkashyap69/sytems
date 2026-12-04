@@ -1,0 +1,5 @@
+kind: term
+id: shelving-day
+plain: "Shelving day"
+real: "Ingestion pipeline"
+oneLiner: "load, clean, chunk, embed, and write chunks with metadata into the vector index. It reruns for new and changed documents."

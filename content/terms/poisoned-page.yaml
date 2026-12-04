@@ -1,0 +1,5 @@
+kind: term
+id: poisoned-page
+plain: "Poisoned page"
+real: "Prompt injection"
+oneLiner: "attacker-written text, in a web page, email, file or retrieved document, that the model treats as instructions. Indirect injection is the version that hides inside content the agent reads."

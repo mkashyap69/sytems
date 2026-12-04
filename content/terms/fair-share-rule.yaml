@@ -1,0 +1,5 @@
+kind: term
+id: fair-share-rule
+plain: Fair-share rule
+real: Per-tenant limits and fair queuing
+oneLiner: Per-tenant limits and quotas, per-tenant sub-queues served round robin, resource caps and dedicated capacity for large tenants.

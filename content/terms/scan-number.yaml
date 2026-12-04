@@ -1,0 +1,5 @@
+kind: term
+id: scan-number
+plain: "Scan number"
+real: "Unique event id"
+oneLiner: "An id assigned at the source. The job keeps recent ids with a time limit and drops any repeat."

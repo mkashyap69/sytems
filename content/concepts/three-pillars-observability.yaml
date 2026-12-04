@@ -1,0 +1,12 @@
+kind: concept
+id: three-pillars-observability
+title: 'Observability: logs, metrics and traces'
+plainTitle: The watchtower and its sensors
+summary: Observability is understanding a system's inside from what it emits. The three main signals are logs, metrics and traces.
+prerequisites:
+- latency
+interviewNotes: 'Monitoring tells you something is wrong against known questions; observability lets you ask new questions. Logs: discrete events with detail (high cost per event, great for why). Metrics: numbers aggregated over time (cheap, great for whether and how much, alerts and dashboards). Traces: one request across services (great for where). They link through shared ids (trace id in logs, exemplars on metrics). Cost grows with volume, so choose what to keep.'
+depth:
+  plain: A watchtower needs three kinds of sensors. A diary of what happened, dials that show how much, and trip cards that follow one order everywhere.
+  builder: Logs record single events with detail, such as an error and its order number. Metrics are numbers over time, like requests per second, cheap to store and good for alarms. Traces follow one request across many services and show where time went. Use metrics to notice, traces to locate, and logs to explain. A shared request id lets you hop between them.
+  interview: 'I treat the three signals as complementary, and I pay for each according to its use. Metrics are cheap and drive SLO dashboards and alerts. Traces are sampled and answer where latency or errors come from across services. Logs are structured and carry the detail for why. I propagate one trace id through all three, so from an alert I can reach a failing trace and then its logs in two clicks. I watch the cost: logs are usually the largest bill, so I set levels, sampling and retention per environment.'

@@ -1,0 +1,5 @@
+kind: term
+id: try-allowance
+plain: Try allowance
+real: Retry budget
+oneLiner: 'A retry budget: retries are capped at a share of normal traffic, for example 10 percent, so worst-case extra load is about 1.1 times.'

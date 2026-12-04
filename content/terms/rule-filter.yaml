@@ -1,0 +1,5 @@
+kind: term
+id: rule-filter
+plain: "A filter that checks each request against rules"
+real: "WAF"
+oneLiner: "A web application firewall that filters HTTP requests by rules before the app sees them."

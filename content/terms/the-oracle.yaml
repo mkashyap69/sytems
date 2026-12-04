@@ -1,0 +1,5 @@
+kind: term
+id: the-oracle
+plain: "The oracle"
+real: "Large language model (LLM)"
+oneLiner: "a neural network trained on a huge amount of text to predict the next token. Everything it writes is built one token at a time."

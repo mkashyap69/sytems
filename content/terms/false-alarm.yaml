@@ -1,0 +1,5 @@
+kind: term
+id: false-alarm
+plain: False alarm
+real: False positive in failure detection
+oneLiner: 'A false positive in failure detection: a node that is only slow, overloaded or briefly cut off is declared dead. It can trigger needless failover or duplicate work.'

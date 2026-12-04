@@ -1,0 +1,5 @@
+kind: term
+id: key-safe
+plain: Key safe
+real: Secrets manager
+oneLiner: 'A secrets manager (for example Vault or a cloud secrets service): stores passwords and keys, injects them at runtime by identity, rotates them and logs access.'

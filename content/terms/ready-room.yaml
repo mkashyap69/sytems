@@ -1,0 +1,5 @@
+kind: term
+id: ready-room
+plain: "Ready room"
+real: "Warm sandbox pool"
+oneLiner: "pre-started sandboxes with the repo cloned or snapshotted, so a task starts quickly without sharing state with other tasks."

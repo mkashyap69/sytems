@@ -1,0 +1,5 @@
+kind: term
+id: one-second-shelving
+plain: "One-second shelving"
+real: "Near-real-time refresh"
+oneLiner: "New documents become searchable when a refresh, every second by default, writes a new immutable segment."

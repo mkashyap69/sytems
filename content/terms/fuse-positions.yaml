@@ -1,0 +1,5 @@
+kind: term
+id: fuse-positions
+plain: On, off and testing
+real: Closed, open and half-open
+oneLiner: Closed (calls flow, failures counted), open (calls fail fast for a cool-down, such as 30 seconds) and half-open (a few probe calls decide whether to close or reopen).

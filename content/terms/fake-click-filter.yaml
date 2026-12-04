@@ -1,0 +1,5 @@
+kind: term
+id: fake-click-filter
+plain: "Fake-click filter"
+real: "Invalid traffic filtering"
+oneLiner: "Bot signatures, per-IP and per-device rate checks, and rules such as counting repeat clicks by one user within 30 seconds once."

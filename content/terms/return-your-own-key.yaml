@@ -1,0 +1,5 @@
+kind: term
+id: return-your-own-key
+plain: Return your own key
+real: Safe lock release
+oneLiner: 'Safe release: store a unique owner value with the lock and delete it only if the value still matches (compare-and-delete, often a small Lua script in Redis).'

@@ -1,0 +1,5 @@
+kind: term
+id: permission-slip
+plain: "A slip showing what the guest agreed to, and when"
+real: "Consent record"
+oneLiner: "Per-purpose, timestamped, revocable consent that propagates to downstream systems."

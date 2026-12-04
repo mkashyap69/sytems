@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "multi-agent-memory",
+  "title": "Multi-agent designs and memory",
+  "plainTitle": "A planner with a crew, and two kinds of notebook",
+  "summary": "One agent is the default. A planner with sub-agents suits large, separable tasks. Short-term memory is the context window, long-term memory is stored and retrieved.",
+  "prerequisites": [
+    "tool-use-agent-loops",
+    "chunking-retrieval"
+  ],
+  "interviewNotes": "Orchestrator with sub-agents gives each a clean context and returns summaries, parallelizes independent work, costs several times more tokens (rough), and adds handoff errors and conflict risk. Isolate resources per worker, merge and test centrally. Long-term memory needs write rules, relevance retrieval, expiry and is untrusted input.",
+  "depth": {
+    "plain": "One Oracle first. For a big job, a planner splits it and workers each do a piece on their own desk. Notes that must last go in a notebook.",
+    "builder": "Sub-agents run in separate contexts and report back short summaries. Independent tasks can run in parallel. Workers editing the same files conflict, so give each its own branch or slice and merge at the end. Memory outside the context window lives in a database and is fetched when relevant.",
+    "interview": "I start with a single agent and adopt an orchestrator only when tasks are large and decomposable, measuring cost, latency and success against the single-agent baseline. I isolate worker resources, treat memory as untrusted and expirable, and trace across agents."
+  }
+}

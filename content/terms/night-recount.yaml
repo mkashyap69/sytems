@@ -1,0 +1,5 @@
+kind: term
+id: night-recount
+plain: "Night recount"
+real: "Batch reconciliation"
+oneLiner: "A scheduled job recomputes closed windows from the raw events and overwrites the stream's provisional results."

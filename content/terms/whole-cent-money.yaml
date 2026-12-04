@@ -1,0 +1,5 @@
+kind: term
+id: whole-cent-money
+plain: "Money written in whole cents with its currency"
+real: "Integer minor units"
+oneLiner: "Amounts stored as integers with an explicit currency, never as floating point."

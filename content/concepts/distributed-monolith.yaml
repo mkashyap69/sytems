@@ -1,0 +1,12 @@
+kind: concept
+id: distributed-monolith
+title: The distributed monolith
+plainTitle: A department store chopped into shops that still share one till
+summary: A distributed monolith has many services that must change and deploy together, often through a shared database. It has all the costs of microservices and none of the freedom.
+prerequisites:
+- microservices-tradeoffs
+interviewNotes: 'Symptoms: lock-step deploys, one change touches many repos, a shared database or shared schema library, chatty synchronous call chains, integration tests needed across everything, an outage in one service stops all. Causes: boundaries drawn by technical layer instead of business capability, a shared database, shared domain libraries, no versioned contracts. Test: can you deploy one service on a Tuesday without telling anyone? If not, it is distributed-monolithic. Fix: redraw boundaries around business capabilities, give each service its own data, and use versioned, backward-compatible contracts or events.'
+depth:
+  plain: Imagine chopping a department store into ten shops, but they all still use one till and one stockroom. If one shop changes how it counts money, all ten must change on the same day. You got many doors and the same trouble.
+  builder: A distributed monolith looks like microservices but acts like a monolith. Services share a database or a library of models, call each other in long chains and must be released together. You pay for networks, tracing and deployments, yet you cannot change anything alone. The cure is real boundaries and data ownership.
+  interview: 'The distributed monolith is the main anti-pattern: coupling of a monolith plus the network failures of microservices. I detect it by lock-step releases, a shared database or shared domain library, deep synchronous chains where A calls B calls C, and the need for end-to-end environments to test any change. Prevention is to split by business capability, never by technical layer, own the data per service, communicate through versioned contracts and events, and measure deploy independence directly: can each service ship without coordinating with others.'

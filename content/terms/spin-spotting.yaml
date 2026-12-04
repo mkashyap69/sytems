@@ -1,0 +1,5 @@
+kind: term
+id: spin-spotting
+plain: "Spin spotting"
+real: "Loop detection"
+oneLiner: "stop or escalate when the agent repeats similar tool calls, makes no progress over several steps, or exceeds the step limit."

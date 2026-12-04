@@ -1,0 +1,5 @@
+kind: term
+id: erasable-checklist
+plain: Erasable checklist
+real: Cuckoo filter
+oneLiner: 'A cuckoo filter: stores small fingerprints in a table of buckets, supports deletion, and is more space-efficient than a Bloom filter at low false-positive rates.'

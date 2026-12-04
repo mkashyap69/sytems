@@ -1,0 +1,17 @@
+{
+  "kind": "concept",
+  "id": "human-in-the-loop",
+  "title": "Human-in-the-loop approvals",
+  "plainTitle": "A person's yes for risky actions",
+  "summary": "Agents pause for human approval on high-impact or irreversible actions, and run safe, reversible actions alone, with an audit log.",
+  "prerequisites": [
+    "tool-use-agent-loops",
+    "agent-sandboxes"
+  ],
+  "interviewNotes": "Classify actions by impact and reversibility. Approval request shows the exact action and effect. Avoid approving everything because of approval fatigue. Keep an audit log of decisions. Typical approvals: deploys, deletions, payments, external messages.",
+  "depth": {
+    "plain": "Safe actions the Oracle does alone. Risky ones wait for a person to say yes.",
+    "builder": "The runtime pauses at a gate, shows what will happen and waits to approve, edit or reject. Everything else runs in the sandbox. Decisions and context are logged.",
+    "interview": "I define risk tiers by blast radius and reversibility, require approval for the top tier, show a precise diff or command, and measure approval rates and times to catch both fatigue and over-restriction."
+  }
+}

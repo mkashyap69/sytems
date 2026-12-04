@@ -1,0 +1,5 @@
+kind: term
+id: cheap-first-ladder
+plain: "Cheap first ladder"
+real: "Cascade routing"
+oneLiner: "send a request to a small model first, and escalate to a larger one if a check, such as a confidence score or validator, fails."

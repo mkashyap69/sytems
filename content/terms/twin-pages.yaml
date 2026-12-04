@@ -1,0 +1,5 @@
+kind: term
+id: twin-pages
+plain: Twin pages
+real: Siblings
+oneLiner: 'Siblings: concurrent versions that a store keeps and returns together, so the application can merge them. Riak and Dynamo do this.'

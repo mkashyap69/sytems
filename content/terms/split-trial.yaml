@@ -1,0 +1,5 @@
+kind: term
+id: split-trial
+plain: "Split trial"
+real: "A/B test for LLM features"
+oneLiner: "randomly assign users to versions and compare metrics. Needs enough traffic and time, and guardrail metrics such as safety and cost alongside the win metric."

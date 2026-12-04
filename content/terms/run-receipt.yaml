@@ -1,0 +1,5 @@
+kind: term
+id: run-receipt
+plain: "Run receipt"
+real: "Agent trace"
+oneLiner: "a structured record of each model call, tool call, arguments, result, latency, token count and cost, linked by a run id, for debugging, audit and evals."

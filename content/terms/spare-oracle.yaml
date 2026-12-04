@@ -1,0 +1,5 @@
+kind: term
+id: spare-oracle
+plain: "Spare oracle"
+real: "Fallback chain"
+oneLiner: "if a provider times out, errors or rate-limits you, retry the request against a second model or provider, in order, within a time budget."

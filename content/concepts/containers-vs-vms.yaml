@@ -1,0 +1,14 @@
+kind: concept
+id: containers-vs-vms
+title: Containers versus virtual machines
+plainTitle: Shipping containers versus whole rented buildings
+summary: A virtual machine is a whole pretend computer with its own operating system. A container is a sealed box that shares the machine's operating system, so it starts in seconds and packs tighter.
+prerequisites:
+- cloud
+- processes-threads
+- deploy
+interviewNotes: 'VM: a hypervisor runs full guest operating systems; strong isolation, heavy (GBs, boot in tens of seconds). Container: a process with isolated namespaces (pid, network, mount) and resource limits (cgroups), sharing the host kernel; image built in layers (Dockerfile), immutable, starts in under a second to seconds, small (tens to hundreds of MB). Benefits: same artifact from laptop to production (''works on my machine''), fast scale-out, dense packing, reproducible builds. Limits: weaker isolation than VMs (shared kernel; use microVMs like Firecracker or gVisor for untrusted code), stateful data needs volumes, image security (scan, minimal base images, non-root). Typically containers run on VMs. Registry stores images, tagged by immutable digest.'
+depth:
+  plain: A VM is like renting a whole building for each shop, with its own plumbing and wiring. A container is a standard shipping box. Boxes share the harbor's cranes and power, so you can stack many on one ship and move them anywhere.
+  builder: A container image holds your app and everything it needs, such as libraries and settings. When run, the container shares the host's operating system kernel but sees its own files, processes and network. It starts in about a second and is small. A VM boots a whole operating system, which is slower and heavier but isolated more strongly. Most teams run containers on top of VMs.
+  interview: Containers package an app and its dependencies into an immutable image that runs as an isolated process using namespaces and cgroups on a shared kernel. Compared to VMs they start in around a second or less, use far less memory and disk, and pack more densely, which makes autoscaling and CI/CD faster and builds reproducible. The trade-off is weaker isolation, since the kernel is shared, so for untrusted multi-tenant code I add stronger sandboxes like gVisor or Firecracker microVMs. I use minimal base images, run as non-root, scan images, pin by digest, and keep state out of the container on volumes or managed services.

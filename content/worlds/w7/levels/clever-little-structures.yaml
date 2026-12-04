@@ -1,0 +1,127 @@
+kind: level
+id: w7.clever-little-structures
+order: 1
+world: w7
+chapter: clever-little-structures
+title: "Clever little structures"
+plainTitle: "Bloom and cuckoo filters, HyperLogLog, count-min sketch, skip lists and tries"
+concepts: [probabilistic-sketches, skip-lists-and-tries]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The census office wants to know how many different visitors came this year: a billion visits. Writing every name down would fill a warehouse."
+      - speaker: Wren
+        text: "Sometimes a good estimate in a tiny notebook beats an exact answer in a huge one. A few small tricks do this."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The bouncer's checklist says 'definitely not on the list' or 'maybe on it'. It is tiny, and it never wrongly turns away a real guest, but sometimes waves in a stranger."
+      - plain: "A newer checklist can also cross names off, and wastes less room when it must be very accurate."
+      - plain: "To count different visitors, keep only the longest run of lucky coin flips you have seen in each of many small tallies. A few kilobytes give a count within about 1 percent."
+      - plain: "To find the most popular dishes, keep a small grid of counters. Each dish bumps a few cells. The smallest of its cells is a guess that may be too high, never too low."
+      - plain: "For sorted lists, a skip list adds express lanes over a plain linked list. You skip ahead on the top lane, then drop down. Finding something takes about log n steps."
+      - plain: "A prefix tree stores words letter by letter, so every word starting with 'pi' sits below the same branch. Autocomplete walks one branch."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The checklist of 'definitely not' or 'maybe' is the bouncer's checklist."
+        reveal:
+          term: bouncer-checklist
+          definition: "A Bloom filter: a bit array and k hash functions. It has no false negatives, some false positives, and cannot delete. About 10 bits per item gives roughly 1 percent false positives."
+      - plain: "The checklist that can cross names off is the erasable checklist."
+        reveal:
+          term: erasable-checklist
+          definition: "A cuckoo filter: stores small fingerprints in a table of buckets, supports deletion, and is more space-efficient than a Bloom filter at low false-positive rates."
+      - plain: "The tiny notebook that counts different visitors is the visitor estimator."
+        reveal:
+          term: visitor-estimator
+          definition: "HyperLogLog: estimates the number of distinct items from the longest runs of leading zero bits in hashes. Redis uses 12 KB per counter, with a standard error of about 0.81 percent, and counters can be merged."
+      - plain: "The grid of counters that may over-count but never under-counts is the tally grid."
+        reveal:
+          term: tally-grid
+          definition: "A count-min sketch: a small matrix of counters with one hash per row. An item's estimate is the minimum of its cells. It over-counts, never under-counts, and is used for heavy hitters."
+      - plain: "A linked list with express lanes is the express-lane list."
+        reveal:
+          term: express-lane-list
+          definition: "A skip list: layered sorted linked lists where each higher layer skips more nodes. Expected O(log n) search and insert, and simpler to make concurrent than a balanced tree. Used by Redis sorted sets and in LSM memtables."
+      - plain: "The tree that spells words one letter at a time is the spelling tree."
+        reveal:
+          term: spelling-tree
+          definition: "A trie (prefix tree): each path from the root spells a key. Lookup costs the key length, and all keys with a prefix share a subtree. Used for autocomplete and IP routing tables."
+  - beat: play
+    type: estimationSprint
+    title: "Small notebooks"
+    scenario: "A service sees 1 billion distinct visitor IDs of 16 bytes each, and checks 100 million IDs against a 'seen before' list."
+    prompt: "Estimate how much memory the exact approach needs, and how much the clever one needs."
+    givens:
+      - { label: "Distinct IDs", value: "1 billion, 16 bytes each" }
+      - { label: "Bloom filter list", value: "100 million items at about 1 percent false positives" }
+    quantities:
+      - id: exact-set
+        label: "Exact set of IDs"
+        plainLabel: "The room needed to write every visitor ID down"
+        unit: "GB"
+        answer: 16
+        accepted: { min: 10, max: 40 }
+        scale: { min: 0.1, max: 1000 }
+        steps:
+          - "1 billion times 16 bytes is 16 billion bytes, about 16 GB, before any overhead."
+      - id: bloom-size
+        label: "Bloom filter size"
+        plainLabel: "The room the bouncer's checklist needs for 100 million items"
+        unit: "MB"
+        answer: 120
+        accepted: { min: 60, max: 250 }
+        scale: { min: 1, max: 10000 }
+        steps:
+          - "About 9.6 bits per item gives about 1 percent false positives."
+          - "100 million times 9.6 bits is 960 million bits, or about 120 MB."
+      - id: hll-size
+        label: "HyperLogLog size"
+        plainLabel: "The room the visitor estimator needs to count a billion different IDs"
+        unit: "KB"
+        answer: 12
+        accepted: { min: 2, max: 50 }
+        scale: { min: 0.1, max: 100000 }
+        steps:
+          - "A HyperLogLog uses a fixed, small array of registers, about 12 KB in Redis."
+          - "That is independent of the count, with about 0.8 percent error."
+    rememberThis: "Exact: gigabytes. Bloom filter: about 10 bits per item. HyperLogLog: about 12 KB for any count."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A team uses a Bloom filter to catch duplicate payment requests: 'not in filter' means process it, 'maybe in filter' means reject. After a busy week, some customers say valid payments were refused."
+    question: "Why, and what is safer?"
+    options:
+      - text: "A Bloom filter has false positives, so some new payments looked like repeats. Use it only as a quick pre-check, and confirm 'maybe' answers against the real record before rejecting."
+        correct: true
+      - text: "A Bloom filter has false negatives, so some repeats slipped through."
+        correct: false
+      - text: "The filter was too empty. Adding more hash functions always removes errors."
+        correct: false
+    explanation: "A Bloom filter never says 'not present' wrongly, but it can say 'maybe present' for something new. 'Definitely not' is safe to act on. 'Maybe' needs a second look. More hash functions beyond the best count raise errors."
+  - beat: choose
+    type: sortIt
+    title: "Which clever structure?"
+    prompt: "Pick the structure that answers each question cheaply."
+    buckets: ["Checklist (Bloom or cuckoo)", "Visitor estimator (HyperLogLog)", "Tally grid (count-min)", "Express lanes or spelling tree"]
+    items:
+      - { text: "Skip a disk read if a key is definitely not in this file", bucket: "Checklist (Bloom or cuckoo)" }
+      - { text: "How many unique users visited this week?", bucket: "Visitor estimator (HyperLogLog)" }
+      - { text: "Which search terms are the most frequent right now?", bucket: "Tally grid (count-min)" }
+      - { text: "Suggest completions after the user types 'pi'", bucket: "Express lanes or spelling tree" }
+      - { text: "Remember crawled URLs, and sometimes forget one", bucket: "Checklist (Bloom or cuckoo)" }
+      - { text: "Keep a sorted leaderboard with fast inserts and range reads", bucket: "Express lanes or spelling tree" }
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Bloom and cuckoo filters answer 'definitely not' or 'maybe'. They trade a few false alarms for tiny size."
+      - "HyperLogLog counts different items in about 12 KB, and a tally grid finds frequent items, each with a small error."
+      - "Express-lane lists and spelling trees keep ordered or prefix data quick to search."
+    interviewCard:
+      question: "When would you use a Bloom filter, HyperLogLog, count-min sketch, skip list or trie?"
+      answer: "A Bloom filter is a bit array with k hashes: no false negatives, a tunable false-positive rate (about 9.6 bits per item and 7 hashes gives 1 percent), no deletion. I use it to avoid disk reads for absent keys in LSM trees, to skip already-crawled URLs, and to block cache penetration; a cuckoo filter allows deletes and beats Bloom below about 3 percent false positives. HyperLogLog estimates distinct counts with about 0.8 percent error in 12 KB, and sketches merge, so it suits unique visitors per day across shards. Count-min sketch estimates frequencies by taking the minimum across d rows of counters: it never under-counts, over-counts under collisions, and with a small heap yields top-k heavy hitters. A Merkle tree is a hash tree for efficient comparison of replicas. A skip list gives expected O(log n) ordered operations and is easy to make concurrent, which is why Redis sorted sets and LSM memtables use it. A trie gives prefix lookups in O(key length), for autocomplete and routing. The rule: a sketch is right when an approximate answer in small memory is acceptable and wrong answers are cheap."
+    sayItLikeAPro: "A sketch trades a small, bounded error for a huge saving in memory, so I use it where a wrong answer is cheap."
+    cliffhanger: "Now put the pieces together: a cache spread across many machines, serving millions of reads a second."

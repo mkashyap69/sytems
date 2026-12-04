@@ -1,0 +1,5 @@
+kind: term
+id: snowflake-layout
+plain: "Snowflake layout"
+real: "Snowflake schema"
+oneLiner: "Dimensions split into sub-tables, such as product then category. Less repetition, more joins."

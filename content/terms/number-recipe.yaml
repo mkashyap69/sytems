@@ -1,0 +1,5 @@
+kind: term
+id: number-recipe
+plain: Number recipe
+real: Snowflake layout
+oneLiner: 'A Snowflake-style layout: timestamp bits for sorting, data-center and machine bits for uniqueness, and a per-millisecond sequence. A common split is 41 + 5 + 5 + 12 bits.'

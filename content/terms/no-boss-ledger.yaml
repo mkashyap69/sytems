@@ -1,0 +1,5 @@
+kind: term
+id: no-boss-ledger
+plain: No boss ledger
+real: Leaderless replication
+oneLiner: 'Leaderless replication (Dynamo, Cassandra, Riak): a client or coordinator writes to N replicas and waits for W acknowledgements; reads ask R replicas and take the newest. With R + W > N, a read overlaps the latest write.'

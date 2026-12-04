@@ -1,0 +1,5 @@
+kind: term
+id: helper-oracle
+plain: "Helper oracle"
+real: "Agent"
+oneLiner: "an LLM plus tools plus a loop that works toward a goal. More flexible than a fixed workflow, and harder to predict and test."

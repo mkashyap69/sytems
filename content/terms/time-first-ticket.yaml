@@ -1,0 +1,5 @@
+kind: term
+id: time-first-ticket
+plain: Time first ticket
+real: UUID v7 / ULID
+oneLiner: 'UUID v7 and ULID: a 48-bit millisecond timestamp followed by random bits. They sort by creation time and need no coordination. UUID v7 is 128 bits; ULID is a 26-character text form of 128 bits.'

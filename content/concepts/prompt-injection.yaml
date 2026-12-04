@@ -1,0 +1,18 @@
+{
+  "kind": "concept",
+  "id": "prompt-injection",
+  "title": "Prompt injection",
+  "plainTitle": "The poisoned page",
+  "summary": "Text from outside, in documents, pages or emails, can carry instructions the model follows. Defense is limiting the blast radius, not trusting a prompt rule.",
+  "prerequisites": [
+    "tool-use-agent-loops",
+    "input-validation",
+    "xss"
+  ],
+  "interviewNotes": "Direct and indirect injection. Models cannot reliably separate data from instructions. Defenses: untrusted-content marking, least privilege, no secrets in the prompt, output filtering, human approval for risky actions, control of who can write indexed content, avoiding the combination of private data, untrusted input and an exfiltration path, and red-team tests in evals.",
+  "depth": {
+    "plain": "A page the Oracle reads can sneak in an order. We cannot fully stop it, so we limit what a fooled Oracle can do.",
+    "builder": "Retrieved text and tool results go into the same context as your instructions. An attacker who controls a document can try to redirect the agent. A prompt saying to ignore such text helps a bit but is not a security boundary.",
+    "interview": "I assume some injections will succeed and design for containment: least-privilege tools, no secrets in context, egress controls, approvals for irreversible actions, output scanning, and an injection suite in CI. It is the AI form of untrusted input, so the same discipline as XSS and SQL injection applies."
+  }
+}

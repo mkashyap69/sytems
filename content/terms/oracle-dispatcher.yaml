@@ -1,0 +1,5 @@
+kind: term
+id: oracle-dispatcher
+plain: "Oracle dispatcher"
+real: "Model serving router"
+oneLiner: "picks a model replica for a request, balancing load and keeping requests that share a prompt prefix on the same GPU where it helps."
