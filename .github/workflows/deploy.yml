@@ -1,0 +1,103 @@
+name: Deploy
+
+# Runs on every push to main, or by hand from the Actions tab.
+# It does not run the tests itself: the CI workflow does that on the same push.
+# Turn on branch protection so only commits that passed CI reach main.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; let the running one finish.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # lets the job ask GitHub for the signed token Google checks (Workload Identity Federation)
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/stackopolis/api:${{ github.sha }}
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.url.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Let docker push to Artifact Registry
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push the API image
+        run: |
+          docker build -f services/api/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Run database migrations (and wait for them)
+        run: |
+          gcloud run jobs update stackopolis-migrate --image "$IMAGE" --region "$REGION"
+          gcloud run jobs execute stackopolis-migrate --region "$REGION" --wait
+
+      - name: Deploy the API
+        run: gcloud run deploy stackopolis-api --image "$IMAGE" --region "$REGION"
+
+      - id: url
+        name: Smoke test /healthz
+        run: |
+          URL=$(gcloud run services describe stackopolis-api --region "$REGION" --format='value(status.url)')
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$URL/healthz"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+  web:
+    needs: api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the web app
+        run: pnpm --filter @stackopolis/app build:web
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_APP_ID }}
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOYER_SA }}
+          create_credentials_file: true # the Firebase CLI reads this file (Application Default Credentials)
+
+      - name: Deploy to Firebase Hosting
+        working-directory: infra/firebase
+        env:
+          SITE_ID: ${{ vars.FIREBASE_SITE_ID }}
+        run: |
+          cat > .firebaserc <<JSON
+          {
+            "projects": { "default": "${PROJECT_ID}" },
+            "targets": { "${PROJECT_ID}": { "hosting": { "web": ["${SITE_ID}"] } } }
+          }
+          JSON
+          npx --yes firebase-tools@14 deploy --only hosting --project "${PROJECT_ID}"

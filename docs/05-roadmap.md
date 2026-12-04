@@ -152,7 +152,7 @@ These are your calls. My recommendation is listed for each.
 |---|----------|---------|----------------|
 | 1 | **App name** | "Stackopolis" (working title) or another name | Decide before Phase 2 (store listing). Check trademark and domain availability. |
 | 2 | **Art style** | ~~Block Town · Transit · Mission Control · Instrument · Dusk~~ | **Decided (Dec 2026):** Studio, a dark pro-tool look; replaces Block Town. See [Game Design §10](01-game-design.md#10-feel--art-direction-studio). |
-| 3 | **Backend** | Supabase · custom Node + Postgres + Redis | Supabase for speed. Keep the domain logic in `game-core` so we can move later. |
+| 3 | **Backend** | Supabase · custom Node + Postgres + Redis · Google Cloud | **Decided (Dec 2026):** Google Cloud: Cloud Run API, Cloud SQL Postgres, Firebase Auth. Replaces Supabase; see [08-gcp-setup.md](08-gcp-setup.md). Domain logic stays in `game-core`. |
 | 4 | **Monetization** | Free · freemium subscription · one-time purchase · B2B only | Freemium: core path free forever; subscription unlocks AI mock interviews, Expeditions, unlimited freezes, Sprint mode. B2B teams later. |
 | 5 | **AI timing** | In MVP · Phase 3 | Phase 3. Prove the core loop first, and build the golden-set eval before shipping AI grading. |
 | 6 | **AI model per route** | Claude Opus 5.5 for everything · cheaper models (Sonnet 5.5 / Haiku 5.5) for hints or grading | Start with Opus 5.5 and per-route effort settings. Revisit with eval data and real cost numbers. |

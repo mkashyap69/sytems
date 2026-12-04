@@ -1,0 +1,8 @@
+{
+  "projects": { "default": "YOUR_PROJECT_ID" },
+  "targets": {
+    "YOUR_PROJECT_ID": {
+      "hosting": { "web": ["YOUR_HOSTING_SITE_ID"] }
+    }
+  }
+}

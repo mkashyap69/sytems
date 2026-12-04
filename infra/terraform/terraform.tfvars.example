@@ -1,0 +1,7 @@
+project_id  = "your-gcp-project-id"
+github_repo = "your-github-user/stackopolis"
+# region          = "us-central1"
+# db_tier         = "db-f1-micro"
+# max_instances   = 3
+# hosting_site_id = ""   # empty = "<project_id>-app"
+# enabled_optional_secrets = ["ANTHROPIC_API_KEY"]  # only after you stored a value

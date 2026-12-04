@@ -1,0 +1,10 @@
+# Terraform working files and local state
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+# Firebase CLI: the real file is generated, only the example is committed
+firebase/.firebaserc
+firebase/.firebase/

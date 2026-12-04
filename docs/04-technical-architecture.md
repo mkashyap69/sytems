@@ -16,7 +16,7 @@ One TypeScript codebase that ships to **iOS, Android, and the Web**, with a dete
 | Session audio | **expo-audio** | Optional rain and city ambience during the nightly session. |
 | Client state | **Zustand** (game/UI state) + **TanStack Query** (server state) | Simple, fast, minimal boilerplate. |
 | Local persistence | Storage adapter: **MMKV** on native, **IndexedDB** on web | Offline-first progress, content cache, and an outbox of unsynced events. |
-| Backend (recommended) | **Supabase**: Postgres, Auth, Row-Level Security, Storage, Edge Functions, scheduled jobs | Fastest route to a secure, scalable backend with few moving parts. A plain-Postgres design keeps migration to a custom backend possible later. |
+| Backend (recommended) | **Google Cloud**: Cloud SQL (Postgres 16), Firebase Auth (anonymous and email link), one Node API on Cloud Run, Cloud Scheduler, Secret Manager, Firebase Hosting for the web app | Managed services that scale to zero except the database. Only the API talks to Postgres, so access control lives in the handlers, not in Row-Level Security. Setup guide: [08-gcp-setup.md](08-gcp-setup.md). |
 | Backend (alternative) | Node (Hono/Fastify) + Postgres + Redis on a container host | More control, more ops work. See open questions in [Roadmap §6](05-roadmap.md#6-open-decisions). |
 | AI | **Claude API** via server-side functions | Answer grading, mock interviewer, hints, content tooling. See §8. |
 | Analytics & flags | **PostHog** | Funnels, retention, per-step drop-off, feature flags, A/B tests. |
@@ -41,8 +41,9 @@ sytems/
 │   ├── ui/                     # design system: tokens, components, themes
 │   └── api-client/             # typed client for backend endpoints
 ├── services/
-│   └── api/                    # edge functions / API handlers (TypeScript)
-├── supabase/                   # SQL migrations, RLS policies, seed data
+│   └── api/                    # API server for Cloud Run (TypeScript)
+├── db/migrations/              # plain SQL migrations, applied by the migrate job
+├── infra/                      # Terraform (GCP), Firebase Hosting config
 ├── content/                    # authored learning content (YAML), the curriculum source of truth
 │   ├── concepts/               # concept graph nodes
 │   ├── worlds/<world>/         # world.yaml + levels/*.yaml
@@ -282,7 +283,7 @@ AI makes practice richer, but **the app must work fully without it** (graceful d
 | Accessibility | Automated a11y checks + manual screen-reader passes per release |
 | AI | Golden-set evals as a CI gate for prompt/model changes |
 
-**Pipelines (GitHub Actions):** lint → typecheck → test → content build → (on main) EAS Build for native, EAS Update for OTA channels (preview / production), static web export deployed to a CDN host, database migrations applied via the Supabase CLI.
+**Pipelines (GitHub Actions):** lint → typecheck → test → content build → (on main) EAS Build for native, EAS Update for OTA channels (preview / production), static web export deployed to a CDN host, database migrations applied by the `stackopolis-migrate` Cloud Run job, then the API deployed to Cloud Run and the web export to Firebase Hosting (see [08-gcp-setup.md](08-gcp-setup.md)).
 
 ## 12. Performance budgets
 | Metric | Target |
