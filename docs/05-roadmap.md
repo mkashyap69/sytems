@@ -151,7 +151,7 @@ These are your calls. My recommendation is listed for each.
 | # | Decision | Options | Recommendation |
 |---|----------|---------|----------------|
 | 1 | **App name** | "Stackopolis" (working title) or another name | Decide before Phase 2 (store listing). Check trademark and domain availability. |
-| 2 | **Art style** | ~~Blueprint Night · Toy Town · Pixel · Comic · Paper · Mission Control · Watercolor · Lo-fi · Transit · Whiteboard~~ | **Decided:** Block Town 3D city, plus the Map view (from Transit Map), the nightly session (from Lo-fi Café) and the whiteboard look for interviews (from Whiteboard Doodles). See [Game Design §10](01-game-design.md#10-feel--art-direction-block-town). |
+| 2 | **Art style** | ~~Block Town · Transit · Mission Control · Instrument · Dusk~~ | **Decided (Dec 2026):** Studio, a dark pro-tool look; replaces Block Town. See [Game Design §10](01-game-design.md#10-feel--art-direction-studio). |
 | 3 | **Backend** | Supabase · custom Node + Postgres + Redis | Supabase for speed. Keep the domain logic in `game-core` so we can move later. |
 | 4 | **Monetization** | Free · freemium subscription · one-time purchase · B2B only | Freemium: core path free forever; subscription unlocks AI mock interviews, Expeditions, unlimited freezes, Sprint mode. B2B teams later. |
 | 5 | **AI timing** | In MVP · Phase 3 | Phase 3. Prove the core loop first, and build the golden-set eval before shipping AI grading. |

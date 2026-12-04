@@ -202,15 +202,17 @@ If the user has an interview date, the path is compressed: high-yield concepts a
 | **Shop** | Freezes, skins (soft currency) |
 | **Settings** | Goal, reminders, depth mode, accessibility, account |
 
-## 10. Feel & art direction: Block Town
+## 10. Feel & art direction: Studio
 
-**Decision (final):** Stackopolis is a 3D builder game in a **Block Town** style. Every system you build is a small district of bevelled blocks on a grid, simulated live. Three features are borrowed from the other directions we explored: the **Map view** (Transit Map), the **nightly session** (Lo-fi Study Café) and the **whiteboard look** for interviews (Whiteboard Doodles). The design canvas holds the final style board and the explored alternatives; `prototypes/rush-hour.html` is the original scene prototype.
+**Decision (final, December 2026):** Stackopolis looks like a **premium dark pro tool** that happens to be a game, in the spirit of Linear, Raycast and Brilliant. This replaces the earlier Block Town direction, which play-testing showed read as childish. The design canvas "Stackopolis Premium Redesign", row A, is the reference for every screen; the other rows (Transit, Mission Control, Instrument, Dusk) are explored alternatives.
 
 ### The look
-- **Bevelled blocks on a grid.** Buildings are stacks of soft-edged blocks you place and stack: a Kitchen is a blue block with an orange roof block, a Ready shelf is a striped stall, a Storeroom is a pink block with a dark roof. Designing *is* placing blocks, so building and learning are the same action.
-- **Grown-up, not childish.** Smooth bevels, a calm palette, soft daylight, clean UI, and characters with real faces and expressions. It must never read as a copy of a famous block-building game: no pixel textures, no voxel terrain, no first-person view.
-- **Lit windows mean learned.** Districts you've completed glow warm at dusk. Locked ones stay as faint outlines in the distance.
-- **Scales with the course.** One restaurant in World 1 grows into a whole city of services by World 9, and stays readable when you zoom out.
+- **Dark and precise.** Near-black ground (`#0B0C0F`), slightly lighter panels with 1 px hairline borders, no bevels, no drop shadows, no gradients. One primary action per screen, drawn as a light pill with dark text.
+- **Light only where traffic flows.** The request colors below are the only saturated color in the app. Everything else is greys, so a red read line or a blue write line always stands out.
+- **Real numbers, set in mono.** Latency, error rate, cost, XP, streaks and timers use Geist Mono; text uses Geist. Numbers are exact (142 ms, 0.4%), never cartoon meters.
+- **The system is a diagram.** Building happens on a dot-grid canvas: components are labelled boxes (plain name, then the real term), connections are thin colored lines, the newly placed part has a white outline. A 3D view of the same system stays available as an option.
+- **Characters are quiet.** Pip is a small rounded-square face glyph used as the app mark and avatar. Wren and the other cast speak through chat and monogram avatars, not big cartoon figures.
+- **Calm motion.** Short fades and slides, requests moving along lines; no bouncing, confetti or wobble.
 
 ### One color code for requests
 Used on the roads, the map lines and the marker pens, and always paired with a label or icon so it is color-blind safe:
@@ -226,13 +228,15 @@ Used on the roads, the map lines and the marker pens, and always paired with a l
 ### Three views of one system
 | View | Style | Used for |
 |------|-------|----------|
-| **City** (default) | 3D Block Town | Building, running and breaking systems; the story; rush hours and Gremlin attacks |
-| **Map** | Flat metro map: components are stations, request types are colored lines, each Pip is a train | Reading flow at a glance and spotting where trains bunch up; review cards; big systems in later worlds; the full fallback for older phones, small screens and screen readers |
-| **Board** | Whiteboard marker sketch | Only the Interview Dojo, boss interviews and explain-it-back moments, because real interviews happen on a whiteboard |
+| **City** (default) | Dot-grid system diagram in the Studio look | Building, running and breaking systems; rush hours and Gremlin attacks |
+| **Map** | Flat metro map: components are stations, request types are colored lines, each Pip is a train | Reading flow at a glance; review cards; big systems in later worlds; the fallback for small screens and screen readers |
+| **3D** (optional) | The same system as night-time blocks with thin edges | For players who want the city feel; off by default on older phones |
+
+The Interview Dojo uses the same Studio look as the rest of the app (chat with Wren, door progress, estimate cards), not a separate whiteboard style.
 
 Pinch out of the city and it flattens into the map. All three views read the same simulation and use the same grading.
 
-### The world *is* the simulation
+### The world *is* the simulation (3D view)
 | System concept | What you see in Block Town |
 |----------------|----------------------------|
 | Request | A **Pip** drone flying hop by hop along a red (read) or blue (write) road: host gate, kitchen, ready shelf, storeroom, back to the customer |

@@ -3,10 +3,10 @@
 A game that teaches system design. Expo (React Native + React Native Web) app, pure-TypeScript simulation engine, YAML content pipeline. The full plan is in `docs/`; read the section you need rather than the whole set.
 
 ## Art direction (decided)
-**Block Town** (bevelled 3D blocks on a grid, calm palette, expressive block characters) as the main world, plus three borrowed features:
-- **Map view** from the Transit Map option: the same live system as a flat metro map. Also the fallback for older phones and accessibility.
-- **Nightly session** from the Lo-fi Café option: "Start session" with a focus timer and rain sounds, part of the daily streak.
-- **Whiteboard look** from the Whiteboard Doodles option: used only in the Interview Dojo and boss interviews.
+**Studio** (December 2026, replaces Block Town): a premium dark pro tool in the spirit of Linear, Raycast and Brilliant. Near-black ground, hairline borders, Geist for text and Geist Mono for numbers, one light primary button per screen, no bevels, shadows, gradients or bouncy motion. The design canvas "Stackopolis Premium Redesign", row A, is the reference (https://claude.ai/artifact/7tJ1zqie4JW8yZNXYWwipM). Spec: `docs/01-game-design.md` section 10.
+- **City view** is a dot-grid system diagram; the **Map view** and an optional **3D view** show the same system.
+- **Nightly session** stays: "Start session" with a focus timer and rain sounds, part of the daily streak.
+- The **Interview Dojo** uses the Studio look too (no separate whiteboard style).
 
 Request color code everywhere (roads, map lines, marker pens): reads red `#E8473B`, writes blue `#2563EB`, queues green `#16A34A`, copies purple `#7C3AED`, alerts amber `#F5B700`. Always pair color with a label or icon.
 
