@@ -23,7 +23,7 @@ const Shell = ({ children, footer }: { children: React.ReactNode; footer: React.
 
 function Feedback({ ok, text }: { ok: boolean; text: string }) {
   return (
-    <Card style={{ backgroundColor: ok ? '#E6F6EC' : '#FDE4E1' }}>
+    <Card style={{ backgroundColor: ok ? C.goodBg : C.badBg }}>
       <Txt style={{ fontWeight: '800', color: ok ? C.goodDark : C.badDark }}>{ok ? t('level.quizzes.right') : t('level.quizzes.notQuite')}</Txt>
       <Txt style={{ lineHeight: 23 }}>{text}</Txt>
     </Card>
@@ -36,7 +36,7 @@ export function Gremlin({ beat, onAdvance }: Props<'gremlinAttack'>) {
   const ok = picked !== null && beat.options[picked]!.correct;
   return (
     <Shell footer={picked !== null && <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />}>
-      <Card style={{ borderBottomColor: C.bad }}>
+      <Card style={{ borderColor: C.bad }}>
         <Txt style={{ fontWeight: '800', color: C.badDark, fontSize: 13 }}>{t('level.quizzes.gremlinAttack')}</Txt>
         <Txt style={{ fontSize: 18, lineHeight: 26 }}>{beat.event}</Txt>
       </Card>
@@ -46,7 +46,8 @@ export function Gremlin({ beat, onAdvance }: Props<'gremlinAttack'>) {
           key={i}
           testID={`option-${i}`}
           label={o.text}
-          tone={picked === i ? (o.correct ? 'good' : 'dark') : 'sand'}
+          tone="secondary"
+          {...(picked === i ? { verdict: o.correct ? ('right' as const) : ('wrong' as const) } : {})}
           disabled={picked !== null}
           onPress={() => setPicked(i)}
         />
@@ -63,7 +64,7 @@ export function Tradeoff({ beat, onAdvance }: Props<'tradeoffDuel'>) {
     <Shell footer={picked !== null && <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />}>
       <Txt style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{beat.prompt}</Txt>
       {beat.options.map((o, i) => (
-        <Card key={i} style={picked === i ? { borderBottomColor: C.primary } : undefined}>
+        <Card key={i} style={picked === i ? { borderColor: C.primary } : undefined}>
           <Txt style={{ fontSize: 18, fontWeight: '800' }}>{o.label}</Txt>
           {o.pros.map((p, j) => (
             <Txt key={`p${j}`} style={{ color: C.goodDark }}>{t('level.quizzes.pro', { p })}</Txt>
@@ -110,7 +111,8 @@ export function Quiz({ beat, onAdvance, onAnswer }: Props<'quiz'>) {
             key={i}
             testID={`quiz-choice-${i}`}
             label={`${LETTERS[i] ?? i + 1}. ${c}${isRight ? '  (right)' : isWrong ? '  (not this one)' : ''}`}
-            tone={isRight ? 'good' : isWrong ? 'dark' : 'sand'}
+            tone="secondary"
+            {...(isRight ? { verdict: 'right' as const } : isWrong ? { verdict: 'wrong' as const } : {})}
             disabled={answered || isWrong}
             onPress={() => pick(i)}
           />
@@ -185,7 +187,7 @@ export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
               accessibilityLabel={`${beat.items[i]!.text}${selected === i ? ', picked' : ''}`}
               accessibilityState={{ selected: selected === i }}
               onPress={() => setSelected(selected === i ? null : i)}
-              style={selected === i ? chip('#DCE8FF', C.primary) : chip(C.card, C.line)}
+              style={selected === i ? chip(C.selBg, C.primary) : chip(C.card, C.line)}
             >
               <Txt style={{ fontWeight: '700' }}>{beat.items[i]!.text}</Txt>
             </Pressable>
@@ -206,7 +208,7 @@ export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
               borderWidth: 2,
               borderStyle: 'dashed',
               borderColor: selected !== null && !result ? C.primary : C.sandDark,
-              backgroundColor: selected !== null && !result ? '#F0F5FF' : '#FBF8F2',
+              backgroundColor: selected !== null && !result ? C.selBg : C.raised,
               padding: 12,
               gap: 8,
               minHeight: 64,
@@ -224,7 +226,7 @@ export function SortIt({ beat, onAdvance, onAnswer }: Props<'sortIt'>) {
                     accessibilityRole="button"
                     accessibilityLabel={`${it.text}, in ${b}${verdict === 'right' ? ', right' : verdict === 'wrong' ? ', not right' : ''}`}
                     onPress={() => (selected !== null ? place(b) : takeBack(i))}
-                    style={verdict === 'right' ? chip('#E6F6EC', C.good) : verdict === 'wrong' ? chip('#FDE4E1', C.bad) : chip(C.card, C.line)}
+                    style={verdict === 'right' ? chip(C.goodBg, C.good) : verdict === 'wrong' ? chip(C.badBg, C.bad) : chip(C.card, C.line)}
                   >
                     <Txt style={{ fontWeight: '600' }}>{`${verdict === 'right' ? 'Right: ' : verdict === 'wrong' ? 'Not here: ' : ''}${it.text}`}</Txt>
                   </Pressable>
@@ -296,7 +298,7 @@ export function SequenceIt({ beat, onAdvance, onAnswer }: Props<'sequenceIt'>) {
             <View
               key={step}
               testID={`placed-${pos}`}
-              style={[chip(verdict === 'right' ? '#E6F6EC' : verdict === 'wrong' ? '#FDE4E1' : C.bg, verdict === 'right' ? C.good : verdict === 'wrong' ? C.bad : C.line), { flexDirection: 'row', gap: 8 }]}
+              style={[chip(verdict === 'right' ? C.goodBg : verdict === 'wrong' ? C.badBg : C.bg, verdict === 'right' ? C.good : verdict === 'wrong' ? C.bad : C.line), { flexDirection: 'row', gap: 8 }]}
             >
               <Txt style={{ fontWeight: '800' }}>{`${pos + 1}.`}</Txt>
               <Txt style={{ flex: 1 }}>{beat.steps[step]}</Txt>

@@ -69,7 +69,7 @@ export function ConfigPuzzle({ beat, onAdvance, onAnswer }: Props) {
         <Txt testID="cfg-changed" style={{ color: C.sub, fontSize: 13 }}>{t('level.configPuzzle.ofControlsChangedFromWhere', { length: changedControls(beat, sel).length, length2: beat.controls.length })}</Txt>
 
         {run && (
-          <Card testID="cfg-result" style={{ borderBottomColor: passed ? C.good : C.bad }}>
+          <Card testID="cfg-result" style={{ borderColor: passed ? C.good : C.bad }}>
             <Txt style={{ fontWeight: '800', fontSize: 18, color: passed ? C.goodDark : C.badDark }}>{passed ? t('level.configPuzzle.everyGoalMet') : t('level.configPuzzle.notThereYet')}</Txt>
             {run.evaluation.results.map((r, i) => {
               const line = describeGoal(r);
@@ -82,7 +82,7 @@ export function ConfigPuzzle({ beat, onAdvance, onAnswer }: Props) {
         )}
 
         {!run && hints > 0 && beat.hints.slice(0, hints).map((h, i) => (
-          <Card key={i} style={{ backgroundColor: '#FFF1C2' }}>
+          <Card key={i} style={{ backgroundColor: C.warnBg }}>
             <Txt testID={`cfg-hint-${i}`}>{t('level.configPuzzle.hint', { h })}</Txt>
           </Card>
         ))}

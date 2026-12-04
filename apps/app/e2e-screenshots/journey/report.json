@@ -32,7 +32,7 @@
     "title": "Town: 3D view (or its low-power fallback) and the lit buildings",
     "route": "/town",
     "status": "pass",
-    "note": "flat town map (fallback)"
+    "note": "3D town, then the flat town map"
   },
   {
     "step": 6,
@@ -81,7 +81,7 @@
     "title": "Leagues: opt in, standings with eight other players",
     "route": "/leagues",
     "status": "pass",
-    "note": "Localhost league, Rank 5"
+    "note": "Localhost league, Rank 4"
   },
   {
     "step": 13,
@@ -165,7 +165,7 @@
     "title": "Community and gallery: browse seeded designs and share one",
     "route": "/gallery",
     "status": "pass",
-    "note": "2 designs; shared as /shared/lmu6y0PHFhEJAgoxQWauBs..."
+    "note": "2 designs; shared as /shared/gYbwzzzwJBUPQDwd2neGy3..."
   },
   {
     "step": 25,

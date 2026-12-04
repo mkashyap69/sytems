@@ -25,7 +25,7 @@ export function AchievementsScreen() {
             <Card
               key={a.id}
               testID={`achievement-${a.id}`}
-              style={{ flexBasis: '47%', flexGrow: 1, minWidth: 220, opacity: a.unlocked ? 1 : 0.8, backgroundColor: a.unlocked ? '#FFFDF2' : '#F1ECE0', borderBottomColor: a.unlocked ? C.amber : C.line }}
+              style={{ flexBasis: '47%', flexGrow: 1, minWidth: 220, opacity: a.unlocked ? 1 : 0.8, backgroundColor: a.unlocked ? C.card : C.raised, borderColor: a.unlocked ? C.amber : C.line }}
             >
               <View accessible accessibilityLabel={`${a.title}. ${a.unlocked ? `Unlocked ${a.date}` : `Locked. ${a.hint}`}`} style={{ gap: 4 }}>
                 <Txt style={{ fontSize: 12, fontWeight: '800', color: a.unlocked ? C.goodDark : C.sub }}>{a.unlocked ? t('community.achievementsScreen.unlocked') : t('community.achievementsScreen.locked')}</Txt>

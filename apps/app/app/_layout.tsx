@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
+import { StudioStatusBar } from '../features/ui/StudioStatusBar';
 import { Fragment, useEffect, useState } from 'react';
 import { ServicesHost } from '../features/services/lazy';
 import { initLocale, t, useLocale } from '../features/i18n';
 import { applyDirection } from '../features/i18n/direction';
 import { reloadContentForLocale } from '../features/level/content';
-import { C, FONT } from '../features/ui/theme';
+import { useStudioFonts } from '../features/ui/fonts';
+import { C, fontFor } from '../features/ui/theme';
 
 /** The Phase 3-4 community screens (features/community); all draw their own header. */
 const COMMUNITY_ROUTES = ['community', 'sandbox', 'gallery', 'shared/[token]', 'events', 'event/[id]', 'plans', 'friends', 'guild', 'reviews', 'teams', 'team/[id]', 'team-invite/[token]', 'your-data'];
@@ -15,6 +17,7 @@ export default function RootLayout() {
   // The saved language loads at start-up; changing it remounts the screens (key) so every t() call reads the new catalog.
   const { locale } = useLocale();
   const [services, setServices] = useState(false);
+  const fontsReady = useStudioFonts();
   useEffect(() => {
     void initLocale();
   }, []);
@@ -26,15 +29,18 @@ export default function RootLayout() {
     const h = setTimeout(() => setServices(true), 0);
     return () => clearTimeout(h);
   }, []);
+  if (!fontsReady) return null;
   return (
     <Fragment>
+    <StudioStatusBar />
     {services && <ServicesHost />}
     <Stack
       key={locale}
       screenOptions={{
         headerStyle: { backgroundColor: C.bg },
         headerTintColor: C.ink,
-        headerTitleStyle: { fontFamily: FONT },
+        headerTitleStyle: { fontFamily: fontFor('600'), fontSize: 15 },
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: C.bg },
       }}
     >

@@ -80,14 +80,14 @@ export function Board({ view, idPrefix }: { view: ReturnType<typeof boardView>; 
       <Txt testID={`${idPrefix}-reward-line`} style={{ fontSize: 13, color: C.sub }}>{view.rewardLine}</Txt>
       {view.empty && <Txt style={{ color: C.sub }}>{t('community.eventsScreen.nobodyHasPostedYet')}</Txt>}
       {view.rows.map((r) => (
-        <View key={r.rank} testID={`${idPrefix}-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, backgroundColor: r.isMe ? '#EAF1FF' : 'transparent', borderRadius: 8, padding: 6 }}>
+        <View key={r.rank} testID={`${idPrefix}-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, backgroundColor: r.isMe ? C.selBg : 'transparent', borderRadius: 8, padding: 6 }}>
           <Txt style={{ width: 28, fontWeight: '800' }}>{String(r.rank)}</Txt>
           <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500' }}>{r.name}</Txt>
           <Txt style={{ fontSize: 13 }}>{t('community.eventsScreen.of3Stars', { stars: r.stars, cost: r.cost, p99: r.p99 })}</Txt>
         </View>
       ))}
       {view.me && (
-        <View testID={`${idPrefix}-row-me`} style={{ flexDirection: 'row', gap: 8, backgroundColor: '#EAF1FF', borderRadius: 8, padding: 6 }}>
+        <View testID={`${idPrefix}-row-me`} style={{ flexDirection: 'row', gap: 8, backgroundColor: C.selBg, borderRadius: 8, padding: 6 }}>
           <Txt style={{ width: 28, fontWeight: '800' }}>{String(view.me.rank)}</Txt>
           <Txt style={{ flex: 1, fontWeight: '800' }}>{t('community.eventsScreen.you')}</Txt>
           <Txt style={{ fontSize: 13 }}>{t('community.eventsScreen.of3Stars', { stars: view.me.stars, cost: view.me.cost, p99: view.me.p99 })}</Txt>

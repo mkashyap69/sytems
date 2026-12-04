@@ -11,6 +11,7 @@ import { record } from '../progress';
 import { BOARD, BoardBtn, BoardCard, BoardScreen, Marker, MARKER_FONT, PEN } from '../ui/board';
 import { drillEvent, flowProgress, flowReducer, initFlow, scoreFlow } from './flow';
 import { pct } from './readiness';
+import { C } from '../ui/theme';
 import { t } from '../i18n';
 
 export function DrillScreen({ id }: { id: string }) {
@@ -125,7 +126,7 @@ function Drill({ drill }: { drill: DojoDrill }) {
               value={flow.notes[door.door] ?? ''}
               onChangeText={(text) => dispatch({ type: 'notes', text })}
               placeholder={t('practice.drillScreen.writeYourAnswerTheWay')}
-              placeholderTextColor="#9AA0AD"
+              placeholderTextColor={C.muted}
               style={{ minHeight: 160, borderWidth: 2.5, borderColor: PEN.ink, borderRadius: 12, padding: 12, fontSize: 18, lineHeight: 26, fontFamily: MARKER_FONT, color: PEN.write, backgroundColor: BOARD.paper, textAlignVertical: 'top' }}
             />
             <BoardBtn testID="drill-done-writing" pen="write" filled label={t('practice.drillScreen.doneWritingCheckMyAnswer')} onPress={() => dispatch({ type: 'next' })} />

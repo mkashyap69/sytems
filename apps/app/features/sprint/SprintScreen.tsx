@@ -18,11 +18,12 @@ import { capstoneOfDrill } from '../dojo/interviewFlow';
 import { readinessView } from '../dojo/readiness';
 import { endSprint, noteReadiness, startSprint, useSprintPrefs } from './store';
 import { accessFrom, activityFromEvents, sprintInputFor, type SprintContent } from './view';
+import { C } from '../ui/theme';
 
 const CONCEPT_IDS = contentIndex.conceptIds;
 const DRILLS = Object.values(contentIndex.drill ?? {});
 const PHASE_KEYS = { build: k('sprint.phase.build'), sharpen: k('sprint.phase.sharpen'), taper: k('sprint.phase.taper'), interview: k('sprint.phase.interview') } as const;
-const SUB = { fontSize: 14, color: '#4B5160' } as const;
+const SUB = { fontSize: 14, color: C.sub } as const;
 
 export function SprintScreen() {
   const router = useRouter();
@@ -45,10 +46,10 @@ export function SprintScreen() {
     <BoardScreen testID="sprint">
       <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Marker style={{ fontSize: 30, fontWeight: '800', lineHeight: 38 }}>{t('sprint.title')}</Marker>
+          <Marker style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5, lineHeight: 38 }}>{t('sprint.title')}</Marker>
           <BoardBtn testID="sprint-back" small pen="ink" label={t('sprint.back')} onPress={() => router.dismissTo('/dojo')} />
         </View>
-        <Marker style={{ color: '#4B5160' }}>{t('sprint.intro')}</Marker>
+        <Marker style={{ color: C.sub }}>{t('sprint.intro')}</Marker>
         {access === 'checking' && <Marker testID="sprint-checking">{t('sprint.checking')}</Marker>}
         {access === 'allowed' && <Plan />}
         {access === 'upsell' && (
@@ -172,7 +173,7 @@ function Plan() {
   return (
     <>
       <BoardCard title={t('sprint.countdownTitle')} pen="write" testID="sprint-countdown">
-        <Marker testID="sprint-days-left" style={{ fontSize: 30, fontWeight: '800' }}>
+        <Marker testID="sprint-days-left" style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5 }}>
           {plan.countdown === 0 ? t('sprint.today') : t('sprint.daysToGo', { n: plan.countdown })}
         </Marker>
         <Marker style={SUB}>{t('sprint.interviewOn', { date: formatDate(plan.targetDate), length: prefs.length })}</Marker>
@@ -212,7 +213,7 @@ function Plan() {
 
       <BoardCard title={t('sprint.planTitle')} pen="ink" testID="sprint-plan">
         {plan.days.map((d, i) => (
-          <View key={d.date} testID={`sprint-day-${d.number}`} style={{ borderLeftWidth: 3, borderLeftColor: d === day ? '#2563EB' : BOARD.frame, paddingLeft: 10, gap: 2 }}>
+          <View key={d.date} testID={`sprint-day-${d.number}`} style={{ borderLeftWidth: 3, borderLeftColor: d === day ? C.write : BOARD.frame, paddingLeft: 10, gap: 2 }}>
             <Marker style={{ fontWeight: '800', fontFamily: MARKER_FONT }}>{t('sprint.dayLine', { number: d.number, date: formatDate(d.date, { month: 'short', day: 'numeric' }) })}</Marker>
             <Marker style={SUB}>{d.tasks.map(label).join('; ')}</Marker>
             {i < dayIndex && !(progress.done[i] ?? []).every(Boolean) && <Marker style={SUB}>{t('sprint.missed')}</Marker>}
@@ -250,9 +251,9 @@ function Setup({ today }: { today: string }) {
         onChangeText={setDate}
         placeholder={t('sprint.datePlaceholder')}
         autoCapitalize="none"
-        style={{ borderWidth: 2, borderColor: BOARD.frame, borderRadius: 8, padding: 10, fontSize: 17, backgroundColor: '#fff', fontFamily: MARKER_FONT }}
+        style={{ borderWidth: 1, borderColor: BOARD.frame, borderRadius: 10, padding: 10, fontSize: 17, backgroundColor: C.raised, color: C.ink, fontFamily: MARKER_FONT }}
       />
-      {!valid && <Marker testID="sprint-date-error" style={{ color: '#B42318' }}>{t('sprint.dateInvalid')}</Marker>}
+      {!valid && <Marker testID="sprint-date-error" style={{ color: C.badText }}>{t('sprint.dateInvalid')}</Marker>}
       <BoardBtn testID="sprint-start" pen="queue" filled disabled={!valid} label={t('sprint.start')} onPress={() => void startSprint(date, length, today)} />
     </BoardCard>
   );

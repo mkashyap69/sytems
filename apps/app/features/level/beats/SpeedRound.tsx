@@ -64,7 +64,7 @@ export function SpeedRound({ beat, onAdvance, onAnswer }: Props) {
           <Txt testID="sr-clock" style={{ fontWeight: '800', color: left <= 10 ? C.badDark : C.ink }}>{t('level.speedRound.timeLeft', { v1: formatClock(left) })}</Txt>
         </View>
         <View style={{ height: 10, borderRadius: 5, backgroundColor: C.sand, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityLabel={t('level.speedRound.timeLeft2')} accessibilityValue={{ min: 0, max: beat.timeLimitSec, now: Math.round(left) }}>
-          <View style={{ width: `${Math.round((left / beat.timeLimitSec) * 100)}%`, height: 10, backgroundColor: left <= 10 ? C.bad : C.primary }} />
+          <View style={{ width: `${Math.round((left / beat.timeLimitSec) * 100)}%`, height: 10, backgroundColor: left <= 10 ? C.bad : C.ink }} />
         </View>
         {item.kind === 'trueFalse' ? (
           <>
@@ -89,7 +89,7 @@ export function SpeedRound({ beat, onAdvance, onAnswer }: Props) {
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.speedRound.speedRoundResult')}</Txt>
-        <Card testID="sr-result" style={{ borderBottomColor: r.passed ? C.good : C.bad }}>
+        <Card testID="sr-result" style={{ borderColor: r.passed ? C.good : C.bad }}>
           <Txt style={{ fontSize: 26, fontWeight: '800', color: r.passed ? C.goodDark : C.badDark }}>{r.passed ? t('level.speedRound.passed') : t('level.speedRound.notYet')}</Txt>
           <Txt testID="sr-score" style={{ fontSize: 18, fontWeight: '700' }}>{t('level.speedRound.ofRight', { correct: r.correct, total: r.total, v3: Math.round(r.accuracy * 100) })}</Txt>
           <Txt testID="sr-points" style={{ lineHeight: 22 }}>{t('level.speedRound.pointsForAnswersTimeBonus', { points: r.points, v2: r.correct * 100, timeBonusPoints: r.timeBonusPoints })}</Txt>

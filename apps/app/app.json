@@ -6,7 +6,7 @@
     "version": "0.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "plugins": ["expo-router", "expo-notifications"],
     "ios": { "supportsTablet": true },
     "android": {

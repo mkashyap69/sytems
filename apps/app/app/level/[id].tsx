@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Path, Svg } from '../../features/ui/svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FIRST_LEVEL_ID, getLevel, getLevelTitle, useContent } from '../../features/level/content';
 import { BEAT_LABEL, BeatView } from '../../features/level/Beats';
@@ -18,7 +19,7 @@ import { syncSoon } from '../../features/services/loader';
 import { telemetry } from '../../features/telemetry';
 import { curriculum, neverTestedOut, record, progress as progressStore, usePlayer } from '../../features/progress';
 import { elapsedSince, formatTimer, getRemaining, tickSession, useSessionRemaining } from '../../features/session/session';
-import { BlockFace, Btn, Card, Chip, StarRow, Txt } from '../../features/ui/kit';
+import { BlockFace, Btn, Card, Chip, Mono, StarRow, Txt } from '../../features/ui/kit';
 import { C } from '../../features/ui/theme';
 import { t } from '../../features/i18n';
 import '../../generated/i18n/ns/level';
@@ -45,7 +46,7 @@ function NotYet({ previousId, nextId }: { previousId: string | null; nextId: str
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }} testID="level-locked">
       <BlockFace name="Wren" size={72} />
-      <Txt style={{ fontSize: 26, fontWeight: '800' }}>{t('level.id.notYet')}</Txt>
+      <Txt style={{ fontSize: 24, fontWeight: '600' }}>{t('level.id.notYet')}</Txt>
       <Txt style={{ fontSize: 18, textAlign: 'center', lineHeight: 26 }}>
         {prevTitle ? t('level.id.finishFirstThenThisOne', { prevTitle }) : t('level.id.thisLevelOpensOnceThe')}
       </Txt>
@@ -140,27 +141,39 @@ function Player({ level }: { level: NonNullable<ReturnType<typeof getLevel>> }) 
 
   const body = (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
-        <Pressable testID="exit" accessibilityRole="button" accessibilityLabel={t('level.id.leaveTheLevel')} onPress={home} hitSlop={10}>
-          <Txt style={{ fontSize: 22, fontWeight: '800', color: C.sub }}>{t('level.id.x')}</Txt>
-        </Pressable>
-        <View
-          style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: C.sand, overflow: 'hidden' }}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-          testID="progress"
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.line }}>
+        <Pressable
+          testID="exit"
+          accessibilityRole="button"
+          accessibilityLabel={t('level.id.leaveTheLevel')}
+          onPress={home}
+          hitSlop={8}
+          style={{ width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}
         >
-          <View style={{ width: `${Math.round(progress * 100)}%`, height: 12, backgroundColor: C.good, borderRadius: 6 }} />
+          <Svg width={14} height={14} viewBox="0 0 14 14">
+            <Path d="M9 2.5 L4.5 7 L9 11.5" stroke={C.ink} strokeWidth={1.6} fill="none" />
+          </Svg>
+        </Pressable>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt numberOfLines={1} style={{ fontSize: 15, fontWeight: '600' }}>{level.title}</Txt>
+          {!state.finished && (
+            <Txt testID="beat-label" numberOfLines={1} style={{ fontSize: 12, color: C.muted }}>
+              {`${state.beatIndex + 1} of ${level.beats.length}: ${beat.title ?? BEAT_LABEL[beat.beat] ?? beat.beat}`}
+            </Txt>
+          )}
         </View>
         <Chip testID="timer" label={t('level.id.session')} value={formatTimer(remaining)} />
       </View>
-      {!state.finished && (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
-          <Txt testID="beat-label" style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>
-            {`${state.beatIndex + 1} of ${level.beats.length}: ${beat.title ?? BEAT_LABEL[beat.beat] ?? beat.beat}`}
-          </Txt>
-        </View>
-      )}
+      <View
+        style={{ flexDirection: 'row', gap: 3, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
+        testID="progress"
+      >
+        {level.beats.map((_, i) => (
+          <View key={i} style={{ flex: 1, maxWidth: 28, height: 3, borderRadius: 2, backgroundColor: i < state.beatIndex || state.finished ? C.ink : i === state.beatIndex ? C.sub : C.borderStrong }} />
+        ))}
+      </View>
 
       {state.finished ? (
         <Finish title={level.title} stars={finalStars} onHome={home} />
@@ -201,11 +214,11 @@ function Finish({ title, stars, onHome }: { title: string; stars: 0 | 1 | 2 | 3;
   const [sharing, setSharing] = useState(false);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }} testID="finish">
-      <Txt style={{ fontSize: 30, fontWeight: '800' }}>{t('level.id.levelComplete')}</Txt>
+      <Txt style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.4 }}>{t('level.id.levelComplete')}</Txt>
       <Txt style={{ color: C.sub }}>{title}</Txt>
-      <StarRow stars={stars} size={56} testID="finish-stars" />
+      <StarRow stars={stars} size={48} testID="finish-stars" />
       <Card style={{ alignItems: 'center', minWidth: 260 }}>
-        <Txt testID="xp" style={{ fontSize: 28, fontWeight: '800', color: C.primary }}>{`+${xpForLevel(stars)} XP`}</Txt>
+        <Mono testID="xp" style={{ fontSize: 28, color: C.ink }}>{`+${xpForLevel(stars)} XP`}</Mono>
         <Txt style={{ color: C.sub, fontSize: 14 }}>{t('level.id.perStarForFinishing', { XP_PER_STAR, stars, XP_FOR_FINISHING })}</Txt>
       </Card>
       {sharing && stars > 0 && (
@@ -215,7 +228,7 @@ function Finish({ title, stars, onHome }: { title: string; stars: 0 | 1 | 2 | 3;
       )}
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
         {stars > 0 && <Btn testID="share-level" small tone="sand" label={sharing ? t('level.id.hideCard') : t('level.id.shareThisBuild')} onPress={() => setSharing((v) => !v)} />}
-        <Btn testID="back-to-town" label={t('level.id.backToTown')} tone="good" onPress={onHome} />
+        <Btn testID="back-to-town" label={t('level.id.backToTown')} onPress={onHome} />
       </View>
     </View>
   );

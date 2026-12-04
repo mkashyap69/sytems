@@ -8,6 +8,7 @@ import { BoardBtn, BoardCard, BoardScreen, Marker } from '../ui/board';
 import { bestScore, pct, readinessView } from './readiness';
 import { capstoneOfDrill, DOOR_NAMES } from './interviewFlow';
 import { t } from '../i18n';
+import { C } from '../ui/theme';
 
 const CONCEPT_IDS = contentIndex.conceptIds;
 const DRILLS = Object.values(contentIndex.drill ?? {});
@@ -23,25 +24,25 @@ export function DojoHome() {
     <BoardScreen testID="dojo-home">
       <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Marker style={{ fontSize: 30, fontWeight: '800', lineHeight: 38 }}>{t('practice.dojoHome.interviewDojo')}</Marker>
+          <Marker style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5, lineHeight: 38 }}>{t('practice.dojoHome.interviewDojo')}</Marker>
           <BoardBtn testID="dojo-back" small pen="ink" label={t('practice.dojoHome.backToTown')} onPress={() => router.dismissTo('/')} />
         </View>
-        <Marker style={{ color: '#4B5160' }}>
+        <Marker style={{ color: C.sub }}>
           {t('practice.dojoHome.aRealInterviewHappensOn')}
         </Marker>
         <BoardCard title={t('practice.dojoHome.yourReadiness')} pen="write" testID="dojo-readiness">
           <Marker testID="dojo-readiness-overall" style={{ fontSize: 22, fontWeight: '800' }}>{`${pct(ready.overall.readiness)}: ${BAND_LABELS[ready.overall.band]}`}</Marker>
-          <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.countsWhatYouKnowYour')}</Marker>
+          <Marker style={{ fontSize: 14, color: C.sub }}>{t('practice.dojoHome.countsWhatYouKnowYour')}</Marker>
         </BoardCard>
 
         <BoardCard title={t('practice.dojoHome.sprint')} pen="alert" testID="dojo-sprint-card">
-          <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.sprintHelp')}</Marker>
+          <Marker style={{ fontSize: 14, color: C.sub }}>{t('practice.dojoHome.sprintHelp')}</Marker>
           <BoardBtn testID="dojo-sprint" pen="alert" label={t('practice.dojoHome.sprint')} onPress={() => router.push('/sprint')} />
         </BoardCard>
 
         <BoardCard title={t('practice.dojoHome.theSevenDoors')} pen="ink">
           <Marker>{DOOR_NAMES.map((d, i) => `${i + 1}. ${d}`).join('   ')}</Marker>
-          <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.everySystemDesignInterviewWalk')}</Marker>
+          <Marker style={{ fontSize: 14, color: C.sub }}>{t('practice.dojoHome.everySystemDesignInterviewWalk')}</Marker>
         </BoardCard>
 
         {!full && <Marker testID="dojo-loading">{t('practice.dojoHome.settingUpTheBoard')}</Marker>}
@@ -57,12 +58,12 @@ export function DojoHome() {
                 const drillBest = bestScore(events, 'drill', d.id);
                 const aiBest = bestScore(events, 'ai', capstoneOfDrill(d.id));
                 return (
-                  <Marker testID={`dojo-best-${d.id}`} style={{ fontSize: 14, color: '#4B5160' }}>
+                  <Marker testID={`dojo-best-${d.id}`} style={{ fontSize: 14, color: C.sub }}>
                     {[drillBest !== null ? `Best drill: ${pct(drillBest)}.` : null, aiBest !== null ? `Best mock interview: ${pct(aiBest)}.` : null].filter(Boolean).join(' ') || t('practice.dojoHome.notTriedYet')}
                   </Marker>
                 );
               })()}
-              {score !== null && <Marker style={{ fontSize: 14, color: '#4B5160' }}>{t('practice.dojoHome.yourReadinessOnThisSystem', { v1: pct(score) })}</Marker>}
+              {score !== null && <Marker style={{ fontSize: 14, color: C.sub }}>{t('practice.dojoHome.yourReadinessOnThisSystem', { v1: pct(score) })}</Marker>}
               <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
                 <BoardBtn testID={`dojo-drill-${d.id}`} pen="read" label={t('practice.dojoHome.startTheDrill')} onPress={() => router.push(`/dojo/drill/${d.id}`)} />
                 <BoardBtn testID={`dojo-ai-${capstoneOfDrill(d.id)}`} pen="write" label={t('practice.dojoHome.mockInterviewWithWren')} onPress={() => router.push(`/dojo/interview/${capstoneOfDrill(d.id)}`)} />

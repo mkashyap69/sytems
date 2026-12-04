@@ -45,7 +45,7 @@ export function useLoad<T>(fn: () => Promise<Attempt<T>>, deps: DependencyList):
 export function FailureCard({ failure, onRetry, testID = 'failure' }: { failure: FailureView; onRetry?: () => void; testID?: string }) {
   const router = useRouter();
   return (
-    <Card testID={testID} style={{ backgroundColor: failure.kind === 'upsell' ? '#EAF1FF' : '#FFF1C2' }}>
+    <Card testID={testID} style={{ backgroundColor: failure.kind === 'upsell' ? C.selBg : C.warnBg }}>
       <Txt testID={`${testID}-message`} accessibilityLiveRegion="polite" style={{ fontWeight: '700' }}>{failure.message}</Txt>
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         {failure.kind === 'sign-in' && <Btn testID={`${testID}-sign-in`} small tone="sand" label={t('community.ui.goToProfileToSign')} onPress={() => router.push('/profile')} />}
@@ -116,5 +116,5 @@ export function Row({ children, testID }: { children: React.ReactNode; testID?: 
 }
 
 const styles = StyleSheet.create({
-  input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: '#fff', minHeight: 44 },
+  input: { borderWidth: 1, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: C.raised, minHeight: 44 },
 });

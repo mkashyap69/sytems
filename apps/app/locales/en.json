@@ -420,7 +420,6 @@
   "home.switchesBetweenAutoHighAnd": "Switches between Auto, High and Low graphics",
   "home.todayIsNotDoneYet": "Today is not done yet.",
   "home.todaySGoal": "Today's goal",
-  "home.tonightInTown": "Tonight in town",
   "home.tonightSSession": "Tonight's session",
   "home.town": "Town",
   "level.build.adjustAndRunAgain": "Adjust and run again",
@@ -474,7 +473,6 @@
   "level.id.shareThisBuild": "Share this build",
   "level.id.thereIsNoLevelCalled": "There is no level called \"{id}\".",
   "level.id.thisLevelOpensOnceThe": "This level opens once the ones before it are done.",
-  "level.id.x": "X",
   "level.pictureCards.cardOf": "Card {v1} of {length}",
   "level.pictureCards.continue": "Continue",
   "level.pictureCards.nextCard": "Next card",
@@ -899,5 +897,13 @@
   "town.show3dView": "Show 3D view",
   "town.showMapView": "Show Map view",
   "town.town": "Town",
-  "town.townMap.ofLit": "{done} of {total} lit"
+  "town.townMap.ofLit": "{done} of {total} lit",
+  "home.alsoToday": "Also today",
+  "home.legendReads": "Reads",
+  "home.legendWrites": "Writes",
+  "canvas.buildCanvas.view3d": "3D",
+  "canvas.buildCanvas.underTarget": "Under target",
+  "canvas.buildCanvas.overTarget": "Over target",
+  "canvas.buildCanvas.runToSee": "Run to see",
+  "profile.leagues": "Leagues"
 }

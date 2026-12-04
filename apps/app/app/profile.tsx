@@ -7,7 +7,7 @@ import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
 import { AccountSection, RestoringBanner } from '../features/services/lazy';
 import { setShareUsage, useShareUsage } from '../features/telemetry/consent';
-import { Btn, Card, Txt } from '../features/ui/kit';
+import { Btn, Card, Mono, PipMark, Stat, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
@@ -16,13 +16,12 @@ import { LanguageCard } from '../features/i18n/LanguageCard';
 import '../generated/i18n/ns/profile';
 
 const MASTERY_COLOR: Record<MasteryState, string> = {
-  new: C.sandDark,
+  new: C.inactive,
   learning: C.amber,
-  practiced: C.teal,
-  mastered: C.good,
-  'interview-ready': C.primary,
+  practiced: C.write,
+  mastered: C.goodText,
+  'interview-ready': C.ink,
 };
-
 
 export default function Profile() {
   const router = useRouter();
@@ -37,43 +36,43 @@ export default function Profile() {
   const totalLevels = curriculum.reduce((n, w) => n + w.chapters.reduce((m, c) => m + c.levels.length, 0), 0);
   return (
     <TabScreen active="profile" testID="profile">
-      <Txt style={styles.h1}>{t('profile.profile')}</Txt>
+      <View style={styles.head}>
+        <PipMark size={52} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt style={styles.h1}>{t('profile.profile')}</Txt>
+          <Txt testID="profile-xp" style={styles.meta}>{t('profile.xpInTotal', { xp: state.xp })}</Txt>
+        </View>
+      </View>
       <RestoringBanner />
-      <Card>
-        <Txt testID="profile-level" style={styles.big}>{t('profile.level', { level: lp.level })}</Txt>
-        <Txt testID="profile-xp" style={styles.sub}>{t('profile.xpInTotal', { xp: state.xp })}</Txt>
-        <ProgressBar fraction={lp.xpForNext === 0 ? 0 : lp.xpIntoLevel / lp.xpForNext} color={C.primary} label={t('profile.progressToTheNextLevel')} />
-        <Txt style={styles.sub}>{t('profile.ofXpToLevel', { xpIntoLevel: lp.xpIntoLevel, xpForNext: lp.xpForNext, v3: lp.level + 1 })}</Txt>
-      </Card>
 
       <LazyReadinessCard />
 
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Card style={{ flex: 1 }}>
-          <Txt testID="profile-longest" style={styles.big}>{String(info.longest)}</Txt>
-          <Txt style={styles.sub}>{t('profile.longestStreakDays')}</Txt>
-        </Card>
-        <Card style={{ flex: 1 }}>
-          <Txt testID="profile-freezes" style={styles.big}>{String(state.freezes)}</Txt>
-          <Txt style={styles.sub}>{t('profile.streakFreezesMax2')}</Txt>
-        </Card>
-        <Card style={{ flex: 1 }}>
-          <Txt testID="profile-levels" style={styles.big}>{`${levelsDone}/${totalLevels}`}</Txt>
-          <Txt style={styles.sub}>{t('profile.levelsDone')}</Txt>
-        </Card>
+      <Card>
+        <View style={styles.between}>
+          <Txt testID="profile-level" style={styles.big}>{t('profile.level', { level: lp.level })}</Txt>
+          <Mono style={{ fontSize: 12, color: C.muted }}>{t('profile.ofXpToLevel', { xpIntoLevel: lp.xpIntoLevel, xpForNext: lp.xpForNext, v3: lp.level + 1 })}</Mono>
+        </View>
+        <ProgressBar fraction={lp.xpForNext === 0 ? 0 : lp.xpIntoLevel / lp.xpForNext} color={C.ink} label={t('profile.progressToTheNextLevel')} />
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Stat valueTestID="profile-longest" label={t('profile.longestStreakDays')} value={String(info.longest)} />
+        <Stat valueTestID="profile-freezes" label={t('profile.streakFreezesMax2')} value={String(state.freezes)} />
+        <Stat valueTestID="profile-levels" label={t('profile.levelsDone')} value={`${levelsDone}/${totalLevels}`} />
       </View>
 
       <Card testID="profile-engagement">
-        <Txt style={{ fontWeight: '800' }}>{t('profile.rewards')}</Txt>
-        <Txt testID="profile-bytes" style={styles.sub}>{t('profile.bytesToSpend', { bytes: state.bytes })}</Txt>
+        <Txt style={{ fontWeight: '600' }}>{t('profile.rewards')}</Txt>
+        <Mono testID="profile-bytes" style={styles.sub}>{t('profile.bytesToSpend', { bytes: state.bytes })}</Mono>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Btn testID="open-achievements" small label={t('profile.achievements')} onPress={() => router.push('/achievements')} />
           <Btn testID="open-shop" small tone="sand" label={t('profile.shop')} onPress={() => router.push('/shop')} />
+          <Btn testID="open-leagues-profile" small tone="sand" label={t('profile.leagues')} onPress={() => router.push('/leagues')} />
         </View>
       </Card>
 
       <Card testID="profile-community">
-        <Txt style={{ fontWeight: '800' }}>{t('profile.communityAndAccount')}</Txt>
+        <Txt style={{ fontWeight: '600' }}>{t('profile.communityAndAccount')}</Txt>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Btn testID="open-community-profile" small label={t('profile.community')} onPress={() => router.push('/community')} />
           <Btn testID="open-plans" small tone="sand" label={t('profile.plans')} onPress={() => router.push('/plans')} />
@@ -82,7 +81,7 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <Txt style={{ fontWeight: '800' }}>{t('profile.dailyGoal')}</Txt>
+        <Txt style={{ fontWeight: '600' }}>{t('profile.dailyGoal')}</Txt>
         <Txt testID="goal-current" style={styles.sub}>
           {t('profile.goalSummary', { label: GOAL_CHOICES.find((g) => g.minutes === state.settings.dailyGoalMinutes)?.label ?? t('profile.custom'), minutes: state.settings.dailyGoalMinutes, xp: goalXp(state.settings.dailyGoalMinutes) })}
         </Txt>
@@ -108,7 +107,7 @@ export default function Profile() {
       <LanguageCard />
 
       <Card>
-        <Txt style={{ fontWeight: '800' }}>{t('profile.privacy')}</Txt>
+        <Txt style={{ fontWeight: '600' }}>{t('profile.privacy')}</Txt>
         <Txt style={styles.sub}>{t('profile.anonymousUsageDataTellsUs')}</Txt>
         <Btn
           testID="analytics-toggle"
@@ -122,7 +121,7 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <Txt style={{ fontWeight: '800' }}>{t('profile.whatYouKnow')}</Txt>
+        <Txt style={{ fontWeight: '600' }}>{t('profile.whatYouKnow')}</Txt>
         <Txt testID="mastery-summary" style={styles.sub}>
           {t('profile.masterySummary', { learning: counts.learning, practiced: counts.practiced, mastered: counts.mastered, ready: counts['interview-ready'], new: counts.new })}
         </Txt>
@@ -130,7 +129,7 @@ export default function Profile() {
           <View key={r.conceptId} style={styles.mrow} testID={`mastery-${r.conceptId}`}>
             <View style={[styles.dot, { backgroundColor: MASTERY_COLOR[r.state] }]} />
             <Txt style={{ flex: 1 }}>{r.title}</Txt>
-            <Txt style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{MASTERY_LABEL[r.state]}</Txt>
+            <Txt style={{ fontSize: 13, color: C.sub }}>{MASTERY_LABEL[r.state]}</Txt>
           </View>
         ))}
       </Card>
@@ -139,9 +138,12 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 30, fontWeight: '800' },
-  big: { fontSize: 26, fontWeight: '800' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  h1: { fontSize: 20, fontWeight: '600', letterSpacing: -0.4 },
+  meta: { fontSize: 13, color: C.muted },
+  big: { fontSize: 17, fontWeight: '600' },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   sub: { fontSize: 14, color: C.sub },
-  mrow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
-  dot: { width: 14, height: 14, borderRadius: 4 },
+  mrow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
+  dot: { width: 8, height: 8, borderRadius: 4 },
 });

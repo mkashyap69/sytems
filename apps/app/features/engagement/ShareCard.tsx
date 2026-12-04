@@ -9,9 +9,9 @@ import { outcomeMessage, shareCard, type ShareEnv } from './share';
 import { t } from '../i18n';
 
 const CELL_STYLE = {
-  pass: { bg: '#DCF5E3', edge: C.good, word: 'Pass' },
-  near: { bg: '#FFF1C2', edge: C.amber, word: 'Near' },
-  fail: { bg: '#FDE4E1', edge: C.bad, word: 'Fail' },
+  pass: { bg: C.goodBg, edge: C.good, word: 'Pass' },
+  near: { bg: C.warnBg, edge: C.amber, word: 'Near' },
+  fail: { bg: C.badBg, edge: C.bad, word: 'Fail' },
 } as const;
 
 function platformEnv(): ShareEnv {
@@ -49,7 +49,7 @@ export function ShareCard({ input, testID = 'share-card' }: { input: ShareInput;
         testID={testID}
         accessible
         accessibilityLabel={payload.text.replace(/\n/g, '. ')}
-        style={{ backgroundColor: '#FFFDF7', borderRadius: 18, borderWidth: 2, borderColor: C.ink, borderBottomWidth: 6, padding: 16, gap: 8 }}
+        style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.borderStrong, padding: 16, gap: 8 }}
       >
         <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub, letterSpacing: 1 }}>{t('community.shareCard.stackopolis')}</Txt>
         <Txt testID={`${testID}-title`} style={{ fontSize: 22, fontWeight: '800' }}>{payload.title}</Txt>

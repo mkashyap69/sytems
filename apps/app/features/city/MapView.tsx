@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { C, FONT } from '../ui/theme';
+import { C, FONT, MONO, fontFor } from '../ui/theme';
 import { COLORS, mapViewBox, routeFor, type Layout, type LayoutNode } from './layout';
 import type { Frame } from './playback';
 import { t } from '../i18n';
@@ -134,16 +134,16 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
           return (
             <G key={n.id} onPress={onNode ? () => onNode(n.id) : undefined} testID={`map-node-${n.id}`}>
               {onNode && <Circle cx={n.mx} cy={n.my} r={7} fill="rgba(0,0,0,0.001)" />}
-              {marks?.[n.id] && <Circle cx={n.mx} cy={n.my} r={4.6} fill={marks[n.id] === 'source' ? 'rgba(91,141,239,0.35)' : 'rgba(43,181,168,0.35)'} stroke={marks[n.id] === 'source' ? '#5B8DEF' : C.teal} strokeWidth={0.9} />}
+              {marks?.[n.id] && <Circle cx={n.mx} cy={n.my} r={4.6} fill={marks[n.id] === 'source' ? 'rgba(123,164,255,0.25)' : 'rgba(232,234,240,0.18)'} stroke={marks[n.id] === 'source' ? C.writeText : C.ink} strokeWidth={0.9} />}
               {showRing && (
                 <>
-                  <Circle cx={n.mx} cy={n.my} r={RING_R} fill="none" stroke="#E3DCCD" strokeWidth={1} />
+                  <Circle cx={n.mx} cy={n.my} r={RING_R} fill="none" stroke={C.borderStrong} strokeWidth={1} />
                   <Circle
                     cx={n.mx}
                     cy={n.my}
                     r={RING_R}
                     fill="none"
-                    stroke={over ? COLORS.alert : '#2B2A33'}
+                    stroke={over ? COLORS.alert : C.ink}
                     strokeWidth={over ? 1.8 : 1}
                     strokeDasharray={`${RING_LEN * Math.min(util, 1)} ${RING_LEN}`}
                     transform={`rotate(-90 ${n.mx} ${n.my})`}
@@ -151,20 +151,20 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
                   {over && <Circle cx={n.mx} cy={n.my} r={RING_R + 1.4} fill="none" stroke={COLORS.alert} strokeWidth={0.9} />}
                 </>
               )}
-              <Circle cx={n.mx} cy={n.my} r={3} fill="#fff" stroke="#2B2A33" strokeWidth={0.9} />
-              <SvgText x={n.mx} y={n.my + (above ? -8.4 : 9.2)} fontSize={2.6} fontWeight="700" fontFamily={FONT} fill="#2B2A33" textAnchor="middle">
+              <Circle cx={n.mx} cy={n.my} r={3} fill={C.raised} stroke={C.ink} strokeWidth={0.9} />
+              <SvgText x={n.mx} y={n.my + (above ? -8.4 : 9.2)} fontSize={2.6} fontFamily={fontFor('600')} fill={C.ink} textAnchor="middle">
                 {n.plainName}
               </SvgText>
-              <SvgText x={n.mx} y={n.my + (above ? -10.7 : 11.6)} fontSize={1.9} fontFamily={FONT} fill="#5B5963" textAnchor="middle">
+              <SvgText x={n.mx} y={n.my + (above ? -10.7 : 11.6)} fontSize={1.9} fontFamily={FONT} fill={C.muted} textAnchor="middle">
                 {n.realName.toLowerCase()}
               </SvgText>
               {showRing && (
-                <SvgText x={n.mx} y={n.my + 0.9} fontSize={2.4} fontWeight="700" fontFamily={FONT} fill="#2B2A33" textAnchor="middle">
+                <SvgText x={n.mx} y={n.my + 0.9} fontSize={2.4} fontFamily={MONO} fill={C.ink} textAnchor="middle">
                   {Math.round(util * 100)}%
                 </SvgText>
               )}
               {over && (
-                <SvgText x={n.mx} y={n.my + (above ? -13.2 : 14)} fontSize={2.3} fontWeight="700" fontFamily={FONT} fill={C.amberInk} textAnchor="middle">
+                <SvgText x={n.mx} y={n.my + (above ? -13.2 : 14)} fontSize={2.3} fontFamily={fontFor('600')} fill={C.warnText} textAnchor="middle">
                   {t('map.mapView.overloaded')}
                 </SvgText>
               )}
@@ -176,11 +176,11 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
           const active = activeKind === lot.kind;
           return (
             <G key={lot.id} onPress={onLot ? () => onLot(lot.kind) : undefined} testID={`map-lot-${lot.kind}`}>
-              <Circle cx={lot.mx} cy={lot.my} r={5.2} fill={active ? 'rgba(43,181,168,0.25)' : 'rgba(43,181,168,0.08)'} stroke={C.teal} strokeWidth={active ? 1.4 : 0.8} strokeDasharray="1.6 1.2" />
-              <SvgText x={lot.mx} y={lot.my - 0.4} fontSize={2} fontWeight="700" fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
+              <Circle cx={lot.mx} cy={lot.my} r={5.2} fill={active ? 'rgba(232,234,240,0.14)' : 'transparent'} stroke={active ? C.ink : C.inactive} strokeWidth={active ? 1.4 : 0.8} strokeDasharray="1.6 1.2" />
+              <SvgText x={lot.mx} y={lot.my - 0.4} fontSize={2} fontFamily={fontFor('600')} fill={C.sub} textAnchor="middle">
                 {t('map.mapView.freeLot')}
               </SvgText>
-              <SvgText x={lot.mx} y={lot.my + 2.3} fontSize={1.9} fontFamily={FONT} fill={C.tealDark} textAnchor="middle">
+              <SvgText x={lot.mx} y={lot.my + 2.3} fontSize={1.9} fontFamily={FONT} fill={C.muted} textAnchor="middle">
                 {lot.plainName}
               </SvgText>
             </G>
@@ -189,7 +189,7 @@ export function MapView({ layout, frame, activeKind = null, onLot, onNode, marks
 
         {trains.map((tr, i) => {
           const p = pointAt(tr.pts, tr.offset + clock * tr.speed);
-          return <Rect key={i} x={p.x - 1.1} y={p.y - 1.1} width={2.2} height={2.2} rx={0.5} fill="#fff" stroke={tr.color} strokeWidth={0.7} />;
+          return <Rect key={i} x={p.x - 1.1} y={p.y - 1.1} width={2.2} height={2.2} rx={0.5} fill={C.bg} stroke={tr.color} strokeWidth={0.9} />;
         })}
       </Svg>
     </View>

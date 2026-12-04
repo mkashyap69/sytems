@@ -94,7 +94,7 @@ function Mine({ guild, onChanged }: { guild: Guild; onChanged: () => void }) {
       <Card testID="guild-board">
         <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.thisWeek')}</Txt>
         {v.rows.map((r) => (
-          <View key={r.memberId} testID={`guild-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', backgroundColor: r.isMe ? '#EAF1FF' : 'transparent', borderRadius: 8, padding: 6 }}>
+          <View key={r.memberId} testID={`guild-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', backgroundColor: r.isMe ? C.selBg : 'transparent', borderRadius: 8, padding: 6 }}>
             <Txt style={{ width: 28, fontWeight: '800' }}>{String(r.rank)}</Txt>
             <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500', minWidth: 100 }}>{r.name}</Txt>
             <Txt style={{ fontSize: 13, color: C.sub }}>{r.role}</Txt>

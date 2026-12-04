@@ -16,7 +16,7 @@ interface Props {
   onAnswer?: (correct: boolean) => void;
 }
 
-const REQUEST_COLOR = { read: '#E8473B', write: '#2563EB' } as const;
+const REQUEST_COLOR = { read: C.read, write: C.write } as const;
 
 export function FollowPip({ beat, onAdvance, onAnswer }: Props) {
   const [state, setState] = useState<FollowState>(() => initFollow(beat));
@@ -73,7 +73,7 @@ export function FollowPip({ beat, onAdvance, onAnswer }: Props) {
         )}
 
         {state.stage === 'feedback' && check && (
-          <Card testID="fp-feedback" style={{ backgroundColor: check.nextCorrect === false || check.latencyCorrect === false ? '#FDE4E1' : '#E6F6EC' }}>
+          <Card testID="fp-feedback" style={{ backgroundColor: check.nextCorrect === false || check.latencyCorrect === false ? C.badBg : C.goodBg }}>
             {check.nextCorrect !== undefined && (
               <Txt testID="fp-next-result" style={{ fontWeight: '800', color: check.nextCorrect ? C.goodDark : C.badDark }}>
                 {check.nextCorrect ? t('level.followPip.rightThatIsTheNext') : t('level.followPip.notQuiteTheNextStop', { v1: nameOf(beat.path[state.hop + 1]!)?.plainName ?? beat.path[state.hop + 1] })}

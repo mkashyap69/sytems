@@ -25,14 +25,31 @@ interface BlockProps {
   radius?: number;
 }
 
-function Block({ size, position, color, radius, plain }: BlockProps & { /** Ground and other fixtures keep their colour. */ plain?: boolean }) {
+/** Thin light edges on every block (the Studio night look). */
+function Edges({ size }: { size: [number, number, number] }) {
+  const lines = useMemo(() => {
+    const e = new THREE.EdgesGeometry(new THREE.BoxGeometry(size[0], size[1], size[2]));
+    return new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: '#6B7080', transparent: true, opacity: 0.55 }));
+  }, [size[0], size[1], size[2]]);
+  useEffect(() => () => lines.geometry.dispose(), [lines]);
+  return <primitive object={lines} />;
+}
+
+/** A small lit window: warm emissive square on a wall. */
+function Win({ position, size = [0.42, 0.42, 0.06] }: { position: [number, number, number]; size?: [number, number, number] }) {
+  return <Block size={size} position={position} color="#FFD98A" lit radius={0.03} plain />;
+}
+
+function Block({ size, position, color, radius, plain, lit }: BlockProps & { /** Ground and other fixtures keep their colour. */ plain?: boolean; /** A lit window: warm and emissive. */ lit?: boolean }) {
   const geo = useBlock(size[0], size[1], size[2], radius);
   const skinId = useEffectiveEquipped().skin;
   const style = plain ? null : skinStyle(skinId);
   const c = plain ? color : skinColor(color, skinId);
   return (
-    <mesh geometry={geo} position={position} castShadow receiveShadow>
-      {style ? (
+    <mesh geometry={geo} position={position} castShadow={!lit} receiveShadow>
+      {lit ? (
+        <meshStandardMaterial color={c} emissive="#FFB347" emissiveIntensity={0.9} roughness={0.6} />
+      ) : style ? (
         <meshStandardMaterial
           color={c}
           roughness={style.roughness}
@@ -45,6 +62,7 @@ function Block({ size, position, color, radius, plain }: BlockProps & { /** Grou
       ) : (
         <meshStandardMaterial color={c} roughness={0.7} metalness={0} />
       )}
+      {!plain && !lit && <Edges size={size} />}
     </mesh>
   );
 }
@@ -59,13 +77,13 @@ function Ground() {
     for (let z = -10; z <= 10; z++) pts.push(-22, 0, z, 22, 0, z);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#D3DACF' }));
+    const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#23262E' }));
     lines.position.set(0, GROUND_TOP + 0.01, 0);
     return lines;
   }, []);
   return (
     <group>
-      <Block size={[46, 0.6, 20]} position={[0, GROUND_TOP - 0.3, 0]} color="#F6F8F1" radius={0.2} plain />
+      <Block size={[46, 0.6, 20]} position={[0, GROUND_TOP - 0.3, 0]} color="#111317" radius={0.2} plain />
       <primitive object={grid} />
     </group>
   );
@@ -74,9 +92,11 @@ function Ground() {
 function HostGate() {
   return (
     <group>
-      <Block size={[0.7, 2.6, 0.7]} position={[0, 1.3, -1.2]} color="#2BB5A8" />
-      <Block size={[0.7, 2.6, 0.7]} position={[0, 1.3, 1.2]} color="#2BB5A8" />
-      <Block size={[0.9, 0.6, 3.4]} position={[0, 2.7, 0]} color="#1F8F85" />
+      <Block size={[0.7, 2.6, 0.7]} position={[0, 1.3, -1.2]} color="#2A2D35" />
+      <Block size={[0.7, 2.6, 0.7]} position={[0, 1.3, 1.2]} color="#2A2D35" />
+      <Block size={[0.9, 0.6, 3.4]} position={[0, 2.7, 0]} color="#1C1F26" />
+      <Win position={[0.38, 2.7, -0.7]} size={[0.06, 0.3, 0.4]} />
+      <Win position={[0.38, 2.7, 0.7]} size={[0.06, 0.3, 0.4]} />
     </group>
   );
 }
@@ -84,9 +104,12 @@ function HostGate() {
 function Kitchen() {
   return (
     <group>
-      <Block size={[3.2, 2, 2.4]} position={[0, 1, 0]} color="#5B8DEF" />
-      <Block size={[3.5, 0.55, 2.7]} position={[0, 2.27, 0]} color="#F59E4B" />
-      <Block size={[0.5, 0.9, 0.5]} position={[1.0, 3.0, 0.4]} color="#8A9BB8" />
+      <Block size={[3.2, 2, 2.4]} position={[0, 1, 0]} color="#2B3140" />
+      <Block size={[3.5, 0.55, 2.7]} position={[0, 2.27, 0]} color="#1C1F26" />
+      <Block size={[0.5, 0.9, 0.5]} position={[1.0, 3.0, 0.4]} color="#3A3E48" />
+      <Win position={[-0.8, 1.2, 1.2]} />
+      <Win position={[0.2, 1.2, 1.2]} />
+      <Win position={[1.1, 1.2, 1.2]} />
     </group>
   );
 }
@@ -105,25 +128,25 @@ function ReadyShelf({ id, frameRef }: { id: string; frameRef: FrameRef }) {
     mats.current.forEach((m, k) => {
       if (!m) return;
       const on = k < n;
-      m.color.set(on ? '#F2A33A' : '#CFC8BA');
+      m.color.set(on ? '#F2A33A' : '#3A3E48');
       m.emissive.set(on ? '#FFB347' : '#000000');
       m.emissiveIntensity = on ? 0.7 : 0;
     });
   });
   return (
     <group>
-      <Block size={[2.8, 1.1, 1.6]} position={[0, 0.55, 0]} color="#F6E7C8" />
+      <Block size={[2.8, 1.1, 1.6]} position={[0, 0.55, 0]} color="#2B2F3A" />
       {stripes.map((i) => (
         <Block
           key={i}
           size={[0.56, 0.2, 2.2]}
           position={[-1.12 + i * 0.56, 1.95, 0]}
-          color={i % 2 === 0 ? '#FFFFFF' : '#F2766B'}
+          color={i % 2 === 0 ? '#3A3E48' : '#1C1F26'}
           radius={0.05}
         />
       ))}
-      <Block size={[0.14, 1.4, 0.14]} position={[-1.3, 1.2, 1.0]} color="#8B6B4A" radius={0.04} />
-      <Block size={[0.14, 1.4, 0.14]} position={[1.3, 1.2, 1.0]} color="#8B6B4A" radius={0.04} />
+      <Block size={[0.14, 1.4, 0.14]} position={[-1.3, 1.2, 1.0]} color="#4A4F5C" radius={0.04} />
+      <Block size={[0.14, 1.4, 0.14]} position={[1.3, 1.2, 1.0]} color="#4A4F5C" radius={0.04} />
       {Array.from({ length: PASTRIES }, (_, k) => (
         <PastryBlock key={k} position={[-1.05 + k * 0.42, 1.3, 0]} matRef={(m) => (mats.current[k] = m)} />
       ))}
@@ -135,7 +158,7 @@ function PastryBlock({ position, matRef }: { position: [number, number, number];
   const geo = useBlock(0.34, 0.3, 0.34, 0.1);
   return (
     <mesh geometry={geo} position={position} castShadow>
-      <meshStandardMaterial ref={matRef} color="#CFC8BA" roughness={0.6} />
+      <meshStandardMaterial ref={matRef} color="#3A3E48" roughness={0.6} />
     </mesh>
   );
 }
@@ -143,9 +166,11 @@ function PastryBlock({ position, matRef }: { position: [number, number, number];
 function Storeroom() {
   return (
     <group>
-      <Block size={[4, 2.6, 3]} position={[0, 1.3, 0]} color="#F4A9C4" />
-      <Block size={[4.3, 0.6, 3.3]} position={[0, 2.9, 0]} color="#3B3550" />
-      <Block size={[1.0, 1.5, 0.12]} position={[0, 0.75, 1.5]} color="#7A5C74" radius={0.04} />
+      <Block size={[4, 2.6, 3]} position={[0, 1.3, 0]} color="#262A33" />
+      <Block size={[4.3, 0.6, 3.3]} position={[0, 2.9, 0]} color="#1C1F26" />
+      <Block size={[1.0, 1.5, 0.12]} position={[0, 0.75, 1.5]} color="#3A3E48" radius={0.04} />
+      <Win position={[-1.3, 1.8, 1.53]} />
+      <Win position={[1.3, 1.8, 1.53]} />
     </group>
   );
 }
@@ -153,9 +178,9 @@ function Storeroom() {
 function UsersPlaza() {
   return (
     <group>
-      <Block size={[2.2, 0.15, 5.4]} position={[0, 0.075, 0]} color="#D9D4C7" radius={0.05} />
+      <Block size={[2.2, 0.15, 5.4]} position={[0, 0.075, 0]} color="#23262E" radius={0.05} />
       {[-1.6, 0, 1.6].map((z) => (
-        <Block key={z} size={[0.6, 0.9, 0.6]} position={[0, 0.6, z]} color="#9AA3B2" radius={0.2} />
+        <Block key={z} size={[0.6, 0.9, 0.6]} position={[0, 0.6, z]} color="#3A3E48" radius={0.2} />
       ))}
     </group>
   );
@@ -171,9 +196,9 @@ function GenericBlock({ label }: { label: string }) {
     c.height = 64;
     const g = c.getContext('2d');
     if (!g) return null;
-    g.fillStyle = 'rgba(255,255,255,0.92)';
+    g.fillStyle = '#14161B';
     g.fillRect(0, 0, 256, 64);
-    g.fillStyle = '#2B2A33';
+    g.fillStyle = '#E8EAF0';
     g.font = 'bold 30px sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -183,8 +208,8 @@ function GenericBlock({ label }: { label: string }) {
   useEffect(() => () => tex?.dispose(), [tex]);
   return (
     <group>
-      <Block size={[2.6, 1.8, 2.2]} position={[0, 0.9, 0]} color="#B9B2C9" />
-      <Block size={[2.9, 0.4, 2.5]} position={[0, 2.0, 0]} color="#7C7794" />
+      <Block size={[2.6, 1.8, 2.2]} position={[0, 0.9, 0]} color="#2B2F3A" />
+      <Block size={[2.9, 0.4, 2.5]} position={[0, 2.0, 0]} color="#1C1F26" />
       {tex && (
         <sprite position={[0, 3.2, 0]} scale={[3.2, 0.8, 1]}>
           <spriteMaterial map={tex} />
@@ -204,7 +229,7 @@ const MODELS: Record<Exclude<ModelKey, 'shelf' | 'generic'>, () => ReactElement>
 };
 
 export type Mark = 'selected' | 'source';
-const MARK_COLOR: Record<Mark, string> = { selected: '#2BB5A8', source: '#5B8DEF' };
+const MARK_COLOR: Record<Mark, string> = { selected: '#E8EAF0', source: '#7BA4FF' };
 
 function Building({ node, frameRef, mark, onNode }: { node: LayoutNode; frameRef: FrameRef; mark?: Mark; onNode?: (id: string) => void }) {
   const plate = useRef<THREE.Mesh>(null);
@@ -266,7 +291,7 @@ function FreeLot({ lot, active, onLot }: { lot: Lot; active: boolean; onLot?: (k
   });
   return (
     <mesh geometry={geo} position={[lot.x, 0.12, lot.z]} onClick={onLot ? (e) => { e.stopPropagation(); onLot(lot.kind); } : undefined}>
-      <meshStandardMaterial ref={mat} color={active ? '#2BB5A8' : '#9FD9D3'} emissive="#2BB5A8" transparent opacity={0.6} />
+      <meshStandardMaterial ref={mat} color={active ? '#E8EAF0' : '#6B7080'} emissive="#E8EAF0" transparent opacity={0.6} />
     </mesh>
   );
 }
@@ -499,11 +524,11 @@ export function SceneContents({ layout, frameRef, activeKind = null, onLot, onNo
   const firstGate = layout.nodes.find((n) => n.kind === 'loadBalancer');
   return (
     <>
-      <color attach="background" args={['#DDEBF2']} />
-      <hemisphereLight args={['#FFFFFF', '#B8C4A8', 1.0]} />
+      <color attach="background" args={['#0B0C0F']} />
+      <hemisphereLight args={['#9DB0D8', '#14161B', 0.9]} />
       <directionalLight
         position={[-12, 22, 14]}
-        intensity={1.5}
+        intensity={0.9}
         castShadow={shadows}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}

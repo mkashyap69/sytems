@@ -147,7 +147,7 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
       )}
       {q.mode === 'recall' && revealed && !answer && (
         <View style={{ gap: 10 }}>
-          <Card style={{ backgroundColor: '#EEF3FF' }}>
+          <Card style={{ backgroundColor: C.selBg }}>
             <Txt style={styles.sub}>{t('review.theRealTerm')}</Txt>
             <Txt testID="review-term" style={{ fontSize: 20, fontWeight: '800' }}>{q.term}</Txt>
           </Card>
@@ -161,7 +161,7 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
 
       {answer && (
         <View style={{ gap: 10 }}>
-          <Card style={{ backgroundColor: answer.correct ? '#E6F6EC' : '#FDE4E1' }}>
+          <Card style={{ backgroundColor: answer.correct ? C.goodBg : C.badBg }}>
             <Txt testID="review-feedback" style={{ fontWeight: '800' }}>{answer.correct ? t('review.right') : t('review.notThisTime')}</Txt>
             <Txt testID="review-reveal-term">{t('review.theRealTerm2', { term: q.term })}</Txt>
           </Card>
@@ -173,6 +173,6 @@ function Rounds({ roundId, cards }: { roundId: string; cards: CardState[] }) {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 30, fontWeight: '800' },
+  h1: { fontSize: 28, fontWeight: '600', letterSpacing: -0.5 },
   sub: { fontSize: 14, color: C.sub },
 });

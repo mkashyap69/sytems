@@ -54,7 +54,7 @@ export function EstimationSprint({ beat, onAdvance, onAnswer }: Props) {
           );
         })}
         {grade && beat.rememberThis && (
-          <Card style={{ backgroundColor: '#FFF1C2' }}>
+          <Card style={{ backgroundColor: C.warnBg }}>
             <Txt style={{ fontWeight: '800', color: C.amberInk }}>{t('level.estimationSprint.numbersToRemember')}</Txt>
             <Txt testID="es-remember" style={{ lineHeight: 22 }}>{beat.rememberThis}</Txt>
           </Card>

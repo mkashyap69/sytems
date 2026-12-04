@@ -66,7 +66,7 @@ export function SpotTheFlaw({ beat, onAdvance, onAnswer }: Props) {
                 key={s.key}
                 testID={`sf-suspect-${s.key}`}
                 small
-                tone={on ? 'dark' : 'sand'}
+                tone={on ? 'primary' : 'sand'}
                 selected={on}
                 disabled={revealed}
                 label={`${on ? 'Suspect: ' : ''}${s.label}`}
@@ -83,7 +83,7 @@ export function SpotTheFlaw({ beat, onAdvance, onAnswer }: Props) {
             {beat.flaws.map((f) => {
               const got = grade.found.includes(f.id);
               return (
-                <Card key={f.id} testID={`sf-flaw-${f.id}`} style={{ borderBottomColor: got ? C.good : C.bad }}>
+                <Card key={f.id} testID={`sf-flaw-${f.id}`} style={{ borderColor: got ? C.good : C.bad }}>
                   <Txt style={{ fontWeight: '800', color: got ? C.goodDark : C.badDark }}>{got ? t('level.spotTheFlaw.found') : t('level.spotTheFlaw.missed')}</Txt>
                   <Txt style={{ fontSize: 17, fontWeight: '700' }}>{f.plain}</Txt>
                   <Txt style={{ color: C.sub }}>{t('level.spotTheFlaw.realTerm', { real: f.real })}</Txt>
@@ -93,7 +93,7 @@ export function SpotTheFlaw({ beat, onAdvance, onAnswer }: Props) {
               );
             })}
             {grade.wrongPicks.map((w) => (
-              <Card key={w.key} testID={`sf-wrong-${w.key}`} style={{ backgroundColor: '#FFF1C2' }}>
+              <Card key={w.key} testID={`sf-wrong-${w.key}`} style={{ backgroundColor: C.warnBg }}>
                 <Txt style={{ fontWeight: '800', color: C.amberInk }}>{t('level.spotTheFlaw.notAFlaw', { v1: suspects.find((s) => s.key === w.key)?.label ?? w.key })}</Txt>
                 <Txt style={{ lineHeight: 22 }}>{w.explanation}</Txt>
               </Card>

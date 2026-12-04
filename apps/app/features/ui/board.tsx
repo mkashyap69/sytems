@@ -1,55 +1,50 @@
-// The whiteboard look (docs/01 section 9, the Board view). Used ONLY by the Interview Dojo and boss interviews, because real
-// interviews happen on a whiteboard. Paper-white surface, a marker tray, handwriting type, and the request colour code
-// for marker pens (reads red, writes blue, queues green, copies purple, alerts amber). Colour is always paired with a label.
+// The Dojo surface, restyled to Studio (docs/design/studio, A-Dojo): dark ground, hairline panels, Geist text. The names
+// (Board, Marker, pens) are kept so the Dojo, Sprint and gym screens keep working until their own restyle pass.
+// The request colour code still applies to the pens (reads red, writes blue, queues green, copies purple, alerts amber).
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { C, FONT, fontFor } from './theme';
 import { t } from '../i18n';
 
-/** Shantell Sans is not bundled yet; until it is, the first handwriting face the device has is used. */
-export const MARKER_FONT = Platform.select({
-  web: '"Shantell Sans", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Marker Felt", "Comic Sans MS", cursive',
-  ios: 'Noteworthy',
-  default: 'cursive',
-});
+/** Kept for the screens that import it; text is Geist now. */
+export const MARKER_FONT = FONT;
 
 export const PEN = {
-  ink: '#23262F',
-  read: '#E8473B',
-  write: '#2563EB',
-  queue: '#16A34A',
-  copy: '#7C3AED',
-  alert: '#F5B700',
+  ink: C.ink,
+  read: C.read,
+  write: C.write,
+  queue: C.queue,
+  copy: C.copy,
+  alert: C.alert,
 } as const;
 export type PenName = keyof typeof PEN;
-/** Amber is for fills and borders; as text on paper it is too faint, so text uses a dark amber (the same hue). */
-export const penText = (p: PenName): string => (p === 'alert' ? '#7A5B00' : PEN[p]);
+/** The pens are for lines, fills and borders. As text on the dark ground the blue and purple need a lighter tint (>= 4.5:1). */
+export const penText = (p: PenName): string =>
+  ({ ink: C.ink, read: C.readText, write: C.writeText, queue: C.queueText, copy: C.copyText, alert: C.alertText })[p];
 
 export const BOARD = {
-  paper: '#FBFAF5',
-  frame: '#C9C7BE',
-  tray: '#D9D6CC',
-  faint: '#6B6E78',
-  grid: '#ECEAE0',
+  paper: C.bg,
+  frame: C.borderStrong,
+  tray: C.bg,
+  faint: C.muted,
+  grid: C.line,
 } as const;
 
 export function Marker({ style, pen = 'ink', ...rest }: React.ComponentProps<typeof Text> & { pen?: PenName }) {
-  return <Text {...rest} style={[{ fontFamily: MARKER_FONT, color: PEN[pen], fontSize: 17, lineHeight: 25 }, style]} />;
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  const family = flat?.fontFamily ?? fontFor(flat?.fontWeight);
+  return <Text {...rest} style={[{ color: penText(pen), fontSize: 16, lineHeight: 23 }, style, { fontFamily: family ?? FONT, fontWeight: 'normal' }]} />;
 }
 
-/** The board: a full-screen white surface with a thick frame and a marker tray along the bottom. */
+/** The Dojo screen: a dark ground with a hairline-framed work area. */
 export function BoardScreen({ children, testID, tray }: { children: ReactNode; testID?: string; tray?: ReactNode }) {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: BOARD.tray }} testID={testID}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} testID={testID}>
       <View style={styles.frame} accessibilityLabel={t('common.board.whiteboard')}>
         <View style={{ flex: 1, backgroundColor: BOARD.paper }}>{children}</View>
       </View>
-      <View style={styles.tray}>
-        {(['ink', 'read', 'write', 'queue', 'copy', 'alert'] as const).map((p) => (
-          <View key={p} style={[styles.pen, { backgroundColor: PEN[p] }]} />
-        ))}
-        {tray}
-      </View>
+      {tray ? <View style={styles.tray}>{tray}</View> : null}
     </SafeAreaView>
   );
 }
@@ -68,10 +63,9 @@ interface BtnProps {
   textStyle?: StyleProp<TextStyle>;
 }
 
-/** A marker-drawn button: an outlined box in one pen colour. The label always says what it does. */
+/** A Dojo button: filled is the light primary pill, otherwise a raised panel with a 1px border (selected adds the pen colour). */
 export function BoardBtn({ label, onPress, pen = 'write', filled, disabled, testID, small, selected, style, textStyle }: BtnProps) {
   const c = PEN[pen];
-  const on = filled || selected;
   return (
     <Pressable
       testID={testID}
@@ -82,31 +76,30 @@ export function BoardBtn({ label, onPress, pen = 'write', filled, disabled, test
       onPress={onPress}
       style={({ pressed }) => [
         styles.btn,
-        small && { paddingVertical: 6, paddingHorizontal: 12, minHeight: 38 },
-        { borderColor: c, backgroundColor: on ? c : BOARD.paper, opacity: disabled ? 0.45 : 1 },
-        pressed && { transform: [{ translateY: 1 }] },
+        small && { paddingVertical: 6, paddingHorizontal: 12, minHeight: 40, borderRadius: 10 },
+        filled ? { backgroundColor: C.primaryBg, borderColor: C.primaryBg } : { backgroundColor: C.raised, borderColor: selected ? c : C.borderStrong, borderWidth: selected ? 1.5 : 1 },
+        { opacity: disabled ? 0.45 : pressed ? 0.85 : 1 },
         style,
       ]}
     >
-      <Marker style={[{ color: on ? (pen === 'alert' ? PEN.ink : '#fff') : penText(pen), fontWeight: '700', textAlign: 'center', fontSize: small ? 15 : 17 }, textStyle]}>{label}</Marker>
+      <Marker style={[{ color: filled ? C.primaryFg : C.ink, fontWeight: '600', textAlign: 'center', fontSize: small ? 13 : 15 }, textStyle]}>{label}</Marker>
     </Pressable>
   );
 }
 
-/** A box drawn on the board, with a coloured heading stripe. */
+/** A panel with a small coloured heading. The heading is words, never colour alone. */
 export function BoardCard({ children, pen = 'ink', title, testID, style }: { children: ReactNode; pen?: Tone; title?: string; testID?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <View testID={testID} style={[styles.card, { borderColor: PEN[pen] }, style]}>
-      {title ? <Marker style={{ color: penText(pen), fontWeight: '800', fontSize: 14, letterSpacing: 0.5 }}>{title}</Marker> : null}
+    <View testID={testID} style={[styles.card, pen !== 'ink' && { borderColor: PEN[pen] }, style]}>
+      {title ? <Marker style={{ color: penText(pen), fontWeight: '600', fontSize: 12, letterSpacing: 0.4 }}>{title}</Marker> : null}
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  frame: { flex: 1, margin: 10, marginBottom: 0, borderWidth: 6, borderColor: BOARD.frame, borderRadius: 6, overflow: 'hidden' },
-  tray: { height: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: BOARD.tray },
-  pen: { width: 26, height: 7, borderRadius: 4 },
-  btn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', minHeight: 46 },
-  card: { borderWidth: 2.5, borderRadius: 12, padding: 14, gap: 6, backgroundColor: BOARD.paper },
+  frame: { flex: 1, marginHorizontal: 10, marginTop: 10, borderWidth: 1, borderColor: C.border, borderRadius: 16, overflow: 'hidden' },
+  tray: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  btn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  card: { borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 14, gap: 6, backgroundColor: C.card },
 });

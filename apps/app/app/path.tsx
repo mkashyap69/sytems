@@ -4,7 +4,7 @@ import { contentIndex, getLevelTitle, getWorld } from '../features/level/content
 import { indexGates } from '../features/gates/gates';
 import { curriculum, neverTestedOut, usePlayer } from '../features/progress';
 import { pathView, type PathLevel } from '../features/progress/viewModels';
-import { Btn, Card, StarRow, Txt } from '../features/ui/kit';
+import { Btn, Card, Mono, StarRow, Txt } from '../features/ui/kit';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
 import { Pressable } from 'react-native';
@@ -32,12 +32,12 @@ export default function Path() {
     <TabScreen active="path" testID="path">
       <Txt style={styles.h1}>{t('path.path')}</Txt>
       {worlds.map((w) => (
-        <View key={w.id} style={{ gap: 10 }} testID={`world-${w.id}`}>
-          <View style={[styles.worldHead, !w.open && { opacity: 0.6 }]}>
-            <Txt style={{ fontSize: 13, fontWeight: '700', color: '#fff' }}>{w.id.toUpperCase()}</Txt>
-            <Txt style={{ fontSize: 19, fontWeight: '800', color: '#fff' }}>{w.title}</Txt>
-            {!w.open && <Txt style={{ color: '#fff', fontSize: 13 }}>{t('path.finishTheWorldBeforeThis')}</Txt>}
-            {w.testedOut && <Txt testID={`tested-out-${w.id}`} style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{t('path.testedOutYouShowedYou')}</Txt>}
+        <View key={w.id} style={{ gap: 12 }} testID={`world-${w.id}`}>
+          <View style={[styles.worldHead, !w.open && { opacity: 0.75 }]}>
+            <Mono style={{ fontSize: 12, color: C.muted }}>{w.id.toUpperCase()}</Mono>
+            <Txt style={{ fontSize: 19, fontWeight: '600', letterSpacing: -0.3 }}>{w.title}</Txt>
+            {!w.open && <Txt style={{ color: C.sub, fontSize: 13 }}>{t('path.finishTheWorldBeforeThis')}</Txt>}
+            {w.testedOut && <Txt testID={`tested-out-${w.id}`} style={{ color: C.goodText, fontSize: 13, fontWeight: '600' }}>{t('path.testedOutYouShowedYou')}</Txt>}
           </View>
           {w.gateId && !w.testedOut && w.open && (
             <Btn testID={`testout-world-${w.id}`} small tone="sand" label={t('path.testOutOf', { title: w.title })} accessibilityHint={t('path.takesAShortQuizThat')} onPress={() => router.push(`/gate/${w.gateId}`)} />
@@ -45,8 +45,8 @@ export default function Path() {
           {w.chapters.map((ch) => (
             <Card key={ch.id} style={{ gap: 8 }}>
               <View style={styles.between}>
-                <Txt style={{ fontWeight: '800' }}>{ch.title}</Txt>
-                <Txt style={{ fontSize: 13, color: C.sub }}>{ch.testedOut ? t('path.testedOutOf', { done: ch.done, total: ch.total }) : `${ch.done} of ${ch.total}`}</Txt>
+                <Txt style={{ fontWeight: '600' }}>{ch.title}</Txt>
+                <Mono style={{ fontSize: 12, color: C.muted }}>{ch.testedOut ? t('path.testedOutOf', { done: ch.done, total: ch.total }) : `${ch.done} of ${ch.total}`}</Mono>
               </View>
               {ch.gateId && !ch.testedOut && ch.done < ch.total && (
                 <Btn testID={`testout-${ch.id}`} small tone="sand" label={t('path.testOutOfThisChapter')} onPress={() => router.push(`/gate/${ch.gateId}`)} />
@@ -74,14 +74,14 @@ function LevelRow({ level }: { level: PathLevel }) {
       accessibilityState={{ disabled: !playable }}
       disabled={!playable}
       onPress={() => router.push(`/level/${level.id}`)}
-      style={[styles.level, !playable && { opacity: 0.5 }, level.status === 'unlocked' && { borderColor: C.primary, borderWidth: 2 }]}
+      style={[styles.level, !playable && styles.levelLocked, level.status === 'unlocked' && { borderColor: C.ink, borderWidth: 1.5 }]}
     >
-      <View style={[styles.mark, { backgroundColor: done ? C.good : level.status === 'unlocked' ? C.primary : C.sandDark }]}>
-        <Txt style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{done ? t('path.ok') : level.status === 'locked' ? '--' : t('path.go')}</Txt>
+      <View style={[styles.mark, done ? { borderColor: C.goodText } : level.status === 'unlocked' ? { borderColor: C.ink, backgroundColor: C.ink } : null]}>
+        <Mono style={{ color: done ? C.goodText : level.status === 'unlocked' ? C.primaryFg : C.muted, fontWeight: '600', fontSize: 12 }}>{done ? t('path.ok') : level.status === 'locked' ? '--' : t('path.go')}</Mono>
       </View>
       <View style={{ flex: 1 }}>
-        <Txt style={{ fontWeight: '700' }}>{level.title}</Txt>
-        <Txt testID={`status-${level.id}`} style={{ fontSize: 13, color: C.sub }}>{STATUS_LABEL[level.status]}</Txt>
+        <Txt style={{ fontWeight: '500', color: playable ? C.ink : C.muted }}>{level.title}</Txt>
+        <Txt testID={`status-${level.id}`} style={{ fontSize: 13, color: C.muted }}>{STATUS_LABEL[level.status]}</Txt>
       </View>
       {level.status === 'completed' && <StarRow stars={level.stars} size={20} />}
     </Pressable>
@@ -89,9 +89,10 @@ function LevelRow({ level }: { level: PathLevel }) {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 30, fontWeight: '800' },
-  worldHead: { backgroundColor: C.teal, borderBottomWidth: 5, borderBottomColor: C.tealDark, borderRadius: 16, padding: 14, gap: 2 },
+  h1: { fontSize: 28, fontWeight: '600', letterSpacing: -0.5 },
+  worldHead: { gap: 2, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.line },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  level: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: C.bg },
-  mark: { width: 36, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+  levelLocked: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: C.borderStrong },
+  mark: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: C.borderStrong, alignItems: 'center', justifyContent: 'center' },
 });

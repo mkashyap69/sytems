@@ -54,7 +54,6 @@
   "home.switchesBetweenAutoHighAnd": "Cambia entre gráficos Automático, Alto y Bajo",
   "home.todayIsNotDoneYet": "Hoy aún no has terminado.",
   "home.todaySGoal": "Meta de hoy",
-  "home.tonightInTown": "Esta noche en el pueblo",
   "home.tonightSSession": "Sesión de esta noche",
   "home.town": "Pueblo",
   "path.finishTheWorldBeforeThis": "Termina el mundo anterior para abrir este",
@@ -173,7 +172,6 @@
   "level.id.thereIsNoLevelCalled": "No hay ningún nivel llamado \"{id}\".",
   "level.id.thisLevelOpensOnceThe": "Este nivel se abre cuando termines los anteriores.",
   "level.id.perStarForFinishing": "{XP_PER_STAR} por estrella ({stars}) + {XP_FOR_FINISHING} por terminar",
-  "level.id.x": "X",
   "level.story.continue": "Continuar",
   "level.story.tapToContinue": "Toca para continuar",
   "level.pictureCards.cardOf": "Tarjeta {v1} de {length}",
@@ -302,5 +300,13 @@
   "services.reminder.review2.title": "Mira el pueblo",
   "services.reminder.review2.body": "Unas ideas están a punto de olvidarse. Repásalas para que se queden.",
   "services.reminder.review3.title": "Hora de repasar",
-  "services.reminder.review3.body": "Hay tarjetas para hoy. Dos minutos las mantienen afiladas."
+  "services.reminder.review3.body": "Hay tarjetas para hoy. Dos minutos las mantienen afiladas.",
+  "home.alsoToday": "También hoy",
+  "home.legendReads": "Lecturas",
+  "home.legendWrites": "Escrituras",
+  "canvas.buildCanvas.view3d": "3D",
+  "canvas.buildCanvas.underTarget": "Dentro del objetivo",
+  "canvas.buildCanvas.overTarget": "Fuera del objetivo",
+  "canvas.buildCanvas.runToSee": "Ejecuta para ver",
+  "profile.leagues": "Ligas"
 }

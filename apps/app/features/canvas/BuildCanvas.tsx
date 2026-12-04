@@ -1,7 +1,7 @@
 import type { Evaluation, Graph, GraphSpec, SimResult } from '@stackopolis/sim-engine';
 import { useEngine, type Engine } from '../engine/load';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { PipMood } from '../characters/pipFaces';
 import { LazyCityScene as CityScene } from '../city/LazyCityScene';
 import { kindDef } from './kinds';
@@ -16,7 +16,9 @@ import { answerMapBanner, useMapBanner } from '../city/graphics';
 import { isPinchOut, touchDistance } from '../city/pinch';
 import { IDLE_FRAME } from '../city/playback';
 import { usePlayback } from '../city/usePlayback';
-import { Btn, Chip, StarRow, Txt } from '../ui/kit';
+import { Diagram } from '../city/Diagram';
+import { Btn, Stat, StarRow, Txt } from '../ui/kit';
+import { Legend } from '../ui/MiniDiagram';
 import { C } from '../ui/theme';
 import { describeGoal } from '../level/goals';
 import { t } from '../i18n';
@@ -56,7 +58,9 @@ export interface BuildCanvasProps {
 
 const whyOk = (c: CanvasState, a: string, b: string) => connect(c, a, b).ok;
 
-type ViewKind = 'city' | 'map' | 'list';
+/** city: the Studio dot-grid diagram (default). map: the metro map. 3d: the Block Town scene. list: edit as lists. */
+type ViewKind = 'city' | 'map' | '3d' | 'list';
+const VIEWS = ['city', 'map', '3d', 'list'] as const;
 
 export function BuildCanvas({ starter, palette, prompt, hints = [], execute, missing: missingFor, allowHard = true, seed, onResult, renderResultActions }: BuildCanvasProps) {
   const engine = useEngine();
@@ -78,7 +82,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
   const [note, setNote] = useState('');
   const [box, setBox] = useState({ w: 360, h: 300 });
   const pinchStart = useRef<number | null>(null);
-  const showBanner = useMapBanner() && view === 'city';
+  const showBanner = useMapBanner() && view === '3d';
 
   const runRef = useRef<Run | null>(null);
   const onResultRef = useRef(onResult);
@@ -221,21 +225,43 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
 
   const mood: PipMood = phase === 'running' ? 'running' : phase === 'result' && run ? (run.evaluation.passed ? 'pass' : 'fail') : 'idle';
   const f = run ? frame : IDLE_FRAME;
-  const showChips = phase !== 'build' && view !== 'list';
-  const mapBox = mapViewBox(layout);
+    const mapBox = mapViewBox(layout);
   const sceneW = Math.max(200, Math.min(box.w, (box.h - 20) * (100 / mapBox.h)));
   const activeKind = editable ? selected : null;
   const pickedIsMine = pickedNode !== null && isAddedNode(canvas, pickedNode);
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 6, flexShrink: 1 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 6, flexShrink: 0 }}>
         <Txt style={{ fontSize: 15, lineHeight: 21 }} testID="build-prompt">{prompt}</Txt>
         {!hard && hint >= 0 && hints[hint] !== undefined && <Txt style={{ fontSize: 14, color: C.sub }} testID="hint">{t('canvas.buildCanvas.hint', { v1: hints[hint] })}</Txt>}
       </View>
 
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+        <View style={{ flexDirection: 'row', gap: 6, flexShrink: 1 }} accessibilityRole="tablist">
+          {VIEWS.map((v) => (
+            <Btn
+              key={v}
+              testID={`view-${v}`}
+              small
+              style={{ minHeight: 32, paddingVertical: 4, paddingHorizontal: 10 }}
+              label={v === 'city' ? t('canvas.buildCanvas.city') : v === 'map' ? t('canvas.buildCanvas.map') : v === '3d' ? t('canvas.buildCanvas.view3d') : t('canvas.buildCanvas.list')}
+              tone={view === v ? 'primary' : 'secondary'}
+              selected={view === v}
+              onPress={() => setView(v)}
+            />
+          ))}
+        </View>
+        {view !== 'list' && (
+          <View style={{ gap: 3, alignItems: 'flex-end' }}>
+            <Legend color={C.read} label={t('canvas.buildCanvas.readsRed')} />
+            <Legend color={C.write} label={t('canvas.buildCanvas.writesBlue')} />
+          </View>
+        )}
+      </View>
+
       <View
-        style={{ flex: 1, flexShrink: 0, minHeight: minViewH, backgroundColor: view === 'city' ? '#DDEBF2' : C.bg, overflow: 'hidden' }}
+        style={{ flex: 1, flexShrink: 0, minHeight: minViewH, marginHorizontal: view === 'city' || view === 'list' ? 16 : 0, borderRadius: 16, backgroundColor: view === '3d' ? C.card : C.bg, overflow: 'hidden' }}
         onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         onTouchStart={(e) => {
           if (Platform.OS !== 'web') return; // native: CityScene owns the touch camera and the pinch to Map
@@ -243,8 +269,8 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
         }}
         onTouchMove={(e) => {
           if (Platform.OS !== 'web') return;
-          // Web touch: spread fingers on the City to open the Map. OrbitControls handles the camera.
-          if (view === 'city' && isPinchOut(pinchStart.current, touchDistance(e.nativeEvent.touches))) {
+          // Web touch: spread fingers on the 3D view to open the Map. OrbitControls handles the camera.
+          if (view === '3d' && isPinchOut(pinchStart.current, touchDistance(e.nativeEvent.touches))) {
             pinchStart.current = null;
             setView('map');
           }
@@ -254,20 +280,14 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
         }}
       >
         {view === 'city' ? (
+          <Diagram layout={layout} frame={f} activeKind={activeKind} onLot={onLot} onNode={onNode} marks={marks} />
+        ) : view === '3d' ? (
           <CityScene layout={layout} frameRef={frameRef} activeKind={activeKind} onLot={onLot} onNode={onNode} marks={marks} onOpenMap={() => setView('map')} mood={mood} />
         ) : view === 'map' ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <MapView layout={layout} frame={f} activeKind={activeKind} onLot={onLot} onNode={onNode} marks={marks} width={sceneW} />
           </View>
         ) : (
-          <View style={{ flex: 1 }}>
-            <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 4 }}>
-              <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
-                {(['city', 'map', 'list'] as const).map((v) => (
-              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? t('canvas.buildCanvas.city') : v === 'map' ? t('canvas.buildCanvas.map') : t('canvas.buildCanvas.list')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
-            ))}
-              </View>
-            </View>
           <ListBuilder
             nodes={spec.nodes}
             edges={spec.edges}
@@ -280,52 +300,48 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
             onConnect={doConnect}
             onCut={doCut}
           />
-          </View>
-        )}
-
-        {view !== 'list' && (
-          <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }} pointerEvents="box-none">
-          <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4, gap: 4 }} accessibilityRole="tablist">
-            {(['city', 'map', 'list'] as const).map((v) => (
-              <Btn key={v} testID={`view-${v}`} small label={v === 'city' ? t('canvas.buildCanvas.city') : v === 'map' ? t('canvas.buildCanvas.map') : t('canvas.buildCanvas.list')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
-            ))}
-          </View>
-          </View>
         )}
 
         {showBanner && (
-          <View testID="map-banner" style={{ position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: C.card, borderRadius: 14, padding: 10, gap: 8, borderWidth: 1, borderColor: C.line }}>
-            <Txt style={{ fontSize: 14, fontWeight: '700' }}>{t('canvas.buildCanvas.thisPhoneWorksBestIn')}</Txt>
+          <View testID="map-banner" style={{ position: 'absolute', bottom: 10, left: 10, right: 10, backgroundColor: C.card, borderRadius: 14, padding: 10, gap: 8, borderWidth: 1, borderColor: C.border }}>
+            <Txt style={{ fontSize: 14, fontWeight: '600' }}>{t('canvas.buildCanvas.thisPhoneWorksBestIn')}</Txt>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Btn testID="banner-switch" small tone="primary" label={t('canvas.buildCanvas.switch')} onPress={() => { answerMapBanner(); setView('map'); }} />
-              <Btn testID="banner-keep" small tone="sand" label={t('canvas.buildCanvas.keepCity')} onPress={answerMapBanner} />
+              <Btn testID="banner-keep" small tone="secondary" label={t('canvas.buildCanvas.keepCity')} onPress={answerMapBanner} />
             </View>
           </View>
         )}
-
-        <View style={{ position: 'absolute', top: 58, left: 10, gap: 6 }} pointerEvents="none">
-          {showChips && (
-            <>
-              <Chip testID="chip-p99" label={t('canvas.buildCanvas.slowest1In100P99')} value={`${Math.round(f.p99)} ms`} tone={f.p99 > 200 ? 'bad' : undefined} />
-              <Chip testID="chip-errors" label={t('canvas.buildCanvas.failedOrders')} value={`${(f.errorRate * 100).toFixed(1)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
-              <Chip testID="chip-pips" label={t('canvas.buildCanvas.pipsOnTheRoad')} value={String(f.pipCount)} />
-            </>
-          )}
-        </View>
-
-        {view !== 'list' && (
-        <View style={{ position: 'absolute', top: 58, right: 10, gap: 4, alignItems: 'flex-end' }} pointerEvents="none">
-          <Legend color="#E8473B" label={t('canvas.buildCanvas.readsRed')} />
-          <Legend color="#2563EB" label={t('canvas.buildCanvas.writesBlue')} />
-        </View>
-        )}
       </View>
 
+      {view !== 'list' && phase !== 'result' && (
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 10 }}>
+          <Stat
+            testID="chip-p99"
+            label={t('canvas.buildCanvas.slowest1In100P99')}
+            value={phase === 'build' ? '--' : String(Math.round(f.p99))}
+            unit="ms"
+            status={phase === 'build' ? t('canvas.buildCanvas.runToSee') : f.p99 > 200 ? t('canvas.buildCanvas.overTarget') : t('canvas.buildCanvas.underTarget')}
+            good={phase !== 'build' && f.p99 <= 200}
+            bad={phase !== 'build' && f.p99 > 200}
+          />
+          <Stat
+            testID="chip-errors"
+            label={t('canvas.buildCanvas.failedOrders')}
+            value={phase === 'build' ? '--' : (f.errorRate * 100).toFixed(1)}
+            unit="%"
+            status={phase === 'build' ? t('canvas.buildCanvas.runToSee') : f.errorRate > 0.01 ? t('canvas.buildCanvas.overTarget') : t('canvas.buildCanvas.underTarget')}
+            good={phase !== 'build' && f.errorRate <= 0.01}
+            bad={phase !== 'build' && f.errorRate > 0.01}
+          />
+          <Stat testID="chip-pips" label={t('canvas.buildCanvas.pipsOnTheRoad')} value={phase === 'build' ? '--' : String(f.pipCount)} />
+        </View>
+      )}
+
       {phase === 'build' && (
-        <View style={{ padding: 12, gap: compactPalette ? 6 : 8, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>
+        <View style={{ padding: 16, paddingTop: 12, gap: compactPalette ? 8 : 10 }}>
           {view !== 'list' && (
             <>
-              <Txt style={{ fontSize: 12, fontWeight: '700', color: C.sub }}>{t('canvas.buildCanvas.palette')}</Txt>
+              <Txt style={{ fontSize: 12, color: C.muted }}>{t('canvas.buildCanvas.palette')}</Txt>
               <ScrollView
                 horizontal={compactPalette}
                 testID="palette-strip"
@@ -337,21 +353,24 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
                   const d = kindDef(k);
                   const full = spec.nodes.filter((n) => n.kind === k).length >= MAX_PER_KIND;
                   return (
-                    <Btn
+                    <Pressable
                       key={k}
                       testID={`palette-${k}`}
-                      small
-                      tone={selected === k ? 'primary' : 'sand'}
-                      selected={selected === k}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${d.plain} (${d.real.toLowerCase()})`}
+                      accessibilityState={{ selected: selected === k, disabled: full }}
                       disabled={full}
-                      label={`${d.plain} (${d.real.toLowerCase()})`}
+                      style={{ height: 40, paddingHorizontal: 12, borderRadius: 10, borderWidth: selected === k ? 1.5 : 1, borderColor: selected === k ? C.ink : C.borderStrong, backgroundColor: C.raised, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: full ? 0.45 : 1 }}
                       onPress={() => {
                         setSelected((cur) => (cur === k ? null : k));
                         setConnecting(false);
                         setFrom(null);
                         setNote(hard || selected === k ? '' : `${d.plain} picked. Tap its glowing free lot, or press Place.`);
                       }}
-                    />
+                    >
+                      <Txt style={{ fontSize: 13, fontWeight: '500' }}>{d.plain}</Txt>
+                      <Txt style={{ fontSize: 13, color: C.muted }}>{d.real.toLowerCase()}</Txt>
+                    </Pressable>
                   );
                 })}
               </ScrollView>
@@ -389,12 +408,12 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
             </View>
           )}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Btn testID="run" label={t('canvas.buildCanvas.runRushHour')} tone="good" disabled={!engine} onPress={runIt} style={{ flex: 1, minWidth: 160 }} />
+            <Btn testID="run" label={t('canvas.buildCanvas.runRushHour')} tone="primary" disabled={!engine} onPress={runIt} style={{ flex: 1, minWidth: 160, minHeight: 50 }} />
             <Btn testID="undo" small tone="sand" disabled={!canUndo(canvas)} label={t('canvas.buildCanvas.undo')} onPress={doUndo} />
             <Btn testID="redo" small tone="sand" disabled={!canRedo(canvas)} label={t('canvas.buildCanvas.redo')} onPress={doRedo} />
             {!hard && missingFor && <Btn testID="missing-btn" small tone="sand" selected={showMissing} label={showMissing ? t('canvas.buildCanvas.hideWhatIsMissing') : t('canvas.buildCanvas.whatIsMissing')} onPress={() => setShowMissing((v) => !v)} />}
             {!hard && hints.length > 0 && <Btn testID="hint-btn" small tone="sand" label={t('canvas.buildCanvas.hint2')} onPress={() => setHint((h) => (h + 1) % hints.length)} />}
-            {allowHard && <Btn testID="hard-toggle" small tone={hard ? 'dark' : 'sand'} selected={hard} label={hard ? t('canvas.buildCanvas.hardModeOn') : t('canvas.buildCanvas.hardModeOff')} accessibilityHint={t('canvas.buildCanvas.hidesHintsAndTheMissing')} onPress={() => setHard((h) => !h)} />}
+            {allowHard && <Btn testID="hard-toggle" small tone={hard ? 'primary' : 'sand'} selected={hard} label={hard ? t('canvas.buildCanvas.hardModeOn') : t('canvas.buildCanvas.hardModeOff')} accessibilityHint={t('canvas.buildCanvas.hidesHintsAndTheMissing')} onPress={() => setHard((h) => !h)} />}
           </View>
         </View>
       )}
@@ -412,7 +431,7 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
       )}
 
       {phase === 'result' && run && (
-        <View style={{ maxHeight: Platform.OS === 'web' ? 340 : 300, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }} testID="result-panel">
+        <View style={{ flexShrink: 1, maxHeight: Platform.OS === 'web' ? 340 : 300, marginTop: 10, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.border }} testID="result-panel">
           <ScrollView contentContainerStyle={{ padding: 14, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Txt style={{ fontSize: 20, fontWeight: '800', color: run.evaluation.passed ? C.goodDark : C.badDark }} testID="result-title">
@@ -440,15 +459,6 @@ export function BuildCanvas({ starter, palette, prompt, hints = [], execute, mis
           </ScrollView>
         </View>
       )}
-    </View>
-  );
-}
-
-function Legend({ color, label }: { color: string; label: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.88)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
-      <View style={{ width: 16, height: 6, borderRadius: 3, backgroundColor: color }} />
-      <Txt style={{ fontSize: 12 }}>{label}</Txt>
     </View>
   );
 }

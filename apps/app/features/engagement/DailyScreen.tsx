@@ -133,7 +133,7 @@ export function DailyScreen() {
           <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.dailyScreen.everyoneGetsTheSamePuzzle')}</Txt>
         </Card>
         {loaded.notice && (
-          <Card testID="daily-notice" style={{ backgroundColor: '#FFF1C2' }}>
+          <Card testID="daily-notice" style={{ backgroundColor: C.warnBg }}>
             <Txt style={{ fontWeight: '700' }}>{loaded.notice}</Txt>
             {loaded.puzzle.practice && <Btn testID="daily-go-profile" small tone="sand" label={t('community.dailyScreen.goToProfileToSign')} onPress={() => router.push('/profile')} />}
           </Card>
@@ -169,14 +169,14 @@ export function DailyScreen() {
             {outcome.board.myRank !== null && <Txt testID="daily-my-rank" style={{ fontWeight: '700' }}>{t('community.dailyScreen.yourRank', { myRank: outcome.board.myRank })}</Txt>}
             {outcome.board.empty && <Txt style={{ color: C.sub }}>{t('community.dailyScreen.nobodyHasPostedYet')}</Txt>}
             {outcome.board.rows.map((r) => (
-              <View key={r.rank} testID={`board-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: r.isMe ? '#EAF1FF' : 'transparent', borderRadius: 8, padding: 6 }}>
+              <View key={r.rank} testID={`board-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: r.isMe ? C.selBg : 'transparent', borderRadius: 8, padding: 6 }}>
                 <Txt style={{ width: 28, fontWeight: '800' }}>{String(r.rank)}</Txt>
                 <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500' }}>{r.name}</Txt>
                 <Txt style={{ fontSize: 13 }}>{t('community.dailyScreen.of3Stars', { stars: r.stars, cost: r.cost, p99: r.p99 })}</Txt>
               </View>
             ))}
             {outcome.board.me && (
-              <View testID="board-row-me" style={{ flexDirection: 'row', gap: 8, backgroundColor: '#EAF1FF', borderRadius: 8, padding: 6 }}>
+              <View testID="board-row-me" style={{ flexDirection: 'row', gap: 8, backgroundColor: C.selBg, borderRadius: 8, padding: 6 }}>
                 <Txt style={{ width: 28, fontWeight: '800' }}>{String(outcome.board.me.rank)}</Txt>
                 <Txt style={{ flex: 1, fontWeight: '800' }}>{t('community.dailyScreen.you')}</Txt>
                 <Txt style={{ fontSize: 13 }}>{t('community.dailyScreen.of3Stars', { stars: outcome.board.me.stars, cost: outcome.board.me.cost, p99: outcome.board.me.p99 })}</Txt>

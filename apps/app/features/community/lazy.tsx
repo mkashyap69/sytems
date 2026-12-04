@@ -3,6 +3,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Text, View } from 'react-native';
 import { t } from '../i18n';
+import { C } from '../ui/theme';
 
 type Chunk = typeof import('./index');
 
@@ -11,8 +12,8 @@ const load = (): Promise<Chunk> => (pending ??= import('./index'));
 
 function Loading() {
   return (
-    <View testID="community-loading" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4EFE6' }}>
-      <Text style={{ color: '#5B5963', fontSize: 14 }}>{t('community.lazy.loading')}</Text>
+    <View testID="community-loading" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
+      <Text style={{ color: C.sub, fontSize: 14 }}>{t('community.lazy.loading')}</Text>
     </View>
   );
 }

@@ -18,7 +18,7 @@ export interface TownContentsProps {
 }
 
 const BODY = 2.2;
-const WORLD_HUES = ['#9DB8F2', '#8FD3C4', '#F2B48F', '#C9A8E8'];
+const WORLD_HUES = ['#4B5B86', '#3F6B63', '#7A5A44', '#5E4B7E'];
 
 function useBlock(w: number, h: number, d: number, radius = 0.12) {
   const geo = useMemo(() => new RoundedBoxGeometry(w, h, d, 3, Math.min(radius, w / 2, h / 2, d / 2)), [w, h, d, radius]);
@@ -37,12 +37,12 @@ function Block({ size, position, color, radius, emissive, opacity }: { size: [nu
 
 function District({ d }: { d: TownDistrict }) {
   // Unlit districts are pale; the more of it is learned, the warmer the ground.
-  const color = useMemo(() => new THREE.Color('#EEF1E8').lerp(new THREE.Color('#FFE3A3'), d.glow).getStyle(), [d.glow]);
+  const color = useMemo(() => new THREE.Color('#14161B').lerp(new THREE.Color('#3A3322'), d.glow).getStyle(), [d.glow]);
   return (
     <group>
       <Block size={[d.width, 0.4, d.depth]} position={[d.x, -0.2, d.z]} color={color} radius={0.15} opacity={d.open ? undefined : 0.7} />
       {d.chapters.map((c) => (
-        <Block key={c.id} size={[c.width - 0.2, 0.06, c.depth - 0.2]} position={[c.x, 0.03, c.z]} color="#FFFFFF" radius={0.03} opacity={0.55} />
+        <Block key={c.id} size={[c.width - 0.2, 0.06, c.depth - 0.2]} position={[c.x, 0.03, c.z]} color="#23262E" radius={0.03} opacity={0.8} />
       ))}
     </group>
   );
@@ -51,7 +51,7 @@ function District({ d }: { d: TownDistrict }) {
 function Outline({ w, h, d, y }: { w: number; h: number; d: number; y: number }) {
   const edges = useMemo(() => {
     const e = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
-    return new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: '#8A93A6', transparent: true, opacity: 0.55 }));
+    return new THREE.LineSegments(e, new THREE.LineBasicMaterial({ color: '#8A8F9C', transparent: true, opacity: 0.6 }));
   }, [w, h, d]);
   useEffect(() => () => edges.geometry.dispose(), [edges]);
   return <primitive object={edges} position={[0, y, 0]} />;
@@ -66,7 +66,7 @@ function Building({ b, hue, onSelect, reducedMotion }: { b: TownBuilding; hue: s
     ring.current.scale.set(k, 1, k);
     (ring.current.material as THREE.MeshStandardMaterial).emissiveIntensity = reducedMotion ? 1 : 0.6 + 0.6 * k;
   });
-  const wall = b.lit ? hue : b.current ? '#FFE2A0' : '#E6E2D6';
+  const wall = b.lit ? hue : b.current ? '#5A4B2A' : '#23262E';
   return (
     <group position={[b.x, 0, b.z]} onClick={onSelect ? (e) => { e.stopPropagation(); onSelect(b.levelId); } : undefined}>
       {b.open ? (
@@ -75,15 +75,15 @@ function Building({ b, hue, onSelect, reducedMotion }: { b: TownBuilding; hue: s
             <group key={i}>
               <Block size={[BODY, FLOOR_HEIGHT - 0.06, BODY]} position={[0, i * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, 0]} color={wall} emissive={b.current ? '#FFC24D' : undefined} />
               {(b.lit || b.current) && [-0.55, 0.55].map((wx) => (
-                <Block key={wx} size={[0.5, 0.5, 0.08]} position={[wx, i * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, BODY / 2 + 0.02]} color={b.lit ? '#FFD166' : '#FFF3C4'} emissive="#FFB703" radius={0.04} />
+                <Block key={wx} size={[0.5, 0.5, 0.08]} position={[wx, i * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, BODY / 2 + 0.02]} color="#FFD166" emissive="#FFB703" radius={0.04} />
               ))}
             </group>
           ))}
-          <Block size={[BODY + 0.3, 0.25, BODY + 0.3]} position={[0, topY + 0.1, 0]} color={b.lit ? '#6D7A99' : '#B9B4A6'} radius={0.06} />
+          <Block size={[BODY + 0.3, 0.25, BODY + 0.3]} position={[0, topY + 0.1, 0]} color={b.lit ? '#3A4057' : '#1C1F26'} radius={0.06} />
         </>
       ) : (
         <>
-          <Block size={[BODY, FLOOR_HEIGHT, BODY]} position={[0, FLOOR_HEIGHT / 2, 0]} color="#CBD2DE" opacity={0.18} />
+          <Block size={[BODY, FLOOR_HEIGHT, BODY]} position={[0, FLOOR_HEIGHT / 2, 0]} color="#3A3E48" opacity={0.3} />
           <Outline w={BODY} h={FLOOR_HEIGHT} d={BODY} y={FLOOR_HEIGHT / 2} />
         </>
       )}
@@ -138,9 +138,9 @@ export function TownContents({ town, onSelect, reducedMotion = false }: TownCont
   const hueOf = (worldId: string) => WORLD_HUES[Math.max(0, town.districts.findIndex((d) => d.id === worldId)) % WORLD_HUES.length]!;
   return (
     <>
-      <color attach="background" args={['#DDEBF2']} />
-      <hemisphereLight args={['#FFFFFF', '#B8C4A8', 1.0]} />
-      <directionalLight position={[-12, 22, 14]} intensity={1.4} />
+      <color attach="background" args={['#0B0C0F']} />
+      <hemisphereLight args={['#9DB0D8', '#14161B', 0.9]} />
+      <directionalLight position={[-12, 22, 14]} intensity={0.9} />
       {town.districts.map((d) => (
         <District key={d.id} d={d} />
       ))}

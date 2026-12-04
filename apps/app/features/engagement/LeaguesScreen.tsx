@@ -64,7 +64,7 @@ export function LeaguesScreen() {
                 testID={`league-row-${r.rank}`}
                 accessible
                 accessibilityLabel={t('community.leaguesScreen.rankXp', { rank: r.rank, name: r.name, weeklyXp: r.weeklyXp, zoneLabel: r.zoneLabel })}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: r.isMe ? '#EAF1FF' : C.card, borderRadius: 12, padding: 10, borderLeftWidth: 6, borderLeftColor: ZONE_COLOR[r.zone], borderWidth: r.isMe ? 2 : 0, borderColor: C.primary }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: r.isMe ? C.selBg : C.card, borderRadius: 12, padding: 10, borderLeftWidth: 6, borderLeftColor: ZONE_COLOR[r.zone], borderWidth: r.isMe ? 2 : 0, borderColor: C.primary }}
               >
                 <Txt style={{ width: 30, fontWeight: '800' }}>{String(r.rank)}</Txt>
                 <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500' }}>{r.name}</Txt>

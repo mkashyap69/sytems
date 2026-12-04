@@ -92,8 +92,8 @@ export default function Town() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontSize: 30, fontWeight: '800' },
+  h1: { fontSize: 28, fontWeight: '600', letterSpacing: -0.5 },
   sub: { fontSize: 14, color: C.sub },
-  canvas: { height: 380, borderRadius: 16, overflow: 'hidden', backgroundColor: '#DDEBF2' },
-  note: { fontSize: 14, fontWeight: '700', color: C.amberInk, backgroundColor: '#FFF1C2', padding: 8, borderRadius: 8 },
+  canvas: { height: 380, borderRadius: 16, overflow: 'hidden', backgroundColor: C.card },
+  note: { fontSize: 14, fontWeight: '700', color: C.amberInk, backgroundColor: C.warnBg, padding: 8, borderRadius: 8 },
 });

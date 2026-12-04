@@ -11,7 +11,7 @@ export function LazyTownScene(props: TownSceneProps) {
   return (
     <Suspense
       fallback={
-        <View testID="town-loading" style={{ flex: 1, backgroundColor: '#DDEBF2', alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('common.lazyTownScene.loadingTheTown')}>
+        <View testID="town-loading" style={{ flex: 1, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('common.lazyTownScene.loadingTheTown')}>
           <Text style={{ color: C.sub, fontFamily: FONT, fontSize: 14 }}>{t('common.lazyTownScene.loadingTheTown2')}</Text>
         </View>
       }

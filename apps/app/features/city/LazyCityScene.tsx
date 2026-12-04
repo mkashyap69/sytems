@@ -11,7 +11,7 @@ const CityScene = lazy(() => import('./scene3d').then((m) => ({ default: m.CityS
 /** Shown while the 3D chunk loads: a quiet sky-coloured block with a label. The Map toggle stays usable. */
 export function CityPlaceholder() {
   return (
-    <View testID="city-loading" style={{ flex: 1, backgroundColor: '#DDEBF2', alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('common.lazyCityScene.loadingTheCity')}>
+    <View testID="city-loading" style={{ flex: 1, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={t('common.lazyCityScene.loadingTheCity')}>
       <Text style={{ color: C.sub, fontFamily: FONT, fontSize: 14 }}>{t('common.lazyCityScene.loadingTheCity2')}</Text>
     </View>
   );

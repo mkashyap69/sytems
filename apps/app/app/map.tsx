@@ -8,7 +8,7 @@ import { Txt } from '../features/ui/kit';
 import { C } from '../features/ui/theme';
 import { t } from '../features/i18n';
 
-const COLORS = { read: '#E8473B', write: '#2563EB' };
+const COLORS = { read: C.read, write: C.write };
 
 /** The town as a metro map: the first level's starter plus its reference solution. */
 export default function MapScreen() {
@@ -38,7 +38,7 @@ function Row({ color, label }: { color: string; label: string }) {
   return (
     <View style={styles.row}>
       <View style={[styles.swatch, { backgroundColor: color }]} />
-      <Txt style={{ fontSize: 14 }}>{label}</Txt>
+      <Txt style={{ fontSize: 13, color: C.sub }}>{label}</Txt>
     </View>
   );
 }
@@ -47,5 +47,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, alignItems: 'center', backgroundColor: C.bg, paddingTop: 12 },
   legend: { gap: 6, padding: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  swatch: { width: 22, height: 8, borderRadius: 4 },
+  swatch: { width: 22, height: 2 },
 });

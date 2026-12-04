@@ -137,5 +137,5 @@ export function AccountSection() {
 const styles = StyleSheet.create({
   sub: { fontSize: 14, color: C.sub },
   err: { fontSize: 14, fontWeight: '700', color: C.badDark },
-  input: { borderWidth: 2, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: '#fff' },
+  input: { borderWidth: 2, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: C.raised },
 });

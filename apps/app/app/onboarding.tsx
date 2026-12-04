@@ -138,7 +138,7 @@ function HookStep({ onNext }: { onNext: () => void }) {
           ? t('onboarding.twoKitchensOneHostGate')
           : t('onboarding.threeBigOrdersJustLanded')}
       </Txt>
-      <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: view === 'city' ? '#DDEBF2' : C.bg }} testID="hook-scene">
+      <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: view === 'city' ? C.card : C.bg }} testID="hook-scene">
         {view === 'city' ? (
           <CityScene layout={layout} frameRef={frameRef} mood={mood} />
         ) : (
@@ -150,7 +150,7 @@ function HookStep({ onNext }: { onNext: () => void }) {
           <Chip testID="hook-chip-errors" label={t('onboarding.failedOrders')} value={`${(f.errorRate * 100).toFixed(0)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
           <Chip testID="hook-chip-kitchens" label={t('onboarding.kitchens')} value={second ? '2' : '1'} />
         </View>
-        <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row', gap: 4, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, padding: 4 }}>
+        <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row', gap: 4, backgroundColor: C.raised, borderRadius: 14, padding: 4 }}>
           {(['city', 'map'] as const).map((v) => (
             <Btn key={v} small testID={`hook-view-${v}`} label={v === 'city' ? t('onboarding.city') : t('onboarding.map')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
           ))}
@@ -188,7 +188,7 @@ function WhyStep({ value, onPick, onNext }: { value: Why | null; onPick: (w: Why
           accessibilityState={{ selected: value === w.id }}
           onPress={() => onPick(w.id)}
         >
-          <Card style={value === w.id ? { borderColor: C.primary, borderWidth: 2, borderBottomColor: C.primaryDark } : undefined}>
+          <Card style={value === w.id ? { borderColor: C.ink, borderWidth: 1.5 } : undefined}>
             <Txt style={{ fontSize: 18, fontWeight: '800' }}>{w.label}</Txt>
             <Txt style={{ color: C.sub }}>{w.detail}</Txt>
           </Card>

@@ -15,6 +15,7 @@ import {
   type Interview, type Problem,
 } from './interviewFlow';
 import { pct } from './readiness';
+import { C } from '../ui/theme';
 import { t } from '../i18n';
 
 const okData = <T extends object>(res: CallResult<AiResponse<T>>): T | null => (res.ok && res.data.status === 'ok' ? (res.data as unknown as T) : null);
@@ -205,7 +206,7 @@ export function InterviewScreen({ capstone }: { capstone: string }) {
               onChangeText={setDraft}
               editable={!busy}
               placeholder={t('practice.interviewScreen.answerWrenInYourOwn')}
-              placeholderTextColor="#9AA0AD"
+              placeholderTextColor={C.muted}
               style={{ minHeight: 110, borderWidth: 2.5, borderColor: PEN.ink, borderRadius: 12, padding: 12, fontSize: 18, lineHeight: 26, fontFamily: MARKER_FONT, color: PEN.write, backgroundColor: BOARD.paper, textAlignVertical: 'top' }}
             />
             <BoardBtn testID="ai-send" pen="write" filled disabled={busy || draft.trim() === ''} label={busy ? t('practice.interviewScreen.wrenIsThinking') : t('practice.interviewScreen.sendToWren')} onPress={() => void send()} />

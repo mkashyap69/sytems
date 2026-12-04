@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { BAND_LABELS } from '@stackopolis/dojo/sevenDoors';
 import { contentIndex } from '../level/content';
 import { usePlayer } from '../progress';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, Mono, Txt } from '../ui/kit';
 import { ProgressBar } from '../ui/ProgressBar';
 import { C } from '../ui/theme';
 import { pct, readinessView } from './readiness';
@@ -19,19 +19,26 @@ export function ReadinessCard() {
   const { state, events } = usePlayer();
   const ready = readinessView(state, events, CONCEPT_IDS, DRILLS);
   return (
-    <Card testID="profile-readiness">
-      <Txt style={{ fontWeight: '800' }}>{t('practice.readinessCard.interviewReadiness')}</Txt>
-      <Txt testID="readiness-overall" style={{ fontSize: 26, fontWeight: '800' }}>{`${pct(ready.overall.readiness)}: ${BAND_LABELS[ready.overall.band]}`}</Txt>
-      <ProgressBar fraction={ready.overall.readiness} color={C.primary} label={t('practice.readinessCard.overallInterviewReadiness')} />
-      <Txt style={{ fontSize: 14, color: C.sub }}>{t('practice.readinessCard.whatYouKnowHowYour')}</Txt>
-      {ready.systems.map((r) => (
-        <View key={r.id} testID={`readiness-${r.id}`} style={{ gap: 4 }}>
-          <Txt style={{ fontWeight: '700' }}>{t('practice.readinessCard.ready', { name: r.name, v2: pct(r.readiness.readiness) })}</Txt>
-          <ProgressBar fraction={r.readiness.readiness} color={C.teal} label={t('practice.readinessCard.readiness', { name: r.name })} />
-        </View>
-      ))}
-      <Btn testID="open-sprint-profile" small tone="sand" label={t('practice.readinessCard.sprint')} onPress={() => router.push('/sprint')} />
-      <Btn testID="open-dojo-profile" small tone="sand" label={t('practice.readinessCard.practiceInTheInterviewDojo')} onPress={() => router.push('/dojo')} />
+    <Card testID="profile-readiness" style={{ gap: 12, padding: 16, borderRadius: 16 }}>
+      <Txt style={{ fontSize: 13, color: C.muted }}>{t('practice.readinessCard.interviewReadiness')}</Txt>
+      <Mono testID="readiness-overall" style={{ fontSize: 44, letterSpacing: -1.3, lineHeight: 48 }}>
+        {pct(ready.overall.readiness)}
+        <Txt style={{ fontSize: 16, color: C.sub }}>{`: ${BAND_LABELS[ready.overall.band]}`}</Txt>
+      </Mono>
+      <ProgressBar fraction={ready.overall.readiness} color={C.ink} label={t('practice.readinessCard.overallInterviewReadiness')} />
+      <Txt style={{ fontSize: 13, color: C.muted }}>{t('practice.readinessCard.whatYouKnowHowYour')}</Txt>
+      <View style={{ gap: 10 }}>
+        {ready.systems.map((r) => (
+          <View key={r.id} testID={`readiness-${r.id}`} style={{ gap: 5 }}>
+            <Txt style={{ fontSize: 13 }}>{t('practice.readinessCard.ready', { name: r.name, v2: pct(r.readiness.readiness) })}</Txt>
+            <ProgressBar fraction={r.readiness.readiness} color={r.readiness.readiness >= 0.6 ? C.ink : C.muted} label={t('practice.readinessCard.readiness', { name: r.name })} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <Btn testID="open-sprint-profile" small tone="sand" label={t('practice.readinessCard.sprint')} onPress={() => router.push('/sprint')} />
+        <Btn testID="open-dojo-profile" small tone="sand" label={t('practice.readinessCard.practiceInTheInterviewDojo')} onPress={() => router.push('/dojo')} />
+      </View>
     </Card>
   );
 }

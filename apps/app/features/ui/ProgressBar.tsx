@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 import { C } from './theme';
 
-export function ProgressBar({ fraction, color = C.good, testID, label }: { fraction: number; color?: string; testID?: string; label: string }) {
+/** A 4px hairline track with a light fill (A-Home). */
+export function ProgressBar({ fraction, color = C.ink, testID, label }: { fraction: number; color?: string; testID?: string; label: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
   return (
     <View
@@ -9,9 +10,9 @@ export function ProgressBar({ fraction, color = C.good, testID, label }: { fract
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: pct }}
-      style={{ height: 14, borderRadius: 7, backgroundColor: C.sand, overflow: 'hidden' }}
+      style={{ height: 4, borderRadius: 2, backgroundColor: C.line, overflow: 'hidden' }}
     >
-      <View style={{ width: `${pct}%`, height: 14, backgroundColor: color, borderRadius: 7 }} />
+      <View style={{ width: `${pct}%`, height: 4, backgroundColor: color, borderRadius: 2 }} />
     </View>
   );
 }

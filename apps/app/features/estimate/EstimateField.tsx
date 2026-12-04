@@ -54,7 +54,7 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
         {value !== null && (
           <View
             pointerEvents="none"
-            style={{ position: 'absolute', left: Math.max(0, f * width - 11), width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', borderWidth: 3, borderColor: accent }}
+            style={{ position: 'absolute', left: Math.max(0, f * width - 11), width: 22, height: 22, borderRadius: 11, backgroundColor: C.raised, borderWidth: 3, borderColor: accent }}
           />
         )}
       </View>
@@ -79,7 +79,7 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
             if (v !== null) onChange(v);
           }}
           onBlur={() => setText(null)}
-          style={{ flex: 1, minWidth: 120, borderWidth: 2, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 18, fontFamily: fontFamily ?? FONT, color: C.ink, backgroundColor: '#fff' }}
+          style={{ flex: 1, minWidth: 120, borderWidth: 2, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 18, fontFamily: fontFamily ?? FONT, color: C.ink, backgroundColor: C.raised }}
         />
         <Btn testID={`est-${id}-up`} small tone="sand" label={t('practice.estimateField.higher')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, 1))} />
       </View>
