@@ -1,0 +1,122 @@
+kind: dojoDrill
+id: dojo.top-k-trending
+system: "Top-k and trending topics"
+plainSystem: "A board that shows what the whole town is talking about right now, and what is rising fastest"
+concepts: [top-k-trending-design, count-min-sketch, hot-partitions, real-time-analytics]
+level: w11.capstone-top-k-trending
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a top-k trending system?"
+    plainPrompt: "Ask the Mayor what 'top' and 'trending' mean, over how long, and for whom."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Top-k by raw count, or trending by growth against a baseline? Likely both, as separate lists."
+      - "Windows: last hour and last 24 hours; scope: global and per region; k of 10 to 50."
+      - "Freshness: the board updates within seconds to a minute. Exact or approximate? Approximate is fine for display."
+      - "Scale: 1 billion mentions a day, tens of millions of distinct topics, about 100,000 readers a second at peak."
+      - "Non-functional: highly available reads under 50 ms. Out of scope: topic extraction from text, personalization and spam detection internals."
+    checklist:
+      - { id: definition, text: "Separates top by count from trending by growth", weight: 3, mustHave: true }
+      - { id: windows, text: "Asks about window length and regional scope", weight: 2 }
+      - { id: accuracy, text: "Asks whether approximate counts are acceptable", weight: 2 }
+      - { id: scale, text: "Asks for or assumes scale in numbers", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate event rate, counter memory and read traffic."
+    plainPrompt: "How many mentions a second, how much must the counters remember, and how many readers?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "1 billion mentions a day is about 12,000 a second on average and 60,000 at a 5 times peak."
+      - "Exact counts: 100 million distinct topics a day at about 50 bytes is about 5 GB per day-window; an hour of 60 minute buckets multiplies state by the number of active topics per minute, so a sketch is attractive."
+      - "A count-min sketch at 0.1 percent error and 1 percent failure is about 14,000 counters, around 54 KB, so 60 minute buckets per partition is only about 3 MB."
+      - "Reads: 100,000 readers a second, but every reader wants the same list, so a few cached keys per region and window serve everyone."
+      - "Stream: 60,000 events a second at 100 bytes is 6 MB a second, a small cluster with 32 partitions."
+    checklist:
+      - { id: qps, text: "Computes average and peak mentions per second", weight: 2, mustHave: true }
+      - { id: memory, text: "Estimates counter memory exactly and with a sketch", weight: 2 }
+      - { id: reads, text: "Notes that reads are few distinct keys, so cacheable", weight: 2 }
+      - { id: stream, text: "Sizes the stream throughput and partitions", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for reading boards and the event shape."
+    plainPrompt: "What does a reader ask for, and what does a mention look like?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Read: GET /trending?region=us&window=1h&type=rising|top&limit=10 returns a ranked list of topic, count, growth ratio, and an as_of timestamp."
+      - "Mentions arrive as events: topic id, timestamp (event time), region and a source id for dedup."
+      - "Cache-Control of about 10 seconds so a CDN serves the board to readers."
+      - "Rate limit per client, with 429 and Retry-After, and version the response."
+      - "Unknown windows or regions return a clear 400, and an empty list is a valid answer."
+    checklist:
+      - { id: read-api, text: "Defines the read endpoint with window, region and type", weight: 2, mustHave: true }
+      - { id: event, text: "Defines the mention event with event time", weight: 2 }
+      - { id: cache-header, text: "Sets a short cache lifetime on the board", weight: 2 }
+      - { id: as-of, text: "Returns an as-of time", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose partitioning, counter state and the result store."
+    plainPrompt: "How do topics map to counters, what do the counters hold, and where is the board posted?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Stream partitioned by hash of topic id, so each topic is counted by exactly one worker."
+      - "Worker state: per-minute counts per topic (hash map or count-min sketch), a rolling window of 60 buckets for the hour, and a local min-heap of the top k."
+      - "Baseline for trending: a rolling average per topic for the same hour of previous days, kept as a small table or a decayed counter."
+      - "Result store: Redis keyed by (region, window, type) holding the top-k list and an as_of time, overwritten every few seconds."
+      - "Raw mentions go to object storage for exact nightly recounts and analytics."
+    checklist:
+      - { id: partition, text: "Partitions by topic so each topic has one owner", weight: 3, mustHave: true }
+      - { id: buckets, text: "Uses minute buckets and a local heap", weight: 2 }
+      - { id: baseline, text: "Keeps a baseline for growth ranking", weight: 2 }
+      - { id: result-store, text: "Posts results to a key-value store", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture from mention to board."
+    plainPrompt: "Draw the river, the counters, the merger, the posted board and the readers."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Producers publish mentions to a partitioned stream keyed by topic (Kafka)."
+      - "A stream processor (Flink) with one operator per partition keeps minute buckets and a local top-k heap, and emits its local top-k every few seconds."
+      - "A merge step combines the local top-k lists into the global top-k per region and window, and also computes the growth score against baselines."
+      - "The merger writes the board to Redis; the trending API behind a CDN reads Redis with a 10-second cache."
+      - "Raw mentions also land in object storage, and a nightly batch recount feeds analytics."
+    checklist:
+      - { id: ingest, text: "Shows a stream keyed by topic", weight: 2, mustHave: true }
+      - { id: local-merge, text: "Shows local top-k heaps merged into a global top-k", weight: 3 }
+      - { id: serve, text: "Shows the result store and cached read API", weight: 2 }
+      - { id: batch, text: "Includes raw storage and a batch recount", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on the exact merge, sliding windows and hot topics."
+    plainPrompt: "Why is the merged top ten right, how does the hour slide, and what if one topic swamps a counter?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Partitions are disjoint by topic, so every topic's full count is on one worker; the global top-k is the best k of the union of local top-ks, which is exact."
+      - "Sliding hour: keep 60 minute buckets; each minute add the new bucket and subtract the expired one from running totals, so cost per update is constant and memory depends on buckets, not events."
+      - "Approximation: count-min sketch with a heap of candidates (or Space-Saving) when topics are too many; error is at most epsilon times the total events, fine for heavy hitters."
+      - "Hot topic: a topic with 30 percent of 60,000 events per second is 18,000 a second on one partition; pre-aggregate in the ingestion tier for one second, or salt the key into N sub-keys and add the partial counts at merge."
+      - "Trending: score as current count over baseline with smoothing and a minimum volume, so tiny topics with a sudden jump do not top the list, and filter spam and bot bursts."
+    checklist:
+      - { id: exact-merge, text: "Explains why merging local top-k lists is exact", weight: 3, mustHave: true }
+      - { id: sliding, text: "Explains the sliding window with buckets", weight: 2 }
+      - { id: sketch, text: "Offers a count-min sketch or Space-Saving with a bound on the error", weight: 2 }
+      - { id: hot-topic, text: "Handles a hot topic with pre-aggregation or salting", weight: 3 }
+      - { id: growth, text: "Ranks trending by growth with a volume floor", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks with a viral topic, worker failure, late data, or 10 times the traffic?"
+    plainPrompt: "What if one topic explodes, a counter crashes, letters arrive late, or ten times the mentions come?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Viral topic: salt or pre-aggregate as described, and alert on partition skew with per-partition lag."
+      - "Worker failure: checkpoints store state with offsets, and a standby takes over within seconds; the board shows the last good list with an as_of time while recovering."
+      - "Late data: a minute or two of lateness is tolerated for trends; later events are dropped from the board and included in the nightly exact recount."
+      - "10 times the traffic is 600,000 mentions a second: increase partitions to about 256, add local combiners so fewer events cross the network, and lower sketch precision if needed."
+      - "Monitoring: consumer lag, partition skew, board age and the difference between stream and batch counts. Revisit: per-user dedup so one bot cannot trend a topic, and personalization."
+    checklist:
+      - { id: viral, text: "Handles a viral topic and monitors skew", weight: 2 }
+      - { id: failure, text: "Explains recovery from a failed worker", weight: 3, mustHave: true }
+      - { id: scale, text: "Scales for 10 times the load, with combiners", weight: 2 }
+      - { id: late, text: "Handles late events", weight: 1 }
+      - { id: honest, text: "Says what would be revisited", weight: 1 }

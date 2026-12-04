@@ -1,0 +1,154 @@
+kind: level
+id: w11.capstone-top-k-trending
+order: 1
+world: w11
+chapter: capstone-top-k-trending
+title: "Capstone: top-k and trending"
+plainTitle: "Design the board of what the whole town is talking about right now"
+concepts: [top-k-trending-design, count-min-sketch, hot-partitions, real-time-analytics]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "I want a board in the square: the ten topics the town is talking about this hour, and the ten that are rising fastest. A billion mentions a day, and it must never lag."
+      - speaker: Wren
+        text: "This is the last exam of World 11. Counting at speed, keeping only the biggest, spreading a celebrity topic, and telling 'big' from 'rising'."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every mention goes on the river, in lanes chosen by the topic's name. One topic always goes to one counter."
+      - plain: "Each counter keeps tallies for each minute, and a short list of its own biggest topics."
+      - plain: "Because every topic lives with exactly one counter, the town's top ten is just the best of all the short lists. A merger does that every few seconds."
+      - plain: "'The last hour' is the sum of the last sixty minute-tallies. When a minute falls out, subtract it."
+      - plain: "If there are too many topics to count each one, use the smallest-of-five boards and a short list of candidates. Close enough for a board."
+      - plain: "Biggest is not the same as rising. 'Lemonade' is always big. Trending means more than usual: this hour compared with its normal level."
+      - plain: "The merger posts the finished board to a shelf. Millions of readers just read the shelf, and the shelf is refreshed every few seconds."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Sending every mention of a topic to the same counter is topic lanes."
+        reveal:
+          term: topic-lanes
+          definition: "Partitioning the stream by hash of the topic, so each topic is counted on exactly one worker. Local top-k lists then merge into the exact global top-k."
+      - plain: "Each counter's short list of its biggest topics is the small leaderboard."
+        reveal:
+          term: small-leaderboard
+          definition: "A local min-heap of size k per worker, updated as counts change. The merger combines the local heaps every few seconds."
+      - plain: "The tally for the last hour made from sixty minute-tallies is the rolling hour."
+        reveal:
+          term: minute-bucket-hour
+          definition: "A sliding window built from per-minute buckets: add the newest bucket, subtract the expired one. Memory is proportional to the number of buckets, not events."
+      - plain: "Rising compared with the usual level is the rising score."
+        reveal:
+          term: rising-score
+          definition: "Trending by growth: current count against a baseline such as the rolling average for the same time, with a minimum volume so tiny topics do not dominate."
+      - plain: "The shelf where the finished board is posted for readers is the posted board."
+        reveal:
+          term: posted-board
+          definition: "The result is written to a key-value store such as Redis for each region and window every few seconds. Reads are cacheable for about 10 seconds."
+  - beat: play
+    type: build
+    title: "Take the load off the counters"
+    prompt: "Readers ask for the board 1,500 times a second, and counts arrive at 100 a second, tripling during a big event. The Counts Store takes only about 600 requests a second altogether. Put a Posted-board Shelf in front for readers, and a River with Counters in front for the mentions."
+    starter:
+      nodes:
+        - { id: town, kind: client, plainName: "Readers and mentions", realName: "Clients and producers" }
+        - { id: board-desk, kind: server, plainName: "Board desk", realName: "Trending API", capacityRps: 6000 }
+        - { id: counts-store, kind: database, plainName: "Counts Store", realName: "Counter store", capacityRps: 600 }
+      edges:
+        - { from: town, to: board-desk }
+        - { from: board-desk, to: counts-store }
+    palette: [cache, queue, worker]
+    goals:
+      - errorRate: { max: 0.05 }
+      - queueLagSec: { max: 5 }
+      - readPathIncludes: { kind: cache }
+    scenario:
+      readRps: 1500
+      writeRps: 100
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 8, multiplier: 3 }
+    solution:
+      nodes:
+        - { id: posted-board, kind: cache, plainName: "Posted-board Shelf", realName: "Top-k cache", config: { hitRatioTarget: 0.97, warmupTauSec: 0.5 } }
+        - { id: mention-river, kind: queue, plainName: "Mention River", realName: "Partitioned stream" }
+        - { id: counters, kind: worker, plainName: "Counters", realName: "Stream aggregators", capacityRps: 800 }
+      edges:
+        - { from: board-desk, to: posted-board }
+        - { from: posted-board, to: counts-store }
+        - { from: board-desk, to: mention-river }
+        - { from: mention-river, to: counters }
+        - { from: counters, to: counts-store }
+    hints:
+      - "Reads go to the shelf first. Mentions go to the river, and the counters write to the Counts Store at their own pace."
+      - "The Counts Store then only sees the leftovers from the shelf, plus what the counters write."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's trending board"
+    prompt: "Vex says: 'Exact, simple and always right.' Tap what is wrong."
+    vexSays: "One counter per topic in one big table, one giant list, and every reader asks the table directly."
+    settings:
+      - { id: partitioning, label: "How mentions are spread over counters", value: "Randomly, so any counter may see any topic" }
+      - { id: hot-topic, label: "When one topic gets 30 percent of all mentions", value: "It stays on its single counter, which falls behind" }
+      - { id: ranking, label: "What 'trending' means", value: "The ten topics with the most mentions this hour" }
+      - { id: reads, label: "How readers get the board", value: "Each reader's request runs the top-ten query on the counts table" }
+      - { id: window, label: "The last hour", value: "Sixty one-minute buckets, newest added and oldest subtracted" }
+    flaws:
+      - id: random-lanes
+        kind: other
+        target: { setting: partitioning }
+        plain: "Every counter holds a piece of every topic, so no counter can say what a topic's total is."
+        real: "Partitioning by anything other than the topic key"
+        explanation: "Without a key partition, local top-k lists cannot be merged into the exact global top-k, and every counter needs every topic's state."
+        fix: "Partition the stream by hash of the topic, so each topic is owned by one counter."
+      - id: hot-topic-stall
+        kind: other
+        target: { setting: hot-topic }
+        plain: "The celebrity topic swamps one counter while the others idle, and the board freezes."
+        real: "Hot key on a single partition"
+        explanation: "Hashing balances topics, not traffic per topic. One topic with 30 percent of the load overloads its partition."
+        fix: "Pre-aggregate in a short local window before sending, or salt the key across several counters and add the partial counts."
+      - id: raw-biggest
+        kind: other
+        target: { setting: ranking }
+        plain: "The board shows the same big topics every hour, and a sudden event is invisible."
+        real: "Ranking by raw count instead of growth against a baseline"
+        explanation: "Always-popular topics dominate raw counts, so real trends hide beneath them."
+        fix: "Rank trending by the ratio or difference to a baseline, with a minimum volume, and show raw top-k separately."
+      - id: reader-query
+        kind: other
+        target: { setting: reads }
+        plain: "A hundred thousand readers each make the table recount its biggest topics."
+        real: "No precomputed, cached result for reads"
+        explanation: "Read traffic is far larger than update traffic and every reader wants the same answer."
+        fix: "Compute the board every few seconds, post it to a key-value store, and cache it for about 10 seconds."
+    decoys:
+      - target: { setting: window }
+        explanation: "Fine. Minute buckets with add-new and subtract-old give an exact sliding hour with small memory."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "There are 100 million distinct topics a day. Count each exactly in memory, or use a count-min sketch plus a short heap per counter?"
+    options:
+      - label: "Exact counts for every topic"
+        pros: ["Exact numbers, easy to explain", "No sketch error to reason about"]
+        cons: ["Around 5 GB per window at about 50 bytes per topic, times many window buckets", "Memory grows with every new topic, mostly rare ones"]
+      - label: "A count-min sketch plus a heap of candidates"
+        pros: ["Memory is fixed, about 54 KB per sketch", "Accurate for the heavy hitters that the board needs"]
+        cons: ["Always overcounts a little, so ranks near the cut-off can swap", "Rare topics are unreliable"]
+    bestOption: 1
+    explanation: "A top-k board only needs the heavy hitters, where sketch error is small compared with the counts. Keep exact counts for what money or compliance depends on, from the nightly batch recount of raw mentions."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Send each topic to one counter, keep minute tallies and a small leaderboard per counter, and merge the leaderboards into the town's top ten."
+      - "Trending means rising against the usual level, not just big. Spread celebrity topics over several counters."
+      - "Post the finished board to a shelf every few seconds, and let the readers read the shelf."
+    interviewCard:
+      question: "Design a top-k trending topics system."
+      answer: "Clarify: top-k by count or by growth, windows such as 1 hour and 24 hours, per region, freshness within seconds. Estimate: 1 billion mentions a day is about 12,000 per second, 60,000 at peak, with tens of millions of distinct topics a day. Ingest into a stream partitioned by hash of the topic, so each topic is owned by exactly one worker. Each worker keeps per-minute count buckets and a local min-heap of size k; the global top-k is the merge of the local top-ks, which is exact because partitions are disjoint. A sliding hour is the sum of the last 60 buckets, adding the new one and subtracting the expired one. If memory is a limit I use a count-min sketch, about 54 KB at 0.1 percent error, plus a heap, or Space-Saving. For trending I rank by growth against a baseline with a minimum volume, and filter spam and bots. Hot topics: pre-aggregate locally for a second before the shuffle, or salt the key and add the partial counts. Serve: the merger writes top-k lists per region and window to Redis every few seconds, and readers are cached for about 10 seconds, so reads are trivial. Late events: a minute or two of lateness is fine for trends, and a nightly batch recount gives exact analytics. Stress test: a viral topic, worker failure with checkpoint recovery, and region failover."
+    sayItLikeAPro: "Partition by topic, local heaps per worker, merge to the exact top-k, rank trending by growth, and serve a cached posted board."
+    cliffhanger: "The Refinery is humming. Clicks are counted, words are found, guesses are made and trends are posted. But the Mayor hears a strange sound from a new tower on the hill: the Oracle has arrived."

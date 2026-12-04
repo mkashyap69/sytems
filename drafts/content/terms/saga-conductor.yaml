@@ -1,5 +1,0 @@
-kind: term
-id: saga-conductor
-plain: Conductor
-real: Saga orchestration
-oneLiner: 'Orchestration: a coordinator or workflow engine runs the saga as a state machine, sending commands and tracking progress. Choreography lets services react to each other''s events instead.'

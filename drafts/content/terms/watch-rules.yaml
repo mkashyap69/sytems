@@ -1,5 +1,0 @@
-kind: term
-id: watch-rules
-plain: The watch rules
-real: Alert rules
-oneLiner: Queries evaluated on a schedule that raise an alert when a condition holds for long enough.

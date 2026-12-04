@@ -1,5 +1,0 @@
-kind: term
-id: middle-wait
-plain: The middle wait
-real: Median (p50)
-oneLiner: Half of requests finish faster than this, half slower.

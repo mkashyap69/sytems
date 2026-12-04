@@ -1,5 +1,0 @@
-kind: term
-id: catch-up-run
-plain: "Catch-up run"
-real: "Backfill"
-oneLiner: "Rerunning a pipeline over past dates after a fix or a late source, in bounded parallel batches with checks on each partition."

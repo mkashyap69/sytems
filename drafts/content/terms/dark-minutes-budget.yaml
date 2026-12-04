@@ -1,5 +1,0 @@
-kind: term
-id: dark-minutes-budget
-plain: Dark minutes allowed
-real: Downtime budget
-oneLiner: 'The minutes a year a target allows you to be down: about 526 minutes at 99.9 percent and 53 minutes at 99.99 percent.'

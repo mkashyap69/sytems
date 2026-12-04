@@ -1,5 +1,0 @@
-kind: term
-id: street-of-shops
-plain: Street of shops
-real: Microservices
-oneLiner: 'Microservices: small services, each owning one business capability, deployed and scaled independently and talking over the network.'

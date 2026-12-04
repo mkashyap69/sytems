@@ -1,5 +1,0 @@
-kind: term
-id: entry-feed
-plain: "Entry feed"
-real: "Change data capture"
-oneLiner: "Reads the database's own change log so a pipeline loads only new and changed rows without scanning the live tables."

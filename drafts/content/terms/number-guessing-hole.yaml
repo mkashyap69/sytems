@@ -1,5 +1,0 @@
-kind: term
-id: number-guessing-hole
-plain: "Handing over any parcel whose number you name"
-real: "IDOR"
-oneLiner: "A server returns a record by id without checking the caller may see it."

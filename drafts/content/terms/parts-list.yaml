@@ -1,5 +1,0 @@
-kind: term
-id: parts-list
-plain: "The list of every borrowed part inside a product"
-real: "SBOM"
-oneLiner: "An inventory of all libraries and components so you can find which ones a new flaw affects."

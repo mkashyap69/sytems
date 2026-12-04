@@ -1,5 +1,0 @@
-kind: term
-id: promise-goal
-plain: The goal you set
-real: SLO (service level objective)
-oneLiner: A target for an SLI over a period, such as 99.9 percent of requests succeeding over 30 days.

@@ -1,5 +1,0 @@
-kind: term
-id: drop-off-readings
-plain: Drop off the readings
-real: Push-based collection
-oneLiner: Each service sends its metrics to a collector, which suits short jobs and firewalled sources.

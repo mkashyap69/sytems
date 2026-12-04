@@ -1,0 +1,152 @@
+kind: level
+id: w11.crates-and-ledgers
+order: 3
+world: w11
+chapter: big-batch
+title: "Crates and ledgers"
+plainTitle: "Loose notes or packed crates, and a table of contents for the yard"
+concepts: [columnar-file-formats, table-formats, columnar-storage]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The survey room asks one small question: total lemons last Tuesday. The crowd of clerks spends an hour reading files. Why so slow?"
+      - speaker: Wren
+        text: "Our files are loose notes. Every question reads every word of every note, for every day, even though the answer needs two columns of one day."
+      - speaker: Mayor Hale
+        text: "And last week two jobs wrote into the yard at once. Half the crates were old and half were new. The totals made no sense."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Loose notes, such as CSV and JSON, are easy for anyone to read. But there is no label saying what is inside, so you read it all."
+      - plain: "Packed crates hold one kind of item each: all dates in one crate, all lemon counts in another."
+      - plain: "Each crate has a label outside: smallest and largest value inside. A question about Tuesday skips crates that cannot hold Tuesday."
+      - plain: "Same-kind items pack tightly. A crate of repeated district names squashes down to a fraction of its size."
+      - plain: "Crates are sealed. To change one entry you must repack the crate. They are for counting, not for editing."
+      - plain: "Keep crates a sensible size: not millions of tiny ones, which take forever to list, and not one giant crate."
+      - plain: "Still, a pile of crates is not a table. A table of contents says which crates are current, and swaps in a new list all at once."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Easy-to-read text files, where every question reads everything, are loose notes."
+        reveal:
+          term: loose-notes
+          definition: "CSV and JSON: row-oriented text with no enforced types and no column skipping. Human-readable, but bulky, and every query parses every byte."
+      - plain: "Sealed, labelled, one-kind-per-crate files are packed crates."
+        reveal:
+          term: packed-crates
+          definition: "Parquet and ORC: columnar binary files with types, compression such as dictionary encoding with Snappy or ZSTD, and per-column min and max statistics so queries read only needed columns and skip blocks."
+      - plain: "Skipping crates whose label cannot match is reading only what you need."
+        reveal:
+          term: label-skipping
+          definition: "Predicate pushdown and column pruning. Statistics in the file footer let the engine skip row groups and unused columns before reading them."
+      - plain: "A list that says which crates make up the table right now is the table of contents."
+        reveal:
+          term: yard-table-of-contents
+          definition: "A table format such as Iceberg, Delta Lake or Hudi: a metadata log of data files per table version. A commit swaps the pointer atomically, giving ACID, time travel and schema evolution on object storage."
+  - beat: play
+    type: sortIt
+    title: "Which one fits?"
+    prompt: "Sort each need into the thing that fits best."
+    buckets: ["Loose notes (CSV, JSON)", "Packed crates (Parquet)", "Table of contents (Iceberg, Delta)"]
+    items:
+      - text: "Hand a small file to a partner who opens it in a text editor"
+        bucket: "Loose notes (CSV, JSON)"
+      - text: "Sum one column across two billion rows"
+        bucket: "Packed crates (Parquet)"
+      - text: "Read last Tuesday's version of the table, as it was before a fix"
+        bucket: "Table of contents (Iceberg, Delta)"
+      - text: "Let two jobs write at once without readers seeing half of each"
+        bucket: "Table of contents (Iceberg, Delta)"
+      - text: "Skip most of the data using the smallest and largest value in each block"
+        bucket: "Packed crates (Parquet)"
+      - text: "Export a quick sample to a spreadsheet"
+        bucket: "Loose notes (CSV, JSON)"
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's yard"
+    prompt: "Vex says: 'My yard layout is future-proof.' Tap what is wrong."
+    vexSays: "Everything is a file, everything is readable, and everything is split as finely as possible."
+    settings:
+      - { id: format, label: "Format of the 3 TB of event history", value: "CSV, one file per hour per device" }
+      - { id: file-size, label: "Typical file size", value: "40 KB, about 70 million files" }
+      - { id: partitioning, label: "How the yard is laid out", value: "Folders by date, then by hour" }
+      - { id: concurrency, label: "Two jobs updating the same table", value: "Both overwrite files in the same folder directly" }
+      - { id: compression, label: "Compression", value: "Snappy inside each Parquet file in the cleaned layer" }
+    flaws:
+      - id: csv-history
+        kind: other
+        target: { setting: format }
+        plain: "Every question reads every word, and nothing says what a column holds."
+        real: "Row-oriented text format for analytics"
+        explanation: "CSV has no types, no column skipping and no statistics, so scans are slow and costly."
+        fix: "Convert to Parquet or ORC in the cleaned layer, keeping raw CSV only if you must."
+      - id: tiny-files
+        kind: other
+        target: { setting: file-size }
+        plain: "Listing and opening seventy million tiny boxes takes longer than reading what is inside."
+        real: "Small-files problem"
+        explanation: "Each file costs a metadata call and a task. Engines spend more time on overhead than on data."
+        fix: "Compact into files of roughly 128 MB to 1 GB, and schedule compaction."
+      - id: unsafe-writes
+        kind: other
+        target: { setting: concurrency }
+        plain: "A reader may see half old crates and half new ones, and two writers can overwrite each other."
+        real: "No atomic commits on plain files"
+        explanation: "Object storage has no transaction across many files, so readers can see a half-written table."
+        fix: "Use a table format such as Iceberg or Delta, where a commit atomically swaps the list of files."
+    decoys:
+      - target: { setting: partitioning }
+        explanation: "Fine. Date folders let queries skip whole days. Just avoid partitioning on a column with millions of values."
+      - target: { setting: compression }
+        explanation: "Fine. Snappy is a good fast default for Parquet, and ZSTD compresses harder at some CPU cost."
+  - beat: choose
+    type: estimationSprint
+    title: "How much do crates save?"
+    scenario: "An event table has 1 billion rows and 40 columns. As CSV it takes about 500 GB. As Parquet with compression it is about five times smaller. A typical dashboard query uses 3 of the 40 columns."
+    prompt: "Estimate the Parquet size and how much a query reads."
+    givens:
+      - { label: "CSV size", value: "500 GB" }
+      - { label: "Parquet versus CSV", value: "about 5 times smaller" }
+      - { label: "Columns used by the query", value: "3 of 40" }
+    quantities:
+      - id: parquet-gb
+        label: "Table size as Parquet"
+        plainLabel: "Size of the packed crates"
+        unit: "GB"
+        answer: 100
+        accepted: { min: 50, max: 200 }
+        steps:
+          - "500 GB divided by 5 is about 100 GB."
+      - id: bytes-read-gb
+        label: "Data read for the 3-column query"
+        plainLabel: "How much the clerks actually open"
+        unit: "GB"
+        answer: 7.5
+        accepted: { min: 4, max: 15 }
+        steps:
+          - "3 of 40 columns is 7.5 percent of the data."
+          - "7.5 percent of 100 GB is about 7.5 GB. Skipping blocks by date can cut it much further."
+      - id: speedup
+        label: "Bytes read compared with scanning the CSV"
+        plainLabel: "How many times less to read"
+        unit: "times"
+        answer: 67
+        accepted: { min: 30, max: 140 }
+        steps:
+          - "CSV scan reads 500 GB. The Parquet query reads about 7.5 GB."
+          - "500 divided by 7.5 is about 67 times less."
+    rememberThis: "Packed crates cost you easy editing and easy reading by eye. In return, a query on a few columns can read about one-hundredth of the bytes."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Loose notes (CSV, JSON) are readable but slow. Packed crates (Parquet, ORC) are small, typed and skippable."
+      - "Keep crates between roughly 128 MB and 1 GB, laid out in date folders, and compact tiny files."
+      - "A table of contents (Iceberg, Delta, Hudi) makes a pile of crates a real table: atomic commits, history and schema changes."
+    interviewCard:
+      question: "Which file format and layout would you use for a large analytics table, and why use a table format on top?"
+      answer: "Parquet, or ORC: columnar, typed and compressed with dictionary and run-length encoding plus Snappy or ZSTD, with per-column min and max statistics in row-group footers so the engine prunes columns and skips row groups. A query on 3 of 40 columns reads under 10 percent of the bytes before skipping, and Parquet is often around five times smaller than CSV. I lay out folders by date, avoid partitioning on high-cardinality columns, and compact to files of about 128 MB to 1 GB because millions of tiny files kill listing and task scheduling. I keep Avro for write-heavy streaming where whole records are appended, and CSV or JSON only at the edges. Plain files on object storage have no atomic multi-file commit, so I add Iceberg or Delta: a metadata log lists the files per version and a commit swaps the pointer atomically, giving snapshot isolation, time travel, schema evolution and row-level upserts. The cost is maintenance: compaction, snapshot expiry and orphan file cleanup."
+    sayItLikeAPro: "Parquet in date folders at around 128 MB, with a table format on top for atomic commits and time travel."
+    cliffhanger: "Now the yard has crates and a table of contents. But the Mayor asks: is this a warehouse, a lake, or something else? And who gets to keep which?"

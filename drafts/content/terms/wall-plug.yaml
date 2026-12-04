@@ -1,5 +1,0 @@
-kind: term
-id: wall-plug
-plain: Wall plug
-real: Adapter
-oneLiner: 'An adapter: code that implements a port for a specific technology, such as a Stripe client, a Postgres repository or a test fake.'

@@ -1,5 +1,0 @@
-kind: term
-id: regroup-by-street
-plain: "Regroup by street"
-real: "Shuffle"
-oneLiner: "Sending every key-value pair across the network to the worker that owns its key, then sorting and grouping by key."

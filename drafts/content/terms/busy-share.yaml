@@ -1,5 +1,0 @@
-kind: term
-id: busy-share
-plain: How busy a station is
-real: Utilization
-oneLiner: The share of a resource's capacity in use, such as 70 percent busy.

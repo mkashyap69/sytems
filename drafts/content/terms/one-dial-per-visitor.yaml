@@ -1,5 +1,0 @@
-kind: term
-id: one-dial-per-visitor
-plain: One dial per visitor
-real: High cardinality
-oneLiner: A label with millions of possible values, such as user id, creates millions of separate series and overwhelms a metrics store.

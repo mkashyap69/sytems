@@ -1,5 +1,0 @@
-kind: term
-id: holding-tray
-plain: "Holding tray"
-real: "Write-audit-publish"
-oneLiner: "Write new data to a staging table, check it, and only then swap it into the published table in one step."

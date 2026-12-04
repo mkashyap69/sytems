@@ -1,0 +1,123 @@
+kind: level
+id: w11.guess-what-you-like
+order: 1
+world: w11
+chapter: recommendations-and-experiments
+title: "Guess what you like"
+plainTitle: "From a million items to the ten on Pip's shelf"
+concepts: [recommendation-funnel, feature-stores]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The festival app has a million stalls and dishes. When I open it, I see ten that I really do like. How does it pick them so quickly?"
+      - speaker: Wren
+        text: "It cannot judge a million items carefully for every visitor. So it narrows in stages, and keeps a pantry of facts about you ready on a shelf."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Stage one is a scout. In a blink, the scout pulls a few hundred items that might suit Pip. Rough, but it must not miss good ones."
+      - plain: "The scout uses several tricks: what is popular, what is new, what is like items Pip enjoyed, what people similar to Pip enjoyed."
+      - plain: "Stage two is a taster. The taster is slow and careful, and scores each of the few hundred using many facts about Pip and the item."
+      - plain: "Stage three is a shelf arranger. No repeats, no ten identical cakes, a few new things, and any sponsored stall in a fair place."
+      - plain: "The taster needs facts about Pip: what Pip clicked in the last hour, favourite flavours. These live in a pantry of facts."
+      - plain: "The pantry has two parts. A big storeroom keeps every past fact to teach the taster. A small shelf by the door keeps only the latest, for instant answers."
+      - plain: "Both parts must be filled from the same recipe, or the taster learns on one thing and is asked about another."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The scout who quickly pulls a few hundred candidates is the scout."
+        reveal:
+          term: the-scout
+          definition: "Candidate generation (retrieval): cheap and recall-oriented, from several sources such as collaborative filtering, embedding nearest-neighbour search, popular and recent items. Hundreds to thousands of candidates in tens of milliseconds."
+      - plain: "The taster who scores the few hundred carefully is the taster."
+        reveal:
+          term: the-taster
+          definition: "The ranking model: a heavier ML model scoring each candidate with rich features to predict a click or watch."
+      - plain: "The shelf arranger who fixes the final order is the shelf arranger."
+        reveal:
+          term: shelf-arranger
+          definition: "Re-ranking: business rules for diversity, freshness, removing seen items, ads and fairness, applied to the top of the ranked list."
+      - plain: "The pantry of facts about each visitor is the fact pantry."
+        reveal:
+          term: fact-pantry
+          definition: "A feature store: an offline store (warehouse or lake) with history for training, and an online key-value store (such as Redis) with the latest values for serving, from one shared definition."
+      - plain: "When the taster is taught on one recipe and asked on another, it is a recipe mismatch."
+        reveal:
+          term: recipe-mismatch
+          definition: "Training-serving skew: features computed differently offline and online, so the model sees different inputs in production than in training."
+  - beat: play
+    type: followPip
+    title: "Pip opens the app"
+    prompt: "Pip opens the festival app. Follow the request for 'recommended for you' through the funnel."
+    graph:
+      nodes:
+        - { id: pip-app, kind: client, plainName: "Pip's phone", realName: "Mobile app" }
+        - { id: rec-desk, kind: server, plainName: "Recommendation desk", realName: "Recommendation service" }
+        - { id: fact-shelf, kind: cache, plainName: "Fact shelf by the door", realName: "Online feature store" }
+        - { id: history-store, kind: database, plainName: "History storeroom", realName: "Feature and catalog store" }
+      edges:
+        - { from: pip-app, to: rec-desk, latencyMs: 20 }
+        - { from: rec-desk, to: fact-shelf, latencyMs: 1 }
+        - { from: fact-shelf, to: history-store, latencyMs: 1 }
+    request: { kind: read, plain: "Pip asks for items recommended for Pip" }
+    path: [pip-app, rec-desk, fact-shelf, history-store]
+    hops:
+      - at: pip-app
+        question: "Pip opens the home screen. Where does the request go?"
+        options: [rec-desk, fact-shelf, history-store]
+        explanation: "The app asks the recommendation desk, which runs the whole funnel. The phone never sees the million items."
+        latencySoFarMs: 0
+      - at: rec-desk
+        question: "The desk needs facts about Pip before the taster can score anything. Where does it look first?"
+        options: [fact-shelf, history-store]
+        explanation: "The fact shelf holds the latest values for Pip, such as clicks in the last hour. It answers in a few milliseconds."
+        latencySoFarMs: 32
+        latencyChoices: [3, 32, 320]
+      - at: fact-shelf
+        question: "A brand-new visitor has no facts on the shelf. What happens next?"
+        options: [history-store, pip-app]
+        explanation: "A miss goes to the storeroom, and a cold-start visitor gets popular items instead of personal ones. Facts for such a visitor build up as they click."
+        latencySoFarMs: 34
+        latencyChoices: [3, 34, 340]
+      - at: history-store
+        question: "The storeroom returns what it has. What does the desk do with it?"
+        explanation: "The scout pulls candidates, the taster scores them using these facts, and the arranger orders the top. The whole funnel must finish in about 100 to 200 milliseconds."
+        latencySoFarMs: 51
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A new feature, 'dishes bought in the last 7 days', is computed in the training storeroom with SQL, and in the app with different code that counts from midnight. In tests the taster looked brilliant. In the app its picks are strange."
+    question: "What went wrong, and what is the fix?"
+    options:
+      - text: "A recipe mismatch. Define the feature once and fill both the training store and the serving shelf from that definition, and compare their values."
+        correct: true
+      - text: "The taster needs more training. Retrain it every hour."
+        correct: false
+      - text: "Remove the feature, since features cause bugs."
+        correct: false
+    explanation: "Training-serving skew is one of the most common causes of good offline results and bad online ones. A feature store with one definition, point-in-time-correct training joins, and monitoring of online versus offline values prevents it."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Should recommendations for each user be precomputed every night, or computed fresh when the app opens?"
+    options:
+      - label: "Precompute each night for every user"
+        pros: ["Serving is a single fast lookup", "Heavy models can run offline with no latency limit"]
+        cons: ["Stale: yesterday's tastes, not this morning's", "Wasteful for users who never return"]
+      - label: "Compute at request time from fresh facts"
+        pros: ["Reacts to what Pip just clicked", "No work for inactive users"]
+        cons: ["Must fit a 100 to 200 ms budget", "Needs a fast fact shelf and serving fleet"]
+    bestOption: 1
+    explanation: "Most real systems mix them: slow-changing facts and candidate pools are precomputed, and the ranking step uses fresh facts at request time. Pure precompute suits low-traffic or email-style recommendations. Choose by how fast tastes change and how tight the latency budget is."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A funnel narrows a million items: a scout picks hundreds, a taster scores them, a shelf arranger sets the final ten."
+      - "A fact pantry has a big history storeroom for teaching and a fast shelf for serving, filled from one recipe."
+      - "Precompute what changes slowly, and compute fresh what changes fast."
+    interviewCard:
+      question: "How would you design a recommendation system at a high level?"
+      answer: "As a funnel with a latency budget of about 100 to 200 ms. Candidate generation pulls roughly 1,000 items from several sources: collaborative filtering, embedding nearest-neighbour search, popular and recent items. A ranking model scores each candidate using user, item and context features to predict click or watch. A re-ranking step applies diversity, freshness, dedupe, ads and fairness rules. Features come from a feature store: an offline store in the warehouse or lake with point-in-time-correct joins for training, and an online key-value store such as Redis with single-digit millisecond reads for serving, both fed from one definition to avoid training-serving skew. Slow features and candidate pools are precomputed in batch, fast ones, such as clicks in the last 5 minutes, come from a stream job. Cold start uses popularity and content features. I measure offline with NDCG and AUC and online with A/B tests, and watch for feedback loops and popularity bias."
+    sayItLikeAPro: "Candidates, ranking, re-ranking, with features from one definition in an offline and an online store."
+    cliffhanger: "A new ranking idea looks great on paper. Do you ship it to everyone and hope? Or test it fairly first?"

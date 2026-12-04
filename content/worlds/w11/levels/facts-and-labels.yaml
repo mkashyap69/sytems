@@ -1,0 +1,105 @@
+kind: level
+id: w11.facts-and-labels
+order: 2
+world: w11
+chapter: warehouses-and-lakes
+title: "Facts and labels"
+plainTitle: "One big order book and small label cards, and what to do when a card changes"
+concepts: [star-snowflake-schemas, slowly-changing-dimensions]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Last year Oakfield bought 4,000 lemons. This morning's report says Oakfield bought 900. Nobody deleted anything!"
+      - speaker: Pip
+        text: "The baker who moved from Oakfield to Rivertown last spring is now listed under Rivertown. All her old orders moved with her."
+      - speaker: Wren
+        text: "Two lessons: how to lay out tidy tables for counting, and how to remember where people used to live."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The big order book has one line per sale. Each line holds only numbers: how many, how much, and card numbers for who, what, where, when."
+      - plain: "Small label cards say what those card numbers mean: a customer card, a dish card, a district card, a date card."
+      - plain: "To answer 'lemons per district per month', add up the numbers, and look up the district and month cards."
+      - plain: "Keep each label card whole and wide, with district and city on the same card. Few lookups, quick answers."
+      - plain: "Or split cards further: the dish card points to a category card. Less repeating, but more lookups."
+      - plain: "Now a baker moves. If you rub out the old district on her card, every old order now says Rivertown."
+      - plain: "Better: close her old card with an end date, and add a new card with a start date. Each order points to the card that was true that day."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The big book of numbers, one line per sale, is the order book."
+        reveal:
+          term: order-book
+          definition: "A fact table: one row per event at a declared grain, such as one order line, holding numeric measures and foreign keys. Huge, narrow and append-mostly."
+      - plain: "The small cards that describe who, what, where and when are label cards."
+        reveal:
+          term: label-cards
+          definition: "Dimension tables: small, wide tables of descriptive attributes such as customer, product, store and date, which you filter and group by."
+      - plain: "A book surrounded by whole, wide cards is a star layout."
+        reveal:
+          term: star-layout
+          definition: "A star schema: a fact table joined directly to denormalized dimensions. Simple SQL, few joins, fast on columnar engines."
+      - plain: "Cards that point to further cards are a snowflake layout."
+        reveal:
+          term: snowflake-layout
+          definition: "A snowflake schema: dimensions normalized into sub-tables, such as product then category. Less duplication, more joins."
+      - plain: "Keeping the old card and adding a new one with dates is a card with history."
+        reveal:
+          term: card-with-history
+          definition: "A Type 2 slowly changing dimension: each change closes the current row with valid_to and inserts a new row with valid_from and a new surrogate key."
+  - beat: play
+    type: sortIt
+    title: "Book line or label card?"
+    prompt: "Sort each column into the order book (facts) or a label card (dimension)."
+    buckets: ["Order book (fact)", "Label card (dimension)"]
+    items:
+      - text: "Quantity of lemons sold"
+        bucket: "Order book (fact)"
+      - text: "Sale amount in dollars"
+        bucket: "Order book (fact)"
+      - text: "Customer's city and age group"
+        bucket: "Label card (dimension)"
+      - text: "Dish name and category"
+        bucket: "Label card (dimension)"
+      - text: "Month, weekday and holiday flag for the sale date"
+        bucket: "Label card (dimension)"
+      - text: "Discount applied, in dollars"
+        bucket: "Order book (fact)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin changes one baker's card from Oakfield to Rivertown, overwriting the old value. Last year's Oakfield sales now show as Rivertown sales in every report."
+    question: "How should the warehouse record the move?"
+    options:
+      - text: "Close the old card with an end date and add a new card with a start date and a new key. Old orders keep pointing at the old card."
+        correct: true
+      - text: "Keep overwriting the card, and tell analysts that old numbers may move."
+        correct: false
+      - text: "Copy the whole order book each month, so history is frozen in each copy."
+        correct: false
+    explanation: "A Type 2 dimension keeps history: each change adds a row with valid_from and valid_to, and facts point at the version that was true when the sale happened. Overwriting (Type 1) is right only for corrections such as a typo. Copying the whole book wastes space and makes comparisons hard."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The dish label card repeats the category name on every dish row. Keep one wide star card, or split category into its own card?"
+    options:
+      - label: "Keep it wide: a star layout"
+        pros: ["One lookup per question, with simple SQL", "Columnar engines compress the repeated values well"]
+        cons: ["Category names repeat on every row", "Renaming a category touches many rows"]
+      - label: "Split it out: a snowflake layout"
+        pros: ["One place to rename a category", "Less repeated data"]
+        cons: ["An extra lookup in every query", "More tables for analysts to learn"]
+    bestOption: 0
+    explanation: "Storage is cheap and compresses repeated values, so analytics favour simple stars. Snowflake a dimension when it is very large, or when one governed copy of a hierarchy matters. Declare the grain of the order book first, because every other choice follows from it."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "An order book (fact table) holds numbers and card numbers. Label cards (dimensions) say who, what, where and when."
+      - "A star keeps cards whole and wide for fast, simple questions. A snowflake splits them for less repeating, with more lookups."
+      - "When a card changes, close the old one with dates and add a new one, so old orders keep their old truth."
+    interviewCard:
+      question: "Explain star versus snowflake schemas and how you handle a changing dimension."
+      answer: "I declare the grain first, for example one row per order line, then build a fact table with numeric measures and surrogate keys to dimensions for customer, product, store and date. In a star, dimensions are denormalized, so queries need one join per dimension, SQL is simple and columnar engines compress repeated values well. A snowflake normalizes dimensions into sub-tables such as product then category, saving some space and giving one place to edit a hierarchy, at the price of more joins. I choose a star by default. For changing attributes I use a Type 2 slowly changing dimension: each change closes the current row with valid_to and inserts a new row with valid_from and a new surrogate key, and the fact load looks up the version valid at event time, so last year's report stays the same. Type 1 overwrite is for corrections, Type 3 keeps one previous value. The cost is a growing dimension and a filter for current rows. I add a check that each business key has exactly one current row."
+    sayItLikeAPro: "Declare the grain, build a star, and use Type 2 dimensions where history matters."
+    cliffhanger: "The tables are tidy. But the mayor's favourite dashboard still adds up a billion rows every time it opens. Can the answers be made ahead?"

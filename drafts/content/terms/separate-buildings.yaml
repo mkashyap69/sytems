@@ -1,5 +1,0 @@
-kind: term
-id: separate-buildings
-plain: Separate buildings
-real: Availability zones
-oneLiner: Isolated data centers in one region with their own power and network, a few milliseconds apart.

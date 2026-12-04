@@ -1,0 +1,123 @@
+kind: level
+id: w11.good-enough-counting
+order: 2
+world: w11
+chapter: streams-in-depth
+title: "Good-enough counting"
+plainTitle: "Guess the crowd size, and find the popular items, with a tiny notebook"
+concepts: [hyperloglog, count-min-sketch, bloom-filters]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "How many different people visited the festival today? And which ten stalls got the most visits? I want both on the board, live."
+      - speaker: Pip
+        text: "To count different people I have to remember every person I have already counted. With a hundred million visitors, my notebook is the size of a barn."
+      - speaker: Wren
+        text: "Then we stop trying to be perfect. Within one percent is plenty for a board. A tiny notebook can do that, and we know the trick for it."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Exact counting of different people means remembering each one. The notebook grows with the crowd."
+      - plain: "Trick one: give each visitor a random ticket number written in binary. A rare pattern, like ten zeros in a row, shows up only in a big crowd."
+      - plain: "So just remember the rarest pattern you saw, in a few hundred small boxes. Rare pattern means big crowd. A few thousand notes can guess a hundred million people."
+      - plain: "Two such notebooks, one per day, combine into one. You cannot ask who came, only how many."
+      - plain: "Trick two, for which stalls are popular: keep five tally boards. Each stall name is scrambled five ways, one for each board, and adds one in its box."
+      - plain: "Different stalls sometimes share a box, so a box can read too high, never too low. Ask all five boards, and trust the smallest."
+      - plain: "Good at finding the busiest stalls. Poor at telling quiet stalls apart, because every box carries a little noise."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The tiny notebook that guesses the crowd from the rarest ticket pattern is the rare-ticket notebook."
+        reveal:
+          term: rare-ticket-notebook
+          definition: "HyperLogLog: approximate distinct counting. Hash each item, track the longest run of leading zeros per register. About 12 KB gives roughly 1 percent error, and sketches merge by taking the maximum per register."
+      - plain: "The five tally boards, take the smallest, are the smallest-of-five boards."
+        reveal:
+          term: smallest-of-five-boards
+          definition: "A count-min sketch: a d by w grid of counters, one increment per row by hash, and the estimate is the minimum across rows. It never undercounts, and overcounts by at most epsilon times the total events."
+      - plain: "The stalls that get most of the visits are the busy stalls."
+        reveal:
+          term: busy-stalls
+          definition: "Heavy hitters: items whose frequency exceeds a threshold. Sketches estimate them well, while rare items drown in noise. Pair the sketch with a small heap of candidates."
+      - plain: "The bouncer's checklist from the Warehouse also answers 'seen this before?' in a few bits."
+        reveal:
+          term: seen-it-checklist
+          definition: "A Bloom filter answers set membership with about 10 bits per item for about 1 percent false positives, and no false negatives. Sketches answer how many, filters answer whether."
+  - beat: play
+    type: estimationSprint
+    title: "How small is small?"
+    scenario: "A festival board counts distinct visitors, and the most popular stalls. Today 100 million different visitor ids were seen, each id 16 bytes. Stall mentions are tracked in a count-min sketch with an error of 0.1 percent of total events, and a 1 percent chance of exceeding it."
+    prompt: "Estimate the notebook sizes."
+    givens:
+      - { label: "Distinct visitors", value: "100 million, 16 bytes each" }
+      - { label: "HyperLogLog (Redis style)", value: "about 12 KB for about 1 percent error" }
+      - { label: "Sketch width", value: "about e divided by 0.001" }
+      - { label: "Sketch depth", value: "about ln(1 divided by 0.01), rounded up" }
+    quantities:
+      - id: exact-gb
+        label: "Memory to store all distinct ids exactly"
+        plainLabel: "Size of the barn-sized notebook"
+        unit: "GB"
+        answer: 1.6
+        accepted: { min: 0.8, max: 3.2 }
+        steps:
+          - "100 million times 16 bytes is 1.6 billion bytes, about 1.6 GB, before any overhead."
+          - "Hash sets in memory cost more than the raw ids, often two to three times as much."
+      - id: hll-kb
+        label: "HyperLogLog memory for the same count"
+        plainLabel: "Size of the rare-ticket notebook"
+        unit: "KB"
+        answer: 12
+        accepted: { min: 6, max: 24 }
+        steps:
+          - "A standard HyperLogLog with 16,384 six-bit registers needs about 12 KB, however big the crowd."
+          - "That is roughly 100,000 times less than the exact set, for about 1 percent error."
+      - id: cms-counters
+        label: "Counters in the count-min sketch"
+        plainLabel: "Boxes across the five tally boards"
+        unit: "counters"
+        answer: 13600
+        accepted: { min: 8000, max: 27000 }
+        steps:
+          - "Width is about 2.718 divided by 0.001, which is about 2,700 boxes per board."
+          - "Depth is ln(100), about 4.6, so 5 boards. 5 times 2,700 is about 13,600 counters."
+          - "At 4 bytes each that is around 54 KB."
+    rememberThis: "Sketches trade a small, known error for a size that does not grow with the crowd. Use them for boards and trends, not for invoices."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The board shows a rarely visited stall, the Pickle Cart, with 9,800 visits. A quick check of the exact log shows only 40. The festival had 10 million visits in total, and the sketch was set for a 0.1 percent error."
+    question: "What happened, and what should the board do?"
+    options:
+      - text: "The sketch can only over-count, and its error is up to 0.1 percent of all 10 million events, about 10,000. That is huge for a rare stall. Use it to find the busiest stalls, and check exact counts for the few candidates that matter."
+        correct: true
+      - text: "The sketch lost some visits, so counts are too low. Add more boards."
+        correct: false
+      - text: "The Gremlin corrupted the sketch. Throw it away and keep exact counts for every stall."
+        correct: false
+    explanation: "Count-min error is relative to the total number of events, not to the item's own count, so rare items can look big. It is accurate for heavy hitters, where the count is much larger than the error. Keep a small exact count or a heap for the top candidates, and make the sketch wider if you need less noise."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The festival board shows 'different visitors today' for 100 million visitors. The invoice to the sponsor charges per different visitor. Which counter for each?"
+    options:
+      - label: "HyperLogLog for the board; an exact count for the invoice"
+        pros: ["The board costs 12 KB and updates instantly", "The invoice is exact and auditable"]
+        cons: ["Two systems to maintain", "Numbers can differ by about 1 percent, which needs explaining"]
+      - label: "HyperLogLog for both"
+        pros: ["One simple system", "Tiny and fast"]
+        cons: ["A 1 percent error on an invoice means real money disputes", "No way to list or audit who was counted"]
+    bestOption: 0
+    explanation: "Approximate counts suit dashboards, trends and capacity planning. When money or legal duty depends on the number, use an exact count, usually computed in a batch from the raw log. Say so out loud in an interview."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A rare-ticket notebook (HyperLogLog) guesses how many different items you saw, in about 12 KB, to within about 1 percent."
+      - "Smallest-of-five boards (count-min sketch) estimate how often each item appeared. They never undercount, and find the busy items well."
+      - "Use approximate counts for boards, and exact counts for money."
+    interviewCard:
+      question: "How would you count unique visitors and find the most frequent items in a huge stream?"
+      answer: "For distinct counts I use HyperLogLog: hash each item, keep the longest run of leading zeros in each register, and estimate from the registers. Redis uses 12 KB for about 0.81 percent standard error, versus about 1.6 GB to hold 100 million 16-byte ids exactly. Sketches merge by taking the maximum per register, so I keep one per minute and union them for any time range. For frequencies I use a count-min sketch: d rows of w counters, increment one per row by hash, estimate is the minimum. It never undercounts and overcounts by at most epsilon times the total events with probability 1 minus delta, so with epsilon 0.1 percent and delta 1 percent it needs about 14,000 counters, around 54 KB. It is accurate for heavy hitters and poor for rare items, so for top-k I pair it with a min-heap of candidates and optionally verify them exactly. Neither supports listing members or deletes. I would not use either for billing."
+    sayItLikeAPro: "HyperLogLog for how many, count-min sketch plus a heap for which are busiest, and exact counts wherever money moves."
+    cliffhanger: "The board works, until a retry doubles a ticket, and a phone sends yesterday's visit tonight. How do you count each visit once, and in the right hour?"

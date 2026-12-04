@@ -1,5 +1,0 @@
-kind: term
-id: chain-of-steps
-plain: Chain of steps
-real: Saga
-oneLiner: 'A saga: a business action split into local transactions, one per service, each with an undo if a later step fails.'

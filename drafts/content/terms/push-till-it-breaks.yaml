@@ -1,5 +1,0 @@
-kind: term
-id: push-till-it-breaks
-plain: Push until it breaks
-real: Stress test
-oneLiner: Raising load past expected peak to find where and how the system fails.

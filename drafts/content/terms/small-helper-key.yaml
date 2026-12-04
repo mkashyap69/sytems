@@ -1,5 +1,0 @@
-kind: term
-id: small-helper-key
-plain: "Each helper holds only the keys it needs"
-real: "Least-privilege database role"
-oneLiner: "A web app login limited to its own tables, so a successful injection can do little."

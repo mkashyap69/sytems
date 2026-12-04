@@ -1,5 +1,0 @@
-kind: term
-id: watchtower-sensors
-plain: The watchtower and its sensors
-real: Observability
-oneLiner: 'The ability to understand what a system is doing inside from the signals it gives out: logs, metrics and traces.'

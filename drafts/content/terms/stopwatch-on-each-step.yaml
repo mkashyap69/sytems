@@ -1,5 +1,0 @@
-kind: term
-id: stopwatch-on-each-step
-plain: A stopwatch on each step
-real: Profiling
-oneLiner: Measuring where a program spends time or memory, to fix the biggest cost first.

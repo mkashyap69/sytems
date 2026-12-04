@@ -1,5 +1,0 @@
-kind: term
-id: key-hatch
-plain: "The hatch in each cloud building that hands out its keys"
-real: "Cloud metadata endpoint"
-oneLiner: "A fixed address that hands instance credentials to code running on the machine."

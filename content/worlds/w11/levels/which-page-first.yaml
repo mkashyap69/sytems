@@ -1,0 +1,99 @@
+kind: level
+id: w11.which-page-first
+order: 2
+world: w11
+chapter: search
+title: "Which page first?"
+plainTitle: "Ranking in plain words: how often, how rare and how long"
+concepts: [relevance-ranking]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Searching 'lemon cake' finds 600 pages. The first one is a list of every food in town, with 'cake' written 200 times. Not helpful."
+      - speaker: Wren
+        text: "Finding pages is half the job. Putting the right ones first is the other half. A ranking is a score, and a good score listens to a few simple clues."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Clue one: how often the word appears in the page. A page that mentions 'lemon' five times is more likely about lemons."
+      - plain: "But with diminishing returns. The fiftieth mention adds almost nothing. Otherwise a page could win by repeating a word."
+      - plain: "Clue two: how rare the word is in the whole library. 'The' is on every page and tells you nothing. 'Zest' is rare, so it matters."
+      - plain: "Clue three: how long the page is. A giant book that mentions 'lemon' once is less about lemons than a short note on it."
+      - plain: "Mix the clues into one score per page. That mix is the heart of the classic ranking."
+      - plain: "Then add town knowledge: a word in the title counts more than in the body, and newer or more-loved pages can get a nudge."
+      - plain: "A final judge, trained on what people click, can re-order the best hundred pages."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "How often a word shows up in a page is the word count."
+        reveal:
+          term: word-count-clue
+          definition: "Term frequency (TF). In BM25 it saturates: with k1 around 1.2, extra mentions add less and less, which defeats keyword stuffing."
+      - plain: "How rare a word is across the whole library is the rarity clue."
+        reveal:
+          term: rarity-clue
+          definition: "Inverse document frequency (IDF), roughly log of the total pages divided by the pages containing the term. Rare terms carry more weight."
+      - plain: "Scoring pages by these clues, with a penalty for length, is the page score."
+        reveal:
+          term: page-score
+          definition: "BM25, the default in Lucene, Elasticsearch and OpenSearch. It combines saturating term frequency, IDF and length normalization with b around 0.75."
+      - plain: "Counting a title word more than a body word is title boost."
+        reveal:
+          term: title-boost
+          definition: "Field boosting: weights per field, such as title three times body, plus signals like freshness or popularity. Learning-to-rank models can re-rank the top hundred."
+  - beat: play
+    type: sortIt
+    title: "Does the score go up or down?"
+    prompt: "For the query 'lemon cake', sort each fact by what it does to a page's score."
+    buckets: ["Raises the score", "Lowers or caps it", "Makes almost no difference"]
+    items:
+      - text: "'Lemon' appears 5 times instead of once"
+        bucket: "Raises the score"
+      - text: "'Zest' is a rare word and appears in the page"
+        bucket: "Raises the score"
+      - text: "The query word appears in the page title"
+        bucket: "Raises the score"
+      - text: "The page is 50 times longer than the average page"
+        bucket: "Lowers or caps it"
+      - text: "The page mentions 'the' 300 times"
+        bucket: "Makes almost no difference"
+      - text: "'Cake' appears 200 times instead of 50"
+        bucket: "Makes almost no difference"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin writes a page that repeats 'lemon cake' 500 times in white text on a white background, and the page leaps to the top of the search."
+    question: "Which ranking idea defends against this?"
+    options:
+      - text: "Saturating word counts, so the 500th mention adds almost nothing, plus length normalization, and extra signals such as click data and quality checks."
+        correct: true
+      - text: "Give pages with more mentions a higher score without limit."
+        correct: false
+      - text: "Rank pages only by when they were published."
+        correct: false
+    explanation: "Raw counts are easy to game, which is why BM25 saturates term frequency. No single clue is enough. Real systems combine text relevance with titles, freshness, popularity and a learned re-ranker, and they check changes with judged queries and A/B tests."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A recipe site's search ranks by text match only. Pages with the best match are old and rarely cooked. Add popularity to the score?"
+    options:
+      - label: "Rank by text match only"
+        pros: ["Predictable and easy to explain", "No feedback loops"]
+        cons: ["Old, unloved pages can win", "Ignores what people actually choose"]
+      - label: "Blend text match with popularity and freshness signals"
+        pros: ["Results reflect what people really want", "New good pages can rise"]
+        cons: ["Popular pages get more popular, so new pages struggle", "Harder to debug and tune"]
+    bestOption: 1
+    explanation: "A mix is almost always right, but test it. Evaluate on judged queries with a measure such as NDCG, then run an A/B test on clicks. Keep an eye on the rich-get-richer loop, for example by boosting new pages for a while."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A page scores higher when your word appears often in it, with diminishing returns, and the word is rare in the library."
+      - "Long pages are scored down a little, so size alone does not win. This mix is BM25."
+      - "Add boosts for titles, freshness and popularity, and let a trained judge re-order the top few."
+    interviewCard:
+      question: "How does a search engine rank results?"
+      answer: "The baseline is BM25 over analyzed fields. Term frequency raises the score but saturates, with k1 around 1.2, so repeating a keyword 500 times does not help. Inverse document frequency, roughly the log of total documents over documents containing the term, makes rare terms count more. Length normalization, with b around 0.75, stops long documents winning by size. On top I boost fields such as title over body, add freshness and popularity signals, and run a learning-to-rank model over the top 100 candidates using richer features such as clicks and personalization. I evaluate with judged queries and NDCG, then validate changes with A/B tests on click-through, and I watch for feedback loops that bury new content."
+    sayItLikeAPro: "BM25 as the baseline, then field boosts, popularity signals and a learned re-ranker, all checked with NDCG and A/B tests."
+    cliffhanger: "Ranking works for one catalogue room. But the library has grown to a hundred rooms, and a new page should appear in search within a second."

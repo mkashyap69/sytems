@@ -1,5 +1,0 @@
-kind: term
-id: blank-box-form
-plain: "A printed form with blank boxes for the visitor's words"
-real: "Parameterized query"
-oneLiner: "The query shape is sent with placeholders and the visitor's text arrives separately, only ever as a value."

@@ -1,5 +1,0 @@
-kind: term
-id: switcheroo-address
-plain: "A friendly name that points to a private room only later"
-real: "DNS rebinding"
-oneLiner: "A hostname that passes validation and then resolves to an internal address when fetched."

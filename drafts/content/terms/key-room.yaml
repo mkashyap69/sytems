@@ -1,5 +1,0 @@
-kind: term
-id: key-room
-plain: "The guarded room that makes and keeps master keys"
-real: "KMS"
-oneLiner: "A key management service that holds master keys, never lets them out and logs every use."

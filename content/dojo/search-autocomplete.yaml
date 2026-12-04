@@ -1,0 +1,122 @@
+kind: dojoDrill
+id: dojo.search-autocomplete
+system: "Search autocomplete"
+plainSystem: "A helper that finishes everyone's search in a blink, from popular searches and fresh trends"
+concepts: [autocomplete-service-design, tries-top-k, typeahead-design, cache-hit-ratio]
+level: w11.capstone-search-autocomplete
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing search autocomplete?"
+    plainPrompt: "Ask the Mayor what the guesses come from, for whom, and how quickly they must show."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: after each pause in typing, return up to 10 suggestions for the prefix, ranked by popularity."
+      - "Source of suggestions: past searches, products, or both? Global or personalized? Which languages?"
+      - "Freshness: must breaking news appear within minutes, or is a daily refresh fine?"
+      - "Scale: 100 million daily users, 5 searches each, about 4 calls per search."
+      - "Non-functional: p99 under 100 ms, high availability, and search must still work if suggestions fail. Out of scope: spelling correction and the search results page."
+    checklist:
+      - { id: source, text: "Asks where suggestions come from and who they are for", weight: 2, mustHave: true }
+      - { id: freshness, text: "Asks how fresh trends must be", weight: 2 }
+      - { id: scale, text: "Asks for or assumes scale in numbers", weight: 2 }
+      - { id: latency, text: "Names a latency target and availability needs", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate request rate, cache load and index memory."
+    plainPrompt: "How many guesses a second, how many reach the kitchens, and how big is the tree?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "100 million users times 5 searches times 4 calls is 2 billion calls a day, about 23,000 a second on average, about 70,000 at 3 times peak."
+      - "With 90 percent served by CDN and in-memory caches, the origin sees about 7,000 a second."
+      - "Index: 50 million prefixes times about 60 bytes (10 ids of 4 bytes plus overhead) is about 3 GB, which fits in the memory of one server."
+      - "Query logs: 500 million searches a day at 50 bytes is about 25 GB a day, trivial for batch aggregation."
+      - "Response size: 10 suggestions at about 30 bytes is about 300 bytes, so 70,000 a second is about 21 MB a second of egress."
+    checklist:
+      - { id: qps, text: "Computes average and peak calls per second", weight: 2, mustHave: true }
+      - { id: cache-load, text: "Applies a cache hit rate to get origin load", weight: 2 }
+      - { id: memory, text: "Sizes the index memory from prefixes and bytes per node", weight: 2 }
+      - { id: logs, text: "Estimates the query log volume", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API and the client behaviour."
+    plainPrompt: "What does the box ask, what does it get back, and when does it ask?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "GET /suggest?q=le&limit=10&lang=en returns a ranked list of strings with optional scores, with Cache-Control public and max-age of 60 seconds for popular prefixes."
+      - "Client: debounce about 150 ms, skip prefixes shorter than 2 characters, cancel in-flight requests, render only if the response matches the current input, and escape suggestions."
+      - "Rate limit per client, and return 200 with an empty list rather than an error when degraded."
+      - "Search logging is a separate asynchronous call, not part of the suggest path."
+      - "A version parameter or header allows the format to change safely."
+    checklist:
+      - { id: endpoint, text: "Defines the suggest endpoint and its parameters", weight: 2, mustHave: true }
+      - { id: client, text: "Describes debounce, cancellation and stale response handling", weight: 2 }
+      - { id: caching, text: "Uses cache headers for popular prefixes", weight: 2 }
+      - { id: degrade, text: "Degrades to an empty list instead of failing", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data structure, how it is built, and what it stores."
+    plainPrompt: "What is the letter tree made of, who builds it, and what is written on each spot?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Trie, or a prefix to top-10 map, where each node stores the ids of its 10 best completions with scores, so a lookup is one node, not a subtree traversal."
+      - "Build offline hourly or daily: aggregate query counts with exponential decay over days, drop rare, private and blocked queries, require a minimum number of distinct searchers, then build a compressed radix trie."
+      - "Store as a versioned snapshot in object storage, loaded into memory on each server and swapped atomically."
+      - "Trending: a streaming job counts queries over the last 15 minutes and keeps a small top list, merged at query time."
+      - "A key-value store of prefix to top-10, with Redis or similar, is an alternative where the tree is too big for a process."
+    checklist:
+      - { id: trie, text: "Chooses a trie or prefix map with precomputed top-k per node", weight: 3, mustHave: true }
+      - { id: build, text: "Builds offline from query logs with decay and filters", weight: 2 }
+      - { id: snapshot, text: "Uses versioned snapshots with an atomic swap", weight: 2 }
+      - { id: trending, text: "Adds a streaming layer for fresh trends", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the system from search logs to the browser."
+    plainPrompt: "Draw the diary, the night builder, the tree on every kitchen, and the kiosks in front."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Read path: browser, then CDN, then load balancer, then suggest servers each holding the full trie in memory and an in-process cache of recent prefixes."
+      - "Write path: search service logs queries to a stream, which lands in object storage."
+      - "Batch path: an hourly or daily job aggregates counts, filters, builds the trie snapshot and publishes it, and servers pick up the new version and swap."
+      - "Streaming path: a stream job counts the last 15 minutes and updates a small trending store; the suggest server merges the top few trends into results."
+      - "Servers are stateless apart from the loaded snapshot, so autoscaling and rolling deploys are easy."
+    checklist:
+      - { id: read-path, text: "Shows CDN, cache and suggest servers on the read path", weight: 2, mustHave: true }
+      - { id: batch-build, text: "Shows the offline build and publish step", weight: 2 }
+      - { id: stream-layer, text: "Shows the trending stream layer", weight: 2 }
+      - { id: replicate, text: "Replicates the whole index rather than sharding by prefix, and says why", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on the trie, the top-k storage, and freshness."
+    plainPrompt: "How does the tree answer in one step, and how does a new trend get in?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Without precomputed lists, a prefix such as 'l' needs a walk through millions of descendants and a sort, which is far too slow, so top-k is stored at every node."
+      - "Memory: store ids and scores, not strings; compress chains with a radix trie; limit depth to about 20 characters; prune queries below a count threshold."
+      - "Update model: rebuild the whole snapshot rather than updating nodes in place, so the structure is read-only and lock-free; the old version stays for rollback."
+      - "Sharding by prefix creates hot shards for common prefixes such as th and ca, so replicate the whole 3 GB structure on each server instead."
+      - "Freshness: merge a trending list over 15 minutes, with a minimum distinct-searcher threshold so one person cannot manipulate suggestions; apply the blocklist on both paths."
+    checklist:
+      - { id: topk-at-node, text: "Explains why top-k is stored per node and the lookup cost", weight: 3, mustHave: true }
+      - { id: memory, text: "Reduces memory with ids, compression and pruning", weight: 2 }
+      - { id: replicate, text: "Explains why prefix sharding creates hot shards", weight: 2 }
+      - { id: fresh, text: "Handles fresh trends and manipulation", weight: 3 }
+      - { id: safety, text: "Mentions blocklists and privacy filtering", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks on a cold cache, a trending spike, a bad snapshot or 10 times the traffic?"
+    plainPrompt: "What if the shelves are empty, a topic explodes, a bad tree is published, or ten times the visitors arrive?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Cold cache after a deploy: warm by replaying popular prefixes, keep the trie in memory so misses are cheap, and roll deploys gradually, so origin load of 70,000 a second does not appear at once."
+      - "Trending spike: the live list handles it, and the short CDN TTL of 60 seconds bounds staleness; a hot prefix is still just one cache key."
+      - "Bad snapshot: validate before publishing (size, a sample of known prefixes, blocklist check), canary on a few servers, and roll back by switching to the previous version."
+      - "10 times the traffic is 700,000 a second: more CDN caching with longer TTL on short prefixes, more replicas, and a client that debounces harder."
+      - "Failure: the search box must work without suggestions, so degrade to an empty list. Monitor p99, cache hit rate, snapshot age and suggestion click-through. Revisit personalization and typo tolerance."
+    checklist:
+      - { id: cold, text: "Handles cold caches and deploys", weight: 2 }
+      - { id: bad-snapshot, text: "Validates and rolls back bad snapshots", weight: 3, mustHave: true }
+      - { id: scale, text: "Scales for 10 times the traffic", weight: 2 }
+      - { id: degrade, text: "Degrades gracefully without blocking search", weight: 1 }
+      - { id: monitoring, text: "Names metrics such as hit rate, p99 and snapshot age", weight: 1 }

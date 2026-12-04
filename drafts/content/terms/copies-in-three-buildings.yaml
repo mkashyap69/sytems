@@ -1,5 +1,0 @@
-kind: term
-id: copies-in-three-buildings
-plain: Three full copies in three buildings
-real: Replication factor
-oneLiner: How many complete copies of each piece of data are stored, commonly 3.

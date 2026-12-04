@@ -1,5 +1,0 @@
-kind: term
-id: mayors-street
-plain: "The mayor's street"
-real: "Data skew"
-oneLiner: "A few keys, such as null or a celebrity customer, hold most of the rows, so one task gets a giant partition."

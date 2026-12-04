@@ -1,5 +1,0 @@
-kind: term
-id: hexagon-store
-plain: Hexagon store
-real: Hexagonal architecture (ports and adapters)
-oneLiner: 'Hexagonal architecture (ports and adapters): business rules at the centre, all dependencies point inward, and outside technology plugs in through adapters.'

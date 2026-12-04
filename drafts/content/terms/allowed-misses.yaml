@@ -1,5 +1,0 @@
-kind: term
-id: allowed-misses
-plain: Allowed misses
-real: Error budget
-oneLiner: The amount of failure the SLO permits, such as 0.1 percent, which a team can spend on releases and risk.

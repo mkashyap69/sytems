@@ -1,5 +1,0 @@
-kind: term
-id: thief-map
-plain: "The paper walk-through of the city as a thief"
-real: "Threat model"
-oneLiner: "A ranked list of assets, actors, entry points and threats that tells you where defenses matter most."

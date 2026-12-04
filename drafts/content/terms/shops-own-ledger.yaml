@@ -1,5 +1,0 @@
-kind: term
-id: shops-own-ledger
-plain: A shop's own ledger
-real: Database per service
-oneLiner: 'Database per service: each service owns its data and others reach it only through its API or events.'

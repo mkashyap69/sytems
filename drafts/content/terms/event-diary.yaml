@@ -1,5 +1,0 @@
-kind: term
-id: event-diary
-plain: The event diary
-real: Log
-oneLiner: A time-stamped record of something that happened, written by the program as it runs.

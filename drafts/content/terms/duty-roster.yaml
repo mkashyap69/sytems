@@ -1,5 +1,0 @@
-kind: term
-id: duty-roster
-plain: The duty roster
-real: On-call rotation
-oneLiner: A schedule that gives each engineer a turn at being the one who answers pages.

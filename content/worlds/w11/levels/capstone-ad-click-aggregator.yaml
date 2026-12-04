@@ -1,0 +1,115 @@
+kind: level
+id: w11.capstone-ad-click-aggregator
+order: 1
+world: w11
+chapter: capstone-ad-click-aggregator
+title: "Capstone: the ad click aggregator"
+plainTitle: "Design a scoreboard that counts every ad click once, and bills from the recount"
+concepts: [ad-click-aggregator-design, exactly-once-aggregation, late-events-reconciliation, real-time-analytics]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Advertisers pay the town for every click on their posters. A billion clicks a day, and each must be counted once, shown live, and billed exactly. Please design it."
+      - speaker: Wren
+        text: "This is World 11's first exam. A river of clicks, repeats and stragglers, a live scoreboard, and an invoice that must be right to the last click."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A click lands on a bounce desk first. The desk writes down the click, then sends the visitor on to the advertiser's page."
+      - plain: "Each click gets a stamped number the desk can recognise, so repeats and forgeries are caught."
+      - plain: "Clicks go on a river, split into lanes by ad, so one ad's clicks stay in order. The desk replies at once and never waits for counting."
+      - plain: "Counting clerks drop repeats and fake clicks, then add each click into its ad's minute slot, by the time of the click."
+      - plain: "Each minute's total is written, not added, into a fast live store. The live scoreboard reads it in a blink."
+      - plain: "Every raw click is also filed in a cheap yard. At night, a recount from the yard replaces the live totals, and the invoice uses the recount."
+      - plain: "One ad can go viral and swamp its lane. Share it among several clerks, then add their totals."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The desk that records a click and then sends the visitor on is the bounce desk."
+        reveal:
+          term: bounce-desk
+          definition: "A click tracking endpoint that logs the click, then answers with a 302 redirect to the advertiser's URL. The log write must not make the visitor wait."
+      - plain: "The signed number on each click, so repeats and forgeries can be caught, is the click stamp."
+        reveal:
+          term: click-stamp
+          definition: "A unique, signed click id issued with the ad impression. It lets the job dedupe retries and reject forged or replayed clicks."
+      - plain: "Throwing out clicks from robots, and repeat clicks by the same person within moments, is the fake-click filter."
+        reveal:
+          term: fake-click-filter
+          definition: "Invalid traffic filtering: bot signatures, rate per IP or device, and a rule such as counting repeat clicks by one user within 30 seconds as one."
+      - plain: "One row per ad per minute is a minute slot."
+        reveal:
+          term: minute-slot
+          definition: "A pre-aggregated time bucket keyed by ad id and minute, upserted by the stream job and served from a real-time OLAP store such as ClickHouse, Druid or Pinot."
+  - beat: play
+    type: build
+    title: "Wire the click river"
+    prompt: "In this small town, clicks arrive at 100 a second, then jump to nearly ten times that when a poster goes viral. The Totals Store can take only 500 writes a second, so clicks are lost. Put a Click River in front, with Counting Clerks who write the totals when they can."
+    starter:
+      nodes:
+        - { id: visitors, kind: client, plainName: "Visitors", realName: "Browsers and apps" }
+        - { id: bounce-desk, kind: server, plainName: "Bounce desk", realName: "Click tracking server", capacityRps: 5000 }
+        - { id: totals-store, kind: database, plainName: "Totals Store", realName: "Real-time OLAP store" }
+      edges:
+        - { from: visitors, to: bounce-desk }
+        - { from: bounce-desk, to: totals-store }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.05 }
+      - queueLagSec: { max: 5 }
+    scenario:
+      readRps: 0
+      writeRps: 100
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 8, multiplier: 9 }
+    solution:
+      nodes:
+        - { id: click-river, kind: queue, plainName: "Click River", realName: "Partitioned stream" }
+        - { id: counting-clerks, kind: worker, plainName: "Counting Clerks", realName: "Stream processor", capacityRps: 800 }
+      edges:
+        - { from: bounce-desk, to: click-river }
+        - { from: click-river, to: counting-clerks }
+        - { from: counting-clerks, to: totals-store }
+    hints:
+      - "The bounce desk hangs each click on the river and replies at once. The clerks take clicks off at their own pace."
+      - "In the real design the clerks also add clicks into minute slots, so the store sees far fewer writes than clicks. Here we practise the shock absorber."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A phone on a weak signal sends the same click three times. A restart of the counting job replays the last five minutes. The invoice for one advertiser comes out 12 percent too high."
+    question: "What stops duplicate clicks inflating the bill?"
+    options:
+      - text: "A unique click stamp checked against recent stamps, a save point that stores state with the river position, totals written by ad and minute so replays overwrite, and a nightly recount from raw clicks for the invoice."
+        correct: true
+      - text: "Ask phones not to resend, and trust the first number the live board shows."
+        correct: false
+      - text: "Round every total down by 12 percent."
+        correct: false
+    explanation: "Retries and restarts guarantee duplicates, so exactness must come from the design: dedup by id with a retention window longer than any retry, atomic checkpoints, idempotent writes, and a reconciliation from immutable raw data. Billing uses the reconciled figure, and the live board is labelled provisional."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Should invoices use the live stream totals, or a nightly recount from the raw click yard?"
+    options:
+      - label: "Bill from the live stream totals"
+        pros: ["Invoices are ready immediately", "One pipeline, with no recount job"]
+        cons: ["Late clicks, bugs and replays go straight onto the invoice", "No independent way to check the number"]
+      - label: "Bill from a nightly recount of the raw clicks, and compare it with the stream"
+        pros: ["Exact, auditable and repeatable, and the stream is checked against it", "Mistakes found in the stream can be fixed by rerunning the recount"]
+        cons: ["Needs raw click storage and a batch job", "The final number arrives hours later"]
+    bestOption: 1
+    explanation: "Money needs the exact path. Use the stream for the live board, and raw data for the invoice, with an alert when they differ by more than about 0.1 percent. The extra storage is cheap: about 100 GB a day of raw clicks at 100 bytes each."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Log each click at a bounce desk, put it on a river by ad, and let counting clerks do the heavy work later."
+      - "Drop repeats by click stamp, count by event time into minute slots, and write totals so replays overwrite."
+      - "The live board is provisional. Invoices come from a nightly recount of the raw clicks."
+    interviewCard:
+      question: "Design an ad click aggregator."
+      answer: "Clarify: dashboards need clicks per ad per minute within seconds; billing needs exactness; also filters for fraud and the retention period. Estimate: 1 billion clicks a day is about 12,000 per second, 60,000 at a 5 times peak, 100 bytes each is about 100 GB a day raw. Flow: the click server logs the click with a signed click id, returns a 302 to the advertiser, and publishes to a partitioned stream keyed by ad id, about 32 partitions. A stream processor drops duplicates by click id using keyed state with a 24-hour TTL (a billion ids of 16 bytes is about 16 GB across partitions), filters bots, aggregates by event time into per-minute buckets with a watermark of about 5 minutes and an hour of allowed lateness, and upserts into a real-time OLAP store such as Druid, Pinot or ClickHouse, so a query returns in under 100 ms. Checkpoints save offsets and state together and the sink is idempotent, so replays overwrite. Raw events also go to object storage as Parquet by hour, and a nightly Spark job recomputes closed days and overwrites the totals used for billing, alerting if drift passes 0.1 percent. Deep dives: dedup and late data. Hot ad: salt the key and combine partial counts. Stress test: stream lag, replay storms and a region outage."
+    sayItLikeAPro: "Stream for fast, raw yard for exact: dedupe by click id, count by event time, upsert by minute, and bill from the recount."
+    cliffhanger: "The Refinery counts clicks. Next the town wants it to understand words. When someone types 'lem', what should the box suggest?"

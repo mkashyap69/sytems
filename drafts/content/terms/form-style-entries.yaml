@@ -1,5 +1,0 @@
-kind: term
-id: form-style-entries
-plain: Diary entries on a form
-real: Structured logging
-oneLiner: Logs written as fields such as JSON, so they can be searched and counted by machines.

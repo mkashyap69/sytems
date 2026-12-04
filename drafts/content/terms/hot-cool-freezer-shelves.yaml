@@ -1,5 +1,0 @@
-kind: term
-id: hot-cool-freezer-shelves
-plain: Hot, cool and freezer shelves
-real: Storage tiers
-oneLiner: Cheaper storage classes for data that is read less often, at the price of slower or costlier access.

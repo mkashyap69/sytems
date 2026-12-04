@@ -1,0 +1,91 @@
+kind: level
+id: w11.words-in-the-drawer
+order: 1
+world: w11
+chapter: search
+title: "Words in the drawer"
+plainTitle: "How a sentence is cut into index words, so 'Lemons' finds 'lemon'"
+concepts: [text-analysis, search-engines]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer typed 'Running Shoes' into the library search. We have a page called 'How to run in the rain', and it did not show up."
+      - speaker: Wren
+        text: "The word index only knows exact words, and 'Running' is not 'run'. Before any page is filed, its words must be cut and tidied. The same must happen to what people type."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "You know the word index from the Warehouse: a drawer for each word, listing the pages that use it."
+      - plain: "But before filing a page, a clerk cuts its sentences into single words."
+      - plain: "Next the clerk makes every word lowercase, so 'Lemon' and 'lemon' share a drawer."
+      - plain: "Tiny words such as 'the' and 'of' are in every page. Some clerks leave them out, because they tell you nothing."
+      - plain: "Then the clerk trims endings: 'running', 'runs' and 'ran' all go to the 'run' drawer."
+      - plain: "Trimming goes too far sometimes. 'University' and 'universe' can end up in one drawer, and a search for one finds the other."
+      - plain: "Last, the clerk tidies what people type the same way. If the page words were trimmed and the typed words are not, they never meet."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Cutting text into single words is cutting at the spaces."
+        reveal:
+          term: cut-at-the-spaces
+          definition: "Tokenization: splitting text into tokens on whitespace and punctuation. Languages such as Chinese and Japanese need dictionary or n-gram tokenizers."
+      - plain: "Trimming 'running' and 'runs' back to 'run' is trimming the endings."
+        reveal:
+          term: trim-the-endings
+          definition: "Stemming, with algorithms such as Porter or Snowball. Lemmatization is a dictionary-based, more accurate cousin, for example 'better' to 'good'."
+      - plain: "Leaving out words such as 'the' is skipping the small words."
+        reveal:
+          term: skip-the-small-words
+          definition: "Stop-word removal. It saves index space, but breaks phrase searches such as 'to be or not to be'."
+      - plain: "The whole chain from cutting to trimming is the word-prep line."
+        reveal:
+          term: word-prep-line
+          definition: "An analyzer: character filters, a tokenizer, then token filters such as lowercase, stop words, stemming, synonyms and accent folding. The same chain must run at index and query time."
+  - beat: play
+    type: sequenceIt
+    title: "Prepare one sentence"
+    prompt: "Put the word-prep line for 'The Running Shoes' in order."
+    steps:
+      - "Cut the text at spaces and punctuation: The / Running / Shoes."
+      - "Make every word lowercase: the / running / shoes."
+      - "Skip the small words: running / shoes."
+      - "Trim the endings: run / shoe."
+      - "File the page under the drawers 'run' and 'shoe'."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A new search team trims endings when filing pages but forgets to trim what customers type. The page 'How to run in the rain' is filed under 'run'. A customer types 'running', and the box looks in a drawer called 'running'."
+    question: "What is the right fix?"
+    options:
+      - text: "Run the same word-prep line on the typed query as on the pages, and test with sample strings to see which tokens they become."
+        correct: true
+      - text: "File every page under every possible ending, so 'running', 'runs' and 'ran' all exist as drawers."
+        correct: false
+      - text: "Tell customers to type 'run'."
+        correct: false
+    explanation: "Index time and query time must use the same analysis, or terms never meet. Filing under every ending bloats the index. Always test analyzers by looking at the tokens they produce for sample text, including awkward cases."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A shoe shop wants 'universe' and 'university' kept apart, but 'shoe' and 'shoes' together. Aggressive trimming or a light touch?"
+    options:
+      - label: "Aggressive stemming of every word"
+        pros: ["Finds more pages for every query", "No extra word lists to maintain"]
+        cons: ["Unrelated words merge into one drawer", "Hard to explain odd results"]
+      - label: "Light stemming plus a small list of synonyms"
+        pros: ["Precise: related words match, unrelated ones do not", "You control the exceptions"]
+        cons: ["Someone must maintain the synonym list", "Some valid forms may be missed"]
+    bestOption: 1
+    explanation: "Stemming trades precision for recall. For a catalogue, wrong matches cost trust, so a light stemmer plus synonyms is safer. For wide, forgiving search over long text, heavier stemming finds more. Keep the original text for display, since only the index words are trimmed."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Before filing, a page is cut into words, made lowercase, stripped of small words and trimmed to roots."
+      - "Typed searches must go through the very same word-prep line, or they look in the wrong drawer."
+      - "Aggressive trimming finds more but matches unrelated words. Light trimming plus synonyms is more precise."
+    interviewCard:
+      question: "How does a search engine prepare text for indexing?"
+      answer: "It runs an analyzer: optional character filters, a tokenizer that splits on whitespace and punctuation, with dictionary or n-gram tokenization for CJK languages, and token filters such as lowercase, accent folding, stop words, a stemmer such as Porter or Snowball, and synonyms. The index stores the resulting terms, while the original text is kept for display. The same analyzer must run at query time, otherwise terms never match, and I test analyzers by inspecting the tokens produced for sample strings. Trade-offs: aggressive stemming raises recall but matches unrelated words such as university and universe, stop-word removal saves space but breaks phrase queries, and edge n-grams give prefix matching but grow the index. I pick one analyzer per language and prefer a light stemmer with explicit synonyms."
+    sayItLikeAPro: "Same analyzer at index and query time: tokenize, lowercase, light stemming, synonyms, and test the tokens."
+    cliffhanger: "Now 'run' finds six hundred pages. Which one should come first?"

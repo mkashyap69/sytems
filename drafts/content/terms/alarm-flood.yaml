@@ -1,5 +1,0 @@
-kind: term
-id: alarm-flood
-plain: The alarm flood
-real: Alert storm
-oneLiner: Hundreds of alerts firing at once from one root problem, hiding the real signal.

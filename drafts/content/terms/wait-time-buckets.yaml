@@ -1,5 +1,0 @@
-kind: term
-id: wait-time-buckets
-plain: Wait-time buckets
-real: Histogram metric
-oneLiner: Counts of values that fell into ranges, so you can work out the median or the slowest 1 percent.

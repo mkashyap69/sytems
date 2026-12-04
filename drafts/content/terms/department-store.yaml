@@ -1,5 +1,0 @@
-kind: term
-id: department-store
-plain: Department store
-real: Monolith
-oneLiner: A monolith is one program built, deployed and run as a single unit, usually with one database.

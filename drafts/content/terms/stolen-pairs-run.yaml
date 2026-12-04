@@ -1,5 +1,0 @@
-kind: term
-id: stolen-pairs-run
-plain: "Trying name and password pairs stolen elsewhere"
-real: "Credential stuffing"
-oneLiner: "Automated logins using username and password pairs leaked from other sites."

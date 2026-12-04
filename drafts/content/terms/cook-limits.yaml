@@ -1,5 +1,0 @@
-kind: term
-id: cook-limits
-plain: Cook limits
-real: Function limits
-oneLiner: 'Function limits: a maximum run time (for example 15 minutes on AWS Lambda), memory and payload caps, concurrency quotas, and no local state between runs.'

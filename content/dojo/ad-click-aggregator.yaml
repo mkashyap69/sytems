@@ -1,0 +1,123 @@
+kind: dojoDrill
+id: dojo.ad-click-aggregator
+system: "Ad click aggregator"
+plainSystem: "A live scoreboard that counts every ad click exactly once, with a nightly recount for billing"
+concepts: [ad-click-aggregator-design, exactly-once-aggregation, late-events-reconciliation, real-time-analytics]
+level: w11.capstone-ad-click-aggregator
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing an ad click aggregator?"
+    plainPrompt: "Ask the Mayor what the scoreboard must show, how fresh, and how exact the bills must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: record every click, and answer queries such as clicks for ad X per minute over the last day, filtered by campaign or country."
+      - "Two consumers with different needs: dashboards want seconds of freshness and tolerate small error; billing wants exact numbers, hours later is fine."
+      - "Scale: 1 billion clicks a day, 10 million active ads, a viral ad can take 1 percent of all traffic."
+      - "Fraud: bots and accidental double clicks must not be billed; repeat clicks by one user within 30 seconds count once."
+      - "Non-functional: dashboard query p99 under 100 ms, no lost clicks, high availability of click recording. Out of scope: ad serving and targeting."
+    checklist:
+      - { id: consumers, text: "Separates dashboard freshness from billing exactness", weight: 3, mustHave: true }
+      - { id: queries, text: "Asks what queries and dimensions are needed", weight: 2 }
+      - { id: scale, text: "Asks for or assumes scale in numbers", weight: 2 }
+      - { id: fraud, text: "Raises duplicates and invalid traffic", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate click rate, raw storage, dedup state and aggregate size."
+    plainPrompt: "How many clicks a second, how big is the pile, and how much must the clerks remember?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "1 billion clicks a day divided by about 86,000 seconds is about 12,000 a second on average; peak is about 5 times, so 60,000 a second."
+      - "Raw: 100 bytes a click is 100 GB a day, about 36 TB a year, which is cheap in object storage as compressed Parquet."
+      - "Dedup state: a click id of 16 bytes times 1 billion ids per 24-hour window is about 16 GB, spread over partitions, so about 0.5 GB each over 32 partitions."
+      - "Aggregates: say 100 million (ad, minute) rows a day at 50 bytes is about 5 GB a day, small enough for an OLAP store with retention tiers."
+      - "Stream: 60,000 clicks a second at 100 bytes is 6 MB a second, so a modest cluster; partition count of 32 gives headroom for parallel consumers."
+    checklist:
+      - { id: qps, text: "Converts daily clicks to average and peak per second", weight: 2, mustHave: true }
+      - { id: raw, text: "Estimates raw storage per day and per year", weight: 2 }
+      - { id: dedup, text: "Sizes the dedup state from ids times bytes over the window", weight: 2 }
+      - { id: aggregates, text: "Sizes the aggregate table", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define how clicks are recorded and how results are read."
+    plainPrompt: "What does a click look like on the way in, and what does a dashboard ask on the way out?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Record: GET /click?ad_id=...&impression_id=...&sig=... returns 302 to the advertiser. The click is logged before or while redirecting, and the redirect never waits for counting."
+      - "The click carries a unique, signed click id issued with the impression, so forged and replayed clicks are rejected and retries can be deduplicated."
+      - "Query: GET /ads/{id}/clicks?from=&to=&granularity=minute returns buckets with counts and a provisional or final flag."
+      - "Billing reads a separate reconciled table or export, by campaign and day."
+      - "Rate limit the query API, paginate long ranges, and version the event schema."
+    checklist:
+      - { id: record, text: "Defines the click endpoint and the redirect", weight: 2, mustHave: true }
+      - { id: signed-id, text: "Uses a unique, signed click id for dedupe and anti-forgery", weight: 2 }
+      - { id: query, text: "Defines the query API with granularity and time range", weight: 2 }
+      - { id: final-flag, text: "Marks provisional versus final results", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the stream, the storage and the keys."
+    plainPrompt: "Where do clicks live at each stage, and how are they keyed?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Event: click_id, ad_id, user or device hash, timestamp (event time), country, and flags. Stream topic partitioned by ad_id, 7-day retention."
+      - "Raw store: object storage as Parquet partitioned by date and hour, the immutable source of truth for recounts and audits."
+      - "Aggregate store: a real-time OLAP engine (Druid, Pinot or ClickHouse) with one row per (ad_id, minute), plus a few dimensions such as country, upserted by key."
+      - "Billing table: reconciled daily totals per campaign, written by overwriting the day's partition."
+      - "Dedup state: keyed by click_id in the stream processor's local state with a 24-hour TTL."
+    checklist:
+      - { id: event, text: "Lists the event fields and the partition key", weight: 2, mustHave: true }
+      - { id: raw-store, text: "Keeps immutable raw events in cheap storage", weight: 2 }
+      - { id: agg-store, text: "Chooses an aggregate store and its key", weight: 2 }
+      - { id: billing-table, text: "Keeps a separate reconciled billing table", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture from click to dashboard and invoice."
+    plainPrompt: "Draw the bounce desk, the river, the counting clerks, the live store and the night recount."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Click servers behind a load balancer log the click and redirect, publishing to a partitioned stream (Kafka) keyed by ad_id."
+      - "A stream processor (Flink) dedupes by click_id, filters bots, aggregates into 1-minute windows by event time with a 5-minute watermark, and upserts into the OLAP store."
+      - "The same stream also lands raw events in object storage, hourly files in Parquet."
+      - "A nightly batch job (Spark) recomputes closed days from raw, overwrites the billing table, and compares with the stream's totals."
+      - "A query service reads the OLAP store for dashboards and the billing table for invoices."
+    checklist:
+      - { id: ingest, text: "Shows click servers publishing to a partitioned stream", weight: 2, mustHave: true }
+      - { id: stream-job, text: "Shows a stream processor that dedupes and aggregates by event time", weight: 2 }
+      - { id: two-paths, text: "Shows both the live store and the raw archive", weight: 2 }
+      - { id: batch, text: "Shows the nightly reconciliation to billing", weight: 2 }
+      - { id: serving, text: "Shows how dashboards and billing read results", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on exactly-once counting and late events."
+    plainPrompt: "How does each click count once, even with repeats, restarts and stragglers?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Duplicates come from client retries, producer retries and job restarts. At-least-once delivery is the baseline, so exactness is built on top."
+      - "Dedupe on click_id in keyed state with a TTL of 24 hours, longer than any retry; about 16 GB per billion ids over the window, sharded by key. A Bloom filter can pre-filter but exact state decides."
+      - "Checkpoints save operator state with source offsets atomically (Flink barrier snapshots), so a restart rewinds both and does not double count."
+      - "The sink is idempotent: upsert by (ad_id, minute), so replaying a window overwrites instead of adds. Transactional sinks are an alternative."
+      - "Late events: aggregate by event time with a 5-minute watermark, allowed lateness of 1 hour with corrected upserts, and a side output beyond that. The nightly recount includes everything and wins for billing."
+    checklist:
+      - { id: dedupe, text: "Dedupes by a unique id with a retention window, and sizes the state", weight: 3, mustHave: true }
+      - { id: checkpoint, text: "Explains checkpointing offsets with state", weight: 2 }
+      - { id: idempotent, text: "Uses idempotent upserts by key and window", weight: 2 }
+      - { id: late, text: "Handles late events with a watermark, lateness and batch fix", weight: 3, mustHave: true }
+      - { id: bots, text: "Mentions filtering invalid traffic", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks with a viral ad, a stream outage, 10 times the load or a bad deploy?"
+    plainPrompt: "What if one ad swamps a lane, the river backs up, ten times the clicks arrive, or the counting rules are wrong?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Hot ad: one ad_id with 1 percent of 60,000 per second is 600 a second on one partition, fine; at 20 percent, salt the key across N sub-keys, aggregate, then combine partials, or pre-aggregate for a second in the click servers."
+      - "10 times the load is 600,000 clicks a second: scale partitions to about 256 and the processor with them, and batch writes into the OLAP store."
+      - "Stream lag or outage: the click servers keep publishing to the log, which retains 7 days, so the job catches up; alert on consumer lag and watermark delay, and clicks are never lost because they are already logged."
+      - "Bad logic deploy: roll back, replay from the retained log or recount from raw into the billing table. Stream versus batch drift above 0.1 percent triggers an alert."
+      - "Region failure: click servers in several regions publish to local streams, mirrored; billing from the raw archive can be recomputed in another region. Revisit: exact distinct users with HyperLogLog for reach reports."
+    checklist:
+      - { id: hot, text: "Handles a hot ad with salting or local pre-aggregation", weight: 2 }
+      - { id: scale, text: "Scales partitions and processors for 10 times the load", weight: 2 }
+      - { id: recovery, text: "Explains catching up from the log, and recounting from raw", weight: 3, mustHave: true }
+      - { id: monitoring, text: "Names metrics such as lag, watermark delay and drift", weight: 1 }
+      - { id: honest, text: "Says what would be revisited", weight: 1 }

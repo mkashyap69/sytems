@@ -1,0 +1,108 @@
+kind: level
+id: w11.ready-made-answers
+order: 3
+world: w11
+chapter: warehouses-and-lakes
+title: "Ready-made answers"
+plainTitle: "Write the monthly totals on a board, so nobody re-adds the receipts"
+concepts: [materialized-views-cubes]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Forty managers open the sales dashboard at nine. Each click adds up a billion rows. The survey room groans, and the page takes a minute to load."
+      - speaker: Wren
+        text: "They all ask nearly the same question. Why recount it forty times? Someone could add it up once and write it on a board."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Instead of re-adding a billion receipts for every visitor, a clerk adds them once and writes the totals on a board."
+      - plain: "Asking now means reading the board. It is quick, and cheap for the survey room."
+      - plain: "But the board can be behind. New receipts arrive after the clerk finished, so the board is a little old."
+      - plain: "Someone must keep updating it. Redo the whole board each night, or add only the new receipts every few minutes."
+      - plain: "A cube goes further: totals for every mix of dish, month and district. Questions become instant lookups."
+      - plain: "But the mixes multiply. Twenty dishes by twelve months by fifty districts is 12,000 boxes. Add a few more ways to slice and the boxes explode."
+      - plain: "So write boards only for the questions asked most. Leave the rest to the counting crowd."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The board of pre-added totals is the totals board."
+        reveal:
+          term: totals-board
+          definition: "A materialized view: the stored result of a query, refreshed fully, incrementally or on a schedule. Reads are fast, and staleness equals the refresh delay."
+      - plain: "Adding only the new receipts to the board is topping up the board."
+        reveal:
+          term: top-up-the-board
+          definition: "Incremental refresh: the engine applies only changed or new rows to the view, instead of recomputing it from scratch."
+      - plain: "The grid of totals for every mix of ways to slice is the totals cube."
+        reveal:
+          term: totals-cube
+          definition: "An OLAP cube: pre-aggregated measures across combinations of dimensions, supporting roll-up, drill-down, slice and dice. Cells multiply with each added dimension."
+      - plain: "Zooming from districts up to the whole town, or down to one shop, is rolling up and drilling down."
+        reveal:
+          term: roll-up-drill-down
+          definition: "Roll-up aggregates to a coarser level, such as day to month. Drill-down goes to a finer level, such as region to store."
+  - beat: play
+    type: build
+    title: "Put up the totals board"
+    prompt: "Forty managers cause 600 dashboard questions a second, and the Survey Room can answer only 200 a second. Most questions repeat. Put a Totals Board between the Dashboard server and the Survey Room, so repeat questions are answered from the board."
+    starter:
+      nodes:
+        - { id: managers, kind: client, plainName: "Managers", realName: "Dashboard users" }
+        - { id: dashboard, kind: server, plainName: "Dashboard server", realName: "BI server", capacityRps: 2000 }
+        - { id: survey-room, kind: database, plainName: "Survey Room", realName: "Warehouse", capacityRps: 200 }
+      edges:
+        - { from: managers, to: dashboard }
+        - { from: dashboard, to: survey-room }
+    palette: [cache]
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: cache }
+    scenario: { readRps: 600, writeRps: 0, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: totals-board, kind: cache, plainName: "Totals Board", realName: "Materialized view", config: { hitRatioTarget: 0.95 } }
+      edges:
+        - { from: dashboard, to: totals-board }
+        - { from: totals-board, to: survey-room }
+    hints:
+      - "The Dashboard server asks the Totals Board first. Only questions the board cannot answer go to the Survey Room."
+      - "Connect the Dashboard server to the board, and the board to the Survey Room."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The board was last topped up at midnight. At 11 am a big wholesale order arrives, and the managers' dashboard still shows last night's total. A manager quotes it in a meeting."
+    question: "What is the best way to prevent this?"
+    options:
+      - text: "Top up on a schedule that matches how stale the business can tolerate, show 'as of' time on the dashboard, and use the live table for questions that need to be current."
+        correct: true
+      - text: "Rebuild the whole board every second, so it is never stale."
+        correct: false
+      - text: "Remove the board, and let every dashboard recount everything."
+        correct: false
+    explanation: "A totals board is a cache for a query, so it has the cache's trade-off: fast reads against staleness and refresh cost. Match the refresh to the need, label the freshness, and use incremental refresh to keep it cheap. Rebuilding every second wastes the savings, and removing it brings back the minute-long page."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Analysts slice sales by 8 different dimensions in endless combinations. Build a full totals cube, or boards for only the ten most-used questions?"
+    options:
+      - label: "A full cube across all 8 dimensions"
+        pros: ["Any slice is an instant lookup", "No query planning surprises"]
+        cons: ["8 dimensions mean 256 possible groupings, and storage and refresh costs explode", "Most boxes are never read"]
+      - label: "Boards for the ten hot questions, and let a fast columnar engine scan the rest"
+        pros: ["Small, cheap and easy to refresh", "Covers most of the traffic"]
+        cons: ["A new question may be slow until someone adds a board", "Someone must watch which questions are popular"]
+    bestOption: 1
+    explanation: "With n dimensions there are 2 to the n groupings, so full cubes rarely pay off. Fast columnar engines scan cheaply, so pre-aggregate only what is hot. Watch query logs, and add a board when a slow question becomes popular."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A totals board stores the answer to a heavy question, so reads are instant and the survey room is spared."
+      - "Cost: the board can be stale, and someone must top it up. Show the freshness on the dashboard."
+      - "A full cube explodes with each new way to slice, so board only the questions asked most."
+    interviewCard:
+      question: "How do you make slow analytical dashboards fast?"
+      answer: "I find the few queries that dominate cost and give them materialized views or rollup tables, refreshed incrementally on a schedule that matches how stale the business tolerates, with an as-of time on the dashboard. A cube pre-aggregates across dimension combinations for roll-up, drill-down, slice and dice, but with n dimensions there are 2 to the n groupings, and for example 20 products by 12 months by 50 regions is already 12,000 cells, so I avoid full cubes and let a columnar engine scan the long tail. The trade-off is the same as any cache: faster, cheaper reads against staleness, storage and refresh jobs. I also partition by date, use columnar files, and review query logs to add a view when a slow question becomes popular."
+    sayItLikeAPro: "Materialize the hot queries, refresh incrementally, show freshness, and skip the full cube."
+    cliffhanger: "The board is fresh each night. But a shop owner wants today's sales count to tick up every few seconds. That needs a different kind of river."

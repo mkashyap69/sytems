@@ -1,5 +1,0 @@
-kind: term
-id: box-key-in-master-lock
-plain: "Lock goods with a small key, then lock that key with the master"
-real: "Envelope encryption"
-oneLiner: "Data is encrypted with a data key, and the data key is encrypted with a master key and stored beside it."

@@ -1,5 +1,0 @@
-kind: term
-id: desk-per-audience
-plain: Desk per audience
-real: Backend-for-Frontend (BFF)
-oneLiner: 'Backend-for-Frontend (BFF): a backend tailored to one client type, such as mobile, that aggregates service calls and shapes the response.'

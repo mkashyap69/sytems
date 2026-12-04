@@ -1,5 +1,0 @@
-kind: term
-id: sealed-van
-plain: "The sealed van on every road, inside the city too"
-real: "Encryption in transit"
-oneLiner: "TLS between clients and servers and between services, so observers on the network see only scrambled bytes."

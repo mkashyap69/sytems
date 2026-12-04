@@ -1,5 +1,0 @@
-kind: term
-id: last-clerk-standing
-plain: "Last clerk standing"
-real: "Straggler task"
-oneLiner: "The slowest task decides when a job finishes, so one oversized task can dominate run time or run out of memory."

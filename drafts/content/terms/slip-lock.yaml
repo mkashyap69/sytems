@@ -1,5 +1,0 @@
-kind: term
-id: slip-lock
-plain: "Locking one private slip before it enters the vault"
-real: "Field-level encryption"
-oneLiner: "The app encrypts a sensitive field itself, so even database operators cannot read it."

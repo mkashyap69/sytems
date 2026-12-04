@@ -1,0 +1,131 @@
+kind: level
+id: w11.fast-lane-slow-lane
+order: 1
+world: w11
+chapter: streams-in-depth
+title: "Fast lane, slow lane"
+plainTitle: "A live scoreboard, and the question of one lane or two"
+concepts: [lambda-kappa, real-time-analytics, batch-vs-stream]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The Festival is tomorrow. I want a board in the square showing tickets sold, updated every few seconds. The nightly tally tells me yesterday. Yesterday is no use at a festival."
+      - speaker: Wren
+        text: "We know the river of events from the Post Office. Now we turn it into numbers people can read while it flows. And we must decide how to keep those numbers honest."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A live scoreboard needs a clerk at the river. Each event is added into the right minute slot as it passes."
+      - plain: "Reading the board is then quick: sixty small slots for the last hour, not a million raw events."
+      - plain: "But the clerk is rushed. Late letters, doubled letters and mistakes slip in. The live numbers are good, not perfect."
+      - plain: "Two-lane plan: the fast lane gives quick rough numbers now. A slow lane counts everything carefully overnight, and its answer replaces the rough one."
+      - plain: "The pain is that you write the counting rules twice, and the lanes can disagree."
+      - plain: "One-lane plan: the river is kept in a long chronicle. To fix a mistake, rewind the chronicle and count again with the new rules."
+      - plain: "Most towns end up with a mix: one set of rules, a fast river count, and a night recount for the numbers that matter."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The board that updates as events flow, by adding them into minute slots, is the live scoreboard."
+        reveal:
+          term: live-scoreboard
+          definition: "Real-time analytics: a stream processor aggregates events into time buckets, served from a store that answers queries in milliseconds, such as ClickHouse, Druid or Pinot. Freshness is seconds."
+      - plain: "The plan with a fast rough lane and a slow careful lane is two lanes."
+        reveal:
+          term: two-lanes
+          definition: "Lambda architecture: a batch layer recomputes accurate views, a speed layer gives low-latency approximate ones, and a serving layer merges them. The cost is two code paths."
+      - plain: "The plan with one lane and a rewindable chronicle is one lane."
+        reveal:
+          term: one-lane
+          definition: "Kappa architecture: a single stream path over a replayable log. To recompute, run the new job version from the start of the log, then switch over."
+      - plain: "Recounting a finished period from the raw record and replacing the live number is the night recount."
+        reveal:
+          term: night-recount
+          definition: "Batch reconciliation: a scheduled job recomputes closed windows from immutable raw events and overwrites the stream's provisional results."
+  - beat: play
+    type: speedRound
+    title: "Which lane?"
+    prompt: "Quick calls on streams and batches."
+    timeLimitSec: 30
+    items:
+      - { kind: trueFalse, id: scoreboard-seconds, statement: "A live scoreboard can show numbers within seconds of an event.", answer: true, explanation: "Stream processing adds events into buckets as they arrive.", concept: real-time-analytics }
+      - { kind: trueFalse, id: two-lanes-one-code, statement: "In a two-lane design the counting logic is written once.", answer: false, explanation: "The batch and speed layers are usually separate code, which is the main pain.", concept: lambda-kappa }
+      - kind: pickOne
+        id: replay-needs
+        question: "What must a one-lane design keep so it can recount?"
+        choices: ["A long, replayable log", "Only the latest totals", "Nothing at all"]
+        answerIndex: 0
+        explanation: "Replaying the log through a new job version is how a one-lane design fixes mistakes."
+        concept: lambda-kappa
+      - { kind: trueFalse, id: stream-no-state, statement: "A stream job counting per minute has no state to keep.", answer: false, explanation: "It keeps running counts per key and window, saved in checkpoints.", concept: batch-vs-stream }
+      - kind: pickOne
+        id: fixed-queries
+        question: "What does pre-adding events into minute slots cost you?"
+        choices: ["The detail needed for new questions", "Fast reads", "Freshness"]
+        answerIndex: 0
+        explanation: "Pre-aggregation fixes the questions you can ask cheaply, so raw events are kept for ad-hoc work."
+        concept: real-time-analytics
+      - { kind: trueFalse, id: batch-lag, statement: "A nightly batch job gives answers within seconds.", answer: false, explanation: "Batch trades freshness for simplicity and throughput.", concept: batch-vs-stream }
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's two lanes"
+    prompt: "Vex says: 'Two lanes means double the safety.' Tap what is wrong."
+    vexSays: "Fast numbers in front, exact numbers behind, and the dashboard adds both."
+    settings:
+      - { id: code-paths, label: "How the counting rules are written", value: "SQL for the slow lane, a separate Java job for the fast lane" }
+      - { id: merge, label: "How the dashboard combines the lanes for an hour", value: "Adds the fast lane's total and the slow lane's total" }
+      - { id: raw-events, label: "Raw events", value: "Not kept; only the fast lane's running totals are stored" }
+      - { id: freshness, label: "What users see for today", value: "Fast-lane numbers within seconds, marked provisional" }
+      - { id: serving, label: "Where fast-lane results are stored", value: "A columnar real-time store, one row per ad per minute" }
+    flaws:
+      - id: two-codebases
+        kind: other
+        target: { setting: code-paths }
+        plain: "Two sets of rules, two sets of bugs. The lanes quietly disagree."
+        real: "Duplicated logic across batch and speed layers"
+        explanation: "Every business rule must be implemented, tested and fixed twice, and the outputs drift apart."
+        fix: "Use one engine and one codebase where possible, such as a stream engine that also runs in batch mode."
+      - id: add-both
+        kind: other
+        target: { setting: merge }
+        plain: "The same events are counted in both lanes, so the hour's number is nearly double."
+        real: "Double-counting by merging overlapping results"
+        explanation: "Lanes overlap in time. The slow lane's answer must replace the fast lane's for a closed period, not be added to it."
+        fix: "Serve the batch result for closed periods, and the stream result only for the open period after them."
+      - id: no-raw
+        kind: other
+        target: { setting: raw-events }
+        plain: "If the rules were wrong, there is nothing to recount from."
+        real: "No immutable raw event store"
+        explanation: "Without raw events neither a batch recompute nor a stream replay is possible."
+        fix: "Land raw events in object storage, for example as Parquet, partitioned by hour."
+    decoys:
+      - target: { setting: freshness }
+        explanation: "Fine. Fresh and honestly labelled provisional is exactly what the fast lane is for."
+      - target: { setting: serving }
+        explanation: "Fine. One row per ad per minute in a columnar real-time store is a standard, query-friendly layout."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A shop needs a live scoreboard for tickets sold, and exact numbers for the nightly finance report. What should the team build?"
+    options:
+      - label: "A fast lane plus a separate nightly batch program in different code"
+        pros: ["Batch tools are mature and simple", "The finance numbers are exact and auditable"]
+        cons: ["Two codebases that can drift apart", "Twice the operations and testing"]
+      - label: "One stream job for live numbers, raw events archived, and a nightly recount that reuses the same logic"
+        pros: ["One set of business rules", "Live in seconds, exact by morning"]
+        cons: ["Needs a stream engine that can also run in batch, or shared libraries", "Replays need long log retention or an archive"]
+    bestOption: 1
+    explanation: "The pure two-lane plan is the classic, but its double code is its cost. A single logic path with a night recount keeps the freshness and the exactness, at the price of more careful engine and archive choices."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A live scoreboard adds events into minute slots as they flow, so reads are fast and numbers are seconds old."
+      - "Two lanes give fast-rough plus slow-exact but double the code. One lane rewinds the chronicle to recount."
+      - "A practical mix: one logic path, raw events archived, and a night recount that replaces the live numbers."
+    interviewCard:
+      question: "Lambda versus Kappa architecture, and how would you build real-time analytics?"
+      answer: "Lambda has a batch layer that recomputes accurate views from the master data, a speed layer for low-latency approximate results and a serving layer that merges them; its cost is two code paths that must agree and double operations. Kappa uses a single stream-processing path over a replayable log, and recomputes by running a new job version from the start of the log, which needs long retention or tiered storage and a stateful stream engine. In practice I use a Kappa-style stream job for freshness, land raw events in object storage, and run a batch reconciliation that recomputes closed windows from the raw log and overwrites the provisional numbers, ideally with the same logic in one engine. For serving I pre-aggregate by time bucket and dimensions into a real-time OLAP store such as ClickHouse, Druid or Pinot, which answers in tens to hundreds of milliseconds, and I control dimension cardinality because each added dimension multiplies rows. The trade-off is that pre-aggregation fixes the cheap questions, so raw data is kept for ad-hoc work."
+    sayItLikeAPro: "One stream job for freshness, raw events archived, and a batch recount that overwrites closed windows."
+    cliffhanger: "The scoreboard shows ticket buyers per minute. Then the Mayor asks how many different people came. Counting each person exactly would fill the whole yard."

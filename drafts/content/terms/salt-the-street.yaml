@@ -1,5 +1,0 @@
-kind: term
-id: salt-the-street
-plain: "Salt the street"
-real: "Key salting"
-oneLiner: "Add a random suffix to a hot key so it spreads across tasks, aggregate in two stages, then combine the partial results."

@@ -1,5 +1,0 @@
-kind: term
-id: small-keys
-plain: "Each person holds only the keys the job needs"
-real: "Least privilege"
-oneLiner: "Every user, service and credential gets the minimum permissions for the shortest time."

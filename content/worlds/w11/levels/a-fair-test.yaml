@@ -1,0 +1,126 @@
+kind: level
+id: w11.a-fair-test
+order: 2
+world: w11
+chapter: recommendations-and-experiments
+title: "A fair test"
+plainTitle: "Two shop windows, a coin flip, and how many visitors you need"
+concepts: [ab-testing, feature-flags-experiments]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The new festival homepage got four thumbs-up from my staff. Ship it to everyone!"
+      - speaker: Wren
+        text: "Four friendly opinions is not a test. Visitors behave differently from staff. And last week, an 'improvement' quietly cost us ticket sales for three days."
+      - speaker: Pip
+        text: "How do we find out for sure?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Build two shop windows: the old one, A, and the new one, B. A coin flip decides which window each visitor sees."
+      - plain: "The coin must be fair, and remembered. The same visitor should always see the same window. Scrambling their ticket number gives a flip that never changes."
+      - plain: "Pick one thing to measure up front, such as tickets bought. Also watch a few things that must not get worse, such as page speed and errors."
+      - plain: "Count how many visitors you need before you start. A small difference needs a big crowd to be sure."
+      - plain: "Then wait until you have them. Peeking every hour and stopping when B is ahead fools you, because early numbers bounce around by chance."
+      - plain: "Check the split is fair. If you meant 50-50 and see 53-47, something is broken, and the result cannot be trusted."
+      - plain: "Roll out slowly: one percent of visitors, then five, then half, watching the guardrails."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The coin flip based on scrambling the visitor's ticket number is the steady coin."
+        reveal:
+          term: steady-coin
+          definition: "Deterministic assignment: hash(user id plus experiment id) into buckets. The user always sees the same variant, with no stored state."
+      - plain: "The main thing we measure, and the things that must not get worse, are the scoreboard and the guard rails."
+        reveal:
+          term: scoreboard-and-guard-rails
+          definition: "One primary metric, plus guardrail metrics such as latency, error rate and revenue, so a win on one number does not hide a loss elsewhere."
+      - plain: "The number of visitors needed before we start is the crowd size."
+        reveal:
+          term: crowd-size
+          definition: "Sample size per arm, roughly 16 times p(1-p) divided by delta squared for 80 percent power at 5 percent significance. A 5 percent baseline and a 0.5 point lift needs about 30,000 per arm."
+      - plain: "Stopping the moment B looks ahead is the early peek."
+        reveal:
+          term: early-peek
+          definition: "Peeking: checking significance repeatedly and stopping early inflates false positives. Fix the duration up front, or use sequential testing methods."
+      - plain: "A split that is not what we planned is a lopsided split."
+        reveal:
+          term: lopsided-split
+          definition: "Sample ratio mismatch: observed group sizes differ from the intended ratio more than chance allows. It signals a bug in assignment or logging."
+  - beat: play
+    type: estimationSprint
+    title: "How many visitors?"
+    scenario: "Today 5 percent of festival visitors buy a ticket. The team wants to know if the new homepage lifts that to 5.5 percent, a lift of 0.5 percentage points. They will flip a fair coin per visitor, with 80 percent power at the usual 5 percent significance. The festival has 20,000 visitors a day."
+    prompt: "Estimate the crowd needed and the test length."
+    givens:
+      - { label: "Baseline conversion", value: "5 percent" }
+      - { label: "Lift to detect", value: "0.5 points, from 5 to 5.5 percent" }
+      - { label: "Rule of thumb per arm", value: "16 times p times (1 minus p), divided by the lift squared" }
+      - { label: "Visitors per day", value: "20,000, split evenly" }
+    quantities:
+      - id: per-arm
+        label: "Visitors needed per arm"
+        plainLabel: "Visitors who must see each window"
+        unit: "visitors"
+        answer: 30000
+        accepted: { min: 15000, max: 60000 }
+        steps:
+          - "p times (1 minus p) is 0.05 times 0.95, about 0.0475."
+          - "16 times 0.0475 is 0.76. The lift squared is 0.005 times 0.005, which is 0.000025."
+          - "0.76 divided by 0.000025 is about 30,000 per arm."
+      - id: total
+        label: "Total visitors in the test"
+        plainLabel: "Visitors across both windows"
+        unit: "visitors"
+        answer: 60000
+        accepted: { min: 30000, max: 120000 }
+        steps:
+          - "Two arms of about 30,000 each is about 60,000."
+      - id: days
+        label: "Test length"
+        plainLabel: "Days the test must run"
+        unit: "days"
+        answer: 3
+        accepted: { min: 2, max: 8 }
+        steps:
+          - "60,000 visitors at 20,000 a day is about 3 days."
+          - "Round up to a full week, so every day of the week is in the test, because weekends behave differently."
+    rememberThis: "Halve the lift you want to detect and you need about four times the crowd. Small effects are expensive to prove."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "On day one the team checks the dashboard every hour. After six hours B is ahead and the result looks 'significant'. They stop the test and ship B. A month later ticket sales are flat."
+    question: "What went wrong?"
+    options:
+      - text: "They peeked and stopped early. Early results swing by chance, so repeated looks make false wins common. Decide the sample size and length in advance, or use a sequential method built for peeking."
+        correct: true
+      - text: "The coin flip was unfair. They should have used one window for mornings and the other for evenings."
+        correct: false
+      - text: "A/B tests do not work for ticket sales."
+        correct: false
+    explanation: "Each extra look at the results is another chance to see a fluke. Fixing the crowd size in advance, running full weeks, and checking guardrails and the split ratio keep the test honest. Splitting by time of day would mix up the window with the time."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The test shows a promising lift for B, but the planned sample size is only 60 percent reached. Ship now, or wait?"
+    options:
+      - label: "Ship now: the early lift looks good"
+        pros: ["Benefits arrive sooner", "Saves test time for other ideas"]
+        cons: ["The lift may be a fluke", "A wrong ship is costly to notice and undo"]
+      - label: "Wait for the planned sample size, with guardrails watched"
+        pros: ["A trustworthy answer", "Catches harm to other metrics"]
+        cons: ["Slower decisions", "If B is truly better, some visitors see the worse A for longer"]
+    bestOption: 1
+    explanation: "Unless a guardrail shows clear harm, which justifies stopping early, wait. If waiting is too costly in general, plan a cheaper test: a bigger lift to detect, or a sequential method designed for early stopping."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Flip a steady coin per visitor, show A or B, and compare one main number, with guard rails watching for harm."
+      - "Decide the crowd size first. A small lift needs a big crowd. Do not stop early when B looks ahead."
+      - "Check the split is what you planned, and roll out slowly after a win."
+    interviewCard:
+      question: "How do you design an A/B testing platform and run a sound experiment?"
+      answer: "Assignment is deterministic: hash user id with the experiment id into buckets, so a user always sees the same variant with no stored state and experiments are independent. I log an exposure event when the user actually sees the variant. Each experiment has one primary metric and guardrails such as latency, errors and revenue. I size it before launch: per arm, roughly 16 p(1-p) over delta squared at 5 percent significance and 80 percent power, so a 5 percent baseline and a 0.5 point lift needs about 30,000 users per arm; halving the lift roughly quadruples that. I fix the duration, run full weeks to cover weekly cycles, avoid peeking or use sequential testing, check sample ratio mismatch, correct for multiple comparisons, and watch for novelty effects and interference between users. The platform has an assignment service, an event pipeline, scheduled metric computation, a stats engine and ramp controls, and rollouts go 1, 5, 50, 100 percent with guardrail alerts."
+    sayItLikeAPro: "Hash-based assignment, one primary metric with guardrails, a pre-computed sample size, no peeking, and a check for sample ratio mismatch."
+    cliffhanger: "You have a pipeline, a scoreboard, a search box and a fair test. The Mayor has one last question: what is the whole town talking about right now?"

@@ -1,5 +1,0 @@
-kind: term
-id: pinned-order
-plain: "Ordering exact part versions, each with a fingerprint"
-real: "Lockfile pinning"
-oneLiner: "Installing only reviewed versions, verified by hash, so a poisoned new release cannot slip in."

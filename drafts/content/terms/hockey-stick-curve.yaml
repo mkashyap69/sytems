@@ -1,5 +1,0 @@
-kind: term
-id: hockey-stick-curve
-plain: The hockey stick
-real: Queueing curve
-oneLiner: Waiting stays small until a resource is nearly full, then rises very steeply.

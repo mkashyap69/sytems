@@ -1,5 +1,0 @@
-kind: term
-id: shops-in-a-row
-plain: Shops in a row
-real: Serial dependencies
-oneLiner: When a request needs every shop in a chain, you multiply their availabilities, so the chain is weaker than any one link.

@@ -1,0 +1,111 @@
+kind: level
+id: w11.many-catalogue-rooms
+order: 3
+world: w11
+chapter: search
+title: "Many catalogue rooms"
+plainTitle: "Splitting a giant search index across rooms, with spares, and fresh within a second"
+concepts: [search-cluster-scaling, search-engines]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The library has 800 million pages now. One catalogue room cannot hold the cards, and it cannot answer 2,000 searches a second either."
+      - speaker: Pip
+        text: "And when a baker adds a new recipe, the shop owner wants to find it right away, not tomorrow."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Split the catalogue across many rooms. Each room holds the cards for a slice of the pages, about as much as one clerk can handle."
+      - plain: "To search, a front clerk asks every room at once. Each room sends back its best few. The front clerk merges them into one top list."
+      - plain: "The answer takes as long as the slowest room. One lazy room slows every search."
+      - plain: "Give each room a spare copy. A spare answers questions when the first is busy or broken, so more spares mean more searches per second."
+      - plain: "Spares do not help with adding pages. Every new page goes to the main copy first, then to its spares."
+      - plain: "New pages go on a fresh pile of cards, which is sealed and shelved about once a second. That is why new pages appear almost, but not quite, at once."
+      - plain: "The piles are merged into bigger ones in the background, which is busy work but keeps searching fast."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A slice of the catalogue held in its own room is a catalogue room."
+        reveal:
+          term: catalogue-room
+          definition: "A shard: a slice of the index chosen by hashing the document id. Aim for roughly 10 to 50 GB per shard. In Elasticsearch the primary shard count is fixed at creation."
+      - plain: "A spare copy of a room is a spare room."
+        reveal:
+          term: spare-room
+          definition: "A replica shard. It adds read throughput and availability, not write capacity. Writes go to the primary, then to its replicas."
+      - plain: "Asking every room and merging the best answers is asking every room."
+        reveal:
+          term: ask-every-room
+          definition: "Scatter-gather: a coordinating node sends the query to one copy of each shard, each returns its local top-k, and the coordinator merges. Latency is set by the slowest shard."
+      - plain: "Sealing a fresh pile of cards so it can be searched, about once a second, is the one-second shelving."
+        reveal:
+          term: one-second-shelving
+          definition: "Near-real-time indexing: new documents sit in memory and a transaction log, and a refresh, every 1 second by default, writes an immutable searchable segment. Background merges combine segments."
+  - beat: play
+    type: build
+    title: "Add catalogue copies"
+    prompt: "Customers send 2,000 searches a second. The one Card Catalog we have takes a third of them, and the Storeroom is left with the other two thirds and cannot cope. Add two more catalogue copies, each taking a third, so the Storeroom only sees the leftovers."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Search desk", realName: "Search service", capacityRps: 5000 }
+        - { id: catalog-1, kind: searchIndex, plainName: "Catalogue copy 1", realName: "Search replica 1", capacityRps: 1200, config: { share: 0.3 } }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 500 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: catalog-1 }
+        - { from: kitchen, to: storeroom }
+    palette: [searchIndex]
+    goals:
+      - p99LatencyMs: { max: 300 }
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: searchIndex }
+    scenario: { readRps: 2000, writeRps: 0, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: catalog-2, kind: searchIndex, plainName: "Catalogue copy 2", realName: "Search replica 2", capacityRps: 1200, config: { share: 0.3 } }
+        - { id: catalog-3, kind: searchIndex, plainName: "Catalogue copy 3", realName: "Search replica 3", capacityRps: 1200, config: { share: 0.3 } }
+      edges:
+        - { from: kitchen, to: catalog-2 }
+        - { from: kitchen, to: catalog-3 }
+    hints:
+      - "Each catalogue copy answers about 600 searches a second. The Storeroom should see only about a tenth."
+      - "Connect the Search desk to each new copy."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slows one machine in the cluster. It holds one of 20 catalogue rooms. Every search must hear from all 20 rooms, so every search now takes two seconds."
+    question: "What keeps one slow room from slowing every search?"
+    options:
+      - text: "Send the question to a spare copy of each room, and if the first answer is slow, ask a second copy and use whichever answers first. Set timeouts, and allow partial results if a room is hopelessly late."
+        correct: true
+      - text: "Wait for the slow room, because every room's answer is needed."
+        correct: false
+      - text: "Add another 20 rooms."
+        correct: false
+    explanation: "Scatter-gather latency is the slowest shard's latency, so tail latency dominates. Replicas let the coordinator choose a healthy copy, hedge slow requests and fail over. More shards would make the slowest-shard problem worse, because there are more chances for one to be slow."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A big import adds 50 million new pages overnight. Keep the one-second shelving, or slow it to once every 30 seconds while importing?"
+    options:
+      - label: "Keep refreshing every second"
+        pros: ["New pages are searchable almost at once", "Nothing to remember to switch back"]
+        cons: ["Thousands of tiny piles are created and merged, slowing the import", "Higher CPU and disk use"]
+      - label: "Refresh every 30 seconds during the import, then restore one second"
+        pros: ["Much higher indexing throughput", "Far fewer small piles to merge"]
+        cons: ["Pages appear up to 30 seconds late during the import", "Someone must switch it back afterwards"]
+    bestOption: 1
+    explanation: "Freshness is traded for indexing throughput. During a bulk load nobody expects instant search, so slow the refresh and restore it afterwards. Feed the index from the source database by change feed, and keep the option to rebuild by reindexing."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Split the index into catalogue rooms, give each a spare, and ask every room at once, then merge the best answers."
+      - "Spares add search capacity and safety. They do not add write capacity. The slowest room sets the speed."
+      - "New pages appear after about a second, when a fresh pile is sealed. Longer waits mean faster bulk loading."
+    interviewCard:
+      question: "How do you scale and replicate a search cluster?"
+      answer: "The index is split into primary shards by hash of document id, sized at roughly 10 to 50 GB each and chosen for expected growth because in Elasticsearch the count is fixed at creation, each with one or two replicas for read throughput and availability. A query is scatter-gather: a coordinating node sends it to one copy of every shard, each returns its local top-k, and the coordinator merges, so latency is set by the slowest shard. I protect p99 with replicas, adaptive replica selection, hedged requests, timeouts and partial results. Indexing is near-real-time: documents go to an in-memory buffer and a translog, and a refresh, every second by default, produces a new immutable searchable segment, with background merges. For bulk loads I lengthen the refresh interval and set replicas to zero, then restore them. The index is a derived view of the source database, fed by CDC or a stream with lag monitoring, and I can rebuild it by reindexing into a new index and switching an alias. Too many tiny shards add overhead, and replicas cost storage."
+    sayItLikeAPro: "Shards for size, replicas for read capacity and failover, scatter-gather by the slowest shard, and a one-second refresh traded against bulk throughput."
+    cliffhanger: "Search finds whole words. But the box on the front desk must guess the rest of a word after only two letters."

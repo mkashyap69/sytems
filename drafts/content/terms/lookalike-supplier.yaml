@@ -1,5 +1,0 @@
-kind: term
-id: lookalike-supplier
-plain: "A fake supplier with a near-identical name"
-real: "Typosquatting and dependency confusion"
-oneLiner: "Malicious packages that resemble real names or share the name of an internal package."

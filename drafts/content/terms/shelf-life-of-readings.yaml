@@ -1,5 +1,0 @@
-kind: term
-id: shelf-life-of-readings
-plain: How long readings are kept
-real: Retention
-oneLiner: The time data is kept at each resolution before it is deleted.

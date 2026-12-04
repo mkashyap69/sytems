@@ -1,5 +1,0 @@
-kind: term
-id: squash-old-pages
-plain: Squash the old pages
-real: Downsampling
-oneLiner: Replacing old fine-grained points with coarser summaries, such as 1-minute averages instead of 10-second points.

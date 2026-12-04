@@ -1,5 +1,0 @@
-kind: term
-id: thermometer-dial
-plain: A thermometer
-real: Gauge metric
-oneLiner: A number that goes up and down, such as queue depth or memory in use right now.

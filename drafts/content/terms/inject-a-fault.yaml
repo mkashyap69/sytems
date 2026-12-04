@@ -1,5 +1,0 @@
-kind: term
-id: inject-a-fault
-plain: Start a small fire
-real: Fault injection
-oneLiner: Causing a specific failure on purpose, such as killing a server, adding latency or dropping packets.

@@ -1,5 +1,0 @@
-kind: term
-id: shops-side-by-side
-plain: Shops side by side
-real: Parallel redundancy
-oneLiner: When either of two independent copies can serve a request, both must fail together to cause an outage.

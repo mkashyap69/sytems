@@ -1,0 +1,180 @@
+kind: level
+id: w11.finish-the-word
+order: 4
+world: w11
+chapter: search
+title: "Finish the word"
+plainTitle: "A word tree with the best guesses written on every branch"
+concepts: [tries-top-k, typeahead-design, count-min-sketch]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I typed 'le' and the window offered 'lemonade recipe', 'lemon cake' and 'lease'. It felt like it read my mind, and it took no time at all."
+      - speaker: Wren
+        text: "From the Shop Window you know how the box behaves. Waiting, remembering, ignoring old answers. Today we look behind the counter: how are the guesses found so fast?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Imagine a tree of letters. From the trunk, a branch for each first letter. From 'l', a branch for each second letter. 'le' is one spot on the tree."
+      - plain: "Every word hangs below the spot for its first letters. All the 'le' words are under the 'le' spot."
+      - plain: "To guess, walk to the spot and look under it. But under 'l' there might be millions of words. Sorting them by popularity for each keystroke is far too slow."
+      - plain: "So at every spot, write the five most popular words below it on a sign, ahead of time. Walk to 'le', read the sign, done."
+      - plain: "The signs come from last week's searches, counted and ranked at night. A new tree is built, and the old one is swapped out."
+      - plain: "The whole tree is small enough to keep a copy in every kitchen, so no splitting is needed. Splitting by first letter would swamp the 'th' and 'ca' rooms."
+      - plain: "Things that just became popular are not on last night's signs. A short live list is merged in at the last moment."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A tree of letters, where each spot stands for the letters typed so far, is a letter tree."
+        reveal:
+          term: letter-tree
+          definition: "A trie: each node is a prefix and children extend it by one character. Lookup costs the length of the prefix. A radix trie compresses chains of single-child nodes."
+      - plain: "The sign at every spot listing its five best guesses is the best-guess sign."
+        reveal:
+          term: best-guess-sign
+          definition: "Precomputed top-k per node: each node stores its k best completions with scores, usually as ids, so a lookup never has to traverse the subtree."
+      - plain: "Counting last week's searches and rebuilding the tree at night is the night rebuild."
+        reveal:
+          term: night-rebuild
+          definition: "An offline build from query logs, hourly or daily: aggregate counts with decay, build and serialize a versioned snapshot, load it on servers and swap atomically."
+      - plain: "The short list of things that just became popular is the just-now list."
+        reveal:
+          term: just-now-list
+          definition: "A streaming trending layer, covering for example the last 15 minutes, merged with the offline suggestions at query time to improve freshness."
+  - beat: play
+    type: followPip
+    title: "Follow a keystroke"
+    prompt: "Pip types 'le' in the search box. Follow the request to the best-guess signs."
+    graph:
+      nodes:
+        - { id: typist, kind: client, plainName: "Pip's search box", realName: "Browser" }
+        - { id: suggest-desk, kind: server, plainName: "Suggestion desk", realName: "Suggest service" }
+        - { id: prefix-shelf, kind: cache, plainName: "Popular-prefix shelf", realName: "Prefix cache" }
+        - { id: sign-table, kind: database, plainName: "Best-guess signs", realName: "Prefix to top-k store" }
+      edges:
+        - { from: typist, to: suggest-desk, latencyMs: 20 }
+        - { from: suggest-desk, to: prefix-shelf, latencyMs: 1 }
+        - { from: prefix-shelf, to: sign-table, latencyMs: 1 }
+    request: { kind: read, plain: "Pip types 'le' and asks for suggestions" }
+    path: [typist, suggest-desk, prefix-shelf, sign-table]
+    hops:
+      - at: typist
+        question: "Pip has typed two letters and paused. Where does the request go?"
+        options: [suggest-desk, prefix-shelf, sign-table]
+        explanation: "The browser asks the suggestion desk. It does not know about the shelf or the signs. It waited for a short pause first, so it does not ask for every keystroke."
+        latencySoFarMs: 0
+      - at: suggest-desk
+        question: "The desk gets the prefix 'le'. Where does it look first?"
+        options: [prefix-shelf, sign-table]
+        explanation: "The shelf holds answers for popular prefixes. Most requests end there, because a small number of prefixes get most of the traffic."
+        latencySoFarMs: 32
+        latencyChoices: [3, 32, 320]
+      - at: prefix-shelf
+        question: "The shelf was just restarted and has no entry for 'le'. What now?"
+        options: [sign-table, typist]
+        explanation: "A miss goes to the store of best-guess signs. It reads one entry, the sign for 'le', with no tree walking."
+        latencySoFarMs: 34
+        latencyChoices: [3, 34, 340]
+      - at: sign-table
+        question: "The store returns the sign for 'le'. What is in it?"
+        explanation: "The five best completions with scores, written ahead of time at the last night rebuild. One lookup is all it took."
+        latencySoFarMs: 51
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's suggestion box"
+    prompt: "Vex says: 'My suggestion box is the most complete in town.' Tap what is wrong."
+    vexSays: "It walks the whole tree every time, learns from everything, and suggests whatever people typed."
+    settings:
+      - { id: lookup, label: "How guesses are found", value: "Walk the whole subtree below the prefix and sort by popularity on every request" }
+      - { id: requests, label: "When the browser asks", value: "On every keystroke, starting from the first letter" }
+      - { id: build, label: "How the tree is updated", value: "Rebuilt hourly from search logs, then swapped in atomically" }
+      - { id: popular, label: "Popular prefixes", value: "Cached at the edge for 60 seconds" }
+      - { id: content, label: "What can be suggested", value: "Any query people have typed, with no filtering" }
+    flaws:
+      - id: live-walk
+        kind: other
+        target: { setting: lookup }
+        plain: "For 'l' the box counts through millions of words, for every person, every keystroke."
+        real: "No precomputed top-k per prefix"
+        explanation: "Traversal cost grows with the size of the subtree, so short prefixes, the most common ones, are the slowest."
+        fix: "Store the top-k completions on each node when the tree is built, so a lookup reads one node."
+      - id: every-keystroke
+        kind: other
+        target: { setting: requests }
+        plain: "Fast typists send six requests for one word, and the single letter gives useless guesses."
+        real: "No debounce and no minimum length"
+        explanation: "Requests per search multiply, and the single-letter case is the most expensive and the least useful."
+        fix: "Wait about 150 ms after typing stops, skip very short prefixes or serve them from a static list, and cancel stale requests."
+      - id: no-filter
+        kind: other
+        target: { setting: content }
+        plain: "Someone's private or rude search becomes a public suggestion."
+        real: "No blocklist or safety filtering"
+        explanation: "Suggestions are published to everyone, so they must exclude offensive, private and legally risky queries, and low-count rarities."
+        fix: "Apply a blocklist, a minimum number of distinct searchers, and a review path at build time."
+    decoys:
+      - target: { setting: build }
+        explanation: "Fine. An offline rebuild with an atomic swap is the usual design, and a streaming layer can cover fresh trends."
+      - target: { setting: popular }
+        explanation: "Fine. A short edge cache for popular prefixes absorbs most of the load, and 60 seconds is tolerable staleness."
+  - beat: choose
+    type: estimationSprint
+    title: "Size the suggestion box"
+    scenario: "100 million people use the library each day and search 5 times. For each search the browser asks for suggestions about 4 times. The suggestion tree holds 50 million prefixes, each storing the ids of 10 best completions at 4 bytes each, plus about 20 bytes of overhead per node."
+    prompt: "Estimate the traffic and the memory."
+    givens:
+      - { label: "Users", value: "100 million a day" }
+      - { label: "Searches each", value: "5" }
+      - { label: "Suggestion calls per search", value: "about 4" }
+      - { label: "Seconds in a day", value: "about 86,000" }
+      - { label: "Peak versus average", value: "about 3 times" }
+    quantities:
+      - id: average-qps
+        label: "Average suggestion calls per second"
+        plainLabel: "Guesses requested per second on an average day"
+        unit: "per second"
+        answer: 23000
+        accepted: { min: 12000, max: 46000 }
+        steps:
+          - "100 million times 5 times 4 is 2 billion calls a day."
+          - "2 billion divided by 86,000 is about 23,000 a second."
+      - id: peak-qps
+        label: "Peak suggestion calls per second"
+        plainLabel: "Guesses requested per second at the busiest time"
+        unit: "per second"
+        answer: 70000
+        accepted: { min: 35000, max: 140000 }
+        steps:
+          - "About 3 times the average gives roughly 70,000 a second."
+      - id: origin-qps
+        label: "Calls reaching the servers with 90 percent served by caches"
+        plainLabel: "Guesses the kitchen must answer at peak"
+        unit: "per second"
+        answer: 7000
+        accepted: { min: 3500, max: 14000 }
+        steps:
+          - "A tenth of 70,000 is about 7,000 a second. Prefix traffic is heavily skewed, so a high hit rate is realistic."
+      - id: tree-gb
+        label: "Memory for the whole tree"
+        plainLabel: "Space for all the signs"
+        unit: "GB"
+        answer: 3
+        accepted: { min: 1.5, max: 6 }
+        steps:
+          - "Each node: 10 ids times 4 bytes is 40 bytes, plus about 20 for overhead, so about 60 bytes."
+          - "50 million nodes times 60 bytes is 3 GB. It fits in one machine's memory, so each server holds a full copy."
+    rememberThis: "The whole suggestion tree is only a few gigabytes. Copy it everywhere, instead of splitting it up."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A letter tree has a spot for every prefix. Writing the best five guesses at each spot ahead of time makes each lookup instant."
+      - "Rebuild the tree at night from counted searches and swap it in. Mix in a short live list for what just became popular."
+      - "The tree is only gigabytes, so copy it to every kitchen instead of splitting it by letter."
+    interviewCard:
+      question: "How do you serve typeahead suggestions fast?"
+      answer: "A trie where each node is a prefix, with the top-k completions, k around 10, precomputed and stored on each node as ids with scores, so a lookup costs the length of the prefix instead of traversing and sorting a subtree. I build it offline from query logs, hourly or daily, aggregating counts with decay, pruning rare queries and capping depth, serialize a versioned snapshot and swap it in atomically. With about 50 million prefixes at roughly 60 bytes each it is around 3 GB, so I replicate the whole structure on every server rather than shard by prefix, which would create hot shards for common prefixes like th or ca. Freshness comes from a small streaming trending list, for example the last 15 minutes, merged at query time. I also apply a blocklist and a minimum number of distinct searchers. A prefix to top-k key-value store, or edge n-grams in a search engine, are alternatives."
+    sayItLikeAPro: "Precompute the top 10 at every prefix node, rebuild offline, replicate the small tree everywhere, and merge a live trending list."
+    cliffhanger: "You know the tree, the box and the caches. The Mayor wants all of it as one service for the whole town, with trends that update during the day."

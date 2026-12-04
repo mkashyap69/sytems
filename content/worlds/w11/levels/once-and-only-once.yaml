@@ -1,0 +1,98 @@
+kind: level
+id: w11.once-and-only-once
+order: 3
+world: w11
+chapter: streams-in-depth
+title: "Once, and in the right hour"
+plainTitle: "Count each visit once, put it on the right page, and recount at night"
+concepts: [exactly-once-aggregation, late-events-reconciliation, event-time-watermarks, delivery-guarantees]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The festival board says 5,200 tickets scanned between 8 and 9 pm. The gate count says 4,900. And the 9 to 10 pm number looks suspiciously high."
+      - speaker: Wren
+        text: "Two culprits. Some scans were sent twice, because phones retry when the signal is weak. And some arrived late, stamped 8:40 but delivered at 9:30."
+      - speaker: Mayor Hale
+        text: "Sponsors pay by the scan. Fix it before the invoice goes out."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "When a phone is unsure its scan arrived, it sends it again. The river now has two copies of one scan."
+      - plain: "Stamp each scan with a unique ticket number when it is made. The clerk keeps a list of recent numbers, and ignores any repeat."
+      - plain: "The list cannot grow forever. Keep numbers for a day, longer than any phone keeps retrying."
+      - plain: "The clerk also writes totals as 'the 8 pm total is 4,900', not 'add 1'. Replaying a minute then rewrites the same total."
+      - plain: "Every few seconds the clerk saves the notebook together with the place in the river. After a faint, both come back together."
+      - plain: "For late letters, count by the stamp on the letter, not the arrival time. Wait a few minutes before closing each hour."
+      - plain: "Later arrivals can still correct the hour for a while. At night, a recount from the raw record settles every hour for good."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The unique number stamped on each scan, so repeats can be spotted, is the scan number."
+        reveal:
+          term: scan-number
+          definition: "A unique event id, assigned at the source. A stream job keeps recently seen ids in keyed state with a TTL longer than the longest retry window, and drops repeats."
+      - plain: "Writing 'the total is X' instead of 'add 1' is writing the total."
+        reveal:
+          term: write-the-total
+          definition: "An idempotent sink: aggregates are upserted by (entity, window), so replaying a window overwrites the value instead of adding to it."
+      - plain: "Saving the notebook together with the place in the river is the save point."
+        reveal:
+          term: save-point-with-place
+          definition: "A checkpoint stores operator state with source offsets atomically, so recovery rewinds both and nothing is double counted. Flink does this with barrier snapshots."
+      - plain: "Waiting a few minutes before closing an hour is the grace period."
+        reveal:
+          term: grace-period
+          definition: "Watermark delay plus allowed lateness: keep window state open for stragglers and emit corrected results. A longer wait means fewer corrections but slower first answers."
+      - plain: "A pile for letters that arrive after everything is closed is the late pile."
+        reveal:
+          term: late-pile
+          definition: "A side output for events beyond allowed lateness. They are kept for later correction by the batch recount."
+  - beat: play
+    type: sequenceIt
+    title: "A scan's journey"
+    prompt: "Put the steps of counting one scan exactly once in order."
+    steps:
+      - "The phone stamps the scan with a unique number and the time of the scan, then sends it, and resends it if no reply arrives."
+      - "The clerk checks the number against the recent-numbers list and drops it if it was already seen."
+      - "The scan is added into the hour page chosen by its stamped time, not the arrival time."
+      - "Every few seconds the clerk saves the notebook together with the place in the river."
+      - "After the grace period the hour closes. The total is written, replacing any earlier value for that hour."
+      - "At night, a recount from the raw record overwrites the hour with the final figure."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes the festival's phone network flaky. Scans stamped 8:40 pm arrive at 9:30 pm. The board counts by arrival time, so the 8 to 9 pm hour is short and the 9 to 10 pm hour has hundreds of extra scans."
+    question: "What is the best fix?"
+    options:
+      - text: "Count by the scan's own time, wait a few minutes before closing each hour, allow later corrections for a while, and let the nightly recount from raw scans settle the final figure."
+        correct: true
+      - text: "Keep counting by arrival time, since that is when the system learned about the scan."
+        correct: false
+      - text: "Throw away any scan that arrives more than a minute late."
+        correct: false
+    explanation: "Counting by arrival time moves events into the wrong hour. Event-time windows with a watermark and a grace period put them back. Very late scans should go to a side output, not vanish, so the recount can include them. The trade-off is waiting: a longer grace period gives fewer corrections but slower first answers."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Sponsor numbers must be exact. The board may be approximate. How long should the stream wait before closing each hour?"
+    options:
+      - label: "Wait about 5 minutes, accept corrections for an hour, and settle with a nightly recount"
+        pros: ["The board is nearly right within minutes", "The invoice uses the exact recount"]
+        cons: ["Board numbers can still shift a little after first showing", "Needs raw events kept and a reconciliation job"]
+      - label: "Wait 6 hours so almost nothing is late"
+        pros: ["Few corrections", "Simple story: numbers appear once"]
+        cons: ["The live board is six hours stale, defeating the point", "State for open windows is held much longer"]
+    bestOption: 0
+    explanation: "Choose the grace period from the live board's freshness need, not from the worst straggler. The nightly batch handles the long tail. Show provisional versus final on the dashboard, and alert when stream and batch totals differ by more than a small threshold such as 0.1 percent."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Stamp every event with a unique number. Remember recent numbers and drop repeats, and write totals as 'set', not 'add'."
+      - "Save the notebook together with the place in the river, so a faint cannot double count."
+      - "Count by the stamped time, give stragglers a grace period, and recount from the raw record at night."
+    interviewCard:
+      question: "How do you get exact counts from a stream with duplicates and late events?"
+      answer: "I assume at-least-once delivery, since producers, clients and job restarts all create duplicates, and build effectively-once results in layers. Each event has a unique id and the job keeps keyed dedup state with a TTL longer than the longest retry window, say 24 hours; a billion 16-byte ids is about 16 GB, spread over partitions. Checkpoints store operator state with source offsets atomically, so recovery rewinds both. The sink is idempotent: aggregates are upserted by entity and window, so a replay overwrites instead of adding. For lateness I aggregate by event time with a watermark of a few minutes, allow lateness of about an hour with upserted corrections, and send anything later to a side output. Because the stream is provisional, a nightly batch recomputes closed windows from the immutable raw log and overwrites them, and I alert if stream and batch differ by more than about 0.1 percent. Billing uses the reconciled number. The trade-off is latency versus completeness."
+    sayItLikeAPro: "Dedup by event id, checkpoint state with offsets, upsert by window, count by event time, and reconcile from raw at night."
+    cliffhanger: "You now know every piece. The Mayor has a bigger job: count billions of advertisement clicks, once each, so advertisers can be billed."

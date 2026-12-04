@@ -1,5 +1,0 @@
-kind: term
-id: nines-of-uptime
-plain: Nines of open time
-real: Availability (the nines)
-oneLiner: 'The share of time a system works, often said in nines: 99.9 percent is three nines, about 8.8 hours of downtime a year.'

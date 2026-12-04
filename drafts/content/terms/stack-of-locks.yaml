@@ -1,5 +1,0 @@
-kind: term
-id: stack-of-locks
-plain: "Many different locks, so one failure is not a break-in"
-real: "Defense in depth"
-oneLiner: "Independent layers of protection so that one failing control does not become a breach."

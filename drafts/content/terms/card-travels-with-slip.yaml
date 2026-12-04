@@ -1,5 +1,0 @@
-kind: term
-id: card-travels-with-slip
-plain: The card travels with the slip
-real: Context propagation
-oneLiner: Passing the trace id along with every call, in a header such as traceparent, so the steps join up.

@@ -1,5 +1,0 @@
-kind: term
-id: wall-socket
-plain: Wall socket
-real: Port
-oneLiner: 'A port: an interface the business core defines for something it needs, such as PaymentGateway or OrderRepository.'

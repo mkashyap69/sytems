@@ -1,5 +1,0 @@
-kind: term
-id: fire-drill
-plain: The fire drill
-real: Chaos engineering
-oneLiner: Deliberately causing small failures in a controlled way to find weaknesses before real ones do.

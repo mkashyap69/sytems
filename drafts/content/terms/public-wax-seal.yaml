@@ -1,5 +1,0 @@
-kind: term
-id: public-wax-seal
-plain: "A seal only one party can press and anyone can inspect"
-real: "Digital signature"
-oneLiner: "Signed with a private key and verified with the public key, so the signer cannot deny it."

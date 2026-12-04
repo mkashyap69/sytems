@@ -1,5 +1,0 @@
-kind: term
-id: recovery-pieces
-plain: Recovery pieces
-real: Erasure coding
-oneLiner: Data is cut into k pieces plus m extra recovery pieces, and any k of them rebuild the whole.

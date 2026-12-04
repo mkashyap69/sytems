@@ -1,5 +1,0 @@
-kind: term
-id: locked-on-arrival
-plain: "New rooms start locked"
-real: "Secure defaults"
-oneLiner: "New resources start closed, so being safe takes no extra step."

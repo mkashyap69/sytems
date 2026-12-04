@@ -1,5 +1,0 @@
-kind: term
-id: hallway-walk
-plain: Hallway walk
-real: In-process call
-oneLiner: 'An in-process call: a plain function call inside the same program. It takes nanoseconds, cannot half-fail, and can share one database transaction.'

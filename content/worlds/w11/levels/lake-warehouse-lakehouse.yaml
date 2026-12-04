@@ -1,0 +1,113 @@
+kind: level
+id: w11.lake-warehouse-lakehouse
+order: 1
+world: w11
+chapter: warehouses-and-lakes
+title: "Shelves, a yard, or both"
+plainTitle: "Warehouse, lake and lakehouse: where the refined data lives"
+concepts: [warehouse-lake-lakehouse, table-formats, oltp-olap]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The market team wants tidy sales tables. The weather team wants raw sensor files. The image team wants millions of photos. Do we build three Refineries?"
+      - speaker: Wren
+        text: "There are three layouts, and each suits a different crowd. Let us meet them, and then give the weather files somewhere cheap to land."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A shelved warehouse is tidy. Every item has a label and a place. Shopping is fast and safe. Space is pricey, and you must label items on arrival."
+      - plain: "A big yard takes anything, cheaply: files, photos, logs. You decide what they mean only when someone looks. Easy to fill, easy to lose track of."
+      - plain: "A yard with no catalogue and no owners becomes a swamp. Nobody knows what is true, or which pile is current."
+      - plain: "A yard with a table of contents and a shop counter on top can do much of what the shelves do, from the same cheap space."
+      - plain: "Many yards refine in layers: raw as it arrived, then cleaned, then business-ready tables for the survey room."
+      - plain: "Raw events arrive faster than the shop ledger could ever write them. A ticket rail and some back-room staff carry them to the yard."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Tidy, labelled shelves built for fast shopping are the shelved warehouse."
+        reveal:
+          term: shelved-warehouse
+          definition: "A data warehouse: curated, structured, schema-on-write, SQL-first and fast, such as BigQuery, Snowflake or Redshift. Modern ones separate storage from compute."
+      - plain: "The big cheap yard that takes any file is the open yard."
+        reveal:
+          term: open-yard
+          definition: "A data lake: raw files of any kind in object storage, schema-on-read, cheap at roughly 20 to 25 dollars per terabyte-month, and flexible for machine learning."
+      - plain: "A yard with a table of contents and a shop counter is the yard with a counter."
+        reveal:
+          term: yard-with-a-counter
+          definition: "A lakehouse: open table formats and SQL engines on lake storage, so one copy of the data serves both dashboards and machine learning."
+      - plain: "An unlabelled yard nobody owns is a swamp."
+        reveal:
+          term: data-swamp
+          definition: "A lake without a catalogue, owners or quality checks. Data piles up, nobody trusts it and nobody can find anything."
+      - plain: "Raw, then cleaned, then business-ready is the three layers."
+        reveal:
+          term: three-layers
+          definition: "Bronze, silver and gold, also called the medallion layers: raw as ingested, cleaned and conformed, and aggregated tables ready for business use."
+  - beat: play
+    type: build
+    title: "Land the raw events in the yard"
+    prompt: "Sensors send 1,500 raw readings a second. The Storeroom can only take 500 writes a second, and it is also the shop's ledger, so it must not be flooded. Put a Ticket Rail and back-room staff in front of the Open Yard, so readings land there instead."
+    starter:
+      nodes:
+        - { id: sensors, kind: client, plainName: "Sensors", realName: "Event producers" }
+        - { id: intake, kind: server, plainName: "Intake desk", realName: "Ingest service", capacityRps: 5000 }
+        - { id: storeroom, kind: database, plainName: "Shop ledger", realName: "Operational database", capacityRps: 500 }
+      edges:
+        - { from: sensors, to: intake }
+        - { from: intake, to: storeroom }
+    palette: [queue, worker, objectStore]
+    goals:
+      - errorRate: { max: 0.05 }
+      - queueLagSec: { max: 5 }
+    scenario: { readRps: 0, writeRps: 1500, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Ingest queue" }
+        - { id: carriers, kind: worker, plainName: "Yard carriers", realName: "Loader workers", capacityRps: 2000 }
+        - { id: yard, kind: objectStore, plainName: "Open Yard", realName: "Data lake (object storage)" }
+      edges:
+        - { from: intake, to: rail }
+        - { from: rail, to: carriers }
+        - { from: carriers, to: yard }
+    hints:
+      - "The Intake desk hangs each reading on the rail. Carriers take them off at their own pace."
+      - "The carriers need a road to the Open Yard. The shop ledger is left alone."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A year later the yard holds 40,000 folders named final, final2 and new_final. Two teams each trust a different copy of 'sales', and their totals disagree. Nobody knows who owns what."
+    question: "What turns this swamp back into a yard people can trust?"
+    options:
+      - text: "A catalogue with owners and descriptions, a table format for current versions, layered raw-to-clean-to-business tables, and quality checks before publishing."
+        correct: true
+      - text: "Delete all folders older than a month."
+        correct: false
+      - text: "Build a second yard and start again, with the same habits."
+        correct: false
+    explanation: "A swamp is a governance problem, not a storage problem. Ownership, a catalogue, one current version per table, and checks at layer boundaries are what make cheap storage trustworthy. Deleting old data loses history, and a second yard repeats the problem."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A company has a SQL-loving finance team, a growing machine-learning team, and about 200 TB of mixed structured data and logs. What should it build?"
+    options:
+      - label: "A managed warehouse only"
+        pros: ["The simplest to run and the fastest for governed BI", "Strong access control and SQL out of the box"]
+        cons: ["Storage is pricier, and logs or images fit badly", "Machine learning often needs a second copy of the data elsewhere"]
+      - label: "A lakehouse: open table formats on object storage with SQL engines"
+        pros: ["One cheap copy serves dashboards and machine learning", "Open formats avoid locking in to a single vendor"]
+        cons: ["More moving parts: catalogue, compaction and snapshot cleanup", "Needs real data governance discipline"]
+    bestOption: 1
+    explanation: "With mixed workloads and 200 TB, a lakehouse avoids paying twice and copying data between systems. A pure warehouse remains the right call for a small, BI-only, mostly structured shop that wants the least to operate."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A warehouse is tidy and fast but pricey. A lake is cheap and flexible but can become a swamp. A lakehouse puts shelves and a counter on the yard."
+      - "Refine in layers: raw, cleaned, business-ready. Keep raw immutable and cheap."
+      - "A yard needs a catalogue, owners, a table format and quality checks, or it turns into a swamp."
+    interviewCard:
+      question: "Data warehouse, data lake or lakehouse: how do you choose?"
+      answer: "I choose by workload and team. A warehouse such as BigQuery, Snowflake or Redshift is curated, schema-on-write and SQL-first, the best for governed BI on mostly structured data, and modern ones separate storage from compute. A lake is raw files in object storage, schema-on-read, roughly 20 to 25 dollars per TB per month, good for logs, images and machine learning, but it becomes a swamp without ownership. A lakehouse puts open table formats such as Iceberg or Delta, with SQL engines, on lake storage, so one copy serves BI and ML and I avoid a second ETL hop. I organise it in bronze, silver and gold layers, keep raw immutable, add a catalogue, ownership and quality checks at layer boundaries. I take the warehouse for a small BI-only company that wants the least to operate. Costs of the lakehouse: more components and regular table maintenance."
+    sayItLikeAPro: "Lakehouse for mixed BI and ML: open table formats on object storage, in bronze, silver and gold layers, with a catalogue and owners."
+    cliffhanger: "The shelves are in place. But how should the tidy tables be laid out, so that 'lemons per district per month' is a quick question?"

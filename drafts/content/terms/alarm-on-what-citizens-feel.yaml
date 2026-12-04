@@ -1,5 +1,0 @@
-kind: term
-id: alarm-on-what-citizens-feel
-plain: Ring for what citizens feel
-real: Symptom-based alerting
-oneLiner: Alert on user-visible trouble, such as failing orders, rather than on every internal cause.

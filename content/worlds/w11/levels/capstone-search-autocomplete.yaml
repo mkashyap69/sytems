@@ -1,0 +1,109 @@
+kind: level
+id: w11.capstone-search-autocomplete
+order: 1
+world: w11
+chapter: capstone-search-autocomplete
+title: "Capstone: search autocomplete"
+plainTitle: "Design the helper that finishes everyone's sentences, in a blink"
+concepts: [autocomplete-service-design, tries-top-k, typeahead-design, cache-hit-ratio]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Every citizen should see good guesses after two letters, in the blink of an eye, for the whole town's search box. And when the festival starts, 'festival' should be the first guess within minutes."
+      - speaker: Wren
+        text: "World 11's second exam. Collecting what people search, building the guesses, serving seventy thousand requests a second, and keeping it fresh without breaking it."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every finished search is written in a diary: what was typed, when. Billions of lines pile up."
+      - plain: "Each night, clerks count the diary, with newer days counting more. Rare and rude entries are thrown out."
+      - plain: "From the counts a letter tree is built, with the best guesses written on every spot. It is saved as one file with a version number."
+      - plain: "Each kitchen loads the new file and swaps it in at one moment, so nobody sees half of old and half of new."
+      - plain: "Most requests are for the same popular prefixes. Kiosks on the street and a shelf in the kitchen answer nine in ten, so the tree is rarely asked."
+      - plain: "Between rebuilds, a small live list counts what is surging in the last quarter hour. The kitchen merges it into the answer."
+      - plain: "If the helper breaks, the search box still works. Suggestions are a nicety, never a gate."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The diary of everything people searched is the search diary."
+        reveal:
+          term: search-diary
+          definition: "Query logs: each completed search with time and locale. Aggregated into counts with decay, so recent days weigh more."
+      - plain: "Throwing out rude, private and one-person searches before building is the guard list."
+        reveal:
+          term: guard-list
+          definition: "A blocklist plus a minimum number of distinct searchers, applied at build time so unsafe or private queries are never suggested."
+      - plain: "Loading a new version of the tree on every kitchen at once is the one-moment swap."
+        reveal:
+          term: one-moment-swap
+          definition: "Versioned snapshots in object storage, loaded into memory on each server and switched with an atomic pointer swap, with the old version kept for rollback."
+      - plain: "The kiosks and shelf that answer nine in ten requests are the popular-prefix shelves."
+        reveal:
+          term: popular-prefix-shelves
+          definition: "A CDN with Cache-Control on GET /suggest and an in-memory cache keyed by prefix. Prefix traffic is heavily skewed, so hit rates above 90 percent are realistic."
+  - beat: play
+    type: build
+    title: "Put a shelf in front of the signs"
+    prompt: "Customers ask for 3,000 suggestions a second, and the best-guess store can answer only 800. Most requests are for the same few popular prefixes. Put a Popular-prefix Shelf between the Suggestion desk and the store."
+    starter:
+      nodes:
+        - { id: typists, kind: client, plainName: "Search boxes", realName: "Browsers and apps" }
+        - { id: suggest-desk, kind: server, plainName: "Suggestion desk", realName: "Suggest service", capacityRps: 9000 }
+        - { id: sign-store, kind: database, plainName: "Best-guess store", realName: "Prefix to top-k store", capacityRps: 800 }
+      edges:
+        - { from: typists, to: suggest-desk }
+        - { from: suggest-desk, to: sign-store }
+    palette: [cache]
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: cache }
+    scenario: { readRps: 3000, writeRps: 0, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: prefix-shelf, kind: cache, plainName: "Popular-prefix Shelf", realName: "Prefix cache", config: { hitRatioTarget: 0.93, warmupTauSec: 0.5 } }
+      edges:
+        - { from: suggest-desk, to: prefix-shelf }
+        - { from: prefix-shelf, to: sign-store }
+    hints:
+      - "The Suggestion desk asks the shelf first. Only prefixes the shelf lacks go to the store."
+      - "In the real design a street kiosk (CDN) sits even further out, and answers popular prefixes before they reach your desk."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A famous baker announces a surprise pastry at noon. By 12:05 thousands of people type the pastry's name, but the suggestion box, built at 3 am, has never heard of it. Meanwhile, the Gremlin has typed a rude phrase 50 times from one phone, hoping it will be suggested."
+    question: "What handles both problems?"
+    options:
+      - text: "Merge a small live list of the last 15 minutes' surging queries into the answers, and require a minimum number of distinct searchers plus a blocklist before anything is suggested."
+        correct: true
+      - text: "Rebuild the whole tree every minute, and suggest whatever has been typed most."
+        correct: false
+      - text: "Turn off suggestions during announcements."
+        correct: false
+    explanation: "A streaming trending layer gives freshness between offline rebuilds, and counting distinct searchers, not raw searches, defeats one-person manipulation. A blocklist covers the rest. Rebuilding everything every minute is costly and still vulnerable to manipulation."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Where should the guesses come from: a tree precomputed offline with the best guesses on every spot, or a live prefix query to the search engine each time?"
+    options:
+      - label: "Precomputed best-guess tree, rebuilt offline, plus a small live trending list"
+        pros: ["A lookup reads one node, which is fast at 70,000 requests a second", "Cheap to cache, and no load on the main search cluster"]
+        cons: ["Guesses lag by the rebuild interval, except for the live list", "Needs a build pipeline and versioned snapshots"]
+      - label: "Ask the search engine for matching queries live, every request"
+        pros: ["Always fresh", "No separate pipeline"]
+        cons: ["Heavy load on the search cluster for tiny, repeating requests", "Slower and harder to keep under 100 ms at the tail"]
+    bestOption: 0
+    explanation: "Suggestions are tiny, repeated and tolerant of a few minutes of staleness, which is exactly what precomputation and caching suit. Use the live path only for the small trending layer."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Count the search diary, drop rude and one-person entries, build a letter tree with the best guesses on every spot."
+      - "Swap new versions in at one moment, answer most requests from kiosks and shelves, and copy the small tree to every kitchen."
+      - "Add a small live list for fresh trends, and let the box work even if suggestions fail."
+    interviewCard:
+      question: "Design a search autocomplete system."
+      answer: "Clarify: global or personalized, languages, number of suggestions, p99 under 100 ms, how fresh trends must be. Estimate: 100 million daily users, 5 searches each and about 4 suggestion calls per search is 2 billion calls a day, about 23,000 per second on average and 70,000 at peak; with 90 percent served from a CDN and in-memory cache the origin sees about 7,000 per second. Data: log completed searches, aggregate counts over a decayed window, drop rare, private and blocked queries, and require a minimum number of distinct searchers. Serving index: a compressed trie or prefix to top-10 map, with 50 million prefixes at about 60 bytes each, around 3 GB, built offline hourly or daily as a versioned snapshot in object storage and swapped atomically on each server, replicated on every node instead of sharded by prefix, which would create hot shards. Freshness: a streaming layer counts the last 15 minutes and is merged at query time. API: GET /suggest?q=le&limit=10 with Cache-Control, rate limited, debounced on the client. Failure: return no suggestions and never block search. Stress test: cold cache after a deploy, trending spikes, manipulation, and a bad snapshot, which I roll back to the previous version."
+    sayItLikeAPro: "Precomputed top-10 per prefix, rebuilt offline and swapped atomically, replicated everywhere, with a live trending layer and caches in front."
+    cliffhanger: "The helper guesses sentences. Now the Mayor wants to know what the whole town is talking about this very minute, and how to tell what is truly rising."

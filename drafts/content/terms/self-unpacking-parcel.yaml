@@ -1,5 +1,0 @@
-kind: term
-id: self-unpacking-parcel
-plain: "A sealed package that unpacks into a living worker"
-real: "Insecure deserialization"
-oneLiner: "Rebuilding objects from untrusted bytes can run attacker code. Accept only schema-checked data formats."

@@ -1,5 +1,0 @@
-kind: term
-id: stacked-floors
-plain: Stacked floors
-real: Layered architecture
-oneLiner: 'Layered architecture: presentation, application, domain and data layers, each depending only on the one beneath it.'

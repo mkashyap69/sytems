@@ -1,5 +1,0 @@
-kind: term
-id: one-spare-kitchen
-plain: One spare kitchen
-real: N+1 redundancy
-oneLiner: Enough capacity for the load plus one extra unit, so a single failure does not cause overload.

@@ -1,5 +1,0 @@
-kind: term
-id: trip-card
-plain: The trip card
-real: Trace
-oneLiner: The record of one request's whole journey through many services, shown as a tree of timed steps.
