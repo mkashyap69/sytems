@@ -401,11 +401,13 @@ async function main() {
       await tid('onb-next').click(); // goal
       assert.match(await text('onb-step'), /Step 4 of 5/);
       const asked = [];
+      const askedPositions = [];
       while ((await tid('placement-result').count()) === 0) {
         await tid('gq-prompt').waitFor();
         const prompt = await text('gq-prompt');
         const q = gate_questions().find((x) => (x.kind === 'trueFalse' ? x.statement : x.prompt) === prompt);
         assert.ok(q, `placement asks a gate question (${prompt})`);
+        askedPositions.push(placementPosition(q));
         // Question ids repeat across gates (q1 in every gate); the prompt is what tells two questions apart.
         asked.push(prompt);
         const n = asked.length;
@@ -430,7 +432,11 @@ async function main() {
       await tid('start-session').waitFor();
       const placed = (await eventsOf()).filter((e) => e.type === 'PlacementCompleted');
       assert.equal(placed.length, 1);
-      assert.match(placed[0].worldId, /^w[0-2]$/);
+      // Every answer was right, so placement starts one chapter past the furthest chapter it asked about (packages/dojo recommendStart).
+      const chapters = placementChapters();
+      const expected = chapters[Math.min(chapters.length - 1, Math.max(...askedPositions) + 1)];
+      assert.equal(placed[0].worldId, expected.worldId, 'placed in the world after the furthest question answered right');
+      assert.equal(placed[0].chapterId, expected.chapterId, 'placed in the chapter after the furthest question answered right');
       step(`onboarding placement: ${asked.length} adaptive questions, PlacementCompleted recorded (${placed[0].worldId}/${placed[0].chapterId})`);
       await c2.close();
     }
@@ -467,7 +473,9 @@ async function main() {
       await shot('ai-3-scorecard');
       const interview = (await eventsOf()).filter((e) => e.type === 'InterviewScored');
       assert.equal(interview.length, 1);
-      assert.ok(interview[0].conceptIds.includes('ai:url-shortener') && interview[0].conceptIds.includes('requests-per-second'));
+      assert.ok(interview[0].conceptIds.includes('ai:url-shortener'), 'the interview marker');
+      // Every concept the URL shortener drill lists is credited (read from the content, which may change).
+      for (const c of CONTENT.dojoDrill['dojo.url-shortener'].concepts) assert.ok(interview[0].conceptIds.includes(c), `credits concept ${c}`);
       assert.equal(interview[0].score, 0.62);
       step('AI mock interview against the fake model: Wren speaks, one turn, a scorecard of seven doors, InterviewScored recorded');
 
@@ -532,7 +540,27 @@ async function main() {
 }
 
 function gate_questions() {
-  return Object.values(CONTENT.gate).flatMap((g) => g.questions);
+  return Object.values(CONTENT.gate).flatMap((g) => g.questions.map((q) => ({ ...q, gate: g })));
+}
+
+/** Every chapter in teaching order, as the app's curriculum lists them (features/progress/curriculum.ts). */
+function placementChapters() {
+  const worlds = Object.values(CONTENT.world).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+  return worlds.flatMap((w) => w.chapters.map((c) => ({ worldId: w.id, chapterId: c.id })));
+}
+
+/** The chapter a gate question places at: the gate's own chapter, or the first chapter of its world teaching the concept. */
+function placementPosition(q) {
+  const g = q.gate;
+  let chapterId = g.chapter;
+  if (!chapterId) {
+    const world = CONTENT.world[g.world];
+    const levels = Object.values(CONTENT.level);
+    chapterId = world.chapters.find((c) => levels.some((l) => l.world === g.world && l.chapter === c.id && l.concepts.includes(q.concept)))?.id;
+  }
+  const pos = placementChapters().findIndex((c) => c.worldId === g.world && c.chapterId === chapterId);
+  assert.ok(pos >= 0, `gate question ${g.id}/${q.id} maps to a chapter`);
+  return pos;
 }
 
 main().catch((e) => {
