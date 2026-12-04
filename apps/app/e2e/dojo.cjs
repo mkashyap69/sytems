@@ -406,7 +406,8 @@ async function main() {
         const prompt = await text('gq-prompt');
         const q = gate_questions().find((x) => (x.kind === 'trueFalse' ? x.statement : x.prompt) === prompt);
         assert.ok(q, `placement asks a gate question (${prompt})`);
-        asked.push(q.id);
+        // Question ids repeat across gates (q1 in every gate); the prompt is what tells two questions apart.
+        asked.push(prompt);
         const n = asked.length;
         if (n === 3) await shot('onb-placement-question');
         if (q.kind === 'trueFalse') await tid(q.answer ? 'gq-true' : 'gq-false').click();

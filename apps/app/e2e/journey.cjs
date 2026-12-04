@@ -483,7 +483,8 @@ async function main() {
       if (W3_LEVELS.length) {
         // The Dojo opens after World 3. Finish its levels the way the shop step adds practice days, then reload.
         await page.evaluate((levels) => {
-          const key = 'stackopolis.progress.events.v1';
+          // A signed-in member's log lives in a slot of their own (features/progress/namespace.ts), so write to the one on screen.
+          const key = localStorage.getItem('stackopolis.profile.activeSlot.v1') ?? 'stackopolis.progress.events.v1';
           const log = JSON.parse(localStorage.getItem(key) ?? '[]');
           for (const levelId of levels) log.push({ id: crypto.randomUUID(), at: Date.now() - 60_000, type: 'LevelCompleted', levelId, stars: 2, xp: 40 });
           localStorage.setItem(key, JSON.stringify(log));
