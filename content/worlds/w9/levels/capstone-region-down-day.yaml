@@ -1,0 +1,132 @@
+kind: level
+id: w9.capstone-region-down-day
+order: 1
+world: w9
+chapter: region-down-day
+title: "Boss event: Region Down Day"
+plainTitle: "Keep the whole city open while a district goes dark"
+concepts: [region-failover-design, cross-region-data]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "A storm has taken the whole east district off the map. Power, roads, everything. Forty thousand guests are mid-order. Tell me the stand stays open."
+      - speaker: Wren
+        text: "Everything in this world comes together now: spare capacity, copies far away, a watchtower that sees it, and a plan we have practiced. Let's see if the city was built for this."
+      - speaker: Pip
+        text: "And if it was not, we find out today, with the Gremlin watching."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First, a second district must already have a gate, Kitchens and a ledger copy. Build it from the same plans."
+      - plain: "Second, room. If both districts run half full, then one alone is full. Each must be able to carry the whole city, or have room waiting."
+      - plain: "Third, someone at the entrance must notice the east is dark and stop sending guests there, quickly."
+      - plain: "Guests remember addresses. If they remember for a day, they keep walking to a dead district. Keep the memory short."
+      - plain: "Fourth, the ledger copy in the west is a few seconds behind, because messages across districts are slow. Some last moments of orders may be lost."
+      - plain: "Fifth, nothing the plan needs may live only in the east. That includes the keys, the staff directory and the rescue tool."
+      - plain: "Last, coming home. When the east returns, move guests back slowly, in steps, after its ledger is brought up to date."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A whole district going dark at once is a district blackout."
+        reveal:
+          term: district-blackout
+          definition: "Region outage: a whole region unavailable at once, through power, network or provider failure. It is rare, but it is the case multi-region design exists for."
+      - plain: "The guide at the entrance who sends guests only to healthy districts is steering guests at the entrance."
+        reveal:
+          term: entrance-steering
+          definition: "Health-checked traffic steering: DNS or a global load balancer that stops sending users to an unhealthy region, ideally with 30 to 60 second TTLs. Some resolvers cache longer."
+      - plain: "Each district being able to carry the whole city is room for everyone in one district."
+        reveal:
+          term: room-for-everyone
+          definition: "Region-level headroom: each of two regions is sized for 100 percent of peak, or has pre-approved capacity that can scale up in minutes, so a failover does not overload the survivor."
+      - plain: "The ledger copy kept in the other district is the ledger across districts."
+        reveal:
+          term: ledger-across-districts
+          definition: "Cross-region replication: copying data between regions, usually asynchronously, since a round trip takes 50 to 150 ms. After a failover the last seconds of writes may be lost."
+      - plain: "Carefully moving guests back to the recovered district is the homecoming plan."
+        reveal:
+          term: homecoming-plan
+          definition: "Failback: return traffic and data to the recovered region in steps, after verifying health and reconciling writes accepted elsewhere during the outage."
+  - beat: play
+    type: build
+    title: "Build the second district"
+    prompt: "The whole stand lives in the east district. At second 8 the east goes dark for 10 seconds, and guests get nothing. Build a full stand in the west: a Host gate, two Kitchens in different buildings, and a Storeroom with its ledger copy. Then let guests reach both districts, and each Kitchen pair must carry the whole crowd alone."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: gate-east, kind: loadBalancer, plainName: "East Host gate", realName: "Load balancer", zone: us-east-a }
+        - { id: kitchen-east-a, kind: server, plainName: "East Kitchen A", realName: "App server", zone: us-east-a, capacityRps: 600 }
+        - { id: kitchen-east-b, kind: server, plainName: "East Kitchen B", realName: "App server", zone: us-east-b, capacityRps: 600 }
+        - { id: storeroom-east, kind: database, plainName: "East Storeroom", realName: "Database", zone: us-east-a, capacityRps: 1200 }
+      edges:
+        - { from: customers, to: gate-east }
+        - { from: gate-east, to: kitchen-east-a }
+        - { from: gate-east, to: kitchen-east-b }
+        - { from: kitchen-east-a, to: storeroom-east }
+        - { from: kitchen-east-b, to: storeroom-east }
+    palette: [loadBalancer, server, database]
+    goals:
+      - survives: { eventType: regionOutage }
+      - availability: { min: 0.95 }
+      - noSinglePointOfFailure: true
+    scenario:
+      readRps: 900
+      writeRps: 100
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 8, type: regionOutage, region: us-east, durationSec: 10 }
+    solution:
+      nodes:
+        - { id: gate-west, kind: loadBalancer, plainName: "West Host gate", realName: "Load balancer", zone: us-west-a }
+        - { id: kitchen-west-a, kind: server, plainName: "West Kitchen A", realName: "App server", zone: us-west-a, capacityRps: 600 }
+        - { id: kitchen-west-b, kind: server, plainName: "West Kitchen B", realName: "App server", zone: us-west-b, capacityRps: 600 }
+        - { id: storeroom-west, kind: database, plainName: "West Storeroom", realName: "Database", zone: us-west-a, capacityRps: 1200 }
+      edges:
+        - { from: customers, to: gate-west }
+        - { from: gate-west, to: kitchen-west-a }
+        - { from: gate-west, to: kitchen-west-b }
+        - { from: kitchen-west-a, to: storeroom-west }
+        - { from: kitchen-west-b, to: storeroom-west }
+    hints:
+      - "The west needs its own gate, Kitchens and Storeroom, in zones starting with us-west."
+      - "Connect the customers to both gates, and give the west Kitchens 600 each, so the pair can carry 1,000 orders a second alone."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The west carried the stand through the blackout, and the east comes back. The team flips every guest back at once. The east's ledger is still catching up, its caches are cold, and 40,000 guests arrive in one second. The east falls over again."
+    question: "What went wrong with the homecoming?"
+    options:
+      - text: "Failback was rushed. Move traffic back in steps, such as 5, 25, 50, then 100 percent, after the ledger is up to date, the caches are warm and health checks are green."
+        correct: true
+      - text: "The east should never be used again."
+        correct: false
+      - text: "The guests should have been sent back faster, to save time."
+        correct: false
+    explanation: "A recovered region is cold and may be behind. Sending everyone back at once is a thundering herd on empty caches. Write the homecoming into the plan: verify the data, reconcile writes accepted in the west during the outage, ramp traffic in steps with a stop line, and keep the west ready until the east has proven itself."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The city's budget is tight, and a whole-district blackout is rare. How should the second district be kept?"
+    options:
+      - label: "Warm standby: a scaled-down copy that grows when the east fails"
+        pros: ["Much cheaper, perhaps 20 to 40 percent extra rather than double", "Recovery in minutes, which may meet the recovery time goal"]
+        cons: ["Scaling up needs spare capacity to be available at the moment everyone else wants it", "A longer shut period than active-active, with a rehearsal needed"]
+      - label: "Active-active: both districts serve at full size all the time"
+        pros: ["Recovery in seconds, and the standby is proven by real traffic", "Guests are served from a nearer district"]
+        cons: ["Roughly double the spend, and every release must work in both", "Shared data needs rules for conflicts, or a single writing district"]
+    bestOption: 0
+    explanation: "Choose from the recovery time and recovery point the business states, not from fashion. Many stands are well served by warm standby with a reserved capacity quota and a practiced runbook. Active-active is justified when minutes of downtime cost more than the extra spend, or when guests are spread over the world."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A region failover needs a ready second region, room for the whole load, health-checked steering and data that is only seconds behind."
+      - "Remove hidden single-region dependencies, and practice the whole thing, including the careful way back."
+      - "Pick the plan from the recovery time and data-loss goals: warm standby for minutes, active-active for seconds."
+    interviewCard:
+      question: "How would you design the system to survive a full region outage?"
+      answer: "I start from explicit RTO and RPO. Two regions, each sized to carry 100 percent of peak, or about 60 percent with a pre-approved capacity quota and autoscaling when cost matters and the RTO allows minutes; the whole stack deployed from the same infrastructure code. Traffic steering through health-checked global load balancing or DNS with 30 to 60 second TTLs, remembering that some resolvers cache longer. Data: asynchronous cross-region replication, because a round trip is 50 to 150 ms, so the RPO is the replication lag, typically 1 to 5 seconds, which I monitor. Either a single writing region with promotion and fencing of the old primary, or per-user home regions with conflict rules where write latency matters. I remove hidden single-region dependencies such as identity, secrets, deploy tooling and DNS control, so the failover path does not need the dead region. I rehearse in game days and measure the real RTO. Failback is slow and deliberate: verify the recovered region, reconcile writes, ramp traffic 5, 25, 50, 100 percent. Cost trade-off: warm standby adds about 20 to 40 percent, active-active about double."
+    sayItLikeAPro: "Two regions each sized for the whole city, steering that checks health, data with a stated lag, and a rehearsed plan, including the way back."
+    cliffhanger: "The Watchtower now keeps the city open through a district blackout. The city is reliable, seen and affordable. But thieves have noticed the city is rich. The Vault must be built."

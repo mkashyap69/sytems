@@ -1,0 +1,96 @@
+kind: level
+id: w9.the-lookback
+order: 2
+world: w9
+chapter: when-it-breaks
+title: "The lookback"
+plainTitle: "Learning from a bad night without blaming anyone"
+concepts: [blameless-postmortems]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Last night's outage cost us three hours. I want to know whose fault it was."
+      - speaker: Wren
+        text: "If we name a person, next time people will hide their mistakes. Let us ask what let it happen, and how to make it harder to repeat."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "After the fire, the city holds a lookback. Everyone who was there writes down what happened, in order, with times."
+      - plain: "The note says how many citizens were hurt and for how long, what helped, and what made it worse."
+      - plain: "The rule is no finger pointing. People did what made sense with what they knew. If one wrong command did harm, ask why the stand allowed it."
+      - plain: "Most disasters are a chain. A bad setting, a missing test, a slow alarm and a tired night all lined up. One cause is rarely the whole story."
+      - plain: "Each fix on the list gets one name and a date. Without them, lessons fade."
+      - plain: "The best fixes are fences, not reminders. A gate that blocks a bad release beats a memo telling people to be careful."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The written review after a bad night is the lookback meeting."
+        reveal:
+          term: lookback-meeting
+          definition: "Postmortem: a written review with a summary, impact, timeline, what went well, contributing factors and action items. It is shared widely."
+      - plain: "Fixing the stand rather than blaming a person is no finger pointing."
+        reveal:
+          term: no-finger-pointing
+          definition: "Blameless culture: assume people acted sensibly with what they knew, and ask how the system let a mistake cause harm. People then report problems openly."
+      - plain: "A trigger plus several weak spots lining up is a chain of causes."
+        reveal:
+          term: chain-of-causes
+          definition: "Root cause versus contributing factors: most incidents need several things to line up, such as a trigger, a missing safeguard and slow detection. A single root cause hides the rest."
+      - plain: "A follow-up with one owner and one date is a fix with a name and a date."
+        reveal:
+          term: fix-with-an-owner
+          definition: "Action item: a specific change with one owner and a due date, tracked in the normal backlog, so lessons turn into changes."
+  - beat: play
+    type: sortIt
+    title: "Sort the lookback notes"
+    prompt: "Last night a config push wiped the menu. Sort each note into the right part of the lookback."
+    buckets:
+      - "The trigger"
+      - "A contributing factor"
+      - "What went well"
+      - "A fix with an owner"
+    items:
+      - { text: "A config file with an empty menu was pushed to every Kitchen at once", bucket: "The trigger" }
+      - { text: "There was no small trial run before the push reached everyone", bucket: "A contributing factor" }
+      - { text: "The alarm only fired after 40 minutes, because it watched CPU", bucket: "A contributing factor" }
+      - { text: "The on-call person rolled back within 6 minutes of the page", bucket: "What went well" }
+      - { text: "Alice adds a canary stage for config pushes, due Friday", bucket: "A fix with an owner" }
+      - { text: "Bao adds a check that blocks empty menus, due next Wednesday", bucket: "A fix with an owner" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The written review says: 'Root cause: human error. Sam ran the wrong command.' The action item is: remind everyone to be more careful."
+    question: "What is wrong with this lookback?"
+    options:
+      - text: "It blames a person and offers no real fix. Ask why the system allowed the command, and add a guardrail such as a confirmation, a permission or a test."
+        correct: true
+      - text: "Nothing. Human error really is the usual root cause, and reminders work."
+        correct: false
+      - text: "It should name Sam in the title so everyone learns."
+        correct: false
+    explanation: "Blaming a person stops learning, and the next person will make the same mistake. 'Human error' is where the investigation should begin. Why was the dangerous command so easy to run, and why did nothing catch it? Prefer fixes built into the system over fixes that rely on people remembering."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The review finds that a destructive command is easy to run on the live database by mistake. Which fix is better?"
+    options:
+      - label: "Train the team and send a reminder"
+        pros: ["Fast and free", "Spreads awareness"]
+        cons: ["Fades in weeks, and new people never saw it", "Relies on a tired person at 3 a.m. remembering"]
+      - label: "Add a guardrail: a confirmation with the database name, narrower permissions and a restore-tested backup"
+        pros: ["Works every time, whoever is on duty", "Reduces the harm even when a mistake happens"]
+        cons: ["Takes engineering time", "Adds a small amount of friction for legitimate work"]
+    bestOption: 1
+    explanation: "Guardrails beat reminders. Do both for a short while if you like, but make the safe path the easy one. Give every action item one owner and one date, then track the completion rate."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A lookback has a timeline, the impact, what went well, what made it worse and fixes with owners."
+      - "Blameless means fix the system, not the person. Most incidents are a chain of causes."
+      - "Prefer guardrails over reminders, and give every fix one owner and one date."
+    interviewCard:
+      question: "What makes a good postmortem? What is the difference between root cause and contributing factors?"
+      answer: "A good postmortem is written within a few days, blameless, and shared widely. It has the impact in users and minutes and the error budget spent, a timeline, detection and response, what went well, contributing factors, and action items. Most incidents need several conditions to line up, such as a trigger like a bad config push, a missing safeguard like no canary, slow detection because the alert watched a cause instead of a symptom, and an unclear runbook. Naming one root cause, especially human error, hides the others. I use the five whys carefully, and I ask why the system allowed the action. Action items favor guardrails over training: deploy gates, canaries, confirmations for destructive commands and tested restores. Each has one owner and a due date, goes into the normal backlog, and I review the completion rate."
+    sayItLikeAPro: "Ask what let it happen, not who did it, and make the fix a guardrail with an owner."
+    cliffhanger: "The city has learned from a bad night. But why wait for the next one? What if you started the fire yourself, on purpose, in the daytime?"

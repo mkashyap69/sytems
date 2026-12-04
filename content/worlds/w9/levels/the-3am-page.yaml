@@ -1,0 +1,103 @@
+kind: level
+id: w9.the-3am-page
+order: 1
+world: w9
+chapter: when-it-breaks
+title: "The 3 a.m. page"
+plainTitle: "Who does what when something breaks"
+concepts: [incident-response]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The alarm rang at 3:12. By 3:20 there were twelve people in the room, all shouting suggestions. Two of them rolled back different things at once."
+      - speaker: Wren
+        text: "A crowd is not a crew. An emergency needs roles, a plan on a card, and one rule: stop the harm first."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "In a bad night, one person steers. They do not fix anything. They keep the picture, hand out jobs and make the calls."
+      - plain: "One person works with their hands on the Kitchen. Another talks to citizens and the Mayor, so the fixers are not interrupted."
+      - plain: "One more writes down what happened and when. That note is gold the next morning."
+      - plain: "How bad is it? The city agrees on levels in advance. A top level calls many people and demands updates every 15 minutes. A low level can wait."
+      - plain: "Known problems have a laminated card: if you see this, do that. It is short, and tested, and written for a tired person."
+      - plain: "First stop the bleeding, even with a rough patch, like rolling back the last release. The real cause can wait until everyone is calm."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one person who steers is the steering chief."
+        reveal:
+          term: steering-chief
+          definition: "Incident commander: coordinates the response, assigns jobs and makes decisions. They do not debug, so they can see the whole picture."
+      - plain: "The one with hands on the Kitchen is the fix crew lead."
+        reveal:
+          term: fix-crew-lead
+          definition: "Operations lead: investigates and applies changes, one at a time, announcing each in the incident channel."
+      - plain: "The one who talks to citizens is the citizen liaison."
+        reveal:
+          term: citizen-liaison
+          definition: "Communications lead: posts updates to the status page, customers and leaders on a steady schedule, such as every 15 to 30 minutes."
+      - plain: "The agreed levels of how bad it is are how bad is it."
+        reveal:
+          term: how-bad-is-it
+          definition: "Severity levels, such as SEV1 to SEV4: they decide who is paged, how fast to respond and how often to update."
+      - plain: "The short, tested card of steps for a known problem is the laminated card."
+        reveal:
+          term: laminated-card
+          definition: "Runbook: a short, tested set of steps for a known failure, linked from the alert, written so a tired person can follow it."
+      - plain: "Easing the harm before finding the cause is stop the bleeding first."
+        reveal:
+          term: stop-the-bleeding
+          definition: "Mitigation: reduce user harm fast by rolling back, turning a feature flag off, failing over or shedding load, then find the root cause later."
+  - beat: play
+    type: sortIt
+    title: "Whose job is it?"
+    prompt: "Sort each duty by who should do it during an incident."
+    buckets:
+      - "Steering chief"
+      - "Fix crew lead"
+      - "Citizen liaison"
+    items:
+      - { text: "Decide to roll back the release rather than keep debugging", bucket: "Steering chief" }
+      - { text: "Run the rollback command and report the result", bucket: "Fix crew lead" }
+      - { text: "Post an update to the status page every 20 minutes", bucket: "Citizen liaison" }
+      - { text: "Ask who owns the payments shop and bring them in", bucket: "Steering chief" }
+      - { text: "Read the logs and the trip cards to find the failing shop", bucket: "Fix crew lead" }
+      - { text: "Answer the Mayor's questions without pulling in the fixers", bucket: "Citizen liaison" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Twelve people join the call. Everyone dives into logs. Two engineers roll back different services at the same moment, and now nobody knows which change helped, or what state the city is in."
+    question: "What would have kept the response under control?"
+    options:
+      - text: "A named steering chief, one change at a time announced aloud, and a rollback first."
+        correct: true
+      - text: "More people, so someone finds the cause faster."
+        correct: false
+      - text: "Let each engineer act on their own, since speed matters most."
+        correct: false
+    explanation: "Parallel, unannounced changes make cause and effect impossible to read. One person coordinates, one makes changes, and each is announced. Mitigate first, then investigate. A runbook and rehearsal make the first steps automatic."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A release went out 10 minutes ago, and checkout is failing. Do you roll back now, or keep debugging?"
+    options:
+      - label: "Roll back now"
+        pros: ["Ends the harm in minutes, often by a single command", "The broken release is kept to study calmly later"]
+        cons: ["You may not learn the cause right away", "A rollback can fail if data was already changed"]
+      - label: "Keep debugging live until the cause is found"
+        pros: ["Learn the real cause with the problem still visible", "Avoids a rollback that is not needed"]
+        cons: ["Customers keep failing while you search", "Every minute spends error budget"]
+    bestOption: 0
+    explanation: "When a recent change is the likely trigger, reverse it first. Customers are hurt every minute you debug. Keep the evidence, such as logs and traces, then do the root cause work afterwards in a blameless lookback."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Give an incident roles: one steers, one fixes, one talks, one writes. Pick the level of seriousness early."
+      - "Stop the harm first with a rollback, flag or failover, then find the cause."
+      - "Keep short, tested cards for known failures, and make one change at a time, announced aloud."
+    interviewCard:
+      question: "Walk me through how you would run an incident."
+      answer: "I use defined roles: an incident commander who coordinates and does not debug, an operations lead who makes changes, a communications lead for status updates and a scribe for the timeline, in a dedicated channel or bridge. A severity level, such as SEV1 for customer impact on a core flow, triggers paging rules and an update cadence of 15 to 30 minutes, with the first customer update out within 15 to 30 minutes even if it only says we are investigating. I optimize for time to mitigate: rollback, feature-flag off, traffic shift and failover are rehearsed so each is one command. Changes are made one at a time and announced so cause and effect stay clear. Runbooks linked from alerts cover known failures. Long incidents get handoffs so people sleep. Afterwards I run a blameless postmortem with action items."
+    sayItLikeAPro: "Mitigate first, one change at a time, with one person steering."
+    cliffhanger: "The city is calm again. The Mayor asks who did this. Wren asks something different: what let it happen?"

@@ -1,0 +1,125 @@
+kind: dojoDrill
+id: dojo.region-down-day
+system: "Region Down Day: surviving a full region outage"
+plainSystem: "Keep the whole city running while an entire district goes dark"
+concepts: [region-failover-design, cross-region-data, multi-az-region-strategies, backups-rpo-rto, redundancy-n-plus-one, chaos-engineering]
+level: w9.capstone-region-down-day
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "A product must survive the loss of a whole cloud region. What do you ask first?"
+    plainPrompt: "Ask the Mayor how long the stand may be shut, how much recent work can be lost, and which parts matter most."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Which user journeys must survive: checkout and login yes, recommendations and reports can degrade or wait."
+      - "Targets: RTO (for example 5 minutes) and RPO (for example under 10 seconds) per tier. Availability goal, such as 99.99 percent, which allows 52 minutes a year."
+      - "Scale: 20,000 requests per second at peak, 10 percent writes, 5 TB of primary data, users mostly in one continent."
+      - "Constraints: data residency rules, budget (warm standby adds roughly 20 to 40 percent, active-active about double), and acceptable degradation during failover."
+      - "Out of scope: surviving two regions at once, and a provider-wide outage."
+    checklist:
+      - { id: journeys, text: "Separates critical journeys from ones that can degrade", weight: 2 }
+      - { id: rto-rpo, text: "Asks for or sets RTO and RPO per tier", weight: 2, mustHave: true }
+      - { id: scale, text: "States scale and data size in numbers", weight: 1 }
+      - { id: constraints, text: "Raises cost and data residency constraints", weight: 2 }
+      - { id: scope, text: "States what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate capacity per region, replication lag exposure and failover time."
+    plainPrompt: "How many Kitchens each district needs, how far behind the ledger copy is, and how long the switch takes."
+    timeBoxMin: 4
+    modelAnswer:
+      - "Peak 20,000 requests per second. At 1,000 per instance and 60 percent target utilization, that is 600 per instance, so about 34 instances, plus 2 spare, around 36 per region if each region must carry 100 percent."
+      - "Cost view: two full regions is about 72 instances, double. A warm standby at 30 percent size (about 11 instances) with a reserved scale-up quota adds about 30 percent, but scaling to 36 takes 5 to 10 minutes."
+      - "Write volume: 10 percent of 20,000 is 2,000 writes per second at about 1 KB, so about 2 MB per second of replication traffic, and about 170 GB a day."
+      - "Replication lag: cross-region round trip is 50 to 150 ms, asynchronous lag is typically 1 to 5 seconds, so at 2,000 writes per second a failover could lose roughly 2,000 to 10,000 writes."
+      - "Failover time budget: detection 30 to 60 seconds (health checks with 3 failures), database promotion 30 to 120 seconds, DNS TTL 60 seconds, so 2 to 4 minutes, which fits a 5 minute RTO."
+    checklist:
+      - { id: capacity, text: "Computes instances per region from peak, per-instance rate and utilization", weight: 2, mustHave: true }
+      - { id: cost, text: "Compares the cost of warm standby and active-active", weight: 1 }
+      - { id: loss, text: "Estimates writes at risk from replication lag", weight: 2 }
+      - { id: timeline, text: "Adds up detection, promotion and steering time against the RTO", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "What does the system promise and expose during a failover?"
+    plainPrompt: "What do guests see during the switch, and how does the team trigger and watch it?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Clients must be safe to retry: write requests carry idempotency keys so a replay after failover does not double-charge or duplicate orders."
+      - "During failover the API returns 503 with Retry-After for the brief moments of promotion, and read-only mode may be allowed for a few minutes for non-critical features. Clients use backoff with jitter."
+      - "Operational API: a single guarded command or button to fail over a service or the whole region, with a dry run, an audit log and a confirmation, plus a status endpoint showing which region is primary and the replication lag."
+      - "A public status page and in-app banners, with updates every 15 to 30 minutes."
+      - "Traffic steering exposes health endpoints per region that check real dependencies (database writable, queue reachable), shallow enough not to cascade."
+    checklist:
+      - { id: idem, text: "Uses idempotency keys so retries after failover are safe", weight: 2, mustHave: true }
+      - { id: degrade, text: "Defines what clients see during failover: 503, Retry-After, backoff", weight: 2 }
+      - { id: ops, text: "Defines a guarded failover command and a status view", weight: 1 }
+      - { id: comms, text: "Mentions customer communication", weight: 1 }
+      - { id: health, text: "Defines meaningful regional health checks", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How is data placed and replicated across regions?"
+    plainPrompt: "Where does the ledger live, and how does the second district get its copy?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Primary data: a single writing region with asynchronous replicas in the second region, RPO equal to replication lag (1 to 5 seconds), monitored and alerted when over 10 seconds."
+      - "On failover, promote the replica with the highest log position, and fence the old primary with a lease or fencing token so it cannot accept writes if it returns."
+      - "Alternative: per-user home regions, so each user has one writing region, which avoids conflicts and keeps write latency low; shared data uses a multi-writer store with conflict resolution such as last-writer-wins, or CRDTs for counters."
+      - "Other state: object storage replicated across regions, queues mirrored or drained, caches rebuilt cold, secrets and identity replicated, and search indexes rebuilt from the primary data."
+      - "Backups: cross-region and immutable, with point-in-time recovery, because replication also copies bad deletes. Restore tested monthly."
+    checklist:
+      - { id: writer, text: "Chooses a write model: single writer, home region or multi-writer", weight: 2, mustHave: true }
+      - { id: rpo, text: "States RPO as replication lag and monitors it", weight: 2 }
+      - { id: fencing, text: "Promotes safely with fencing of the old primary", weight: 2 }
+      - { id: other-state, text: "Covers queues, caches, objects, secrets and search state", weight: 1 }
+      - { id: backups, text: "Keeps immutable cross-region backups with restore tests", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the two-region architecture and the failover path."
+    plainPrompt: "Draw both districts, the guide at the entrance, and how the ledger copy flows."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Entrance: a global traffic manager (health-checked DNS with a 30 to 60 second TTL, or anycast global load balancing) fronting two regions."
+      - "Each region: load balancers across at least 2 zones, a stateless app tier of about 36 instances (or a smaller warm tier with a scale-up quota), a cache, and a database with a synchronous standby in a second zone."
+      - "Cross-region: asynchronous database replication from the primary region to the other, object storage replication, and a replicated configuration, secrets and identity layer."
+      - "Failover path: health checks detect the failure, the traffic manager drains the failed region, the replica is promoted, and the tier scales up if it was warm. Control plane and runbook tooling live in a third place, outside both regions."
+      - "Observability: monitoring and alerting run outside the failing region, with synthetic probes from several locations."
+    checklist:
+      - { id: steering, text: "Shows health-checked global traffic steering with a short TTL", weight: 2 }
+      - { id: two-regions, text: "Shows a full stack in each region, with multi-AZ inside", weight: 2, mustHave: true }
+      - { id: replication, text: "Shows cross-region data replication", weight: 2 }
+      - { id: control-plane, text: "Keeps control plane and tooling outside the failing region", weight: 2 }
+      - { id: monitoring, text: "Runs monitoring outside the failure domain", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on the failover decision and the failback."
+    plainPrompt: "Explain how we decide to move the city, avoid two mayors, and come home safely."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Detection: health checks from several vantage points, requiring 3 consecutive failures at a 10 second interval, to avoid flapping on a network blip. Automatic for steering, with a human approval step or a quorum for database promotion, because a false failover is costly."
+      - "Split brain: only one region may accept writes. Use a lease or consensus-based coordinator, and fence the old primary, for example by revoking its credentials or network access, so a returning primary cannot accept writes."
+      - "Capacity: if the standby is warm, scale up from a reserved quota, pre-warm caches by replaying hot keys, and shed non-critical features, such as recommendations, while the tier grows."
+      - "Dependencies: the plan must not need the failed region's control plane. Identity, secrets, DNS, container registry and CI have copies elsewhere, and the runbook is printed or hosted elsewhere."
+      - "Failback: do it deliberately. Re-sync the old primary as a replica, reconcile or discard writes it took but did not replicate, verify health, then ramp traffic 5, 25, 50, 100 percent with an abort line, and keep the other region ready until stable."
+    checklist:
+      - { id: detect, text: "Describes detection with multiple checks and flap protection", weight: 1 }
+      - { id: splitbrain, text: "Prevents split brain with leases or fencing", weight: 2, mustHave: true }
+      - { id: capacity-deep, text: "Handles scaling up and cold caches in the survivor", weight: 2 }
+      - { id: deps, text: "Removes hidden dependencies on the failed region", weight: 2 }
+      - { id: failback, text: "Describes a staged failback with data reconciliation", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "How do you prove this works, and what could still go wrong?"
+    plainPrompt: "How do we practice the blackout, and what could still surprise us?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Prove it with game days: evacuate a region in staging, then in production on a small share of traffic in business hours, with an abort switch, measuring the real RTO and the writes lost against the RPO."
+      - "Fault injection drills: add latency between regions, partition them, fail the primary database, expire a certificate, and block access to the control plane, to find hidden dependencies."
+      - "Risks: thundering herd on the survivor (rate limiting and load shedding protect it), replication lag spikes before the outage, stale DNS caches ignoring the TTL, quota limits in the second region, and a failover tool that depends on the dead region."
+      - "Monitoring: replication lag, capacity headroom per region, health-check state and the failover runbook age on a dashboard, with alerts if lag passes the RPO."
+      - "Trade-offs: cost against recovery time, simplicity of a single writer against write latency, and the risk that an automatic failover triggers by mistake. Decide the failover bar with the business, and repeat the drill each quarter."
+    checklist:
+      - { id: gameday, text: "Proves it with game days and measures real RTO and data lost", weight: 2, mustHave: true }
+      - { id: faults, text: "Names faults to inject, including inter-region problems", weight: 1 }
+      - { id: risks, text: "Names failure risks such as herd, lag, DNS caching and quotas", weight: 2 }
+      - { id: monitor, text: "Monitors lag, headroom and health", weight: 1 }
+      - { id: tradeoff, text: "Names trade-offs and who decides the failover bar", weight: 1 }

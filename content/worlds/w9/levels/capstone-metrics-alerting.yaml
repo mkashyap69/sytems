@@ -1,0 +1,173 @@
+kind: level
+id: w9.capstone-metrics-alerting
+order: 1
+world: w9
+chapter: metrics-alerting
+title: "Capstone: the Watchtower itself"
+plainTitle: "Design a system that watches the whole city"
+concepts: [push-vs-pull-collection, downsampling-retention, alert-evaluation-pipeline, metrics-system-design]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Five hundred shops, twenty copies of each, and every copy has hundreds of dials. I want one Watchtower that reads them all, answers questions, and rings the right person."
+      - speaker: Wren
+        text: "And it must never go blind when the city does. Collecting, storing, squashing old pages, ringing alarms, and watching itself. Let's build it."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First, how do readings arrive? The Watchtower can walk round and read each dial every 15 seconds. Or each shop can drop its readings off."
+      - plain: "Walking round makes silence obvious: a shop that does not answer is probably down. Dropping off suits shops that open for a minute and close."
+      - plain: "Millions of readings a second arrive in bursts. Put a rail of tickets in front of the logbook, so a burst waits its turn instead of crashing it."
+      - plain: "The logbook is filed by time. Recent pages stay fine-grained. Older pages are squashed into one reading a minute, and then one an hour."
+      - plain: "Each layer has a shelf life. After that the pages are thrown away. Otherwise the logbook would outgrow the city."
+      - plain: "Every minute, a set of watch rules asks the logbook if something is wrong. If it stays wrong for a few minutes, an alarm is raised."
+      - plain: "An alarm desk joins related alarms into one message. It mutes alarms during planned work and calls the person on duty."
+      - plain: "Finally, a heartbeat alarm that never stops ringing, listened to by someone outside. If it goes quiet, the Watchtower itself is dark."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The Watchtower walking round to read dials is visit and read."
+        reveal:
+          term: visit-and-read
+          definition: "Pull-based collection: a central scraper fetches metrics from each service every 15 to 60 seconds, as Prometheus does. A missing answer is itself a signal."
+      - plain: "Shops sending their readings in is drop off the readings."
+        reveal:
+          term: drop-off-readings
+          definition: "Push-based collection: services send metrics to a collector. It suits short jobs, serverless and firewalled sources, and needs per-sender limits."
+      - plain: "Replacing fine old pages with coarse summaries is squash the old pages."
+        reveal:
+          term: squash-old-pages
+          definition: "Downsampling: replace old fine-grained points with coarser rollups, such as 1-minute then 1-hour, keeping min, max, sum and count so spikes survive."
+      - plain: "How long each level of detail is kept is how long readings are kept."
+        reveal:
+          term: shelf-life-of-readings
+          definition: "Retention: how long data is kept at each resolution, for example 15-second points for 30 days, 1-minute for 6 months and 1-hour for 2 years."
+      - plain: "The questions asked every minute are the watch rules."
+        reveal:
+          term: watch-rules
+          definition: "Alert rules: queries run on a schedule that raise an alert when a condition holds for a set time, which avoids flapping on a brief blip."
+      - plain: "The desk that joins, mutes and routes alarms is the alarm desk."
+        reveal:
+          term: alarm-desk
+          definition: "Alert manager: groups, deduplicates, inhibits and silences alerts, and routes each to the right person or channel, with escalation."
+      - plain: "An alarm that proves the Watchtower is awake is who watches the watchers."
+        reveal:
+          term: watchers-watchers
+          definition: "Dead man's switch: an always-firing heartbeat alert, checked by an external service that pages if it stops, so a dead monitoring system is noticed."
+  - beat: play
+    type: build
+    title: "Buffer the readings"
+    prompt: "Shops send about 2,000 batches of readings a second, and during a deploy storm that jumps to 8,000 for a few seconds. The Reading Logbook can only file 3,000 a second, so it drops readings. Put a Ticket Rail and Line Cooks between the Ingest Kitchen and the Logbook, so bursts wait their turn."
+    starter:
+      nodes:
+        - { id: shops, kind: client, plainName: "Shops' dials", realName: "Metric sources" }
+        - { id: ingest, kind: server, plainName: "Ingest Kitchen", realName: "Collector", capacityRps: 12000 }
+        - { id: logbook, kind: database, plainName: "Reading Logbook", realName: "Time-series database", capacityRps: 3000 }
+      edges:
+        - { from: shops, to: ingest }
+        - { from: ingest, to: logbook }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 15 }
+    scenario:
+      readRps: 100
+      writeRps: 2000
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 6, durationSec: 8, multiplier: 4 }
+    solution:
+      nodes:
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Durable buffer (Kafka)", config: { maxDepth: 100000 } }
+        - { id: cook-a, kind: worker, plainName: "Line Cook A", realName: "Ingester", capacityRps: 2000 }
+        - { id: cook-b, kind: worker, plainName: "Line Cook B", realName: "Ingester", capacityRps: 2000 }
+      edges:
+        - { from: ingest, to: rail }
+        - { from: rail, to: cook-a }
+        - { from: rail, to: cook-b }
+        - { from: cook-a, to: logbook }
+        - { from: cook-b, to: logbook }
+    hints:
+      - "Writes go to the rail first. The Line Cooks take tickets off and file them at the pace the Logbook can bear."
+      - "Connect the Ingest Kitchen to the rail, the rail to a Line Cook, and the cook to the Logbook."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's Watchtower"
+    prompt: "Vex says: 'My Watchtower is the simplest in the world!' Tap what will fail on a bad day."
+    vexSays: "Every shop pushes every second, we keep everything forever, and one alarm per server tells us everything."
+    settings:
+      - { id: labels, label: "What labels go on request metrics", value: "route, status class, and the user id" }
+      - { id: retention, label: "How long raw readings are kept", value: "Forever, at 1-second detail" }
+      - { id: paging, label: "What an alarm is sent for", value: "Any one server over 80 percent CPU, one page per server" }
+      - { id: monitor-home, label: "Where the Watchtower runs", value: "In the same districts and cluster it watches" }
+      - { id: watchdog, label: "How we know the Watchtower is alive", value: "We would notice if no alarms came" }
+      - { id: rule-wait, label: "How long a condition must hold before alerting", value: "5 minutes" }
+      - { id: query-rollups, label: "What a 90-day dashboard reads", value: "Hourly rollups with min, max, sum and count" }
+    flaws:
+      - id: user-id-label
+        kind: other
+        target: { setting: labels }
+        plain: "Millions of users make millions of dials, and the logbook runs out of room."
+        real: "High-cardinality label"
+        explanation: "Series count is the product of label values. A user id label multiplies it by millions."
+        fix: "Allow-list labels with bounded values, enforce per-tenant series limits, and put per-user detail in logs and traces."
+      - id: keep-forever
+        kind: other
+        target: { setting: retention }
+        plain: "At 10 million series, raw one-second data fills the disks and makes long questions crawl."
+        real: "No downsampling or retention"
+        explanation: "Storage grows without limit, and a 90-day chart would read billions of points."
+        fix: "Tier it: raw for 15 to 30 days, 1-minute rollups for 6 months, hourly for 2 years, with min, max, sum and count."
+      - id: per-server-pages
+        kind: other
+        target: { setting: paging }
+        plain: "One failing rack wakes the person 400 times, and CPU alone may not hurt anyone."
+        real: "Cause-based alerts with no grouping"
+        explanation: "Alerts on causes are noisy, and unrelated pages hide the real one. This is an alarm flood."
+        fix: "Alert on SLO burn rate for symptoms, and group, deduplicate and inhibit at the alarm desk."
+      - id: same-failure-domain
+        kind: other
+        target: { setting: monitor-home }
+        plain: "When the city's cluster fails, the Watchtower fails with it, exactly when it is needed."
+        real: "Monitoring shares the failure domain"
+        explanation: "A monitor that dies with the system cannot report that system dying."
+        fix: "Run alerting in a separate failure domain, such as another region or provider, and keep it simpler than what it watches."
+      - id: no-heartbeat
+        kind: other
+        target: { setting: watchdog }
+        plain: "If the Watchtower goes dark, silence looks like good news."
+        real: "No dead man's switch"
+        explanation: "A quiet alert system and a broken one look the same."
+        fix: "Add an always-firing heartbeat alert watched by an external service that pages when it stops."
+    decoys:
+      - target: { setting: rule-wait }
+        explanation: "Fine. A short wait such as 2 to 5 minutes avoids flapping on a brief blip."
+      - target: { setting: query-rollups }
+        explanation: "Fine. Long-range dashboards should read rollups, which keep min and max so spikes are not smoothed away."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The city has 500 long-running services, plus a few short nightly jobs. How should readings be collected?"
+    options:
+      - label: "Pull: the Watchtower scrapes each service on a schedule"
+        pros: ["A silent service is obvious, so up or down is free", "The Watchtower controls the rate, and clients stay simple"]
+        cons: ["Short jobs can finish before they are scraped", "Needs a way to find targets, and can reach nothing behind a firewall"]
+      - label: "Push: each service sends its readings to a collector"
+        pros: ["Works for short jobs, serverless and firewalled sources", "No target list to keep up to date"]
+        cons: ["A silent sender could be dead or just idle", "One noisy sender can flood the collectors without limits"]
+    bestOption: 0
+    explanation: "Pull is the default for long-running services, with a push gateway or collector for the short jobs. At scale, most systems mix both: local agents scrape and forward to a durable buffer in front of the store."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Collect by pull for steady services and push for short jobs, then buffer before storing so bursts never crash the logbook."
+      - "Squash old data into rollups and delete it on schedule. Cardinality, not volume, is what usually blows the budget."
+      - "Alert on symptoms, group at the alarm desk, run the Watchtower apart from the city, and add a heartbeat."
+    interviewCard:
+      question: "Design a metrics monitoring and alerting system."
+      answer: "Clarify scale: 500 services times 20 instances times 500 series is 5 million series; at a 10 second interval that is 500,000 samples per second, about 43 billion a day, under 100 GB compressed per day at about 1.5 bytes a sample. Pipeline: agents or scrapers (pull by default, push for batch and serverless with per-tenant limits), collectors, a Kafka buffer sized for a few hours of storage outage, ingesters writing to a sharded, replicated time-series database partitioned by series hash and time, and a query layer using rollups. Retention is tiered: 15 second points for 30 days, 1-minute for 6 months, 1-hour for 2 years, storing min, max, sum and count. Alerting is separate: rule evaluators run every 30 to 60 seconds with a for-duration, in two replicas, and an alert manager groups, deduplicates, inhibits, silences and routes to the pager by team. Reliability: the monitor lives in a separate failure domain, sheds dashboards before alerts, enforces cardinality limits, and uses a dead man's switch heartbeat. Trade-offs: resolution against cost, push against pull."
+    sayItLikeAPro: "Pull by default, buffer before the store, tier the retention, alert on burn rate, and keep the watchtower out of the city's blast radius."
+    cliffhanger: "The Watchtower sees all. Now it must help when things actually break. When the alarm rings at 3 a.m., who does what?"

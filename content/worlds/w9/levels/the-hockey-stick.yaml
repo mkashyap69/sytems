@@ -1,0 +1,151 @@
+kind: level
+id: w9.the-hockey-stick
+order: 2
+world: w9
+chapter: speed-science
+title: "The hockey stick"
+plainTitle: "Why a nearly full kitchen is a slow kitchen"
+concepts: [littles-law-queueing]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "To save money, I ran the Kitchens at 95 percent busy. Then Friday traffic grew by just five percent, and the waits went through the roof."
+      - speaker: Wren
+        text: "That is not bad luck, it is arithmetic. A kitchen that is nearly full has no room to breathe."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Count the guests inside the Kitchen at any moment. It equals how fast they arrive, times how long each one stays."
+      - plain: "If 500 guests arrive each second and each stays 0.2 seconds, about 100 are inside. If each starts staying 2 seconds, 1,000 are inside."
+      - plain: "That is why a slow Storeroom can fill every seat in the Kitchen. The crowd inside grows with the time spent."
+      - plain: "Now think about waiting. When a Kitchen is half busy, a new order rarely waits. When it is nearly full, orders queue behind each other."
+      - plain: "Wait stays small for a long while, then shoots up as the Kitchen nears full. The graph looks like a hockey stick."
+      - plain: "At half busy, an order takes about twice its cooking time. At 90 percent busy, ten times. At 95 percent, twenty times."
+      - plain: "So keep breathing room. Plan for the busiest time to leave a Kitchen about two-thirds busy, not nearly full."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The rule that crowd equals arrivals times stay is the crowd inside."
+        reveal:
+          term: crowd-inside
+          definition: "Little's Law: average number in the system L equals arrival rate times average time in the system. 500 requests a second at 0.2 s means about 100 in flight."
+      - plain: "How full a station is is how busy a station is."
+        reveal:
+          term: busy-share
+          definition: "Utilization: the share of a resource's capacity in use. In a simple queue, time in system is service time divided by (1 minus utilization)."
+      - plain: "The sudden rise in waiting near full is the hockey stick."
+        reveal:
+          term: hockey-stick-curve
+          definition: "The queueing curve: waits stay small until utilization nears 100 percent, then rise steeply. Real, bursty traffic bends the curve earlier."
+      - plain: "Room kept spare for bursts and failures is breathing room."
+        reveal:
+          term: breathing-room
+          definition: "Headroom: capacity kept spare so bursts and failures do not push utilization into the steep part of the curve. Plan peak utilization at 60 to 70 percent."
+  - beat: play
+    type: configPuzzle
+    title: "Find the breathing room"
+    prompt: "The stand handles 1,000 orders a second. The Kitchen and the Storeroom are both nearly full, and the slowest one in a hundred takes 880 ms. Choose how much capacity each gets, so the slowest wait stays under 150 ms."
+    graph:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 1100 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1100 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    controls:
+      - id: kitchen-capacity
+        plainLabel: "How many orders a second the Kitchen can cook"
+        label: "Server capacity"
+        target: { node: kitchen, setting: capacityRps }
+        values:
+          - { label: "1,100 per second", value: 1100 }
+          - { label: "1,400 per second", value: 1400 }
+          - { label: "2,000 per second", value: 2000 }
+          - { label: "3,000 per second", value: 3000 }
+        start: 1100
+      - id: storeroom-capacity
+        plainLabel: "How many orders a second the Storeroom can handle"
+        label: "Database capacity"
+        target: { node: storeroom, setting: capacityRps }
+        values:
+          - { label: "1,100 per second", value: 1100 }
+          - { label: "1,500 per second", value: 1500 }
+          - { label: "2,200 per second", value: 2200 }
+          - { label: "3,000 per second", value: 3000 }
+        start: 1100
+    goals:
+      - p99LatencyMs: { max: 150 }
+      - errorRate: { max: 0.01 }
+    scenario: { readRps: 900, writeRps: 100, curve: steady, durationSec: 24 }
+    reference:
+      - { control: kitchen-capacity, value: 2000 }
+      - { control: storeroom-capacity, value: 2200 }
+    hints:
+      - "Nothing is failing, but both are about 90 percent busy, so waits are long. Give each about twice the load it carries."
+      - "Both the Kitchen and the Storeroom sit on the path, so both need breathing room."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The team trims spending by running every tier at 95 percent busy at peak. On Friday, traffic grows 3 percent, taking the Kitchen from 95 to about 98 percent busy. Waits leap from about 20 times its cooking time to about 50 times, and the Storeroom's queue starts overflowing."
+    question: "What is the right response to this pattern?"
+    options:
+      - text: "Plan peak utilization around 60 to 70 percent, and scale out on utilization or queue length before the steep part."
+        correct: true
+      - text: "Run even hotter, since idle capacity is wasted money."
+        correct: false
+      - text: "Ignore it. A 3 percent increase should cause a 3 percent slowdown."
+        correct: false
+    explanation: "Waits are not proportional to load. In a simple queue, time in system is service time divided by one minus utilization, so going from 95 to 97.5 percent busy doubles it. Spare capacity is not waste, it is what buys steady waits. Autoscale on utilization well below the knee, for example at 50 to 60 percent CPU."
+  - beat: choose
+    type: estimationSprint
+    title: "Crowd and waiting"
+    scenario: "The Kitchen takes 12 ms to cook an order when nobody is waiting. Pip is checking how many seats the Kitchen needs, and how a busy Kitchen behaves."
+    prompt: "Use Little's Law and the hockey stick."
+    givens:
+      - { label: "Orders arriving", value: "500 a second" }
+      - { label: "Normal time inside", value: "0.2 seconds" }
+      - { label: "Time inside when the Storeroom is slow", value: "2 seconds" }
+      - { label: "Cooking time with no wait", value: "12 ms" }
+    quantities:
+      - id: in-flight-normal
+        label: "Requests in flight at 500 per second and 0.2 s each"
+        plainLabel: "Orders inside the Kitchen on a normal day"
+        unit: "orders"
+        answer: 100
+        accepted: { min: 70, max: 140 }
+        steps:
+          - "Crowd inside equals arrival rate times time inside."
+          - "500 times 0.2 is 100 orders inside at any moment."
+      - id: in-flight-slow
+        label: "Requests in flight when each takes 2 seconds"
+        plainLabel: "Orders inside when the Storeroom is slow"
+        unit: "orders"
+        answer: 1000
+        accepted: { min: 700, max: 1400 }
+        steps:
+          - "500 times 2 seconds is 1,000 orders inside."
+          - "Ten times as many seats are taken, which is why a slow dependency can exhaust a connection pool."
+      - id: wait-at-90
+        label: "Time in the Kitchen at 90 percent busy"
+        plainLabel: "Milliseconds an order spends at a 90 percent busy Kitchen"
+        unit: "ms"
+        answer: 120
+        accepted: { min: 70, max: 240 }
+        steps:
+          - "Time inside is cooking time divided by (1 minus how busy). One minus 0.9 is 0.1."
+          - "12 ms divided by 0.1 is 120 ms, ten times the idle time. At 50 percent busy it would be only 24 ms."
+    rememberThis: "Crowd inside is rate times time. Waiting is cooking time divided by (1 minus busy share), so keep Kitchens about two-thirds busy at peak."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Crowd inside equals arrival rate times time inside, so a slow dependency multiplies the crowd."
+      - "Waits explode as a resource nears full: twice at half busy, ten times at 90 percent."
+      - "Keep breathing room: plan peak at 60 to 70 percent, and scale before the steep part."
+    interviewCard:
+      question: "Explain Little's Law and why latency spikes as utilization approaches 100 percent."
+      answer: "Little's Law: L equals lambda times W, the average number in the system equals arrival rate times average time in the system. I use it to size concurrency: 500 requests per second at 0.2 s is 100 in flight, but if the database slows to 2 s, it is 1,000 in flight and the connection pool or thread pool is exhausted. For queueing, a simple M/M/1 model gives time in system as service time divided by one minus utilization: 2x at 50 percent, 5x at 80, 10x at 90, 20x at 95, 100x at 99. Real traffic is burstier, so the knee comes earlier. So I plan peak utilization at 60 to 70 percent, scale out on utilization or queue depth before the knee, with autoscaling targets of about 50 to 60 percent CPU, and I keep headroom for N+1. That is also why a 10 percent traffic increase on a tier that is 90 percent busy can double latency."
+    sayItLikeAPro: "Latency is flat until utilization hits the knee, so I provision for 60 to 70 percent at peak and scale before the knee."
+    cliffhanger: "You now know where the knee is on paper. But how do you find it for your real stand, before the Friday crowd does?"

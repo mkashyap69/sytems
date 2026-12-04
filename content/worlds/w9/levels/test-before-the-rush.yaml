@@ -1,0 +1,119 @@
+kind: level
+id: w9.test-before-the-rush
+order: 3
+world: w9
+chapter: speed-science
+title: "Test before the rush"
+plainTitle: "Rehearsing the crowd, and finding the slow step"
+concepts: [load-testing-profiling, capacity-planning]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "We launched the new feature on Friday. At 6 p.m. the stand fell over. Nobody had ever tried more than 50 guests at once."
+      - speaker: Wren
+        text: "Hope is not a plan. Before the crowd arrives, invite a pretend crowd, and find out where the floor creaks."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First rehearsal: bring in the busiest night's expected crowd. Check that waits stay short and orders succeed."
+      - plain: "Second: keep adding guests past the expected crowd until something breaks. This shows where the limit is and how the stand fails."
+      - plain: "Third: run a normal day for many hours. Slow leaks show up, like a pantry that fills a little each hour."
+      - plain: "Fourth: a sudden rush. Ten times the guests in a few seconds. Can extra staff arrive in time?"
+      - plain: "Make the pretend crowd real. Use a realistic mix of orders and a full-sized ledger. Guests arrive at a steady pace."
+      - plain: "When something is slow, put a stopwatch on each step of the job, and fix the biggest step first."
+      - plain: "Then make a plan: expected peak times growth, divided by what a Kitchen safely handles. Add one spare."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Bringing the expected busiest crowd is the dress rehearsal."
+        reveal:
+          term: dress-rehearsal
+          definition: "Load test: run the system at expected peak traffic to confirm it meets its goals for latency and errors."
+      - plain: "Adding guests until something breaks is push until it breaks."
+        reveal:
+          term: push-till-it-breaks
+          definition: "Stress test: raise load past expected peak to find the breaking point and how the system fails, such as gracefully or by falling over."
+      - plain: "Running a normal day for hours is the all-night rehearsal."
+        reveal:
+          term: all-night-rehearsal
+          definition: "Soak test: run a steady load for many hours or days to find memory leaks, filling disks and connection exhaustion."
+      - plain: "A sudden jump in guests is the sudden crowd."
+        reveal:
+          term: sudden-crowd-test
+          definition: "Spike test: jump load quickly, for example 5 to 10 times, to see whether autoscaling, queues and load shedding cope."
+      - plain: "Timing each step of a job is a stopwatch on each step."
+        reveal:
+          term: stopwatch-on-each-step
+          definition: "Profiling: measure where a program spends time or memory, with flame graphs, heap profiles and query plans, then fix the largest cost first."
+  - beat: play
+    type: sortIt
+    title: "Which rehearsal answers it?"
+    prompt: "Sort each question by the rehearsal that best answers it."
+    buckets:
+      - "Dress rehearsal (load)"
+      - "Push until it breaks (stress)"
+      - "All-night (soak)"
+      - "Sudden crowd (spike)"
+    items:
+      - { text: "Does checkout stay under 300 ms at tonight's expected peak?", bucket: "Dress rehearsal (load)" }
+      - { text: "At what traffic does the stand start failing, and how does it fail?", bucket: "Push until it breaks (stress)" }
+      - { text: "Does memory creep up over 24 hours at normal traffic?", bucket: "All-night (soak)" }
+      - { text: "A famous chef posts about us, and traffic jumps tenfold in a minute. Do we cope?", bucket: "Sudden crowd (spike)" }
+      - { text: "Do we meet the goals with the new release at the busiest hour?", bucket: "Dress rehearsal (load)" }
+      - { text: "Does the disk fill slowly over a week of ordinary use?", bucket: "All-night (soak)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The team's load test passes with flying colors: one laptop sends the same home page request to a test copy with 1,000 rows. At launch, real guests send a mix of orders to a ledger with 500 million rows, and the stand falls over at a tenth of the tested traffic."
+    question: "Which fix makes the test trustworthy?"
+    options:
+      - text: "Use a realistic mix of requests, production-sized data, steady-arrival traffic from several machines, and watch the slowest one in a hundred and the saturation."
+        correct: true
+      - text: "Run the same test for longer."
+        correct: false
+      - text: "Trust it. A passing test is a passing test."
+        correct: false
+    explanation: "A load test only predicts what it imitates. Data size changes query plans and cache hit rates. A request mix changes which resources are busy. A single laptop becomes the bottleneck. Use an open-loop generator that sends at a fixed arrival rate, so slow responses do not slow the test down and hide the problem."
+  - beat: choose
+    type: estimationSprint
+    title: "How many Kitchens?"
+    scenario: "A load test shows one Kitchen handles 800 orders a second before the waits shoot up. The plan is to run each Kitchen at 60 percent of that. The busiest hour tonight sends 4,000 orders a second, and next year traffic is expected to double."
+    prompt: "Plan the number of Kitchens, with one spare."
+    givens:
+      - { label: "Tested knee per Kitchen", value: "800 orders a second" }
+      - { label: "Planned load per Kitchen", value: "60 percent of the knee" }
+      - { label: "Peak tonight", value: "4,000 orders a second" }
+      - { label: "Growth in a year", value: "2 times" }
+    quantities:
+      - id: kitchens-now
+        label: "Kitchens needed now, with one spare"
+        plainLabel: "Kitchens to run tonight"
+        unit: "Kitchens"
+        answer: 10
+        accepted: { min: 8, max: 14 }
+        steps:
+          - "60 percent of 800 is 480 orders a second per Kitchen."
+          - "4,000 divided by 480 is about 8.3, so 9 Kitchens. Add one spare for a failure or a deploy, and you get 10."
+      - id: kitchens-next-year
+        label: "Kitchens needed after traffic doubles, with one spare"
+        plainLabel: "Kitchens to run next year"
+        unit: "Kitchens"
+        answer: 18
+        accepted: { min: 14, max: 24 }
+        steps:
+          - "Peak doubles to 8,000 orders a second, and 8,000 divided by 480 is about 16.7, so 17 Kitchens."
+          - "Add one spare and you get 18. Re-run the test every few months, since the code and the knee will change."
+    rememberThis: "Capacity is peak times growth, divided by the tested safe load per unit, plus a spare. Retest as the code changes."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Rehearse four ways: load, stress, soak and spike. Each answers a different question."
+      - "Make the test real in its mix, data size and arrival pattern, and watch the slow tail and saturation."
+      - "Profile to find the biggest slow step, then plan capacity from the tested safe load, plus a spare."
+    interviewCard:
+      question: "How would you load test this system?"
+      answer: "I run four kinds of tests. Load at the expected peak confirms the SLOs. Stress goes beyond peak to find the knee and how the system fails. A 12 to 24 hour soak at normal load finds leaks and slow disk or connection exhaustion. A spike test at 5 to 10 times checks autoscaling, queue behavior and load shedding. I use an open-loop generator with a fixed arrival rate to avoid coordinated omission, spread across several generator machines so the generator is not the bottleneck, with production-sized data and a realistic mix of endpoints, including cache warm and cold cases. I watch p99, error rate and saturation of each tier, not averages, and test dependencies or stub them with realistic latency. Profiling with flame graphs and query plans finds the dominant cost. For capacity: if the knee is 800 requests per second per instance, I plan at 60 percent, so 480, then divide peak times growth by that and add one spare."
+    sayItLikeAPro: "Open-loop, realistic data, four kinds of test, and capacity planned from the knee, not from the average."
+    cliffhanger: "The stand is fast, sturdy and watched. Then the bill arrives, and the Mayor goes pale. Every Kitchen costs money, every night."

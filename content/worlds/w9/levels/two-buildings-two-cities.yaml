@@ -1,0 +1,129 @@
+kind: level
+id: w9.two-buildings-two-cities
+order: 2
+world: w9
+chapter: no-single-point-of-failure
+title: "Two buildings, two districts"
+plainTitle: "Surviving a lost building, and a lost district"
+concepts: [multi-az-region-strategies]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The storm took out power for the whole east district. Both Kitchens were in the east. So was the Storeroom, and so were its copies."
+      - speaker: Wren
+        text: "Spare Kitchens in one street do not help when the whole district goes dark. We must think about buildings, and about districts."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A district holds several separate buildings. Each has its own power and roads, only a few milliseconds apart."
+      - plain: "Put Kitchens in two buildings, and a fire in one building leaves the other open. That is cheap and fast, and every serious stand should do it."
+      - plain: "But a flood can take a whole district. For that, you need a copy in a district far away."
+      - plain: "Far away is slower. A message to another district takes 50 to 150 milliseconds, so copies there are always a little behind."
+      - plain: "Option one: keep only a copy of the ledger in the far district, with the Kitchens turned off. Light them if disaster strikes. Cheap, but slow to start."
+      - plain: "Option two: keep a small Kitchen running there, ready to grow. Option three: run both districts at full speed all the time."
+      - plain: "Each step is faster to recover and costs more, and the last makes shared data much harder."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Separate buildings in one district, with their own power, are separate buildings."
+        reveal:
+          term: separate-buildings
+          definition: "Availability zones: isolated data centers inside a region with independent power and network, linked by fast low-latency connections. Spread across at least two."
+      - plain: "Whole districts far apart are separate districts."
+        reveal:
+          term: separate-districts
+          definition: "Regions: geographic areas, hundreds or thousands of kilometers apart, each with several zones. Cross-region links are slower and billed."
+      - plain: "Only a data copy far away, with the Kitchens off, is a pilot light."
+        reveal:
+          term: pilot-light-district
+          definition: "Pilot light: a minimal copy in a second region, mostly data. Servers are started and scaled up at disaster time, so recovery takes tens of minutes."
+      - plain: "A small Kitchen kept warm, that grows when needed, is a small kitchen kept warm."
+        reveal:
+          term: warm-standby-district
+          definition: "Warm standby: a scaled-down but running copy in a second region that scales up on failover. Recovery takes minutes, at a moderate extra cost."
+      - plain: "Both districts serving guests all the time is both districts serve guests."
+        reveal:
+          term: both-districts-serve
+          definition: "Multi-region active-active: several regions serve live traffic. Recovery takes seconds, but cost is highest and shared data needs conflict handling."
+  - beat: play
+    type: sortIt
+    title: "Pick the plan for the far district"
+    prompt: "Sort each description by the plan it describes."
+    buckets:
+      - "Pilot light"
+      - "Warm standby"
+      - "Both districts serve"
+    items:
+      - { text: "Only the data is copied; servers are off until disaster", bucket: "Pilot light" }
+      - { text: "Recovery takes tens of minutes, at the lowest running cost", bucket: "Pilot light" }
+      - { text: "A scaled-down copy runs all the time and grows when needed", bucket: "Warm standby" }
+      - { text: "Recovery takes a few minutes, for a moderate extra cost", bucket: "Warm standby" }
+      - { text: "Guests are served from both districts every day", bucket: "Both districts serve" }
+      - { text: "Recovery takes seconds, but writes may conflict and cost is highest", bucket: "Both districts serve" }
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's spare plan"
+    prompt: "Vex says: 'We have a disaster plan, and it is all in one tidy place!' Tap what would hurt on a bad day."
+    vexSays: "Everything we need is close together, so it is fast and easy to run."
+    settings:
+      - { id: kitchen-placement, label: "Where the two Kitchens stand", value: "Both in building east-a" }
+      - { id: storeroom-standby, label: "Where the Storeroom's standby copy stands", value: "A different building in the same district" }
+      - { id: backup-location, label: "Where nightly backups are kept", value: "In the east district only" }
+      - { id: failover-capacity, label: "How much load each of three zones is sized for", value: "About 75 percent of peak each" }
+      - { id: far-copy-lag, label: "How far behind the far-district copy is", value: "A few seconds, and we know it" }
+      - { id: steering-ttl, label: "How long guests remember the stand's address", value: "24 hours" }
+    flaws:
+      - id: one-building
+        kind: other
+        target: { setting: kitchen-placement }
+        plain: "One fire or power cut in that building shuts both Kitchens at once."
+        real: "No zone redundancy"
+        explanation: "Copies in the same building share the same power, cooling and network, so they fail together."
+        fix: "Spread the Kitchens across at least two availability zones, and put the load balancer in more than one too."
+      - id: backups-with-the-fire
+        kind: other
+        target: { setting: backup-location }
+        plain: "A district-wide disaster takes the backups along with the originals."
+        real: "Backups in the same region"
+        explanation: "A backup that shares the failure of the thing it protects is not a backup against that failure."
+        fix: "Copy backups to a second region, and make them immutable so a mistake or attacker cannot erase them."
+      - id: stale-address
+        kind: other
+        target: { setting: steering-ttl }
+        plain: "After switching districts, guests keep going to the dead one for up to a day."
+        real: "Long DNS TTL"
+        explanation: "Resolvers cache the old address for the whole time to live, so failover takes as long as the cache."
+        fix: "Use a short TTL of 30 to 60 seconds on failover names, or a global load balancer with health checks."
+    decoys:
+      - target: { setting: storeroom-standby }
+        explanation: "Fine. A synchronous standby in another building protects against a building failure. A far copy covers the district."
+      - target: { setting: failover-capacity }
+        explanation: "Fine. Three zones that can each carry 75 percent of peak run at about 44 percent busy normally. Lose one, and the other two run at about 67 percent busy."
+      - target: { setting: far-copy-lag }
+        explanation: "Fine. Copies across districts are asynchronous, so a lag of seconds is normal. The key is that the team knows the number and accepts it as the recovery point."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A small stand can survive a few hours closed. Which protection should it buy first?"
+    options:
+      - label: "Spread across separate buildings (multi-AZ)"
+        pros: ["Covers the common failure, a building or its power, for little extra money", "Copies are only 1 to 2 ms apart, so they can stay in sync"]
+        cons: ["A whole-district disaster still closes the stand", "Needs a few extra servers and a load balancer"]
+      - label: "Run in two districts (multi-region)"
+        pros: ["Survives a whole-district outage", "Can place Kitchens closer to far-away guests"]
+        cons: ["Costs much more and doubles the things to run and test", "Copies are tens of milliseconds apart, so data trails behind and the last writes can be lost"]
+    bestOption: 0
+    explanation: "Multi-AZ is the default for anything that matters. Add a second district only when the cost of a regional outage, the recovery goal or your guests' distance justifies it, and then pick the cheapest plan that meets the recovery time you need."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Separate buildings survive a lost building. Separate districts survive a lost district."
+      - "Pilot light, warm standby and both-serve trade cost for recovery speed, from tens of minutes down to seconds."
+      - "Far copies are always a little behind, so a district failover can lose the last moments of writes."
+    interviewCard:
+      question: "Multi-AZ or multi-region? How would you design for a regional outage?"
+      answer: "Multi-AZ is the default: stateless tier across at least two or three zones, database with a synchronous standby in another zone, 1 to 2 ms apart, with automated failover. Multi-region is a deliberate decision driven by RTO, RPO, user latency or data residency, because it multiplies cost and complexity and cross-region replication is asynchronous, 50 to 150 ms away, so an RPO of seconds. The strategies are backup and restore, with an RTO of hours; pilot light, with data replicated and compute off, tens of minutes; warm standby, a scaled-down running copy, minutes, at perhaps 20 to 40 percent extra cost; and active-active, seconds, at roughly double the spend and conflict handling for writes. I pick the cheapest that meets the RTO, keep backups in another region, use short DNS TTLs or a global load balancer for steering, and rehearse with a game day."
+    sayItLikeAPro: "Multi-AZ by default, multi-region by decision, and the cheapest strategy that still meets the RTO."
+    cliffhanger: "Even with two districts, someone will one day delete the wrong table. Copies faithfully copy mistakes. What do you do then?"

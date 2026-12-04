@@ -1,0 +1,123 @@
+kind: level
+id: w9.the-slowest-one
+order: 1
+world: w9
+chapter: speed-science
+title: "The slowest one"
+plainTitle: "Why the average wait lies"
+concepts: [percentiles-tail-latency, tail-at-scale-fan-out]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The dial says the average wait is 120 milliseconds. Yet my inbox is full of citizens saying the stand is painfully slow."
+      - speaker: Wren
+        text: "Both can be true. An average can hide the unhappiest guests. Let's line everyone up by how long they waited."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A hundred guests order. Ninety-nine wait a tenth of a second. One waits ten seconds. The average looks fine, but one guest is furious."
+      - plain: "Line the guests up from quickest to slowest. The guest in the middle shows the typical wait. The guest near the end shows the unlucky wait."
+      - plain: "We name spots in that line. The middle is the typical wait. The spot where one in a hundred is slower is the slowest one in a hundred."
+      - plain: "Guests who order often meet the slow ones more. A guest who orders fifty times is likely to hit a slow wait at least once."
+      - plain: "Now picture a page that needs answers from a hundred shops, and waits for all of them. Each shop is slow only one time in a hundred."
+      - plain: "Most pages still hit at least one slow shop, because the chances pile up. The slowest shop decides the page."
+      - plain: "One cure is to ask a second shop if the first is slow, and take whichever answers first. That costs a little extra work."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The wait of the guest in the middle of the line is the middle wait."
+        reveal:
+          term: middle-wait
+          definition: "Median, or p50: half of requests finish faster than this, and half slower. It shows the typical experience."
+      - plain: "The wait that only one guest in a hundred exceeds is the slowest one in a hundred."
+        reveal:
+          term: slowest-one-percent
+          definition: "p99 latency: 99 percent of requests are faster. Percentiles cannot be averaged across servers, so merge histograms and compute the percentile afterward."
+      - plain: "The few unluckiest, slowest guests make up the slow tail."
+        reveal:
+          term: slow-tail
+          definition: "Tail latency: the few slowest requests. They often matter more than the average, because users with many requests meet them often."
+      - plain: "A page that needs answers from many shops is a page of many shops."
+        reveal:
+          term: page-of-many-shops
+          definition: "Fan-out: one request calls many backends and waits for all. With 100 backends each slow 1 percent of the time, about 63 percent of requests wait on a slow one."
+      - plain: "Asking a second shop when the first is slow is a second order for the slow ones."
+        reveal:
+          term: second-opinion-order
+          definition: "Hedged request: after a short wait, often the backend's p95 time, send a duplicate to another replica and use whichever answers first. It adds only a few percent more load."
+  - beat: play
+    type: estimationSprint
+    title: "The page of a hundred shops"
+    scenario: "Each page of the stand asks 100 shops at once and waits for every answer. Each shop answers fast 99 times in 100, and slowly the other time. Guests also order often."
+    prompt: "Estimate how the tail takes over."
+    givens:
+      - { label: "Shops asked per page", value: "100" }
+      - { label: "Chance a shop is slow", value: "1 in 100" }
+      - { label: "Orders in a guest's visit", value: "50" }
+    quantities:
+      - id: pages-hit-slow
+        label: "Share of pages that wait on at least one slow shop"
+        plainLabel: "Percent of pages that hit a slow shop"
+        unit: "percent"
+        answer: 63
+        accepted: { min: 40, max: 80 }
+        steps:
+          - "Chance all 100 shops are fast is 0.99 to the 100th power, about 0.37."
+          - "So about 63 percent of pages hit at least one slow shop. Each shop's slowest 1 percent has become most of the page's experience."
+      - id: sessions-hit-slow
+        label: "Share of 50-order visits with at least one slow order"
+        plainLabel: "Percent of visits that meet a slow order"
+        unit: "percent"
+        answer: 40
+        accepted: { min: 25, max: 55 }
+        steps:
+          - "Chance all 50 orders are in the fast 99 percent is 0.99 to the 50th, about 0.6."
+          - "So about 40 percent of visits hit at least one slow order. The slow tail is common for frequent users."
+      - id: average-wait
+        label: "Average wait of 99 orders at 100 ms and one at 10 seconds"
+        plainLabel: "Average wait in milliseconds"
+        unit: "ms"
+        answer: 199
+        accepted: { min: 140, max: 280 }
+        steps:
+          - "99 times 100 ms is 9,900. Add 10,000 for the slow one, and the total is 19,900."
+          - "Divided by 100 orders, the average is 199 ms. It looks calm, while one guest waited 10 seconds."
+    rememberThis: "Watch the slowest one in a hundred, not the average. At fan-out, a rare slow shop becomes the usual page."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The search page asks 40 shops. One of them, the Reviews shop, begins pausing for a full second about 2 percent of the time. The average wait barely moves, but the page's slowest one in a hundred leaps from 180 ms to over a second."
+    question: "How do you find and soften the problem?"
+    options:
+      - text: "Read p99 per shop in the traces to spot the slow one. Then set a deadline for Reviews and show the page without it, or hedge the request to a second copy."
+        correct: true
+      - text: "Watch the average wait, which is fine, and ignore the complaints."
+        correct: false
+      - text: "Make every other shop faster, so Reviews matters less."
+        correct: false
+    explanation: "A slow dependency dominates a fan-out page. Percentiles per dependency, from traces, reveal it. Then the page can set a deadline and return partial results, hedge to a second replica, or cache. Fixing the cause, such as a garbage collection pause, comes after."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The page waits for 100 shops, and the tail is hurting. Which cure first?"
+    options:
+      - label: "Reduce the fan-out, with deadlines and partial pages"
+        pros: ["Fewer calls means fewer chances to meet a slow one", "A partial page is better than a late page"]
+        cons: ["The page may show less than the full picture", "Needs product agreement on what can be left out"]
+      - label: "Hedge: send a second request to another replica after a short wait"
+        pros: ["Keeps the full page, and cuts the tail sharply", "Costs only about 5 percent extra load when the wait is the p95 time"]
+        cons: ["Duplicates work, and is unsafe for requests that are not repeatable", "Adds complexity, and needs spare capacity"]
+    bestOption: 0
+    explanation: "Start by asking fewer shops and setting deadlines, because the cheapest request is the one you do not send. Add hedging for read-only calls where the full answer matters, and keep utilization under about 70 percent so queues do not build the tail in the first place."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "The average hides the unhappy few. Watch the middle wait and the slowest one in a hundred."
+      - "At fan-out, a small tail per shop becomes the usual page, so one slow dependency can own p99."
+      - "Cures: ask fewer shops, set deadlines and partial pages, hedge reads, and keep queues short."
+    interviewCard:
+      question: "Why p99 and not the average? What is tail latency at scale?"
+      answer: "Averages hide outliers. 99 requests at 100 ms and one at 10 s average 199 ms, yet a user waited 10 seconds. Percentiles sort requests: p50 is the median, p99 means 99 percent were faster. I set latency SLOs on percentiles, for example p99 under 300 ms, and never average percentiles across hosts; I merge histograms and compute the quantile afterward. The tail matters because sessions make many requests: 50 requests at a 1 percent tail hit a slow one in about 40 percent of sessions. With fan-out it is worse: 100 parallel calls at a 1 percent tail make 63 percent of requests wait on a slow call, so the backend's p99 becomes my median. I reduce fan-out, use deadlines with partial results, hedge reads after the p95 time, which adds about 5 percent load, and keep utilization under about 70 percent. Typical causes are queueing, GC pauses, cold caches, lock contention, noisy neighbors and retries."
+    sayItLikeAPro: "Percentiles, not averages: at fan-out the tail becomes the median."
+    cliffhanger: "Why does the tail swell so suddenly when the Kitchens get busy? A stand that is almost full seems to fall off a cliff."

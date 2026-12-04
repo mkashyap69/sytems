@@ -1,0 +1,125 @@
+kind: dojoDrill
+id: dojo.metrics-alerting
+system: "Metrics monitoring and alerting system"
+plainSystem: "A Watchtower that reads every dial in the city, answers questions, and rings the right person"
+concepts: [push-vs-pull-collection, downsampling-retention, alert-evaluation-pipeline, metrics-system-design, metrics-types-cardinality, symptom-alerting-burn-rate]
+level: w9.capstone-metrics-alerting
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a metrics monitoring and alerting system?"
+    plainPrompt: "Ask the Mayor what the Watchtower must watch, who uses it, and how quickly it must notice trouble."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: collect metrics from services and infrastructure, store them, query them for dashboards, and evaluate alert rules with notifications to Slack and a pager."
+      - "Who uses it: engineers writing dashboards, on-call people receiving pages, and SLO reports. Multi-tenant by team?"
+      - "Scale: 500 services, 20 instances each, 500 series per instance, which is 5 million active series at a 10 second interval."
+      - "Non-functional: alerts fire within 1 to 2 minutes of a problem, dashboards load in under 2 seconds, 99.99 percent availability for the alerting path, and no lost alerts during a partial outage."
+      - "Out of scope: logs and traces (separate pipelines, linked by ids), anomaly detection with machine learning, and business analytics."
+    checklist:
+      - { id: functional, text: "Names collection, storage, query, alerting and notification", weight: 2, mustHave: true }
+      - { id: users, text: "Asks who uses it and whether it is multi-tenant", weight: 1 }
+      - { id: scale, text: "States scale in numbers: series, services, interval", weight: 2 }
+      - { id: nonfunctional, text: "States alert latency, query latency and availability targets", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate ingest rate, storage and query load."
+    plainPrompt: "How many readings a second, how much room on the shelf, and how many questions are asked?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "5 million series at a 10 second interval: 500,000 samples per second, which is about 43 billion samples per day."
+      - "Compressed time-series data takes about 1.3 to 2 bytes per sample, so about 65 to 90 GB per day raw. 30 days of raw data is about 2 to 2.7 TB, and 3 replicas is about 6 to 8 TB."
+      - "Rollups are small: 1-minute data is 6 times fewer points, 1-hour data is 360 times fewer. Two years of hourly data for 5 million series is about 5 million x 17,500 x 2 bytes, near 175 GB."
+      - "Reads: perhaps 500 dashboards refreshing every 30 seconds with 20 queries each, so about 300 queries per second, plus 20,000 alert rules evaluated every 60 seconds, about 330 per second."
+      - "Network ingest: 500,000 samples per second at about 100 bytes on the wire is about 50 MB per second before compression."
+    checklist:
+      - { id: ingest, text: "Computes samples per second from series and interval", weight: 2, mustHave: true }
+      - { id: storage, text: "Computes storage from samples, bytes per sample and retention", weight: 2 }
+      - { id: rollups, text: "Shows rollups cut storage for long ranges", weight: 1 }
+      - { id: reads, text: "Estimates dashboard and alert-rule query load", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the interfaces: how metrics go in, how they are queried, and how alerts are defined."
+    plainPrompt: "How do shops hand in readings, how do engineers ask questions, and how are alarm rules written?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Ingest, pull: services expose /metrics in a text format with metric name, labels and value; the scraper finds targets through service discovery."
+      - "Ingest, push: POST a batch of samples (name, labels, timestamp, value) to a collector, authenticated per tenant, with rate limits and a 429 when over quota."
+      - "Query API: a query language over time ranges, for example rate(http_requests_total{service=\"checkout\",status=~\"5..\"}[5m]), with start, end and step parameters. Results are capped in points and series."
+      - "Alert rules as code in version control: name, query expression, a for-duration, severity, labels and a runbook link, reloaded without a restart."
+      - "Notifications: routing rules by labels to Slack, email and a pager, with grouping keys, repeat intervals and silences created through an API."
+    checklist:
+      - { id: ingest-api, text: "Defines the pull format and the push batch API", weight: 2, mustHave: true }
+      - { id: query-api, text: "Defines a range query with step and result limits", weight: 2 }
+      - { id: rules, text: "Defines alert rules with for-duration, severity and runbook", weight: 2 }
+      - { id: routing, text: "Defines routing, grouping and silences", weight: 1 }
+      - { id: tenant, text: "Mentions authentication, quotas and per-tenant limits", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model and storage."
+    plainPrompt: "How is a reading filed, what is a series, and how are old pages squashed?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "A series is identified by a metric name plus a set of labels. A sample is a timestamp and a float. Series are stored as compressed chunks, for example 2 hours per chunk, with an index from label values to series ids."
+      - "Compression: delta-of-delta for timestamps and XOR for floats, as in Facebook's Gorilla paper, gives about 1.37 bytes per sample."
+      - "Store: a purpose-built time-series database (Prometheus-style, Mimir, VictoriaMetrics or M3) sharded by series hash, with each shard replicated 2 or 3 times; recent data in memory with a write-ahead log, older blocks in object storage."
+      - "Retention tiers: raw for 15 to 30 days, 1-minute rollups for 6 months, 1-hour for 2 years. Rollups hold min, max, sum and count, or histogram buckets, so averages can be recomputed and spikes survive."
+      - "Cardinality: series count is the product of label values. Enforce a limit per tenant, reject high-cardinality labels such as user id, and alert on series growth. Histograms use fixed buckets so they merge across instances."
+    checklist:
+      - { id: series, text: "Defines a series as name plus labels, and a sample as time and value", weight: 2, mustHave: true }
+      - { id: compression, text: "Mentions time-series compression and bytes per sample", weight: 1 }
+      - { id: shards, text: "Shards by series hash and replicates", weight: 2 }
+      - { id: rollup, text: "Defines tiered retention and rollups that keep min and max", weight: 2 }
+      - { id: cardinality, text: "Addresses cardinality limits", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture from collection to notification."
+    plainPrompt: "Draw the path from a shop's dial to a phone buzzing at 3 a.m."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Collection: scrapers (sharded by target set, with service discovery) pull from long-running services; a push gateway or collector accepts batch and serverless metrics; local agents can scrape and forward."
+      - "A durable buffer, such as Kafka, sits between collectors and ingesters, sized for a few hours of storage outage, so a burst or restart loses no data. Ingesters write to the sharded, replicated time-series store."
+      - "Query layer: a stateless front end that splits long ranges into shards, caches results, and reads rollups for long ranges. Dashboards (Grafana) call it."
+      - "Alerting path: rule evaluators run each rule every 30 to 60 seconds against the store, send firing alerts to an alert manager cluster of 3, which groups, deduplicates by gossip, inhibits, silences and routes to the pager and chat."
+      - "Self-monitoring: a heartbeat alert that always fires is watched by an external service that pages when it stops. The monitoring system runs in a separate failure domain, such as another region or provider."
+    checklist:
+      - { id: collect, text: "Shows collection by pull and push with discovery", weight: 2 }
+      - { id: buffer, text: "Puts a durable buffer before storage", weight: 2, mustHave: true }
+      - { id: store, text: "Shows a sharded, replicated store with a query layer", weight: 2 }
+      - { id: alertpath, text: "Shows evaluator, alert manager and notification channels", weight: 2 }
+      - { id: selfmon, text: "Shows self-monitoring in a separate failure domain", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on two parts: the alerting pipeline, and push versus pull with cardinality control."
+    plainPrompt: "Explain how an alarm gets from a rule to a human, and how to stop the logbook drowning in dials."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Alert rule lifecycle: inactive, pending when the condition is true, firing once it has held for the for-duration (2 to 5 minutes, to avoid flapping), resolved when it clears, ideally with a short hysteresis."
+      - "Symptom alerts use SLO burn rate. Page at 14.4x over 1 hour confirmed over 5 minutes (2 percent of a 30-day budget), and at 6x over 6 hours (5 percent). A 1x burn over 3 days opens a ticket. The short window makes alerts reset fast."
+      - "Alert manager: group by service and cluster so one rack failure is one page, not 400. Deduplicate across replicated evaluators. Inhibit child alerts when the parent fires. Route by severity and team with escalation after 5 minutes unacknowledged. Run 3 replicas gossiping state."
+      - "Pull versus push: pull makes up/down detection free, gives central control of rate and keeps clients simple; push suits short-lived jobs, serverless and firewalled networks, but needs per-tenant rate limits and cannot tell dead from idle."
+      - "Cardinality control: label allow-lists in the collector, a series limit per tenant (for example 1 million), drop or aggregate offending labels, and alert on series growth. Move per-user detail to logs and traces."
+    checklist:
+      - { id: lifecycle, text: "Explains pending, firing and the for-duration", weight: 1 }
+      - { id: burnrate, text: "Explains burn-rate alerting with two windows", weight: 2, mustHave: true }
+      - { id: grouping, text: "Explains grouping, deduplication, inhibition and routing", weight: 2 }
+      - { id: pullpush, text: "Compares pull and push with trade-offs", weight: 2 }
+      - { id: card, text: "Explains cardinality limits and where detail goes instead", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks, how do you scale 10x, and how do you know the monitor itself is healthy?"
+    plainPrompt: "What if the Watchtower is overwhelmed, goes dark, or the city grows ten times?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Ingest burst or storage outage: the buffer absorbs it, ingesters catch up, and a lag alert watches the backlog. If the buffer fills, shed low-priority metrics before alert-critical ones."
+      - "Cardinality explosion from a bad deploy: per-tenant series limits reject the excess and alert, so one team cannot take down everyone."
+      - "Monitoring failure: the heartbeat dead man's switch, a separate failure domain, and a simple secondary check outside the system, such as an external synthetic probe of the user journey."
+      - "10x scale is 50 million series and 5 million samples per second: add shards and scrapers, use a hierarchical or federated design with regional stores, lower the resolution of low-value metrics and tighten retention."
+      - "Trade-offs: resolution against cost, longer retention against storage, push against pull, and many alerts against alert fatigue. Review alert noise monthly and delete pages that needed no human."
+    checklist:
+      - { id: burst, text: "Handles ingest bursts and storage outages with the buffer and shedding", weight: 2 }
+      - { id: cardlimit, text: "Contains cardinality blowups with limits", weight: 2 }
+      - { id: monitor-monitor, text: "Monitors the monitor with a heartbeat and a separate domain", weight: 2, mustHave: true }
+      - { id: scale10, text: "Describes how to scale 10x", weight: 2 }
+      - { id: tradeoffs, text: "Names trade-offs and alert noise review", weight: 1 }

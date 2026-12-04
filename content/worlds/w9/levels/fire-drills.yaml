@@ -1,0 +1,97 @@
+kind: level
+id: w9.fire-drills
+order: 3
+world: w9
+chapter: when-it-breaks
+title: "Fire drills"
+plainTitle: "Breaking things on purpose to find weak spots"
+concepts: [chaos-engineering]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Wren
+        text: "Today I am going to pull a Kitchen's plug. In daylight, with everyone watching, and a hand on the switch to put it back."
+      - speaker: Pip
+        text: "On purpose? What if it goes wrong?"
+      - speaker: Wren
+        text: "Better today, with a plan, than at 3 a.m. with none. This is a fire drill for the stand."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A fire drill rehearses a bad day while it is safe. Everyone learns where the exits are before the smoke."
+      - plain: "Start by writing down what a normal day looks like. Orders flow, few fail, waits are short. That is the baseline."
+      - plain: "Then make a guess: if one Kitchen loses power, orders should keep flowing and the baseline holds."
+      - plain: "Now start a small fire: unplug one Kitchen, or make one road slow. Watch the dials. Keep the drill small, so only a few guests could notice."
+      - plain: "Have a stop switch ready, and stop at once if the failures climb past a line you chose beforehand."
+      - plain: "Afterwards, write down what surprised you and fix it. Once a season, rehearse with the whole team: a game day, where people practice the response too."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Breaking things on purpose to learn is the fire drill."
+        reveal:
+          term: fire-drill
+          definition: "Chaos engineering: deliberately causing small, controlled failures to find weaknesses before real ones do. Each experiment tests a hypothesis about the system."
+      - plain: "What a healthy day looks like is what a normal day looks like."
+        reveal:
+          term: normal-day-baseline
+          definition: "Steady state: the healthy pattern of key metrics, such as order success rate and wait time, that the experiment is expected to leave unchanged."
+      - plain: "Causing one specific failure is start a small fire."
+        reveal:
+          term: inject-a-fault
+          definition: "Fault injection: causing a specific failure on purpose, such as killing an instance, adding 300 ms of latency, returning errors from a dependency or taking down a zone."
+      - plain: "Keeping the drill small enough to survive is a fence around the drill."
+        reveal:
+          term: blast-radius-fence
+          definition: "Blast radius: how much of the system and how many users an experiment can touch. Limit it with a small traffic share, one zone and automatic abort conditions."
+      - plain: "A team-wide practice day is the game day."
+        reveal:
+          term: game-day-rehearsal
+          definition: "Game day: a planned session where a team injects failures and rehearses the response, testing runbooks, on-call handoffs and the failover path with people."
+  - beat: play
+    type: sequenceIt
+    title: "Run a fire drill"
+    prompt: "Put the steps of a safe chaos experiment in order."
+    steps:
+      - "Write down the normal day: order success rate and wait time"
+      - "Guess what will happen when one Kitchen is unplugged"
+      - "Fence the drill: a small share of guests, working hours, a stop line"
+      - "Unplug one Kitchen and watch the dials"
+      - "Stop at once if the failures pass the line, or when the drill ends"
+      - "Write down what surprised you and make fixes with owners"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "An eager engineer unplugs the main Storeroom in production at the Friday dinner rush. There is no stop switch, nobody watching the dials and no hypothesis. The whole stand goes dark."
+    question: "What did the drill do wrong?"
+    options:
+      - text: "It had no small blast radius, no abort condition and no baseline or hypothesis. Chaos should be controlled, watched and reversible."
+        correct: true
+      - text: "Nothing. Chaos engineering means causing as much damage as possible."
+        correct: false
+      - text: "It should have been done at an even busier time, to be realistic."
+        correct: false
+    explanation: "Chaos engineering is a careful experiment, not random vandalism. Start small, in staging, then production with a tiny share of traffic, during working hours, with monitoring on, an abort switch and the on-call person informed. The goal is learning, not outage."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The team has run drills in staging for months, and has alerting and an abort switch. Where should the next drill go?"
+    options:
+      - label: "Keep drilling only in staging"
+        pros: ["No customer can be hurt", "Easy to get approval"]
+        cons: ["Staging differs from production in size, data and traffic", "Real weak spots, like a shared dependency, may stay hidden"]
+      - label: "Run it in production on a small share of traffic, in working hours"
+        pros: ["Tests the real system, with the real data and the real traffic", "Finds the weaknesses that matter"]
+        cons: ["A mistake can hurt a few real users", "Needs good dials, an abort switch and calm leaders"]
+    bestOption: 1
+    explanation: "Graduate to production once staging drills are boring and the safety nets exist. Keep the blast radius tiny at first, and widen it as confidence grows. Findings become backlog items, and the drill is repeated after the fix to prove it worked."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A fire drill breaks something small on purpose, with a guess, a fence and a stop switch."
+      - "Know what a normal day looks like first, so you can tell if the drill changed it."
+      - "Game days rehearse the people as well as the machines. Fix what you find."
+    interviewCard:
+      question: "What is chaos engineering and how would you introduce it safely?"
+      answer: "Chaos engineering is running controlled experiments that inject failure to test a hypothesis about resilience. I define steady state with SLO metrics, such as checkout success above 99.9 percent, then hypothesize that it holds when a zone fails. I inject a fault with a limited blast radius, such as a small percentage of traffic, one zone, during business hours with the on-call person aware, and with automatic abort conditions on error rate. Typical faults: kill instances, add 300 ms latency to a dependency, make a dependency return errors, evacuate a zone, expire a certificate. I start in staging and graduate to production, using tools such as Chaos Monkey, Litmus or AWS Fault Injection Service. Findings go into the backlog and the experiment is rerun after the fix. Quarterly game days exercise runbooks, handoffs and failover, including the cold start of a standby."
+    sayItLikeAPro: "A hypothesis, a small blast radius, an abort switch, and the fix verified by running it again."
+    cliffhanger: "The stand survives fire drills. But citizens still grumble that it feels slow, though the dial says average wait is fine. Who is right?"

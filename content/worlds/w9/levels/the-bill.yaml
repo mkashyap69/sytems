@@ -1,0 +1,126 @@
+kind: level
+id: w9.the-bill
+order: 1
+world: w9
+chapter: money-matters
+title: "The bill"
+plainTitle: "What the city costs, and where to save"
+concepts: [cloud-cost-models, cost-levers-finops]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The monthly bill has doubled. We have only a few more guests. Where is all the money going?"
+      - speaker: Wren
+        text: "The city rents everything by the hour. Speed, safety and sight all cost money. Time to treat cost as a design choice."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Take the monthly bill and divide it by the orders served. That is what each order costs. Watch it as the city grows."
+      - plain: "Many Kitchens sit mostly empty, but are paid for all day. Matching the size of the Kitchen to the real crowd saves money."
+      - plain: "Renting by the hour is flexible but dearest. A long lease for the Kitchens you always need is much cheaper."
+      - plain: "Some spare Kitchens can be borrowed cheaply, but the owner can take them back with two minutes' notice. Good only for jobs that can stop."
+      - plain: "Old things that are rarely used can go on cool or freezer shelves. Storing is cheap, but fetching is slow or costs a fee."
+      - plain: "Sending goods out of the district costs a toll, per kilogram. Moving between districts costs too. Keep heavy traffic close to home."
+      - plain: "Last, every team should see its own share of the bill, with its name on it. People save what they can see."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The bill divided by the orders served is cost per order."
+        reveal:
+          term: cost-per-order
+          definition: "Unit cost: the monthly bill divided by useful work, such as requests, users or orders. It shows whether growth is efficient."
+      - plain: "Paying only for hours used, with no promise, is rent by the hour."
+        reveal:
+          term: rent-by-the-hour
+          definition: "On-demand pricing: no commitment and the highest per-hour price. Use it for peaks and the unknown."
+      - plain: "Promising to keep a Kitchen for a year or more, for a discount, is a long lease."
+        reveal:
+          term: long-lease
+          definition: "Reserved or committed capacity: a 1 to 3 year commitment for often 30 to 60 percent off. Cover the steady base, not the peaks."
+      - plain: "Cheap spare Kitchens the owner can take back are spare kitchens for rent."
+        reveal:
+          term: spare-kitchens-for-rent
+          definition: "Spot capacity: spare machines at often 60 to 90 percent off, reclaimable with about 2 minutes' notice. Use for batch, CI and stateless workers that can restart."
+      - plain: "Hot, cool and freezer shelves are the cheaper places for older things."
+        reveal:
+          term: hot-cool-freezer-shelves
+          definition: "Storage tiers: standard, infrequent access and archive classes, with lower storage prices but retrieval fees and delays. Lifecycle rules move data automatically."
+      - plain: "The fee for sending things out of the district is a toll for leaving."
+        reveal:
+          term: toll-for-leaving
+          definition: "Egress cost: a per-gigabyte fee for data leaving a provider, often about 5 to 9 cents, and for crossing zones or regions. Check current prices."
+      - plain: "Swapping oversized Kitchens for ones that fit is trim the kitchens."
+        reveal:
+          term: trim-the-kitchens
+          definition: "Right-sizing: matching instance sizes and counts to measured use. Many fleets idle at under 20 percent CPU."
+      - plain: "Putting an owner's name on every cost is a bill with owner tags."
+        reveal:
+          term: bill-with-owner-tags
+          definition: "FinOps: making cloud cost visible and owned, with tagging, per-team reports, budgets and anomaly alerts, and regular reviews."
+  - beat: play
+    type: build
+    title: "Cheaper than more storerooms"
+    prompt: "The stand serves 1,400 mostly-read orders a second. The Storeroom handles only 500, so it drowns. Fix it, and keep the whole monthly bill under 500 coins. Compare a Ready Shelf with extra Branch Libraries."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: gate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 2500 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 500 }
+      edges:
+        - { from: customers, to: gate }
+        - { from: gate, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [cache, readReplica]
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.02 }
+      - monthlyCost: { max: 500 }
+    scenario: { readRps: 1350, writeRps: 50, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: shelf, kind: cache, plainName: "Ready Shelf", realName: "Cache", config: { hitRatioTarget: 0.9, warmupTauSec: 0.3 } }
+      edges:
+        - { from: kitchen, to: shelf }
+        - { from: shelf, to: storeroom }
+    hints:
+      - "A Ready Shelf is far cheaper than a Branch Library, and answers most reads without bothering the Storeroom."
+      - "Put the shelf between the Kitchen and the Storeroom. Each Branch Library costs 150 coins and carries only part of the load."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Photos are served straight from storage to users worldwide. The stand sends 50 terabytes a month out of the cloud, at about 9 cents a gigabyte. Nobody noticed until the bill came."
+    question: "What is the better design?"
+    options:
+      - text: "Put a CDN in front, so most photos come from kiosks near the guest at a lower rate. Compress them, and watch egress on the bill."
+        correct: true
+      - text: "Serve photos from a bigger Kitchen."
+        correct: false
+      - text: "Ignore it. Network traffic is free in the cloud."
+        correct: false
+    explanation: "Data leaving the provider is billed per gigabyte, about 4,600 dollars a month at 50 TB and 9 cents. Inbound is usually free, which hides the cost. A CDN with a good hit ratio cuts both the volume that leaves the origin and the rate. Compression and keeping chatty services in one zone also help. Prices vary, so check current pricing."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand's Kitchens run all year at a steady base load, with extra for the dinner peak. How should it buy them?"
+    options:
+      - label: "Everything by the hour, for flexibility"
+        pros: ["No promise, so you can shrink any time", "Simple to understand"]
+        cons: ["Highest price for the part that never changes", "Pays full price all year"]
+      - label: "A long lease for the steady base, by the hour for the peak"
+        pros: ["Often 30 to 60 percent off the base load", "Peaks stay flexible and can use spare kitchens for jobs that can stop"]
+        cons: ["A promise made even if the plan changes", "Needs good numbers on what the base really is"]
+    bestOption: 1
+    explanation: "Commit to roughly 60 to 70 percent of normal use, so you do not over-commit, and run the peak on demand. Put batch jobs and stateless workers on spot capacity with a fallback. Review monthly, and tag every cost to a team."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Track the cost of each order, and find the waste: idle Kitchens, forgotten disks and egress tolls."
+      - "Lease the steady base, rent the peak, and borrow spare capacity for jobs that can stop."
+      - "A cache or a CDN often costs less than scaling the database. Put an owner on every cost."
+    interviewCard:
+      question: "How would you reduce cloud costs without hurting reliability?"
+      answer: "I track unit cost, the cloud bill divided by requests, users or orders, per service, so cost regressions show up like latency regressions. Then I attack in order of size. Right-size using utilization data, since many fleets idle under 20 percent CPU, autoscale, and schedule non-production off at night. Cover the steady baseline with 1-year commitments, usually 60 to 70 percent of normal usage so I do not over-commit, run peaks on demand, and put batch, CI and stateless workers on spot with checkpointing and a fallback. Storage gets lifecycle rules: hot for 30 days, infrequent access after that, archive after 180 days, balancing retrieval fees and minimum durations. For network, serving 50 TB a month straight from storage at about 9 cents per GB is roughly 4,500 dollars, and a CDN with a good hit ratio cuts both the rate and the volume. A cache that absorbs 90 percent of reads often lets me run a database a fraction of the size. I tag everything, show each team its spend, and set budget and anomaly alerts, and I do not cut redundancy or monitoring to save money."
+    sayItLikeAPro: "Cost per request, right-size first, commit to the base, spot for the interruptible, and watch the egress."
+    cliffhanger: "The stand is cheap, fast and watched. Then a whole district disappears from the map. Time for the biggest test the Watchtower has ever faced."
