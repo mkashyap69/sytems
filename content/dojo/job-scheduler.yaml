@@ -1,0 +1,163 @@
+kind: dojoDrill
+id: dojo.job-scheduler
+system: "Distributed job scheduler"
+plainSystem: "A town clock-keeper who makes sure every chore is handed to a worker on time, even if the clock-keeper falls ill"
+concepts: [distributed-schedulers, cron-jobs, raft-leader-election, distributed-locks-leases, retries-backoff-dlq, task-queues-priorities, idempotency-keys, delivery-guarantees, split-brain-fencing, failure-detection]
+expedition:
+  number: 11
+  title: "The Clock-Keeper of Many Towns"
+  requires: [w6, w7]
+  incidents:
+    - id: double-run
+      event: "Gremlin: the scheduler leader hits a long garbage-collection pause. A new leader is elected, then the old one wakes up and both hand out the 02:00 billing job. Customers are invoiced twice."
+      question: "What is the best fix for the next time this happens?"
+      options:
+        - text: "Give each leader a numbered term (fencing token), have workers and the job store reject anything from an older term, and make the billing job idempotent with a per-run key."
+          correct: true
+        - text: "Raise the leader's health-check timeout to 5 minutes so it is never replaced."
+          correct: false
+        - text: "Run the billing job only on the biggest machine so there is no election."
+          correct: false
+      explanation: "A paused leader cannot know it was replaced, so we cannot rely on it noticing. Fencing tokens let the rest of the system refuse a stale leader, and an idempotency key per run makes a repeat harmless. A longer timeout only delays recovery and still leaves the same race, and a single machine is a single point of failure."
+    - id: midnight-herd
+      event: "Gremlin: 400,000 customers scheduled a report for exactly 00:00. At midnight the queue floods, workers run out of memory and the on-call pager lights up."
+      question: "What do you change?"
+      options:
+        - text: "Add random jitter within a window to non-urgent schedules, rate limit the dispatcher, and put the reports in a lower priority queue so urgent jobs still go first."
+          correct: true
+        - text: "Tell customers to pick different times."
+          correct: false
+        - text: "Double the worker count permanently."
+          correct: false
+      explanation: "Spikes at round times are predictable, so spread them out and shield urgent work. Buying capacity for one minute a day is wasteful, and asking customers to change behavior is not a system fix."
+    - id: poison-job
+      event: "Gremlin: one job crashes its worker every time. The scheduler retries it immediately, forever, and the worker pool slowly dies."
+      question: "What is the right behavior?"
+      options:
+        - text: "Retry with exponential backoff and jitter up to a limit, then move the job to a dead-letter queue and alert the owner."
+          correct: true
+        - text: "Retry without limit but faster, so the job eventually succeeds."
+          correct: false
+        - text: "Silently drop the job after the first failure."
+          correct: false
+        - text: "Restart all workers every minute."
+          correct: false
+      explanation: "A job that always fails will never succeed by trying harder. Backoff protects the workers, a retry limit ends the loop, and the dead-letter queue keeps the job for a human to inspect. Dropping it silently loses work without anyone knowing."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design a distributed job scheduler. What do you ask first?"
+    plainPrompt: "Ask the Mayor what kinds of chores there are, how exact the timing must be, and what happens if a chore runs twice."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Job types: one-off delayed jobs, recurring cron-style jobs, and jobs that depend on others. Do jobs run our code or customer code, and how long do they run (seconds or hours)?"
+      - "Timing: how exact must the start be? A typical target is within 1 second of the scheduled time for 99 percent of jobs, and never missed."
+      - "Semantics: at-least-once execution is the realistic goal, with idempotent jobs. Exactly-once is not on offer without the job cooperating."
+      - "Scale: 10 million jobs per day, a peak of 5,000 starts per second at round times, 50 million scheduled jobs stored, 1 KB each."
+      - "Out of scope: the job's own business logic, and a visual workflow designer."
+    checklist:
+      - { id: job-types, text: "Separates delayed, recurring and dependent jobs", weight: 2 }
+      - { id: timing, text: "Sets timing accuracy and a never-miss goal", weight: 2, mustHave: true }
+      - { id: semantics, text: "Chooses at-least-once and asks for idempotent jobs", weight: 2 }
+      - { id: scale, text: "States scale in numbers including round-time peaks", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate storage, dispatch rate and the number of workers."
+    plainPrompt: "How many chores are on the board, how fast are they handed out, and how many workers are needed?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Dispatch: 10 million jobs a day is about 115 per second on average. Round-time peaks, such as midnight and the top of every hour, may be 40 times that, around 5,000 per second."
+      - "Storage: 50 million pending jobs at 1 KB is about 50 GB, which fits on a few database nodes. Run history at 10 million a day and 500 bytes is 5 GB a day, so keep 30 days (150 GB) hot and archive the rest."
+      - "Workers: if the average job takes 2 seconds and the peak is 5,000 starts per second, we need about 10,000 concurrent slots. At 50 slots per machine that is 200 machines at peak, which autoscaling should provide rather than permanent capacity."
+      - "Timing lookup: finding due jobs must be an index scan on run time, about 5,000 rows per second per dispatcher, which is easy. The risk is contention, not volume."
+    checklist:
+      - { id: rate, text: "Computes average and peak dispatch rate", weight: 2, mustHave: true }
+      - { id: storage, text: "Estimates job and history storage", weight: 1 }
+      - { id: workers, text: "Derives concurrent slots from rate times duration", weight: 2 }
+      - { id: autoscale, text: "Plans for peaks with autoscaling instead of fixed capacity", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for creating, cancelling and observing jobs, and the contract with workers."
+    plainPrompt: "How does someone leave a chore on the board, and how does a worker say it is done?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Create: POST /jobs with a payload, a run time or cron expression with time zone, a priority, a retry policy and a client-supplied idempotency key so a retried request does not create two jobs."
+      - "Control: GET /jobs/{id} shows state (scheduled, running, succeeded, failed, dead), DELETE or POST /jobs/{id}/cancel, and a list endpoint with cursor pagination."
+      - "Worker contract: a worker leases a job for a limited time, sends heartbeats to extend it, and reports success or failure. If the lease expires the job becomes runnable again."
+      - "Delivery promise: at-least-once. Every run carries a unique run id so the job can deduplicate side effects."
+      - "Time zones and daylight saving: cron expressions are stored with an IANA time zone, and the docs state what happens for skipped and repeated hours."
+    checklist:
+      - { id: create-api, text: "Defines job creation with schedule, priority and retry policy", weight: 2 }
+      - { id: idem-key, text: "Uses an idempotency key on creation", weight: 1 }
+      - { id: lease, text: "Defines the worker lease and heartbeat contract", weight: 2, mustHave: true }
+      - { id: run-id, text: "Passes a run id so jobs can deduplicate side effects", weight: 2 }
+      - { id: timezone, text: "Handles time zones and daylight saving", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How do you store jobs and find the ones that are due?"
+    plainPrompt: "How is the chore board organised so the clock-keeper can quickly see what is due now?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Job table partitioned by job id hash across shards: id, owner, schedule, next_run_at, state, priority, attempt, lease_owner, lease_expires_at, payload reference. Large payloads go to object storage."
+      - "Due lookup: an index on (shard, state, next_run_at). Each dispatcher owns a set of shards and polls for rows with next_run_at at or before now, claiming them with a conditional update (compare and set on state and version) so two dispatchers cannot take the same row."
+      - "Recurring jobs: after each run, compute the next run time and write it in the same transaction as the run result, so a crash never loses the schedule."
+      - "Run history in a separate append-only table, partitioned by day, with retention of 30 days."
+      - "Alternative for sub-second precision: a hierarchical timing wheel in memory per shard, rebuilt from the database after a restart. The database stays the source of truth."
+    checklist:
+      - { id: schema, text: "Defines the job record with state, next run and lease", weight: 2 }
+      - { id: due-index, text: "Finds due jobs with an index on next run time per shard", weight: 2, mustHave: true }
+      - { id: claim, text: "Claims jobs with a conditional update to prevent double pick-up", weight: 2 }
+      - { id: recur, text: "Writes the next occurrence atomically with the result", weight: 1 }
+      - { id: history, text: "Separates run history and sets retention", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture from schedule to execution."
+    plainPrompt: "Draw the chore board, the clock-keepers, the delivery queue and the workers."
+    timeBoxMin: 9
+    modelAnswer:
+      - "API service writes to the sharded job store. A set of scheduler nodes each own a range of shards, with ownership decided by a coordination service (Raft-based) through leader election and leases."
+      - "Each scheduler polls its shards for due jobs, claims them, and pushes them to priority queues (for example high, normal, low). A partitioned queue or stream decouples scheduling from execution."
+      - "Worker fleet pulls from the queues, takes a lease, runs the job in a sandbox with a time limit, heartbeats, and reports the result. Autoscaling follows queue depth and age of the oldest job."
+      - "A reaper process finds jobs whose lease expired and makes them runnable again with attempt plus one, applying backoff. Jobs that exceed max attempts go to a dead-letter queue."
+      - "Observability: lateness (actual minus scheduled start), queue age, failure rate per job type, and an alert if the oldest due job is more than 10 seconds late."
+    checklist:
+      - { id: store, text: "Shows a sharded job store behind an API", weight: 1 }
+      - { id: owners, text: "Shows scheduler shard ownership via coordination and leader election", weight: 2, mustHave: true }
+      - { id: queues, text: "Shows priority queues between schedulers and workers", weight: 2 }
+      - { id: reaper, text: "Shows lease expiry recovery and a dead-letter queue", weight: 2 }
+      - { id: metrics, text: "Measures lateness and queue age", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on running every job at least once without running it twice."
+    plainPrompt: "Explain how we avoid forgetting a chore, and what stops two workers doing the same one."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Failure model: a worker may crash, stall, or finish but fail to report. The scheduler cannot tell a slow worker from a dead one (see failure detection), so it uses leases. After lease expiry the job runs again, so two runs may overlap."
+      - "Fencing: every lease carries a monotonically increasing token (the attempt number or a store-wide version). Writes to the job store and, where possible, to downstream systems check the token and reject lower ones, which stops a zombie worker from committing late."
+      - "Idempotency: give each logical run an id. Jobs that charge, email or update external systems store the run id with the effect, or use an outbox, so the second execution is a no-op. This is how at-least-once becomes effectively once."
+      - "Scheduler failover: shard ownership is a lease from the coordination service. When a scheduler dies its shards are reassigned in about 10 to 30 seconds, and the new owner re-scans for due and expired-lease rows. Lateness during failover is bounded by that time."
+      - "Retries and priorities: exponential backoff with jitter (for example 5 seconds doubling to a 1 hour cap, 8 attempts), a per-tenant concurrency cap so one customer cannot starve others, and aging so low priority jobs eventually run."
+    checklist:
+      - { id: lease-model, text: "Explains leases and why slow and dead look the same", weight: 2 }
+      - { id: fencing, text: "Uses fencing tokens against zombie workers", weight: 2, mustHave: true }
+      - { id: idempotent, text: "Makes execution effectively once through idempotent jobs", weight: 2 }
+      - { id: failover, text: "Describes scheduler shard failover and bounded lateness", weight: 2 }
+      - { id: fairness, text: "Adds backoff, per-tenant caps and aging", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, and how do you test it?"
+    plainPrompt: "What if everyone asks for the same minute, a district goes dark, or a chore never ends?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Round-time spikes: jitter, a token bucket on dispatch, and queue-based buffering. Load test by scheduling 1 million jobs for the same second and measuring the lateness curve."
+      - "Hot shard: a tenant with 50 million jobs. Spread by hashing job id rather than tenant id, and cap per-tenant dispatch."
+      - "Runaway jobs: a hard time limit and a kill, memory limits, and a max runtime in the contract. Jobs that run past their next scheduled time follow a policy: skip, queue or allow overlap, chosen per job."
+      - "Failure drills: kill the leader, partition schedulers from the coordination service, restart the whole worker fleet, and pause a worker for 60 seconds to confirm fencing works."
+      - "Trade-offs: polling is simple but adds up to the poll interval of lateness (for example 500 ms), a timing wheel is faster but needs rebuild logic. Strong guarantees cost throughput on the claim path."
+    checklist:
+      - { id: spikes, text: "Handles round-time spikes with jitter and buffering", weight: 2 }
+      - { id: hot, text: "Handles hot tenants and shards", weight: 1 }
+      - { id: runaway, text: "Limits runaway jobs and defines overlap policy", weight: 1 }
+      - { id: drills, text: "Names failure drills including a paused worker", weight: 2, mustHave: true }
+      - { id: tradeoff, text: "Names trade-offs between polling and timing wheel", weight: 1 }

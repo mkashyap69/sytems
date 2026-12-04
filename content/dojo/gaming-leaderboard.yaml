@@ -1,0 +1,162 @@
+kind: dojoDrill
+id: dojo.gaming-leaderboard
+system: "Gaming leaderboard"
+plainSystem: "A giant scoreboard in the town square that re-orders itself every time anyone scores, and can tell you your exact rank in a crowd of millions"
+concepts: [key-value-stores, distributed-counters, hot-keys, shard-key-strategies, cross-shard-queries, skip-lists-and-tries, cache-patterns, push-channels, pagination-cursor, partitioning-vs-sharding]
+expedition:
+  number: 14
+  title: "The Scoreboard in the Square"
+  requires: [w5]
+  incidents:
+    - id: tournament-final
+      event: "Gremlin: a live tournament final starts. Ten million players watch the top 100 at once, and the single sorted set holding the board runs at 100 percent CPU."
+      question: "What is the best fix?"
+      options:
+        - text: "Serve the top 100 from a cache refreshed once a second and pushed to clients, and keep the sorted set only for writes and rank lookups."
+          correct: true
+        - text: "Query the sorted set for the top 100 on every page view."
+          correct: false
+        - text: "Remove the leaderboard until the tournament ends."
+          correct: false
+      explanation: "The top of the board is identical for every viewer, so computing it once and sharing it is nearly free. A one second delay is invisible to people and protects the store that takes the writes."
+    - id: cheater-score
+      event: "Gremlin: a player appears at rank 1 with a score 1,000 times higher than anyone else. It is a forged client request."
+      question: "What is the right response?"
+      options:
+        - text: "Accept scores only from the game server (or signed and validated), apply plausibility checks, remove the entry and re-rank, and keep an audit trail."
+          correct: true
+        - text: "Trust the client but add a longer password."
+          correct: false
+        - text: "Hide the top 10 so nobody notices."
+          correct: false
+      explanation: "Anything the client sends can be forged, so the trusted source must be the game server, with sanity limits on how fast a score can grow. Removal needs an audit trail so appeals can be handled."
+    - id: shard-rank
+      event: "Gremlin: the board is sharded by player id across 20 nodes. A product manager asks for each player's exact global rank, and the query now has to ask every shard."
+      question: "Which approach gives a good rank cheaply?"
+      options:
+        - text: "Bucket scores into ranges, keep counts per bucket, and compute rank as the count in higher buckets plus the position inside the player's bucket. Show approximate rank beyond the top few thousand."
+          correct: true
+        - text: "Ask all 20 shards to sort everything on every request."
+          correct: false
+        - text: "Store the rank in each player's row and update all rows on every score change."
+          correct: false
+      explanation: "Exact rank of a mid-table player rarely matters, but cheap approximate rank does. Counting by score range avoids scanning, while storing ranks would rewrite millions of rows per score change."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design a leaderboard for an online game. What do you ask first?"
+    plainPrompt: "Ask the Mayor how many players, how often scores change, and which boards people actually look at."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Boards: global, friends, regional, daily or weekly seasons. Which are needed? Friends boards are small and easy, the global one is the hard case."
+      - "Reads: show top N, show my rank, and show the players around me. Is exact rank needed for everyone or only near the top?"
+      - "Scale: 50 million players, 5 million daily active, 20,000 score updates per second at peak, 200,000 board reads per second."
+      - "Freshness: updates visible in about 1 to 5 seconds, not instantly."
+      - "Out of scope: game logic, matchmaking, and anti-cheat internals beyond score validation."
+    checklist:
+      - { id: boards, text: "Lists board types and picks the hard one", weight: 2 }
+      - { id: queries, text: "Defines top N, my rank and neighbors queries", weight: 2, mustHave: true }
+      - { id: scale, text: "States players, update rate and read rate", weight: 2 }
+      - { id: freshness, text: "Sets a freshness target", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate storage, write rate and read rate."
+    plainPrompt: "How big is the scoreboard, and how many people scribble on it or read it each second?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Storage: 50 million players at about 50 bytes (id, score, timestamp) is 2.5 GB per board. That fits in memory on one machine, which is the key insight and why sorted sets in memory are the classic answer."
+      - "Writes: 20,000 updates per second, each an O(log n) insert into a sorted structure, which one in-memory node handles at about 100,000 operations per second."
+      - "Reads: 200,000 per second, mostly top 100 requests. Cached, that is a handful of hits to the store per second."
+      - "Seasonal boards multiply this: 52 weekly boards a year at 2.5 GB each, which is cheap, and old boards can move to cold storage."
+      - "Headroom: 10 times growth gives 25 GB per board, still a single large node, but a replica and sharding plan should be ready."
+    checklist:
+      - { id: size, text: "Computes board size and notes it fits in memory", weight: 2, mustHave: true }
+      - { id: write-rate, text: "Compares write rate with single node capacity", weight: 2 }
+      - { id: read-rate, text: "Notes reads are dominated by cacheable top N", weight: 2 }
+      - { id: growth, text: "Plans for growth and seasonal boards", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API."
+    plainPrompt: "How does the game tell the board a new score, and how do players ask where they stand?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Submit: POST /boards/{board}/scores from the game server, with player id, score, a match id used as an idempotency key, and a signature. Returns 202 or the new rank."
+      - "Top: GET /boards/{board}/top?limit=100, public and cacheable for 1 second."
+      - "Me: GET /boards/{board}/players/{id} returns score and rank. GET .../players/{id}/neighbors?radius=5 returns the players around me."
+      - "Friends: GET /boards/{board}/friends, computed from a friend id list and their scores, using cursor pagination."
+      - "Optional live stream: a WebSocket or server-sent events channel that pushes top 10 changes."
+    checklist:
+      - { id: submit, text: "Defines score submission with idempotency and validation", weight: 2, mustHave: true }
+      - { id: top-api, text: "Defines top N as cacheable", weight: 1 }
+      - { id: my-rank, text: "Defines my rank and neighbors", weight: 2 }
+      - { id: friends, text: "Defines the friends board", weight: 1 }
+      - { id: live, text: "Offers a push channel for live updates", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How do you store scores so rank is fast?"
+    plainPrompt: "How is the scoreboard kept in order, and where is the permanent record kept?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Live board: a sorted set in memory (member is player id, score is the points), backed by a skip list plus hash map. Insert, update and rank are O(log n), top N is O(log n plus N)."
+      - "Tie-breaks: encode the score and time into one sortable value so earlier achievers rank higher, for example score times 10 to the power of 6 plus the inverse of a timestamp."
+      - "Permanent record: every score event is appended to a database or log keyed by player and time, so the board can be rebuilt after a failure and audited."
+      - "Seasons: one sorted set per board and season, with a key such as lb:global:2026-w49. Expire or archive when the season ends."
+      - "Scaling beyond one node: shard by score range (not player id) so top N hits one shard, or shard by player id and merge top N from each shard. Rank in a range-sharded board is the count above the shard plus the rank inside it."
+    checklist:
+      - { id: sorted-set, text: "Uses a sorted structure with log-time updates and rank", weight: 2, mustHave: true }
+      - { id: tie, text: "Handles ties deterministically", weight: 1 }
+      - { id: durable, text: "Keeps a durable event record to rebuild the board", weight: 2 }
+      - { id: season, text: "Models seasons as separate boards", weight: 1 }
+      - { id: shard, text: "Describes sharding by score range versus by player", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the game, the score desk, the scoreboard, the cache and the people watching."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Game servers send score events to a score service, which validates them and writes an event to a durable stream or queue."
+      - "A board updater consumes the stream, applies updates to the in-memory sorted set (with one replica for failover), and batches many updates into one round trip."
+      - "A read service answers my rank and neighbors from the sorted set, and serves top N from a short-lived cache, refreshed every second. A CDN can cache the public top 100."
+      - "A push gateway streams changes to the top of the board to subscribed clients, and the score history is written to a database for audit and rebuilds."
+      - "Friends board is computed on read from friend ids with a pipelined multi-get of scores, or stored per user for small friend lists."
+    checklist:
+      - { id: ingest, text: "Validates and queues score events before updating the board", weight: 2 }
+      - { id: board-node, text: "Shows the in-memory board with a replica", weight: 2, mustHave: true }
+      - { id: top-cache, text: "Caches top N separately from the board", weight: 2 }
+      - { id: push, text: "Shows live push for the top of the board", weight: 1 }
+      - { id: history, text: "Stores history durably", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on rank at scale and on hot keys."
+    plainPrompt: "Explain how to tell a player their rank when the scoreboard is spread over many machines."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Single node is best: rank in a sorted set is O(log n) and exact. Stay on one node as long as possible, with a replica and a rebuild path."
+      - "Past one node, shard by score bucket (for example 0 to 999, 1,000 to 4,999, and so on, with finer buckets near the top). A player's rank equals the number of players in higher buckets, kept as cheap counters, plus the rank within their bucket. Counters are updated as players move between buckets."
+      - "Approximate ranks: for a player at rank 3,400,000 of 5,000,000, being off by a few hundred does not matter. Show a percentile, such as top 32 percent, computed from a histogram or a sketch, and exact rank only for the top 10,000."
+      - "Hot key: the top 100 and the whole board key are hit hardest. Cache the top, read from replicas, and batch updates so the write path does not pay a network round trip per score."
+      - "Updates: if a player's score only increases, a conditional update (keep the maximum) avoids race conditions and makes retries idempotent. For cumulative scores, use atomic increments with a match id to deduplicate."
+    checklist:
+      - { id: one-node, text: "Prefers a single sorted-set node while it fits", weight: 1 }
+      - { id: buckets, text: "Computes rank from bucket counts plus in-bucket position", weight: 2, mustHave: true }
+      - { id: approx, text: "Uses approximate rank or percentile beyond the top", weight: 2 }
+      - { id: hot-key, text: "Mitigates the hot top-of-board key", weight: 2 }
+      - { id: idem-update, text: "Makes score updates idempotent", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What goes wrong, and how do you test?"
+    plainPrompt: "What if the scoreboard node dies, cheaters appear, or the whole town watches one match?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Node failure: the replica takes over in seconds, and the board is rebuilt from the event log if both are lost (a 50 million row rebuild takes minutes, so keep periodic snapshots)."
+      - "Traffic spike: cache top N, rate limit per player, and shed the neighbor queries before top N."
+      - "Cheating: server-side validation, plausible score growth limits, anomaly detection, and a way to remove and re-rank an entry with audit."
+      - "Season rollover: create the new board ahead of time, switch atomically at the boundary, and freeze the old one for reward calculation."
+      - "Tests: replay a day of score events at 10 times speed, kill the primary during load, and compare the rebuilt board with the live one to confirm they match."
+    checklist:
+      - { id: failover, text: "Handles board node failure with replica and rebuild", weight: 2, mustHave: true }
+      - { id: spike, text: "Protects against read spikes and sheds low value queries", weight: 1 }
+      - { id: cheat, text: "Detects and removes cheating entries", weight: 2 }
+      - { id: rollover, text: "Handles season rollover cleanly", weight: 1 }
+      - { id: replay, text: "Tests by replaying events and comparing boards", weight: 1 }

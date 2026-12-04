@@ -1,0 +1,161 @@
+kind: dojoDrill
+id: dojo.flash-sale
+system: "Flash sale system"
+plainSystem: "A shop door that opens once, for ten thousand pairs of shoes, with a million people running at it at the same instant"
+concepts: [inventory-reservation, locking-strategies, load-shedding, queue-decoupling, idempotency-keys, rate-limit-algorithms, bot-management, hot-keys, sagas, graceful-degradation, cdn-edge-basics]
+expedition:
+  number: 19
+  title: "The Door That Opens Once"
+  requires: [w5, w6, w7]
+  incidents:
+    - id: oversell
+      event: "Gremlin: 10,000 units were available, but 10,400 orders were confirmed. Two app servers each read the stock count as 1 and both sold the last unit, many times over."
+      question: "What is the correct fix?"
+      options:
+        - text: "Decrement stock atomically in one place (a conditional update such as decrement only if stock is above zero, or an atomic counter), and treat the result as the single source of truth."
+          correct: true
+        - text: "Read the count, check it in the app, then write the new count back."
+          correct: false
+        - text: "Add more servers so each handles fewer requests."
+          correct: false
+      explanation: "Reading and then writing leaves a gap in which another request sneaks in. One atomic conditional decrement closes the gap, so exactly the available units are ever sold."
+    - id: bot-rush
+      event: "Gremlin: within the first second, 70 percent of requests come from scripts running thousands of accounts. Real customers see errors and sell-out in 4 seconds."
+      question: "What helps most?"
+      options:
+        - text: "Put a virtual waiting room in front, require sign-in and a proof-of-work or challenge before entry, limit per account, device and payment method, and admit people from the queue at a rate the backend can take."
+          correct: true
+        - text: "Increase the server count tenfold."
+          correct: false
+        - text: "Remove the rate limits to let more people in."
+          correct: false
+      explanation: "Capacity cannot match an adversarial crowd, so control admission instead. A waiting room makes the order fair and keeps the backend inside its limits, and per-person limits stop one buyer taking all the stock."
+    - id: payment-timeouts
+      event: "Gremlin: the payment provider slows to 8 seconds. Held items stay locked while customers wait, so thousands of units look sold out but are actually unpaid."
+      question: "What is the best design?"
+      options:
+        - text: "Hold stock with a short expiry (for example 5 minutes), release on payment failure or timeout, pay asynchronously with idempotent payment requests, and put released units back on sale."
+          correct: true
+        - text: "Hold stock forever until the payment answers."
+          correct: false
+        - text: "Skip the hold and charge first, then check stock."
+          correct: false
+      explanation: "A hold with a time limit keeps the stock fair but not stuck. Idempotent payment calls make timeouts and retries safe, and automatic release recovers units that would otherwise be lost."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design a flash sale system. What do you ask first?"
+    plainPrompt: "Ask the Mayor how many items, how many shoppers, and what fair means when everyone arrives at once."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Sale shape: a fixed number of units (for example 10,000) at a fixed start time, with a limit of 1 or 2 per person. Single item or many items, one warehouse or several?"
+      - "Scale: 2 million interested users, 500,000 of them in the first 10 seconds, so up to 100,000 requests per second on the hot path."
+      - "Correctness: never oversell, never charge without an order, and no double charge. Fairness: first come, first served among real humans, bots limited."
+      - "Experience: tell people quickly if they got one, and give those who did not a clear answer (sold out, or waitlist)."
+      - "Out of scope: shipping, returns and the general catalogue."
+    checklist:
+      - { id: shape, text: "Defines the units, limits and start time", weight: 1 }
+      - { id: scale, text: "States burst scale in requests per second", weight: 2 }
+      - { id: no-oversell, text: "Requires no overselling and no double charging", weight: 2, mustHave: true }
+      - { id: fair, text: "Defines fairness and bot handling", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate burst traffic, order rate and what the backend can take."
+    plainPrompt: "How hard does the crowd push, and how many can the shop door really serve per second?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Burst: 500,000 users in 10 seconds, each refreshing about 2 times a second, is 100,000 requests per second, compared with a normal 500 per second. That is a 200 times spike for 10 seconds."
+      - "Orders: only 10,000 units exist, so at most 10,000 successful orders, and perhaps 30,000 payment attempts. If admitted over 60 seconds, that is 500 attempts per second, easy for a payment service."
+      - "Key insight: the backend need not match the spike. Static content comes from a CDN, the sale page is cached, and only the buy action reaches the stock counter."
+      - "Stock counter: 100,000 conditional decrements per second on one key is too much for one database row. An in-memory store handles about 100,000 operations per second on one key, which is fine, but sharding the stock into 10 buckets of 1,000 units spreads the load."
+    checklist:
+      - { id: burst, text: "Computes the spike and compares with normal load", weight: 2 }
+      - { id: orders, text: "Notes that successful orders are bounded by inventory", weight: 2, mustHave: true }
+      - { id: cdn, text: "Offloads static and read traffic to the CDN and cache", weight: 1 }
+      - { id: counter, text: "Estimates load on the stock counter", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the buying API and how the client is told what happened."
+    plainPrompt: "How does a shopper try to grab an item, and how are they told the result?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /sales/{id}/reserve with an idempotency key, returns 202 with a ticket id, or 429 with a waiting room position, or 409 if sold out. The reservation expires in 5 minutes."
+      - "GET /tickets/{id} (or a push channel) returns reserved, awaiting payment, paid, expired or sold out. Polling uses a server-suggested interval to avoid hammering."
+      - "POST /orders with the ticket id and payment details, idempotent, returns a pending state, and the final result arrives by status."
+      - "Waiting room: GET /queue/status returns position and estimated wait, with a signed token that admits the user at the front."
+      - "Limits: one reservation per account and per payment method, enforced in the reservation call. Honest errors, with Retry-After."
+    checklist:
+      - { id: reserve, text: "Defines an idempotent reserve call with expiry", weight: 2, mustHave: true }
+      - { id: status, text: "Defines ticket status and polling or push", weight: 1 }
+      - { id: pay, text: "Separates payment from reservation and makes it idempotent", weight: 2 }
+      - { id: queue-api, text: "Defines the waiting room contract", weight: 1 }
+      - { id: limits, text: "Enforces per-person limits and honest errors", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How do you represent stock and orders?"
+    plainPrompt: "How does the shop count pairs of shoes honestly while a million hands reach for them?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Stock: a counter per item in an in-memory store, with an atomic decrement-if-positive script. Reservations are records with a TTL: ticket id, user, item, expiry. When the TTL passes, a job returns the unit."
+      - "System of record: the order database (relational), written after payment, with a unique constraint on (sale, user) to enforce per-user limits and on the idempotency key to reject duplicates."
+      - "Reconciliation: the sum of units paid, reserved and available must equal the starting stock. A periodic job checks the invariant and repairs the counter from the database if they drift."
+      - "Hot key mitigation: split the counter into N sub-counters (buckets) and route users by hash. When one bucket empties, a request tries a neighbor. This gives parallelism at a small cost in exactness near the end."
+      - "Event log: every reserve, release and pay is appended to a stream for audit and analytics."
+    checklist:
+      - { id: atomic-stock, text: "Uses an atomic conditional decrement for stock", weight: 2, mustHave: true }
+      - { id: ttl-hold, text: "Models reservations with expiry and release", weight: 2 }
+      - { id: sor, text: "Keeps orders in a durable database with unique constraints", weight: 2 }
+      - { id: reconcile, text: "Reconciles counter against orders", weight: 1 }
+      - { id: buckets, text: "Splits a hot counter into buckets", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the crowd, the waiting room, the shop door and the cashier."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Edge: CDN serves the static sale page and countdown, and a bot and rate-limit layer filters traffic. Anyone beyond the capacity enters a virtual waiting room that issues signed tokens in arrival order, or in a random draw within the opening seconds."
+      - "Admitted users hit the reservation service, which runs the atomic decrement in the in-memory stock store, creates a reservation with a TTL, and returns a ticket. Failures return quickly with sold out."
+      - "A queue carries accepted reservations to the order service, which takes payment with an idempotent call to the payment provider, and a saga confirms the order or releases the stock on failure."
+      - "Order database, notification service for confirmations, and an expiry worker that releases unpaid holds."
+      - "Graceful degradation: if recommendations, reviews or analytics are slow, drop them first. The buy path stays small and independent."
+    checklist:
+      - { id: edge, text: "Shows CDN, bot filtering and a waiting room", weight: 2 }
+      - { id: reserve-svc, text: "Shows a reservation service with an in-memory atomic stock store", weight: 2, mustHave: true }
+      - { id: async-order, text: "Shows queued order and payment steps with a saga", weight: 2 }
+      - { id: expiry, text: "Shows an expiry worker returning stock", weight: 1 }
+      - { id: degrade, text: "Isolates the buy path and sheds optional features", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on inventory contention, fairness and consistency."
+    plainPrompt: "Explain how a million hands reach for ten thousand items and exactly ten thousand win."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Contention options: a pessimistic row lock in a relational database is simple and correct but serializes everything, perhaps 1,000 per second per row. Optimistic concurrency with a version check wastes work when conflicts are common. An in-memory atomic decrement serves 100,000 per second, and is the usual choice for the hot path, with the database as the record of truth."
+      - "Admission control comes first. A waiting room limits concurrent buyers to what the backend handles (say 5,000 active), which turns a stampede into a steady stream. Fairness choices: strict arrival order, or a lottery for everyone who arrives in the first 30 seconds, which removes the advantage of the fastest network and the bots."
+      - "Exactness: reservation, payment and order creation form a saga with compensation. A reservation that never pays expires and returns stock. A payment that succeeds but loses the order message is repaired by reconciliation using the idempotency key."
+      - "Failure of the counter store: replicate it, and on failover accept that the counter may briefly be wrong in either direction, so the database constraint (unique orders per unit up to stock) is the final guard. Prefer to under-sell briefly and release later than to oversell."
+      - "Anti-abuse: account age, verified phone, per-device and per-card limits, challenge pages, and detecting resellers by behavior."
+    checklist:
+      - { id: contention, text: "Compares lock, optimistic and atomic counter approaches", weight: 2, mustHave: true }
+      - { id: admission, text: "Controls admission with a waiting room and a fairness rule", weight: 2 }
+      - { id: saga, text: "Uses a saga with expiry and reconciliation", weight: 2 }
+      - { id: counter-fail, text: "Plans for counter store failure with a database guard", weight: 2 }
+      - { id: abuse, text: "Limits bots and resellers", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks and how do you test it?"
+    plainPrompt: "What if the door jams, the cashier slows down or the whole crowd refreshes at once?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Thundering herd at start: a countdown that fetches the start time from the server, with random delay of 0 to 2 seconds before clients call, and exponential backoff on errors."
+      - "Dependency slowdown: timeouts and circuit breakers around payment, a separate worker pool for payments, and load shedding that returns sold out or try again quickly instead of letting requests pile up."
+      - "Data problems: nightly or live checks for the invariant (paid plus reserved plus available equals starting stock), duplicate order checks, and the ability to pause the sale with one switch."
+      - "Communication: honest messages (you are in line, position 4,200, a few minutes), instead of spinners that make people refresh."
+      - "Tests: load test at 2 times the expected peak with a bot-like pattern, chaos tests killing the counter store, a rehearsal sale with a small item, and a review of the first 60 seconds metrics: admitted rate, reserve latency, oversell count (must be zero), and payment success."
+    checklist:
+      - { id: herd, text: "Spreads client requests at start and backs off", weight: 1 }
+      - { id: dependency, text: "Protects against slow dependencies with breakers and shedding", weight: 2 }
+      - { id: invariant, text: "Checks the stock invariant and has a pause switch", weight: 2, mustHave: true }
+      - { id: comms, text: "Communicates queue state honestly", weight: 1 }
+      - { id: load-test, text: "Load tests above peak and rehearses", weight: 1 }

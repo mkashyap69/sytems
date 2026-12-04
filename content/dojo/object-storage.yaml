@@ -1,0 +1,162 @@
+kind: dojoDrill
+id: dojo.object-storage
+system: "Object storage (design S3)"
+plainSystem: "A giant warehouse of numbered boxes that promises never to lose one, with a front desk that knows where every box is"
+concepts: [object-storage, blob-metadata-split, durability-erasure-coding, presigned-uploads, anti-entropy-merkle, resharding-consistent-hashing, write-ahead-log, storage-engines, backups-rpo-rto, multi-az-region-strategies]
+expedition:
+  number: 12
+  title: "The Warehouse That Never Loses a Box"
+  requires: [w4, w9]
+  incidents:
+    - id: disk-failure-wave
+      event: "Gremlin: a batch of disks from one supplier starts failing. Forty drives die in one week, and some chunk groups are now down to the minimum number of healthy pieces."
+      question: "What is the best response?"
+      options:
+        - text: "Prioritize repair of the groups with the fewest healthy pieces, throttle repair traffic so reads stay fast, and spread new pieces across other racks and batches."
+          correct: true
+        - text: "Wait for the supplier to replace the disks, then rebuild everything at once."
+          correct: false
+        - text: "Stop accepting new uploads until all repairs finish."
+          correct: false
+      explanation: "Durability depends on how fast we restore redundancy, so the groups closest to loss go first. Throttling keeps customers served, and diversity across racks and batches avoids correlated loss. Waiting leaves groups one failure from data loss."
+    - id: metadata-hot-prefix
+      event: "Gremlin: a customer writes ten million objects under one key prefix with sequential names. The metadata shard holding that range is overloaded and listing gets slow."
+      question: "What is the best long-term fix?"
+      options:
+        - text: "Partition metadata by a hash of the key (or split ranges automatically as they heat up), so sequential names spread over many shards, and offer prefix hints for listing."
+          correct: true
+        - text: "Ask the customer to stop using sequential names forever."
+          correct: false
+        - text: "Move the whole metadata store to one bigger machine."
+          correct: false
+      explanation: "A range partition keeps neighbors together, which is great for listing and terrible for sequential hot spots. Automatic range splitting or hashing spreads the load. Customers should not need to know our internals, and one bigger machine just moves the ceiling."
+    - id: silent-corruption
+      event: "Gremlin: a cosmic-ray bit flip on a disk changes a stored piece. Nothing reports an error, and a customer later downloads a damaged photo."
+      question: "How should the system have caught this?"
+      options:
+        - text: "Store a checksum with every piece, verify it on read and by a background scrubber, and repair a bad piece from the other pieces."
+          correct: true
+        - text: "Trust the disk's own error reporting."
+          correct: false
+        - text: "Keep three more full copies and never check them."
+          correct: false
+      explanation: "Disks can return wrong data without any error, so only checksums can notice. A scrubber finds rot in data nobody reads, and erasure-coded redundancy lets us rebuild the piece. More copies without checking just stores the corruption more times."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design an object store like S3. What do you ask first?"
+    plainPrompt: "Ask the Mayor what goes in the boxes, how big they are, and how sure we must be never to lose one."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Operations: put, get, delete, list by prefix, multipart upload for large objects, versioning. Objects from 1 KB to 5 TB, immutable once written (an overwrite creates a new version)."
+      - "Durability and availability: 11 nines of durability (about one object lost per 10 billion per year) and 99.99 percent availability. These are different promises and cost different things."
+      - "Consistency: strong read-after-write for new objects and for list, which customers expect today."
+      - "Scale: 100 trillion objects, 1 exabyte raw, 10 million requests per second at peak, mostly small objects by count but large ones by bytes."
+      - "Out of scope: a query language over objects, a file system interface, and cross-region replication unless asked."
+    checklist:
+      - { id: api, text: "Lists the operations and object size range", weight: 2 }
+      - { id: durability, text: "Separates durability from availability with numbers", weight: 2, mustHave: true }
+      - { id: consistency, text: "Asks for or sets the consistency model", weight: 2 }
+      - { id: scale, text: "States scale in objects, bytes and requests", weight: 1 }
+      - { id: scope, text: "States what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate metadata size, raw capacity and the repair bandwidth."
+    plainPrompt: "How big is the front-desk ledger, how many shelves, and how fast must lost pieces be rebuilt?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Metadata: 100 trillion objects at about 500 bytes of metadata is 50 petabytes. That is too big for one database, so it needs thousands of shards, while the data itself is far larger."
+      - "Raw capacity: 1 exabyte of customer data with 1.5 times erasure-coding overhead (for example 10 data plus 5 parity pieces) is 1.5 exabytes raw. With triple replication it would be 3 exabytes, which is why large stores use erasure coding."
+      - "Disks: at 20 TB per disk, 1.5 exabytes is 75,000 disks, and at a 1.5 percent annual failure rate roughly 1,100 failures a year, or about 3 a day."
+      - "Repair bandwidth: a 20 TB disk rebuilt in 24 hours needs about 230 MB per second of reads spread across many peers, which is why repair must be distributed."
+      - "Request path: 10 million requests per second, over 1 million metadata operations per shard-fleet per second, handled by thousands of front-end servers."
+    checklist:
+      - { id: metadata-size, text: "Estimates metadata size and notes it needs sharding", weight: 2 }
+      - { id: raw-capacity, text: "Compares replication and erasure coding overhead", weight: 2, mustHave: true }
+      - { id: disk-math, text: "Derives disk count and failures per day", weight: 2 }
+      - { id: repair, text: "Estimates repair bandwidth", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API and what it promises."
+    plainPrompt: "How does a guest hand over a box, ask for it back, and trust what the desk says?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "REST over HTTPS: PUT /bucket/key, GET /bucket/key (with Range for partial reads), DELETE, HEAD, and GET /bucket?prefix=...&continuation-token=... for listing with cursor pagination."
+      - "Multipart: initiate, upload parts (5 MB to 5 GB, in parallel, retriable), complete with the part list. Incomplete uploads expire after a set time."
+      - "Integrity: clients send a checksum (for example SHA-256), and the server verifies it and returns an ETag. A successful PUT response means the data is durable."
+      - "Access: signed requests, bucket policies and presigned URLs so a browser can upload or download directly without passing through our servers."
+      - "Errors and retries: 503 with Retry-After under load, and conditional writes (If-None-Match) so clients can avoid overwrites safely."
+    checklist:
+      - { id: core-api, text: "Defines put, get with ranges, delete and list", weight: 2 }
+      - { id: multipart, text: "Defines multipart upload and its cleanup", weight: 2, mustHave: true }
+      - { id: checksum, text: "Verifies integrity with checksums and defines when a PUT is durable", weight: 2 }
+      - { id: presigned, text: "Uses presigned URLs for direct transfer", weight: 1 }
+      - { id: backpressure, text: "Defines overload responses and conditional writes", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How are metadata and data stored and found?"
+    plainPrompt: "What does the front desk write down, and where do the boxes really sit?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Split the store in two. Metadata service: key, version, size, checksum, creation time and a list of chunk locations, in a sharded, replicated, strongly consistent database. Data service: immutable chunks on storage nodes."
+      - "Placement: split each object into chunks of about 64 to 256 MB. Each chunk is encoded into data and parity pieces (for example 10 plus 5) and spread across racks and availability zones so any 5 failures are survivable."
+      - "Data node storage: an append-only log of chunks with a small index, which turns random small writes into sequential writes. Small objects are packed together so we do not create billions of tiny files."
+      - "Metadata partitioning: by hash of bucket plus key, with a separate ordered index for listing. Each shard is replicated using consensus."
+      - "Deletes write a tombstone and reclaim space later by garbage collection after the grace period, which also protects against accidental deletes."
+    checklist:
+      - { id: split, text: "Separates metadata from data", weight: 2, mustHave: true }
+      - { id: chunk-place, text: "Chunks objects and spreads pieces across racks and zones", weight: 2 }
+      - { id: ec-scheme, text: "Names an erasure coding scheme and what it tolerates", weight: 2 }
+      - { id: meta-shard, text: "Shards and replicates metadata with a listing index", weight: 2 }
+      - { id: gc, text: "Handles deletes with tombstones and garbage collection", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the write path and the read path."
+    plainPrompt: "Draw how a box goes in through the front desk and how it comes back out."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Front end: load balancer, then stateless request servers that authenticate, authorize and throttle."
+      - "Write path: the request server asks the placement service for a set of storage nodes, streams the chunks to them, each writes and checksums its piece, and when enough pieces are durable the metadata record is committed. Only then does the client get a success response."
+      - "Read path: look up metadata, then fetch any 10 of the 15 pieces from the nearest or fastest nodes (hedging slow ones), verify checksums, and stream the object back. A cache or CDN sits in front for popular objects."
+      - "Background services: a repair service watching for lost pieces, a scrubber checking checksums, a garbage collector, a rebalancer using consistent hashing when nodes join, and lifecycle jobs moving cold data to cheaper tiers."
+      - "Control plane: membership and health via gossip or a coordination service, and a billing and metering pipeline fed from request logs."
+    checklist:
+      - { id: frontend, text: "Shows a stateless front end with auth and throttling", weight: 1 }
+      - { id: write-path, text: "Commits metadata only after enough pieces are durable", weight: 2, mustHave: true }
+      - { id: read-path, text: "Reads a subset of pieces and verifies checksums", weight: 2 }
+      - { id: background, text: "Shows repair, scrubbing and garbage collection", weight: 2 }
+      - { id: control, text: "Shows membership, placement and rebalancing", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on durability: how do you reach 11 nines?"
+    plainPrompt: "Explain how boxes survive broken shelves, fires and quiet rot."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Redundancy: erasure coding such as 10 data plus 5 parity pieces survives any 5 lost pieces for 1.5 times storage. Pieces sit in different failure domains (disk, host, rack, zone), so a zone loss removes at most a third of the pieces."
+      - "Durability is a race: probability of losing more than 5 pieces before repair completes. Faster repair (spread across hundreds of peers, prioritizing the most-degraded groups) cuts the exposure window from days to hours, which is worth several nines."
+      - "Silent corruption: store a checksum per piece, verify on every read, and run a scrubber that reads all data every 2 to 4 weeks. Compare replicas of the metadata with Merkle trees (anti-entropy) to find divergence cheaply."
+      - "Metadata durability matters more than data: lose a record and the chunks are unreachable. Replicate with consensus across zones, keep write-ahead logs and take point-in-time backups."
+      - "Trade-offs: wider coding (for example 17 plus 3) saves space but makes each repair read more pieces and widens the failure blast radius. Small objects use replication, or are packed, because coding them is inefficient."
+    checklist:
+      - { id: coding, text: "Uses erasure coding with a concrete scheme and overhead", weight: 2, mustHave: true }
+      - { id: domains, text: "Places pieces across failure domains", weight: 2 }
+      - { id: repair-race, text: "Explains durability as a repair-speed race", weight: 2 }
+      - { id: bitrot, text: "Detects silent corruption with checksums and scrubbing", weight: 2 }
+      - { id: meta-durable, text: "Protects metadata at least as well as data", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What can go wrong, and how do you check it?"
+    plainPrompt: "What if a whole shelf-room burns, one aisle gets crowded, or someone deletes by mistake?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Zone loss: with pieces spread across 3 or more zones, reads continue from the surviving pieces and writes use the remaining zones. Test with a zone evacuation game day."
+      - "Hot objects and hot prefixes: cache popular objects at the edge, split hot metadata ranges, and rate limit per bucket."
+      - "Human error: versioning, delete protection, a delayed purge window of 24 hours or more, and optional cross-region replication, because replication alone copies mistakes."
+      - "Correlated failures: avoid placing all pieces on one hardware batch or firmware version, and roll out software changes by zone with automatic rollback."
+      - "Checks: durability audits that sample objects and verify every piece, fault injection on disks and networks, and capacity alerts at 70 percent full per zone so rebalancing never races full disks."
+    checklist:
+      - { id: zone-loss, text: "Survives a zone loss and tests it", weight: 2, mustHave: true }
+      - { id: hot, text: "Handles hot objects and prefixes", weight: 1 }
+      - { id: human, text: "Protects against accidental deletes with versioning and delay", weight: 2 }
+      - { id: correlated, text: "Avoids correlated failures through diversity and staged rollouts", weight: 1 }
+      - { id: audit, text: "Audits durability and watches capacity", weight: 1 }

@@ -1,0 +1,161 @@
+kind: dojoDrill
+id: dojo.collaborative-editor
+system: "Collaborative document editor (design Google Docs)"
+plainSystem: "One shared scroll that many scribes write on at once, with every scribe ending up looking at the same words"
+concepts: [operational-transformation, crdts, logical-clocks, push-channels, offline-sync-conflicts, version-vectors, write-ahead-log, event-sourcing-cqrs, session-guarantees, optimistic-updates]
+expedition:
+  number: 13
+  title: "The Scroll With Many Pens"
+  requires: [w7]
+  incidents:
+    - id: offline-flight
+      event: "Gremlin: a user edits a document for two hours on a flight with no connection, while three colleagues rewrite the same section. On landing, the app reconnects."
+      question: "What should happen to the offline edits?"
+      options:
+        - text: "Send the stored operations, merge them with OT or a CRDT so every edit keeps its intent, and show the user what changed."
+          correct: true
+        - text: "Throw away the offline edits because the server version is newer."
+          correct: false
+        - text: "Overwrite the server version with the offline copy."
+          correct: false
+      explanation: "Both discarding and overwriting lose someone's work. Operation-based merging keeps both people's intent, and showing what changed lets humans resolve the rare real clashes."
+    - id: cursor-flood
+      event: "Gremlin: a company opens a 5,000-person all-hands document. Cursor and presence updates flood the servers, and typing becomes laggy even though edits themselves are tiny."
+      question: "What is the best change?"
+      options:
+        - text: "Treat presence as ephemeral and separate from edits: throttle and batch it, send only nearby cursors, and fall back to read-only view mode above a collaborator limit."
+          correct: true
+        - text: "Persist every cursor move to the database so nothing is lost."
+          correct: false
+        - text: "Disable editing for everyone."
+          correct: false
+      explanation: "Cursor positions are worthless seconds later, so durability is wasted effort. Throttling and limiting the audience cuts the fan-out, which grows with the square of editors, and keeps the real work, the edits, flowing."
+    - id: server-restart
+      event: "Gremlin: the server that owns a busy document crashes. The 40 people editing it see a spinner."
+      question: "What design makes recovery quick and safe?"
+      options:
+        - text: "Append every operation to a durable log before acknowledging, snapshot periodically, and let another server load the snapshot and replay the log tail while clients resend unacknowledged operations."
+          correct: true
+        - text: "Keep the document only in memory and ask users to copy their text before the crash."
+          correct: false
+        - text: "Save the full document to the database on every keystroke."
+          correct: false
+      explanation: "A log plus snapshots gives durability cheaply, since each operation is tiny, and recovery is fast because only the tail is replayed. Clients resending unacknowledged operations closes the final gap, with operation ids preventing duplicates."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design a collaborative document editor. What do you ask first?"
+    plainPrompt: "Ask the Mayor how many scribes write at once, what the scroll holds, and whether it must work without roads."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Features: rich text, real-time co-editing, cursors and presence, comments, version history. Offline editing needed or not? Is the data end-to-end encrypted?"
+      - "Scale: 100 million documents, 10 million daily users, most documents have 1 editor, but a long tail has 100 or more. Set a cap, such as 100 active editors and thousands of viewers."
+      - "Latency: local edits appear instantly, remote edits within 200 ms at p95 on the same continent."
+      - "Consistency: all clients converge to the same document, and each user's intent is preserved. We will accept brief divergence."
+      - "Out of scope: spreadsheets and slides, and full permission management beyond viewer, commenter and editor."
+    checklist:
+      - { id: features, text: "Lists the core features and offline needs", weight: 2 }
+      - { id: scale, text: "Sets scale and a cap on simultaneous editors", weight: 2 }
+      - { id: latency, text: "Sets latency targets for local and remote edits", weight: 1 }
+      - { id: convergence, text: "States convergence and intent preservation as the goal", weight: 2, mustHave: true }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate operation rate, storage and connection count."
+    plainPrompt: "How many pen strokes per second, how big are the scrolls, and how many scribes are connected?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Connections: 10 million daily users, about 2 million concurrent at peak, each with one WebSocket. At 50,000 connections per gateway that is about 40 gateways."
+      - "Operations: a typing user produces about 3 operations per second (batched), and perhaps 20 percent of users are typing at once, so 400,000 operations per second at peak. Each is about 100 bytes, so 40 MB per second."
+      - "Storage: 100 million documents at an average 50 KB is 5 TB for snapshots. The operation log at 500 operations per minute of editing grows faster than the snapshot, so compact it into snapshots every 1,000 operations or 5 minutes."
+      - "Fan-out: with 5 editors per active document each operation goes to 4 others, so 1.6 million deliveries per second, still moderate."
+    checklist:
+      - { id: connections, text: "Computes concurrent connections and gateway count", weight: 2 }
+      - { id: op-rate, text: "Estimates operations per second from typing behavior", weight: 2, mustHave: true }
+      - { id: storage, text: "Estimates snapshot and log storage with compaction", weight: 1 }
+      - { id: fanout, text: "Estimates fan-out per operation", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "What are the client and server messages?"
+    plainPrompt: "How does a scribe tell the others about a change, and how do they say they got it?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Open: GET /docs/{id} returns the latest snapshot plus its version, then the client opens a WebSocket for the document."
+      - "Messages: client sends {docId, clientId, opId, baseVersion, ops}. Server replies with an acknowledgment carrying the assigned version, and broadcasts the transformed operations to the others. Operation ids make resends safe."
+      - "Presence channel, separate and lossy: cursor and selection positions with a user color, throttled to a few updates per second."
+      - "Reconnect: the client sends the last version it saw, and the server replies with the missing operations, or a fresh snapshot if the gap is too large."
+      - "Version history and comments are normal REST resources with cursor pagination. Permissions are checked on connect and on every message."
+    checklist:
+      - { id: open, text: "Defines how a document is loaded and a socket opened", weight: 1 }
+      - { id: op-msg, text: "Defines operation messages with ids and base version", weight: 2, mustHave: true }
+      - { id: presence, text: "Keeps presence separate and lossy", weight: 2 }
+      - { id: reconnect, text: "Defines catch-up after reconnect", weight: 2 }
+      - { id: authz, text: "Checks permissions on connect and per message", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How is a document represented and stored?"
+    plainPrompt: "How does the scroll remember every pen stroke, and how do we find the latest page fast?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Model: the document is an ordered sequence of characters and formatting. Operations are insert, delete and format with a position, or in a CRDT, an insert after a unique character id."
+      - "Storage: an append-only operation log per document (document id plus version as key), periodic snapshots, and metadata (owner, title, permissions) in a relational or document database."
+      - "Sharding: by document id. All operations for one document must be processed in order, so each document has exactly one owning session server at a time."
+      - "Version history: snapshots every N operations let us show any past version by loading the nearest snapshot and replaying forward. Name versions or auto-group by time."
+      - "Large content such as images go to object storage with references in the document."
+    checklist:
+      - { id: model, text: "Defines the document and operation model", weight: 2 }
+      - { id: log-snapshot, text: "Stores an operation log with snapshots", weight: 2, mustHave: true }
+      - { id: shard, text: "Shards by document and routes each to one owner", weight: 2 }
+      - { id: history, text: "Supports version history through snapshots and replay", weight: 1 }
+      - { id: assets, text: "Puts large assets in object storage", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the scribes, the door to the shared room, the scroll keeper and the archive."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients keep a local copy and apply their own edits immediately (optimistic), then send them over WebSocket."
+      - "Gateway tier terminates WebSockets and routes by document id (consistent hashing) to a collaboration server that owns that document in memory."
+      - "The collaboration server orders operations, transforms or merges them, appends to the durable log, acknowledges, and broadcasts. It snapshots to storage periodically."
+      - "A pub/sub layer lets presence and notifications reach gateways, and lets viewers of a very popular document read through replicas without owning it."
+      - "Side services: comments, permissions, search indexing from snapshots, and export jobs on a queue. Offline clients keep operations in local storage and sync on reconnect."
+    checklist:
+      - { id: local-first, text: "Applies edits locally first and syncs", weight: 1 }
+      - { id: routing, text: "Routes each document to one owning server", weight: 2, mustHave: true }
+      - { id: durable-log, text: "Writes to a durable log before acknowledging", weight: 2 }
+      - { id: broadcast, text: "Shows broadcast and presence fan-out", weight: 1 }
+      - { id: side, text: "Shows side services moved off the hot path", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on merging concurrent edits: OT versus CRDT."
+    plainPrompt: "Explain how two scribes writing at the same spot both end up with the same words."
+    timeBoxMin: 11
+    modelAnswer:
+      - "The problem: two users edit version 10. Alice inserts X at position 5, Bob deletes the character at position 3. Applied naively in different orders, replicas diverge, because positions shifted."
+      - "Operational transformation: a central server picks an order. When an operation arrives based on an older version, the server transforms it against the operations it missed so positions are adjusted. It works well with a central server but the transformation functions are famously hard to get right for rich text."
+      - "CRDT: give every character a unique id and an ordering rule (for example a sequence CRDT such as RGA or Logoot-style identifiers). An insert says insert after id Z, which does not depend on positions, so operations commute and merge in any order. The cost is metadata per character, and tombstones for deletes, so documents need garbage collection."
+      - "Choice: OT with a central sequencer is simpler to reason about for server-based editors and has lower overhead. CRDTs fit offline-first and peer-to-peer designs and need no central ordering. Many products use a hybrid, with a server and CRDT-like ids."
+      - "Convergence testing: property tests that apply random concurrent operations in different orders and check all replicas match. Intent preservation is checked by tests such as concurrent insert at the same spot, and delete of a deleted range."
+    checklist:
+      - { id: problem, text: "Explains why shifting positions cause divergence", weight: 2 }
+      - { id: ot, text: "Explains OT with a central order and transformation", weight: 2, mustHave: true }
+      - { id: crdt, text: "Explains CRDT identifiers, commutativity and tombstone cost", weight: 2 }
+      - { id: choice, text: "Chooses between them with trade-offs", weight: 2 }
+      - { id: testing, text: "Tests convergence with randomized concurrent operations", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks, and how do you check?"
+    plainPrompt: "What if a thousand scribes arrive, a room crashes, or a scribe sends nonsense?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Mega-documents: a cap on active editors, with the rest in view mode served from replicas, plus batching of operations every 50 to 100 ms to cut fan-out."
+      - "Server failure: the document owner crashes, so another server loads the last snapshot plus the log tail. Clients resend unacknowledged operations using operation ids to avoid duplicates. Target recovery under 5 seconds."
+      - "Memory growth: long histories and CRDT tombstones need compaction and snapshotting. Documents with millions of characters need chunked loading."
+      - "Abuse and security: validate operations server side, enforce permissions per operation, rate limit per user, and reject malformed positions. Version history lets an owner undo vandalism."
+      - "Testing: fuzz with random concurrent edits and network delays, kill servers mid-edit, simulate a 5 percent packet loss, and track metrics such as time to convergence, ack latency and reconnect rate."
+    checklist:
+      - { id: mega-doc, text: "Caps editors and serves viewers separately", weight: 2 }
+      - { id: failure, text: "Recovers from owner failure via snapshot, log and resend", weight: 2, mustHave: true }
+      - { id: compaction, text: "Compacts history and tombstones", weight: 1 }
+      - { id: abuse, text: "Validates operations and enforces permissions", weight: 1 }
+      - { id: fuzz, text: "Fuzzes concurrency and measures convergence", weight: 1 }

@@ -1,0 +1,162 @@
+kind: dojoDrill
+id: dojo.email-service
+system: "Email service"
+plainSystem: "A post office that takes in letters from other towns, sorts them into each resident's mailbox, throws out the junk, and lets residents search their old mail"
+concepts: [dns-records, queue-decoupling, retries-backoff-dlq, object-storage, search-engines, bot-management, encryption-in-transit-at-rest, tls-handshake, bloom-filters, backpressure-lag, text-analysis]
+expedition:
+  number: 16
+  title: "The Post Office That Never Sleeps"
+  requires: [w1, w11]
+  incidents:
+    - id: spam-wave
+      event: "Gremlin: a botnet sends 50 million spam messages in an hour through compromised accounts. Receiving servers elsewhere start rejecting your whole domain as a spammer."
+      question: "What is the best response?"
+      options:
+        - text: "Rate limit and score outgoing mail per account, suspend accounts that spike, keep the reputation of shared sending IPs by separating risky senders, and watch complaint and bounce rates."
+          correct: true
+        - text: "Stop sending all mail for everyone until it is over."
+          correct: false
+        - text: "Raise the per-account sending limit so legitimate mail is not blocked."
+          correct: false
+      explanation: "Sending reputation is shared by everyone on an IP, so one abuser harms all. Per-account limits and scoring contain the damage, and separate pools stop risky senders from burning good ones."
+    - id: remote-server-down
+      event: "Gremlin: a large recipient provider is unreachable for 6 hours. Your outbound queue for that domain grows to 30 million messages."
+      question: "What should the sender do?"
+      options:
+        - text: "Keep messages in a durable per-domain queue, retry with exponential backoff, cap concurrent connections to that domain, and send a delay notice to users if it persists, giving up and bouncing after several days."
+          correct: true
+        - text: "Retry every second until it works."
+          correct: false
+        - text: "Delete the messages after one failed attempt."
+          correct: false
+      explanation: "Mail is expected to be patient: the receiving side being down is a normal event. Backoff protects both servers, and a per-domain queue keeps the problem from slowing mail to everyone else."
+    - id: search-index-lag
+      event: "Gremlin: the search indexing pipeline falls 3 hours behind. Users cannot find mail that arrived this morning."
+      question: "How do you reduce the damage?"
+      options:
+        - text: "Search recent mail directly from the mailbox store and merge with the index results, scale the indexers by queue lag, and alert on index freshness."
+          correct: true
+        - text: "Block new mail until the index catches up."
+          correct: false
+        - text: "Tell users search is optional."
+          correct: false
+      explanation: "Delivery is the core promise and search is derived data, so do not let derived data block the core. A direct scan of the small recent window covers the gap while indexing recovers."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design an email service. What do you ask first?"
+    plainPrompt: "Ask the Mayor how many residents, how much mail, and which post-office duties matter most."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Features: send and receive over standard protocols (SMTP in, IMAP or an API out), folders and labels, attachments, search, spam filtering, threading. Web and mobile clients."
+      - "Scale: 100 million users, 100 emails received per user per day on average (many are spam), 10 billion messages a day inbound, 1 billion legitimate."
+      - "Durability: a stored email must never be lost. Availability 99.99 percent for reading, and inbound mail is allowed to queue briefly since senders retry."
+      - "Quality: spam under 0.1 percent of the inbox, false positives (good mail marked spam) under 0.01 percent, search results within 500 ms."
+      - "Out of scope: calendars, contacts and enterprise compliance holds."
+    checklist:
+      - { id: features, text: "Lists protocols and core features", weight: 2 }
+      - { id: scale, text: "States users and message volumes", weight: 2 }
+      - { id: durability, text: "Sets durability above availability for stored mail", weight: 2, mustHave: true }
+      - { id: quality, text: "Sets spam, false positive and search targets", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate throughput and storage."
+    plainPrompt: "How many letters arrive per second, and how many shelves do the mailboxes need?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Inbound: 10 billion messages a day is about 115,000 per second on average, peaking at 3 times that, near 350,000 per second. Most are rejected cheaply at the edge before full processing."
+      - "Stored mail: 1 billion legitimate messages a day at 75 KB average (text plus attachments) is 75 TB a day, about 27 PB a year. Over 10 years of retention for active users, that is hundreds of petabytes, so tiered storage matters."
+      - "Metadata: 1 KB per message for headers and flags, 1 TB a day, kept in a database. The bodies and attachments go to object storage."
+      - "Search index: roughly 20 to 30 percent of the text size, so about 5 TB a day of index growth, sharded per user."
+      - "Outbound: 1 billion messages a day outbound is about 12,000 per second average, delivered over millions of connections to other servers."
+    checklist:
+      - { id: inbound-rate, text: "Computes inbound rate with a peak factor", weight: 2, mustHave: true }
+      - { id: storage, text: "Estimates body and metadata storage per day and per year", weight: 2 }
+      - { id: tiering, text: "Notes the need for tiered storage", weight: 1 }
+      - { id: index, text: "Estimates search index size", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the protocols and APIs."
+    plainPrompt: "What language do post offices speak to each other, and what do residents use to read their mail?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Server to server: SMTP on port 25. The sender looks up the recipient domain's MX record in DNS, opens a TLS-protected connection where available, and sends the message. A 4xx reply means try again later, 5xx means permanent failure and a bounce."
+      - "Client submission: SMTP on port 587 with authentication. Client reading: IMAP for full sync, or a web API (REST or GraphQL) for our own apps: list threads with cursor pagination, get message, modify labels, send, search."
+      - "Sender authentication: SPF (which servers may send for a domain), DKIM (a signature on each message), and DMARC (what to do on failure). We sign our outbound mail and verify inbound."
+      - "Idempotent send: a client token on send, so a retry does not send twice."
+      - "Real time: push notification or a WebSocket for new mail, falling back to polling."
+    checklist:
+      - { id: smtp-mx, text: "Explains MX lookup and SMTP retry semantics", weight: 2, mustHave: true }
+      - { id: client-api, text: "Defines client access with IMAP or a paginated API", weight: 2 }
+      - { id: spf-dkim, text: "Covers SPF, DKIM and DMARC", weight: 2 }
+      - { id: idem-send, text: "Makes sending idempotent", weight: 1 }
+      - { id: push, text: "Provides push for new mail", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How do you store mail and metadata?"
+    plainPrompt: "Where does each resident's mail sit, and how do we find a letter quickly?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Split bodies from metadata. Bodies and attachments are immutable blobs in object storage, deduplicated by hash (one attachment sent to 1,000 recipients is stored once). Metadata lives in a wide-column or sharded relational store."
+      - "Metadata partitioned by user id, clustered by folder and time, so listing a folder's newest messages is one range read: (user, folder, received_at desc) to message id, sender, subject snippet, flags, blob reference."
+      - "Threads: a thread id derived from the References and In-Reply-To headers, with a per-thread index."
+      - "Search: a per-user inverted index (or shards holding many users), updated from a stream of new mail events. Full text covers headers and body, with filters on sender, date and labels."
+      - "Retention: trash is deleted after 30 days, with soft deletes first. Old blobs move to cheaper storage tiers."
+    checklist:
+      - { id: split, text: "Stores bodies in blob storage and metadata in a database", weight: 2, mustHave: true }
+      - { id: partition, text: "Partitions by user with folder and time ordering", weight: 2 }
+      - { id: dedup, text: "Deduplicates attachments by hash", weight: 1 }
+      - { id: search-index, text: "Builds search from a stream into per-user indexes", weight: 2 }
+      - { id: retention, text: "Defines deletion and tiering", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the inbound and outbound paths."
+    plainPrompt: "Draw how a letter enters town, gets checked, lands in a mailbox, and how an outgoing letter leaves."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Inbound: DNS MX records point to a fleet of SMTP receivers behind load balancers. They check the connection (IP reputation, rate limits), accept the message, and put it onto a durable queue before replying 250 OK."
+      - "Processing pipeline consuming the queue: authenticate (SPF, DKIM, DMARC), virus scan, spam scoring, then store the body in object storage and metadata in the mailbox database, and emit an event."
+      - "Events feed the search indexer, push notifications and threading. Spam goes to the spam folder, not the bin."
+      - "Outbound: the send API writes to an outbound queue, partitioned by recipient domain. Senders pull from the per-domain queues with connection pools, sign with DKIM, and retry with backoff. Bounces become messages in the sender's inbox."
+      - "Clients connect through an API gateway and IMAP servers, reading from metadata, a cache of recent mail and object storage."
+    checklist:
+      - { id: mx-fleet, text: "Shows MX-based SMTP receivers with edge limits", weight: 1 }
+      - { id: queue-first, text: "Queues durably before acknowledging inbound mail", weight: 2, mustHave: true }
+      - { id: pipeline, text: "Shows authentication, virus and spam stages", weight: 2 }
+      - { id: out-queue, text: "Shows per-domain outbound queues with retries", weight: 2 }
+      - { id: events, text: "Fans out events to search and push", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on spam filtering and sender reputation."
+    plainPrompt: "Explain how the post office spots junk without throwing away real letters."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Layers, cheap to expensive: connection-level checks (blocklisted IPs, too many connections), authentication (SPF, DKIM, DMARC failures raise the score), reputation of sender domain and IP, content checks, and finally machine learning classifiers using text and behavior features."
+      - "Cheap early rejection saves cost: 80 to 90 percent of attempts are junk, so reject during the SMTP conversation before accepting the body when the signal is strong."
+      - "Content signals: a Bloom filter or hash set of known bad links and attachment hashes, a text classifier on the body, and sender behavior (new domain, sudden volume, many recipients who never open)."
+      - "Feedback loop: when users mark messages as spam or not spam, feed that into the model and reputation. Because false positives hurt more than false negatives, the threshold is set so good mail rarely lands in spam, and users can rescue it."
+      - "Outbound reputation: separate IP pools for transactional, marketing and risky traffic, warm up new IPs gradually, honor unsubscribe and complaint feedback, and throttle senders whose bounce rate passes about 5 percent or complaint rate passes 0.1 percent."
+    checklist:
+      - { id: layers, text: "Uses layered checks from cheap to expensive", weight: 2, mustHave: true }
+      - { id: early-reject, text: "Rejects clear junk before accepting the body", weight: 1 }
+      - { id: ml, text: "Uses content and behavior signals with a classifier", weight: 2 }
+      - { id: fp, text: "Balances false positives against missed spam", weight: 2 }
+      - { id: reputation, text: "Manages outbound reputation with pools and complaint rates", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks, and how do you check?"
+    plainPrompt: "What if a flood of letters arrives, a sorting room fails, or a resident's whole mailbox is deleted by mistake?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Inbound flood: the queue absorbs bursts, autoscale receivers and processors on queue lag, and shed low-trust senders first (temporary 4xx so legitimate servers retry later)."
+      - "Failure: SMTP is retry friendly. If our receivers are down, senders queue for days, and we deliver when we are back. Multi-zone replication of metadata and blobs protects stored mail."
+      - "Data loss by mistake or malware: soft deletes, a recovery window, and immutable backups. Account takeover: suspicious login detection, and a rate limit on forwarding rules."
+      - "Privacy and security: TLS in transit between servers where supported, encryption at rest with per-user keys, strict access control for support staff with audit logs."
+      - "Tests: synthetic mail through the full path every minute (time to inbox), replays of spam corpora against new models before release, game days for a lost zone, and monitoring of queue age, bounce rate, reputation scores and search freshness."
+    checklist:
+      - { id: flood, text: "Absorbs floods with queues, autoscaling and tarpitting", weight: 2 }
+      - { id: failure, text: "Explains retry behavior and multi-zone protection", weight: 2, mustHave: true }
+      - { id: recovery, text: "Protects against deletion and account takeover", weight: 1 }
+      - { id: privacy, text: "Covers encryption and audited access", weight: 1 }
+      - { id: probes, text: "Tests with synthetic mail and watches key metrics", weight: 1 }

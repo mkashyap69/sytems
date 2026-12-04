@@ -1,0 +1,162 @@
+kind: dojoDrill
+id: dojo.coding-judge
+system: "Online coding judge"
+plainSystem: "A contest hall where strangers hand in programs, each is run in a locked room with a timer, and a fair referee reports the result"
+concepts: [agent-sandboxes, containers-vs-vms, task-queues-priorities, network-segmentation, noisy-neighbors, multi-tenancy, resource-pools, load-shedding, defense-in-depth, threat-modeling, cold-starts-warm-pools]
+expedition:
+  number: 17
+  title: "The Locked Room Contest"
+  requires: [w8, w10]
+  incidents:
+    - id: fork-bomb
+      event: "Gremlin: a contestant submits a program that spawns processes endlessly. Within seconds the worker machine is unresponsive and other contestants' submissions on it time out."
+      question: "What should have contained this?"
+      options:
+        - text: "Per-submission limits on processes, memory, CPU time and disk, enforced by the kernel (cgroups) inside an isolated sandbox, with a wall-clock kill."
+          correct: true
+        - text: "Ask contestants not to submit harmful code."
+          correct: false
+        - text: "Run every submission on the same shared process space so it is easy to monitor."
+          correct: false
+      explanation: "Untrusted code must be assumed hostile, so limits are enforced by the operating system, not by good manners. Each submission needs its own sandbox so one cannot harm another."
+    - id: escape-attempt
+      event: "Gremlin: a submission tries to read the worker's environment variables and open a network connection to an internal service. The security monitor flags it."
+      question: "What does a safe design look like?"
+      options:
+        - text: "Run in a sandbox with no network, a read-only filesystem apart from a scratch directory, no secrets present on the worker, a syscall filter, and a non-root user. Treat an escape as likely and limit what is reachable."
+          correct: true
+        - text: "Block only the words socket and environ in submitted source code."
+          correct: false
+        - text: "Allow network access but only to the internal network."
+          correct: false
+      explanation: "Source scanning is trivially bypassed. Real safety comes from layers: no network, no secrets, few syscalls, and a small blast radius if something still gets through."
+    - id: contest-start
+      event: "Gremlin: a major contest begins and 200,000 users submit in the first minute. The queue grows, verdict times go from 2 seconds to 3 minutes, and practice submissions from casual users slow the contest."
+      question: "What is the best queueing design?"
+      options:
+        - text: "Separate queues and worker pools by priority (contest first, practice later), autoscale and pre-warm workers before the start time, and shed or defer low priority work under pressure."
+          correct: true
+        - text: "One first-in first-out queue for everyone."
+          correct: false
+        - text: "Reject all submissions after the first 10,000."
+          correct: false
+      explanation: "Contests have a known start, so capacity can be warmed in advance. Priority lanes protect what matters most, while practice submissions can wait a bit."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design an online coding judge. What do you ask first?"
+    plainPrompt: "Ask the Mayor which languages, how many contestants, and how fast and fair the referee must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Flow: users submit code for a problem, the system compiles and runs it against hidden test cases within time and memory limits, and returns a verdict (accepted, wrong answer, time limit, runtime error, compile error)."
+      - "Scale: 5 million users, 2 million submissions a day, contests with 100,000 participants and a peak of 5,000 submissions per second at the start. Each submission has 20 test cases."
+      - "Latency: a verdict in under 5 seconds at p95 for ordinary load."
+      - "Fairness: the same program must get the same verdict and about the same measured time, regardless of the machine or other load."
+      - "Security: the code is untrusted and hostile. Out of scope: the problem authoring tool and plagiarism detection."
+    checklist:
+      - { id: flow, text: "Describes the submission-to-verdict flow and verdict kinds", weight: 2 }
+      - { id: scale, text: "States scale including contest bursts", weight: 2 }
+      - { id: latency, text: "Sets a verdict latency target", weight: 1 }
+      - { id: fairness, text: "Raises fairness and reproducibility", weight: 2 }
+      - { id: security, text: "Treats submitted code as hostile", weight: 2, mustHave: true }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate worker capacity."
+    plainPrompt: "How many locked rooms are needed to keep up with the contest rush?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Average load: 2 million submissions a day is about 23 per second. Contest peaks reach 5,000 submissions per second for a minute or two."
+      - "Work per submission: compile 1 to 3 seconds for compiled languages, then 20 test cases at about 0.1 to 1 second each, so about 5 seconds of one CPU core on average."
+      - "Peak capacity: 5,000 per second times 5 core-seconds is 25,000 cores busy. With 64-core machines that is about 400 machines, far more than the average need of 23 times 5, about 115 cores, so peaks must be served by autoscaled or pre-warmed capacity, or by letting the queue absorb a few minutes."
+      - "A queue is cheaper: if we accept a verdict delay of 30 seconds at the peak minute, we need only about a tenth of the machines."
+      - "Storage: each test set is 1 to 100 MB, cached on workers. Submissions at 10 KB are 20 GB a day, trivial."
+    checklist:
+      - { id: avg-peak, text: "Computes average and contest-peak submission rate", weight: 2 }
+      - { id: cpu-seconds, text: "Estimates CPU seconds per submission", weight: 2 }
+      - { id: workers, text: "Derives worker count and notes queue-versus-capacity trade-off", weight: 2, mustHave: true }
+      - { id: storage, text: "Estimates test data and submission storage", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API and the verdict contract."
+    plainPrompt: "How does a contestant hand in a program, and how do they hear the result?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /problems/{id}/submissions with language and source code returns 202 with a submission id. Limit source size (for example 64 KB) and rate per user (for example 1 per 5 seconds)."
+      - "GET /submissions/{id} returns status (queued, compiling, running, done), the verdict, time and memory used, and the first failing case in a form that does not leak hidden tests. A WebSocket or server-sent events stream pushes the status changes."
+      - "Idempotency: a client token on submit so a double click does not create two runs."
+      - "Internal contract between the queue and workers: a job specifies the submission, language image, limits (time, memory, processes, output size) and the test set version. Workers return a structured result and must never be trusted to report their own time unchecked, so measurement is done by the sandbox runner."
+      - "Contest endpoints: scoreboard with cursor pagination, frozen near the end of the contest."
+    checklist:
+      - { id: submit, text: "Defines async submission with size and rate limits", weight: 2 }
+      - { id: status, text: "Defines status, verdicts and live updates without leaking tests", weight: 2 }
+      - { id: idem, text: "Prevents duplicate submissions with a token", weight: 1 }
+      - { id: job-contract, text: "Defines the job with explicit resource limits", weight: 2, mustHave: true }
+      - { id: scoreboard, text: "Defines the scoreboard as a separate read path", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "What do you store and where?"
+    plainPrompt: "What goes in the ledger, and where do the secret test cases live?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Relational database for users, problems, contests and submissions metadata: submission id, user, problem, language, status, verdict, runtime, memory, timestamps. Index on (user, time) and (problem, time)."
+      - "Source code in object storage (or the database if small), immutable. Test cases and checkers in object storage, versioned, and cached on workers by hash. Hidden tests are never sent to clients."
+      - "Results per test case are kept briefly for debugging, aggregated afterwards."
+      - "Scoreboard: an in-memory sorted structure per contest, rebuilt from the submissions table, with the ranking rule (problems solved, then penalty time) stored as one sortable score."
+      - "Retention: keep source and verdicts for years for users, delete run logs after 30 days."
+    checklist:
+      - { id: meta, text: "Stores submission metadata with useful indexes", weight: 1 }
+      - { id: blobs, text: "Stores code and tests as versioned blobs", weight: 2 }
+      - { id: hidden, text: "Keeps hidden tests off the client path", weight: 2, mustHave: true }
+      - { id: score, text: "Builds the scoreboard from submissions with a sortable score", weight: 1 }
+      - { id: retention, text: "Sets retention", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the hand-in desk, the waiting line, the locked rooms and the referee's board."
+    timeBoxMin: 9
+    modelAnswer:
+      - "API service validates and rate limits, stores the submission, and enqueues a job on a priority queue (contest, rated, practice lanes)."
+      - "Worker fleet in a separate network segment with no route to internal systems. Each worker pulls a job, prepares a fresh sandbox from a pre-built language image, copies in the code and tests, compiles, runs each test with limits, and compares output with the expected output or a special checker."
+      - "Results go to a result topic, consumed by a verdict service that updates the database and pushes status to the client, and updates the scoreboard."
+      - "Sandbox layer: containers hardened with namespaces, cgroups, seccomp and dropped capabilities, or lightweight microVMs for stronger isolation. A warm pool of ready sandboxes avoids start-up cost."
+      - "Control plane: autoscaler driven by queue depth and age, a scheduler that pins CPUs for stable timing, and monitoring of sandbox failures and escape alerts."
+    checklist:
+      - { id: queues, text: "Shows priority lanes between API and workers", weight: 2 }
+      - { id: segment, text: "Puts workers in an isolated network segment", weight: 2, mustHave: true }
+      - { id: sandbox-flow, text: "Shows the fresh sandbox, compile and run-with-limits flow", weight: 2 }
+      - { id: verdict, text: "Shows a verdict service and scoreboard updates", weight: 1 }
+      - { id: autoscale, text: "Shows autoscaling and warm sandbox pools", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on sandboxing and fair measurement."
+    plainPrompt: "Explain how the locked room really stays locked, and how the stopwatch stays honest."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Threat model: the code can try to read files, call the network, exhaust resources, attack the kernel or other tenants, or read other users' tests. We assume some attack will eventually work, so we use defense in depth."
+      - "Isolation layers: separate user and process namespaces, a read-only root filesystem with a small tmpfs scratch, no network namespace at all, a seccomp allow-list of system calls, no capabilities, and a non-root user. Containers share a kernel, so for stronger isolation use gVisor or microVMs such as Firecracker, trading some start-up time and speed."
+      - "Resource limits: cgroups for memory (kill on exceed), CPU time, process count (stops fork bombs), file size and output size. A wall-clock timeout catches programs that sleep or block."
+      - "No secrets or credentials on workers, short-lived and single-use. A worker is rebuilt or recycled after N jobs or on any anomaly, so persistence by an attacker is limited."
+      - "Fair timing: pin each sandbox to dedicated cores, disable noisy neighbors by not packing more sandboxes than cores, measure CPU time rather than wall time, run a calibration program periodically, and re-run borderline time-limit failures on a quiet machine before issuing a verdict."
+    checklist:
+      - { id: threats, text: "States a threat model for hostile code", weight: 1 }
+      - { id: layers, text: "Layers namespaces, seccomp, no network and read-only filesystem", weight: 2, mustHave: true }
+      - { id: stronger, text: "Weighs containers against gVisor or microVMs", weight: 2 }
+      - { id: limits, text: "Enforces CPU, memory, process and output limits with timeouts", weight: 2 }
+      - { id: timing, text: "Measures time fairly with pinned cores and rechecks borderline cases", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What goes wrong, and how do you test it?"
+    plainPrompt: "What if the rush arrives, a locked room is broken out of, or the referee's stopwatch disagrees?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Contest start: pre-scale before the announced start time, keep a larger warm pool, give contest lanes priority, and shed or delay practice submissions with a clear message. Rate limit per user to stop resubmission floods."
+      - "Sandbox escape: assume it happens. Workers have no secrets and no path to the database, are in a separate segment and account, and are recycled often. Run adversarial tests (fork bombs, memory bombs, huge output, network calls, symlink tricks) as a standing test suite, and alert on blocked syscalls."
+      - "Poison submissions: output limits and infinite loop kills, and a circuit breaker that quarantines a language runtime or test set if the failure rate jumps."
+      - "Inconsistent verdicts: store the image and test set version with each verdict so any result can be reproduced and rejudged, and support bulk rejudging as a background job after a bug fix."
+      - "Monitoring: queue age per lane, verdict latency percentiles, sandbox startup time, worker recycle rate and the share of submissions that need a rerun for timing."
+    checklist:
+      - { id: contest-spike, text: "Prepares for the contest burst with pre-scaling and priority", weight: 2 }
+      - { id: escape, text: "Assumes escape and limits blast radius with adversarial tests", weight: 2, mustHave: true }
+      - { id: quarantine, text: "Quarantines failing runtimes or test sets", weight: 1 }
+      - { id: rejudge, text: "Supports reproducible verdicts and rejudging", weight: 1 }
+      - { id: monitor, text: "Monitors queue age, latency and recycle rates", weight: 1 }

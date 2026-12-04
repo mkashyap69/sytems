@@ -1,0 +1,160 @@
+kind: dojoDrill
+id: dojo.people-you-may-know
+system: "Social graph and People You May Know"
+plainSystem: "A town gossip who knows who knows whom, and quietly suggests introductions to people who probably should meet"
+concepts: [graph-databases, batch-pipelines-dags, mapreduce-shuffle, data-skew, feature-stores, recommendation-funnel, offline-evals, bloom-filters, materialized-views-cubes, hot-keys, ab-testing]
+expedition:
+  number: 18
+  title: "The Gossip Who Makes Introductions"
+  requires: [w11]
+  incidents:
+    - id: celebrity-skew
+      event: "Gremlin: the nightly friends-of-friends job, which normally takes 2 hours, is still running after 9 hours. One worker is stuck on a celebrity with 40 million connections, whose neighbors-of-neighbors list is astronomically large."
+      question: "What is the best fix?"
+      options:
+        - text: "Cap or sample the neighbors of very high-degree nodes, split their work across workers (salting the key), and exclude hubs from the candidate step because they carry little signal."
+          correct: true
+        - text: "Wait longer, it will finish eventually."
+          correct: false
+        - text: "Give the stuck worker more memory and run the same job."
+          correct: false
+      explanation: "A node with 40 million friends creates trillions of candidate pairs and sends them all to one machine. Mutual friends through a hub also say little about relevance, so sampling loses almost nothing and fixes the skew."
+    - id: stale-suggestions
+      event: "Gremlin: a user blocks someone, yet the next morning that person is suggested again. A different user complains that a deleted account still appears."
+      question: "What is the right design?"
+      options:
+        - text: "Apply a fast filter at serving time against current blocks, deletions and existing friends, independent of the nightly batch results, and also feed those events into the next batch."
+          correct: true
+        - text: "Wait for the next nightly batch to fix it."
+          correct: false
+        - text: "Recompute the entire suggestion list on every page view."
+          correct: false
+      explanation: "Batch results are stale by design, but safety and privacy facts must be current. A cheap filter at serving time gives both: expensive computation in batch, correctness at read time."
+    - id: bad-model-launch
+      event: "Gremlin: a new ranking model launches and connection requests per suggestion rise, but after two weeks reports of unwanted requests and user complaints also climb."
+      question: "What should the team have done?"
+      options:
+        - text: "Run it as an A/B experiment with guardrail metrics such as complaints, blocks and request declines next to the success metric, and roll back if guardrails worsen."
+          correct: true
+        - text: "Judge it only on request counts, because more is better."
+          correct: false
+        - text: "Launch to everyone and watch the news."
+          correct: false
+      explanation: "A single success metric can be gamed by pushing harm elsewhere. Guardrails catch side effects, and gradual exposure limits the damage."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design People You May Know. What do you ask first?"
+    plainPrompt: "Ask the Mayor how many people, what counts as a good introduction, and what must never be suggested."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Product: a list of 20 to 50 suggestions per user, refreshed daily, in the app and in email. Signals could be mutual friends, shared school or employer, contacts, and interactions."
+      - "Scale: 1 billion users, average 200 connections, 100 million daily active users, 500 million suggestion reads a day."
+      - "Quality: measured by acceptance rate of connection requests (for example 10 to 20 percent), not just clicks."
+      - "Constraints: never suggest blocked people, minors to adults in restricted ways, or hidden accounts. Privacy: uploaded contacts need consent. Freshness: a new friend should appear within minutes, not days."
+      - "Out of scope: the feed, messaging, and the full spam and fake account system."
+    checklist:
+      - { id: product, text: "Defines the output and the signals available", weight: 2 }
+      - { id: scale, text: "States users, degree and read volume", weight: 2 }
+      - { id: metric, text: "Defines success by accepted requests", weight: 2 }
+      - { id: safety, text: "Raises block, privacy and consent constraints", weight: 2, mustHave: true }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate graph size and the cost of friends-of-friends."
+    plainPrompt: "How big is the web of friendships, and how many introductions must be considered?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Graph size: 1 billion users times 200 edges, stored both directions, is 200 billion edge entries. At 16 bytes each that is 3.2 TB, which fits across a modest cluster, and even in memory on a few dozen machines."
+      - "Candidate explosion: friends of friends per user is 200 times 200, which is 40,000 paths, but most users are within a few thousand unique candidates after removing duplicates and existing friends. Across 1 billion users that is on the order of 10 trillion path expansions, a batch workload, not a real-time one."
+      - "Output: 50 suggestions times 1 billion users times 16 bytes is 800 GB, small. Only 100 million daily users need to be fresh."
+      - "Reads: 500 million per day is about 6,000 per second average, easily served from a key-value store."
+    checklist:
+      - { id: graph-size, text: "Estimates edge storage", weight: 2 }
+      - { id: candidates, text: "Estimates candidate counts for friends of friends", weight: 2, mustHave: true }
+      - { id: output-size, text: "Estimates suggestion output size", weight: 1 }
+      - { id: read-qps, text: "Estimates serving reads per second", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the serving API and feedback events."
+    plainPrompt: "How does the app ask for introductions, and how does it report what people did with them?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "GET /users/{id}/suggestions?limit=20&cursor=... returns candidates with id, a short reason (12 mutual friends, same school), and a request token for tracking. Cursor pagination, not offsets, so lists stay stable."
+      - "Feedback: POST /suggestions/feedback with events impressed, clicked, requested, dismissed, and hidden. Dismissals must remove the candidate for good."
+      - "Graph events: friend added, removed, blocked and deleted publish to a stream used by serving filters and the next batch."
+      - "Privacy: the reason text may not reveal private connections, so mutual friends are counted only among friends who allow it."
+      - "Rate limiting on connection requests, to stop the feature turning into a spam tool."
+    checklist:
+      - { id: serve-api, text: "Defines suggestions with cursor pagination and reasons", weight: 2 }
+      - { id: feedback, text: "Defines feedback events including permanent dismissal", weight: 2, mustHave: true }
+      - { id: graph-events, text: "Publishes graph change events", weight: 1 }
+      - { id: privacy, text: "Protects private connections in the reasons", weight: 2 }
+      - { id: abuse, text: "Rate limits connection requests", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How is the graph stored and how are suggestions served?"
+    plainPrompt: "How does the gossip remember friendships, and where do the ready-made introductions wait?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Graph store: adjacency lists, user id to sorted list of friend ids, sharded by user id, in a key-value or wide-column store, with an in-memory cache for hot users. A dedicated graph database is an option but is not required for two-hop queries."
+      - "Reverse edges are stored too, since a friendship is two entries, written in one operation or reconciled by a repair job."
+      - "Offline data lake: daily snapshots of edges, profile attributes, contacts (with consent) and interaction counts, as columnar files for batch jobs."
+      - "Suggestion store: user id to a ranked list of up to 200 candidates with scores and reason features, in a key-value store with a TTL of a few days."
+      - "Feature store: shared features such as mutual friend count, shared workplace, and recency of interactions, used both for training and for serving."
+    checklist:
+      - { id: adjacency, text: "Stores the graph as sharded adjacency lists with reverse edges", weight: 2, mustHave: true }
+      - { id: lake, text: "Keeps snapshots in a data lake for batch jobs", weight: 1 }
+      - { id: suggestion-store, text: "Serves ready suggestions from a key-value store", weight: 2 }
+      - { id: features, text: "Uses a feature store for consistency between training and serving", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the pipeline from graph to suggestion."
+    plainPrompt: "Draw the gossip's notebook, the nightly planning room, and the shelf of ready introductions."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Offline pipeline, daily on a distributed processing framework: snapshot the graph, generate candidates (friends of friends with mutual counts, shared groups, contact matches), compute features, score with a ranking model, filter, and write the top suggestions per user."
+      - "Funnel shape: generate thousands of candidates cheaply, a light model to narrow to hundreds, and a heavier model to rank the final 50."
+      - "Online serving: a suggestion service reads the precomputed list, applies real-time filters (blocks, already friends, deleted, dismissed), re-ranks a few using fresh signals, and returns a page."
+      - "Near real time: when a new friendship forms, a stream job generates candidates from the new edges for the people involved and merges them into the stored lists within minutes."
+      - "Feedback loop: impressions and outcomes flow back to the lake and become training data for the next model, tested by A/B experiments."
+    checklist:
+      - { id: batch, text: "Shows a batch pipeline from candidates to ranked output", weight: 2, mustHave: true }
+      - { id: funnel, text: "Uses a funnel of cheap then expensive ranking", weight: 2 }
+      - { id: serve-filter, text: "Applies real-time filters at serving", weight: 2 }
+      - { id: stream, text: "Adds a near real time path for new edges", weight: 1 }
+      - { id: loop, text: "Closes the feedback loop into training", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on candidate generation and ranking at scale."
+    plainPrompt: "Explain how the gossip finds likely introductions without comparing everyone with everyone."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Friends of friends as a join: edges joined with edges on the middle node produces pairs (a, c) via b. Count pairs to get mutual friend counts. At scale it is a shuffle-heavy MapReduce or Spark job."
+      - "Data skew: a hub with millions of friends generates quadratic pairs. Mitigate by excluding hubs above a degree threshold as intermediate nodes, sampling their neighbors, or salting the join key so the work spreads. Hubs are poor evidence of closeness anyway."
+      - "Better signals than a raw count: weight mutual friends by 1 over log of their degree (the Adamic-Adar idea), so sharing a small circle counts more than sharing a celebrity. Add shared groups, same employer, contact book matches and interaction recency."
+      - "Ranking: a model such as gradient-boosted trees trained on past accepted and ignored suggestions, with features from the feature store. Offline evaluation uses AUC and precision at k on held-out data, but true success is checked online by A/B test."
+      - "Approximation tools: MinHash or locality-sensitive hashing to find similar neighbor sets without enumerating pairs, and embeddings of graph neighborhoods with nearest neighbor search for candidates beyond two hops."
+    checklist:
+      - { id: fof-join, text: "Explains friends of friends as a join with counting", weight: 2 }
+      - { id: skew, text: "Handles hub skew by sampling, thresholds or salting", weight: 2, mustHave: true }
+      - { id: signal-weight, text: "Weights signals beyond raw mutual counts", weight: 1 }
+      - { id: model, text: "Trains and evaluates a ranking model offline and online", weight: 2 }
+      - { id: approx, text: "Mentions approximate similarity or embeddings", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What can go wrong and how do you check?"
+    plainPrompt: "What if the gossip suggests the wrong people, learns too much, or the nightly planning room breaks?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Pipeline failure: the previous day's suggestions are still served (they simply get older), the job is idempotent and resumable by stage, and freshness is monitored with an alert if lists are over 48 hours old."
+      - "Harm and privacy: suggestions can reveal hidden relationships (for example a therapist's patients). Use filters, k-anonymity style thresholds on reasons, and review for sensitive categories. Always honor blocks and account deletion."
+      - "Feedback loops: the model learns from what it showed, so popular people get more popular and others never get exposure. Add exploration, diversity constraints and fairness checks."
+      - "Abuse: fake accounts and spammers use suggestions to find targets. Rate limit requests, detect rings, and reduce exposure of suspicious accounts."
+      - "Experimentation: A/B tests with guardrails (blocks, reports, declined requests), a holdout group, and regular offline replays to detect drift."
+    checklist:
+      - { id: pipeline-fail, text: "Degrades gracefully with stale lists and monitors freshness", weight: 2 }
+      - { id: privacy-harm, text: "Addresses privacy leaks and sensitive relationships", weight: 2, mustHave: true }
+      - { id: feedback-loop, text: "Notes feedback loop bias and adds exploration", weight: 1 }
+      - { id: abuse, text: "Limits abuse by fake accounts", weight: 1 }
+      - { id: experiments, text: "Uses A/B tests with guardrail metrics", weight: 2 }

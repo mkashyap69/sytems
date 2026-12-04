@@ -1,0 +1,161 @@
+kind: dojoDrill
+id: dojo.stock-exchange
+system: "Stock exchange"
+plainSystem: "A fair auction house where every buy and sell offer is lined up in strict order and matched in a split second, the same way every time"
+concepts: [raft-log-replication, write-ahead-log, event-sourcing-cqrs, logical-clocks, hybrid-and-bounded-clocks, failover-promotion, split-brain-fencing, percentiles-tail-latency, event-streams, multi-az-region-strategies, idempotency-keys]
+expedition:
+  number: 15
+  title: "The Auction House That Never Blinks"
+  requires: [w7, w9]
+  incidents:
+    - id: primary-crash
+      event: "Gremlin: the machine running the matching engine for one symbol group crashes in the middle of the trading day, with 20,000 open orders on the books."
+      question: "What design makes recovery both fast and correct?"
+      options:
+        - text: "Run a hot standby that applies the same ordered input log, so it holds identical state, and promote it with fencing. Clients resend unacknowledged orders by their order id."
+          correct: true
+        - text: "Restart the engine and ask traders to resubmit all open orders."
+          correct: false
+        - text: "Let two engines both match and reconcile the results after the close."
+          correct: false
+      explanation: "Matching is deterministic, so a standby that sees the same ordered inputs reaches the same state. Fencing keeps the old engine from acting if it returns, and order ids make resends safe. Two active engines would produce conflicting trades."
+    - id: clock-skew
+      event: "Gremlin: a gateway's clock drifts by 30 milliseconds. Two orders arrive in one order but carry timestamps in the other, and a trader complains about unfair priority."
+      question: "How should priority be decided?"
+      options:
+        - text: "Priority is the sequence number assigned by the sequencer on arrival, never a client or gateway clock. Timestamps are only recorded for audit."
+          correct: true
+        - text: "Sort by the client's timestamp."
+          correct: false
+        - text: "Sort by whichever gateway has the most recent clock sync."
+          correct: false
+      explanation: "A single sequencer produces one agreed order, which is the whole point. Wall clocks across machines disagree by milliseconds, which in a market is a lot."
+    - id: runaway-algo
+      event: "Gremlin: a firm's trading program malfunctions and sends 50,000 orders a second, flooding the gateway and pushing latency for everyone from 100 microseconds to 5 milliseconds."
+      question: "What protects the market?"
+      options:
+        - text: "Pre-trade risk checks and per-firm rate and size limits at the gateway, plus a kill switch that cancels the firm's open orders, so one firm cannot slow the shared engine."
+          correct: true
+        - text: "Let the matching engine process every order and sort it out afterwards."
+          correct: false
+        - text: "Raise the limits for the firm because it is a large customer."
+          correct: false
+      explanation: "The engine is shared and single-threaded by design, so protection has to happen before it. Limits and a kill switch are standard market safeguards."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design a stock exchange. What do you ask first?"
+    plainPrompt: "Ask the Mayor what kinds of offers exist, how fast the auction must be, and how fair it must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Order types: limit and market orders, cancel, perhaps modify. Matching rule: price-time priority (best price first, earliest first at the same price). Single venue, equities only."
+      - "Scale: 5,000 symbols, 1 million orders per second at peak across all symbols, 100,000 trades per second."
+      - "Latency: order acknowledgment and match in under 100 microseconds at p99 inside the matching engine, 1 millisecond end to end."
+      - "Correctness: no lost or duplicated orders, strictly deterministic and auditable, no trade ever reversed except by regulation. Availability above 99.99 percent during market hours, with recovery in seconds."
+      - "Out of scope: clearing and settlement, derivatives, and market data licensing beyond a feed."
+    checklist:
+      - { id: order-types, text: "Defines order types and the matching rule", weight: 2, mustHave: true }
+      - { id: scale, text: "States orders, symbols and trades per second", weight: 1 }
+      - { id: latency, text: "Sets latency targets in microseconds", weight: 2 }
+      - { id: correct, text: "Sets correctness, determinism and audit requirements", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate throughput, state size and the latency budget."
+    plainPrompt: "How many offers per second, how big is the board in memory, and where does each microsecond go?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Throughput: 1 million orders per second across 5,000 symbols is 200 per symbol on average, but the top 10 symbols take half the traffic, so a hot symbol may see 50,000 per second. A single core can match about 1 million orders per second if it avoids locks and disk waits, so one core per symbol group is enough."
+      - "State: 1 million resting orders at 100 bytes is 100 MB per engine, which fits in CPU cache and RAM. This is why one in-memory engine works."
+      - "Log: each order message is about 64 bytes. 1 million per second is 64 MB per second, or about 1.5 TB a day of input log, which is replicated to standbys and archived."
+      - "Latency budget (end to end 1 ms): network in 100 microseconds, gateway risk checks 50, sequencer 10, matching 20, replication to standby (same rack) 50, response out 100. Everything is mostly network."
+    checklist:
+      - { id: throughput, text: "Computes per symbol and hot symbol throughput", weight: 2, mustHave: true }
+      - { id: state, text: "Shows order book state fits in memory", weight: 2 }
+      - { id: log-size, text: "Estimates the input log volume", weight: 1 }
+      - { id: budget, text: "Breaks the latency budget by stage", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the interfaces for traders and market data."
+    plainPrompt: "How does a trader place and cancel an offer, and how does everyone watch the board?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Order entry over a persistent binary session (FIX or a compact binary protocol): new order {clientOrderId, symbol, side, type, price, quantity}, cancel {clientOrderId}, with sequence numbers per session so gaps and duplicates are detected."
+      - "Responses: acknowledged (with exchange order id and sequence number), rejected with a reason, partially or fully filled, cancelled. Every state change is an event delivered in order."
+      - "Idempotency: the client order id plus session sequence number makes a resend a no-op, and a reconnect replays missed events from a sequence number."
+      - "Market data: a separate feed (multicast or streaming) of book updates and trades with sequence numbers, plus a snapshot service for gap recovery. Public data is delayed or tiered by subscription."
+      - "Reference data: an API for symbols, tick sizes, trading hours and halts."
+    checklist:
+      - { id: order-entry, text: "Defines order entry messages and acknowledgments", weight: 2, mustHave: true }
+      - { id: sequence, text: "Uses session sequence numbers for gaps and duplicates", weight: 2 }
+      - { id: events, text: "Delivers order and trade events in order", weight: 1 }
+      - { id: market-data, text: "Defines a separate market data feed with snapshots", weight: 2 }
+      - { id: reference, text: "Provides reference data and halts", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "What data does the engine hold, and what is the source of truth?"
+    plainPrompt: "What does the auction board look like, and which record decides what really happened?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Source of truth: the ordered, append-only input log of all accepted messages. The engine state is just the result of replaying that log, which is event sourcing."
+      - "Order book per symbol: two sides, each a sorted map of price levels, and each level a FIFO queue of orders. Best bid and best ask are at the heads. An index from order id to its node makes cancel O(1)."
+      - "Persistence: the log is written to a fast local disk or persistent memory and replicated to at least two standbys before the order is acknowledged. Periodic snapshots bound replay time."
+      - "Downstream stores: trades and orders are written asynchronously to a relational or columnar store for reporting, surveillance and regulators. The matching path never waits for them."
+      - "Accounts and positions: a separate risk service holds buying power and position limits, updated from the trade stream."
+    checklist:
+      - { id: log-truth, text: "Makes the ordered input log the source of truth", weight: 2, mustHave: true }
+      - { id: book, text: "Defines the order book structure with FIFO levels and an id index", weight: 2 }
+      - { id: persist, text: "Replicates the log before acknowledging, with snapshots", weight: 2 }
+      - { id: downstream, text: "Moves reporting and audit storage off the hot path", weight: 1 }
+      - { id: risk-data, text: "Holds accounts and limits in a risk service", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the doorway, the queue-keeper, the auctioneer, its understudy and the town crier."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Gateways terminate trader sessions, authenticate, validate messages and run pre-trade risk checks (limits, fat-finger price bands)."
+      - "A sequencer stamps every accepted message with a gapless sequence number and writes it to the replicated log. One sequencer per partition is the single point of ordering."
+      - "Matching engines, partitioned by symbol, consume the ordered log in order and produce trade and order events. The engine is single threaded, in memory, with no locks and no network calls in the loop."
+      - "Hot standbys consume the same log and keep identical state. Promotion happens through a coordination service with a fencing token."
+      - "Publishers fan out events to the order-entry sessions and the market data feed, and a drop copy goes to the audit store. A surveillance system reads the stream."
+    checklist:
+      - { id: gateway, text: "Shows gateways with pre-trade risk checks", weight: 2 }
+      - { id: sequencer, text: "Shows a sequencer giving one total order", weight: 2, mustHave: true }
+      - { id: engine, text: "Shows single threaded in-memory matching partitioned by symbol", weight: 2 }
+      - { id: standby, text: "Shows hot standby from the same log", weight: 2 }
+      - { id: fanout, text: "Shows event publication and audit copy", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on determinism, ordering and failover."
+    plainPrompt: "Explain why the auction is always fair and identical, and how the understudy takes over."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Total order: fairness means everybody is ordered by the arrival sequence at one sequencer. Wall clocks are not trusted for ordering, because machines disagree by microseconds to milliseconds. Timestamps from a synchronized clock (PTP, GPS) are recorded for audit only."
+      - "Determinism: the engine is a pure function of the ordered input. No threads racing, no reading the clock or random numbers inside the loop (time comes as an event in the log), and fixed-point numbers instead of floating point. Therefore replaying the log, on any machine, gives the same trades."
+      - "Replication: the sequencer writes each message to a quorum of replicas (a consensus log such as Raft, or chain replication) before it is processed. This costs tens of microseconds in the same data center, and guarantees an acknowledged order survives a machine loss."
+      - "Failover: standby engines are already current, so promotion takes only the failure detection time (for example 100 to 500 ms). A new leader gets a higher epoch, and the old one is fenced so it cannot publish trades. Clients reconnect and resend from their last acknowledged sequence number."
+      - "Latency: pin threads to cores, avoid garbage collection and allocation in the hot loop, use kernel bypass networking, and keep data in cache-friendly arrays. Measure p99.99, not averages, because tail latency decides fairness among competitors."
+    checklist:
+      - { id: total-order, text: "Orders by sequencer arrival, not by wall clocks", weight: 2, mustHave: true }
+      - { id: deterministic, text: "Makes the engine deterministic and replayable", weight: 2 }
+      - { id: replicate, text: "Replicates the log to a quorum before processing", weight: 2 }
+      - { id: failover-deep, text: "Describes fast failover with fencing and client resend", weight: 2 }
+      - { id: tail, text: "Optimizes and measures tail latency", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What could go wrong and how do you test it?"
+    plainPrompt: "What if offers flood in, the auctioneer faints, or a market-wide panic hits?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Volume spike: market open and news events can double rates in seconds. Capacity is provisioned for 5 times the observed peak, gateways rate limit per firm, and circuit breakers halt a symbol when the price moves too far, too fast."
+      - "Runaway programs: per-firm limits, order-to-trade ratio checks, and a kill switch that cancels all of a firm's orders."
+      - "Data center loss: the standby in another zone is a few hundred microseconds to milliseconds away. Synchronous replication across zones costs latency, so the design chooses a quorum within a metro area and asynchronous to a distant disaster-recovery site, with an agreed small data loss for that rare case."
+      - "Audit: every message is retained for years, and end-of-day reconciliation compares engine, gateways and downstream stores."
+      - "Testing: replay a full day of recorded traffic at 1 times and 5 times speed and diff all trades against the expected output, kill the primary mid-session in a staging environment, inject clock skew, and run daily failover drills outside trading hours."
+    checklist:
+      - { id: spike, text: "Provisions headroom and uses circuit breakers on volatility", weight: 2 }
+      - { id: runaway, text: "Controls runaway participants with limits and a kill switch", weight: 2 }
+      - { id: dc-loss, text: "Plans for data center loss with a sync or async trade-off", weight: 2, mustHave: true }
+      - { id: audit, text: "Reconciles and retains audit records", weight: 1 }
+      - { id: replay-test, text: "Tests by replaying recorded days and failing the primary", weight: 1 }

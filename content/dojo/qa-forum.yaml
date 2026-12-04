@@ -1,0 +1,162 @@
+kind: dojoDrill
+id: dojo.qa-forum
+system: "Q&A forum with voting"
+plainSystem: "A town notice board where anyone can pin a question, neighbors pin answers, and votes lift the best answers to the top"
+concepts: [like-counters, distributed-counters, cache-invalidation, cache-patterns, pagination-cursor, relevance-ranking, search-engines, bot-management, soft-deletes-audit, hot-keys, materialized-views-cubes]
+expedition:
+  number: 20
+  title: "The Notice Board of Best Answers"
+  requires: [w4, w5]
+  incidents:
+    - id: viral-question
+      event: "Gremlin: a question is shared on a front page and gets 3 million views and 50,000 votes in an hour. The database row for the question and its vote count are locked constantly, and the page times out."
+      question: "What is the best fix?"
+      options:
+        - text: "Serve the page from cache, count votes in a fast counter (or buffer and batch them), update the stored total every few seconds, and show a slightly stale score."
+          correct: true
+        - text: "Update the vote total in the database on every vote, in a transaction that locks the question row."
+          correct: false
+        - text: "Disable voting on popular questions."
+          correct: false
+      explanation: "Votes are write-heavy on one hot row. Batching turns thousands of tiny updates into one, and nobody can tell a score is two seconds old. The individual votes are still recorded durably for correctness."
+    - id: vote-ring
+      event: "Gremlin: a group of 300 accounts upvote each other's answers, pushing low quality answers to the top."
+      question: "What is the right response?"
+      options:
+        - text: "Weight votes by account reputation and age, detect coordinated patterns, rate limit voting, undo fraudulent votes with an audit trail, and let the score be recomputed from the vote log."
+          correct: true
+        - text: "Hide vote counts altogether."
+          correct: false
+        - text: "Allow unlimited votes per person so honest users can balance it out."
+          correct: false
+      explanation: "Because every vote is stored as a record, the score can be recomputed after removing bad ones. Weighting and pattern detection make a ring much less effective, and an audit trail allows appeals."
+    - id: stale-cache-after-edit
+      event: "Gremlin: a moderator removes an answer containing private data, but it stays visible on the question page for 10 minutes because the page is cached."
+      question: "What should happen?"
+      options:
+        - text: "Purge or invalidate the cached page and any search index entry on the delete event, and keep short cache lifetimes for pages where removal matters."
+          correct: true
+        - text: "Wait for the cache to expire on its own."
+          correct: false
+        - text: "Turn off caching for every page."
+          correct: false
+      explanation: "Caching is what lets the site survive a hot question, so keep it, but connect moderation events to invalidation. Search indexes and copies at the edge also need the delete signal."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "Design a Q&A forum with voting. What do you ask first?"
+    plainPrompt: "Ask the Mayor what people can post, how answers are ranked, and who keeps the board tidy."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Features: post questions with tags, answer, comment, upvote and downvote, accept an answer, search, user reputation, and moderation."
+      - "Scale: 50 million monthly users, 10 million page views per day averaging 115 per second and a viral peak of 10,000 per second, 20,000 new questions a day, 100:1 reads to writes."
+      - "Ranking: answers sorted by score, with the accepted answer first. Freshness: vote counts within a few seconds, edits visible at once."
+      - "Quality and safety: spam control, abuse reports, edit history, and removal of private data."
+      - "Out of scope: private messaging, jobs and ads."
+    checklist:
+      - { id: features, text: "Lists posting, voting, accepting, search and moderation", weight: 2 }
+      - { id: scale, text: "Sets read and write scale with peaks", weight: 2 }
+      - { id: ranking, text: "Defines answer ranking and freshness", weight: 2, mustHave: true }
+      - { id: safety, text: "Raises spam and abuse control", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate traffic, storage and vote rate."
+    plainPrompt: "How many neighbors read the board, how much is pinned on it, and how many votes arrive per second?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Reads: 10 million page views a day is 115 per second on average and about 1,000 per second at the daily peak. A viral question can reach 10,000 per second on one page, which a cache and CDN absorb."
+      - "Writes: 20,000 questions, 60,000 answers and 1 million votes a day. Votes are 12 per second on average, perhaps 500 per second at a viral peak on a single question."
+      - "Storage: a question or answer is 2 KB of text. 100 million posts total is 200 GB, tiny. Votes at 50 bytes each, 1 million a day, are 18 GB a year. All of it fits on a modest relational database with replicas."
+      - "Search: an index of 100 million posts at about 1 KB is 100 GB, small enough for a few search nodes."
+      - "Conclusion: this is a read-heavy, small-data system. The design problem is hot pages and vote counts, not volume."
+    checklist:
+      - { id: read-rate, text: "Computes read rate with a peak and a viral case", weight: 2 }
+      - { id: vote-rate, text: "Estimates vote rate and hot-key rate", weight: 2, mustHave: true }
+      - { id: storage, text: "Shows storage is small", weight: 1 }
+      - { id: conclusion, text: "Concludes where the real difficulty lies", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the core API."
+    plainPrompt: "How do neighbors pin a question, answer it, and vote?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /questions, POST /questions/{id}/answers, PATCH for edits (each edit makes a revision), DELETE as a soft delete."
+      - "GET /questions/{id} returns the question and the first page of answers with scores. Answers are paged by cursor with a sort parameter (votes, newest, oldest)."
+      - "POST /posts/{id}/vote with value of 1, -1 or 0 to clear. Idempotent per user and post: voting twice with the same value changes nothing. Returns the new score, which may be slightly stale."
+      - "GET /search?q=...&tags=... with cursor pagination and highlights. GET /tags/{tag}/questions for browsing."
+      - "Moderation: POST /posts/{id}/flag, and moderator actions for close, delete and merge with an audit log."
+    checklist:
+      - { id: crud, text: "Defines question, answer and edit endpoints", weight: 1 }
+      - { id: paging, text: "Pages answers by cursor with sort options", weight: 2 }
+      - { id: vote-idem, text: "Makes voting idempotent per user and post", weight: 2, mustHave: true }
+      - { id: search-api, text: "Defines search and tag browsing", weight: 1 }
+      - { id: mod-api, text: "Defines flags and audited moderation", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "How do you model posts, votes and scores?"
+    plainPrompt: "How does the board remember each pin and each vote, and keep the running total?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Relational model: users, questions, answers, comments, tags and a question_tags join table, with indexes on (question_id, score desc) for answers and on tag plus time for browsing. Edit history in a revisions table."
+      - "Votes table: primary key (user_id, post_id), value, created_at. The primary key enforces one vote per user per post and makes vote changes simple upserts."
+      - "Score: a denormalized score column on each post, updated from the vote log. Because the log exists, the score is always recomputable, which supports fraud cleanup and repairs."
+      - "Hot counters: votes are buffered in a fast counter store, and a flusher applies net deltas to the database every few seconds. Reads show the stored score plus the pending delta."
+      - "Reputation: derived from votes and accepted answers by an asynchronous job, in its own table, so it never slows the vote path."
+    checklist:
+      - { id: schema, text: "Defines a relational schema with the key indexes", weight: 1 }
+      - { id: votes-pk, text: "Enforces one vote per user per post by key", weight: 2, mustHave: true }
+      - { id: score-denorm, text: "Denormalizes score and keeps the vote log as truth", weight: 2 }
+      - { id: counter-batch, text: "Buffers and batches hot counters", weight: 2 }
+      - { id: reputation, text: "Computes reputation asynchronously", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the readers, the cache, the notice board, the vote desk and the search room."
+    timeBoxMin: 9
+    modelAnswer:
+      - "CDN and edge cache for logged-out views of question pages, which are most traffic. A load balancer sends the rest to stateless web servers."
+      - "Page cache (an in-memory store) for rendered question data, keyed by question id, invalidated on edits, new answers and deletes, with short TTLs for fresh scores."
+      - "Primary relational database with several read replicas for page loads. Writes go to the primary. Sharding is not needed at this size, only if it grows tenfold, and then by question id."
+      - "Vote service writes the vote record, increments the buffered counter, and publishes an event. Workers update scores, reputation and the ranking of answers."
+      - "Search service: an indexer consumes post events to a search cluster. Anti-abuse service scores new posts and votes. A moderation queue feeds human reviewers."
+    checklist:
+      - { id: cdn-cache, text: "Caches question pages at the edge and in memory", weight: 2 }
+      - { id: db-replicas, text: "Uses a primary with read replicas and defers sharding", weight: 2, mustHave: true }
+      - { id: vote-svc, text: "Shows a vote path with buffered counters and events", weight: 2 }
+      - { id: search-idx, text: "Feeds a search index from events", weight: 1 }
+      - { id: abuse-svc, text: "Shows anti-abuse and moderation queue", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on vote counting, ranking and caching."
+    plainPrompt: "Explain how the notice board keeps the best answers on top while votes pour in."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Counting at scale: a hot post gets 500 votes per second. A row update per vote makes writers wait on a lock. Instead, record the vote (cheap, keyed insert), increment an in-memory counter, and flush the net change to the score column every 1 to 5 seconds. Or shard the counter into N sub-counters summed on read."
+      - "Correctness: the vote table key prevents double votes, changing a vote is an upsert with delta computed from the old value inside a transaction. A nightly job recomputes scores from the votes and fixes any drift."
+      - "Ranking beyond raw score: a raw difference favors old answers. Use a confidence-based score such as the lower bound of the Wilson interval, or a time-decayed score, so new answers with few votes can rise, and mix in the accepted flag and author reputation."
+      - "Caching: cache the rendered page by question id and sort order. On a new vote the score is slightly stale, which is fine, while edits, deletes and accepts invalidate the key immediately. Protect against stampedes with request coalescing or a stale-while-revalidate window."
+      - "Pagination: cursor on (score, id), not offset, because scores change while people page, and offsets would repeat or skip answers."
+    checklist:
+      - { id: hot-count, text: "Handles hot vote counts by buffering or sharded counters", weight: 2, mustHave: true }
+      - { id: vote-correct, text: "Keeps votes correct with keys, transactions and recompute", weight: 2 }
+      - { id: rank-formula, text: "Ranks with confidence or time decay rather than raw score", weight: 2 }
+      - { id: cache-inval, text: "Invalidates caches on edit and delete and prevents stampedes", weight: 2 }
+      - { id: cursor, text: "Paginates with stable cursors", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What goes wrong, and how do you check?"
+    plainPrompt: "What if a post goes viral, cheats appear, or something private is pinned by mistake?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Viral spike: the CDN and page cache carry reads, the counter buffer carries votes, and if the database slows, the system degrades by serving stale scores and pausing non-essential jobs like reputation."
+      - "Abuse: new accounts cannot vote on day one, vote weight grows with reputation, voting rates are limited, and pattern detection looks for rings and serial voting. Fraudulent votes are reversed and scores recomputed."
+      - "Privacy and takedown: a delete or redaction event must reach the cache, the search index and any exported copies. Keep revision history but hide redacted revisions from non-moderators."
+      - "Database failure: automatic failover to a replica with a promoted primary, point-in-time recovery for accidents, and read-only mode if needed."
+      - "Tests: load test a single hot question with 10,000 reads and 500 votes per second, compare recomputed scores with stored scores daily, and watch cache hit rate, replication lag and moderation queue age."
+    checklist:
+      - { id: viral, text: "Survives a viral post with cache and buffered votes", weight: 2 }
+      - { id: abuse, text: "Fights vote abuse and can reverse it", weight: 2, mustHave: true }
+      - { id: takedown, text: "Propagates deletes to caches and the search index", weight: 1 }
+      - { id: db-fail, text: "Plans database failover and recovery", weight: 1 }
+      - { id: verify, text: "Verifies by recomputing scores and load testing a hot post", weight: 1 }
