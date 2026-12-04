@@ -1,0 +1,153 @@
+kind: dojoDrill
+id: dojo.news-feed
+system: "News feed"
+plainSystem: "A town newspaper printed fresh for every reader, showing what the people they follow just posted"
+concepts: [basic-feed, pagination-cursor, hot-partitions, cache-patterns, hot-keys, queue-decoupling, task-queues-priorities, recommendation-funnel, like-counters, cache-hit-ratio]
+expedition:
+  number: 1
+  title: "News Feed / Timeline"
+  requires: [w5, w6]
+  incidents:
+    - id: celebrity-post-backlog
+      event: "A celebrity with 40 million followers posts. The fan-out workers start copying the post into 40 million inboxes, and the queue for normal users' posts backs up behind it. Friends see each other's posts 20 minutes late."
+      question: "What is the best fix?"
+      options:
+        - { text: "Do not push celebrity posts at all; merge them into each reader's feed when the reader opens the app", correct: true }
+        - { text: "Add 10 times as many fan-out workers and keep pushing everything", correct: false }
+        - { text: "Delay every post by 30 minutes so the queue can catch up", correct: false }
+      explanation: "A hybrid is the standard answer. Push for normal accounts, pull for accounts above a follower threshold (for example 100,000), and merge the two at read time. More workers only moves the cost; delaying everyone punishes the many for the few."
+    - id: hot-feed-cache-key
+      event: "A big match ends and millions of readers refresh the same celebrity's recent-posts list. One cache node is pinned at 100 percent CPU while the rest are quiet, and the feed page times out."
+      question: "What do you do first?"
+      options:
+        - { text: "Keep a short-lived copy of the hot list on every web server and add a few seconds of jitter to its expiry", correct: true }
+        - { text: "Switch the cache off so the database takes the load", correct: false }
+        - { text: "Hash the hot key to a different node and leave it there", correct: false }
+      explanation: "One key lives on one node however you hash it. Copying hot keys closer to the readers spreads the load; jitter stops all copies expiring together. Dropping the cache would send millions of reads to the database."
+    - id: duplicate-posts-on-scroll
+      event: "Readers report seeing the same post twice while scrolling, and sometimes missing posts. Pages are fetched with offset=40 and new posts keep arriving at the top."
+      question: "What is the cause and fix?"
+      options:
+        - { text: "New posts shift the offset; page with a cursor (the last post id and time seen) instead", correct: true }
+        - { text: "The cache is too small; make it bigger", correct: false }
+        - { text: "Readers scroll too fast; slow the client down", correct: false }
+      explanation: "With offset paging every insert at the top pushes items down a slot, so the next page repeats or skips. A cursor says continue after this exact post, which is stable while the feed changes and stays fast on deep pages."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a news feed?"
+    plainPrompt: "Ask the Mayor what the newspaper shows, who reads it, and how fresh it must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: publish a post (text, image, link), follow and unfollow, and read a home feed of followed accounts. Likes and comments are in the post but their full design is out of scope."
+      - "Is the feed reverse-chronological or ranked? Assume ranked later but start with reverse-chronological and leave a ranking step in the design."
+      - "Scale: 300 million daily users, each opening the feed about 10 times a day, and 100 million new posts a day. Followers are very uneven: the median user has 200, a few accounts have tens of millions."
+      - "Freshness: a normal user's post should reach followers within about 5 seconds; a celebrity post within about a minute is acceptable."
+      - "Non-functional: feed read p99 under 300 ms, highly available (a slightly stale feed beats an error), and eventually consistent. Out of scope: ads, search, notifications and moderation."
+    checklist:
+      - { id: functional, text: "Names the core actions (post, follow, read home feed) and cuts the rest", weight: 2, mustHave: true }
+      - { id: ranking, text: "Asks whether the feed is chronological or ranked", weight: 1 }
+      - { id: scale, text: "Asks for or assumes users, reads per day and posts per day", weight: 2 }
+      - { id: skew, text: "Asks about uneven follower counts (celebrities)", weight: 2 }
+      - { id: freshness, text: "States freshness and latency targets and accepts eventual consistency", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate read and write traffic, feed storage and the fan-out cost."
+    plainPrompt: "How many papers are read a second, how many are printed, and how much shelf space do the inboxes take?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Reads: 300 million users x 10 opens = 3 billion feed reads a day, about 35,000 per second on average and roughly 100,000 per second at peak (3 times average)."
+      - "Writes: 100 million posts a day is about 1,200 posts per second, peak around 3,500."
+      - "Fan-out on write: average 200 followers means 1,200 x 200 = 240,000 inbox inserts per second, 700,000 at peak. A single 40-million-follower post would add 40 million inserts at once, which is why celebrities need a different path."
+      - "Inbox storage: keep the latest 800 post ids per user, 8 bytes each, about 6.4 KB per user; for 1 billion registered users about 6.4 TB in memory-backed storage, or only the roughly 300 million active ones, near 2 TB, with the rest rebuilt on demand."
+      - "Post storage: 100 million posts a day x 1 KB of text and metadata is 100 GB a day, about 36 TB a year; media goes to object storage and a CDN, if 30 percent of 100 million posts carry a 500 KB image, that is about 15 TB a day."
+    checklist:
+      - { id: read-qps, text: "Computes feed reads per second with a peak factor", weight: 2 }
+      - { id: write-qps, text: "Computes posts per second and the fan-out multiplier", weight: 3, mustHave: true }
+      - { id: inbox-size, text: "Estimates inbox size from ids per user times users", weight: 2 }
+      - { id: media, text: "Separates text storage from media storage and bandwidth", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for posting, following and reading the feed."
+    plainPrompt: "What forms do readers and writers hand to the newspaper office, and what comes back?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/posts with text and media ids and an Idempotency-Key header; returns the post id and created time."
+      - "PUT /v1/users/{id}/following/{target} and DELETE for unfollow; both idempotent."
+      - "GET /v1/feed?cursor=...&limit=20 returns post cards (id, author, text, media urls, counts) and a next_cursor. The cursor is opaque and encodes the last post's time and id."
+      - "Cursor paging, not offset, because new posts keep arriving; cap limit at 50."
+      - "Counts such as likes may be slightly stale; the feed returns ids plus hydrated cards from a post cache so authors editing or deleting a post show up without rewriting every inbox."
+    checklist:
+      - { id: post-api, text: "Defines the post call and makes it safe to retry", weight: 2 }
+      - { id: feed-api, text: "Defines the feed read with a cursor and a page size", weight: 2, mustHave: true }
+      - { id: cursor-why, text: "Explains cursor over offset for a changing list", weight: 2 }
+      - { id: follow-api, text: "Defines follow and unfollow as idempotent operations", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model and stores for posts, the follow graph and feeds."
+    plainPrompt: "What goes on each reader's shelf, where do the posts themselves sit, and who follows whom?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Posts: key post_id (time-sortable, such as a Snowflake id), author_id, text, media ids, created_at. Sharded by post_id in a wide-column or sharded SQL store, with a cache in front for hydration."
+      - "Follow graph: two tables, followers(author_id, follower_id) and following(user_id, followee_id), both sharded by the first column, so both the who-follows-me and who-do-I-follow questions are one-shard lookups."
+      - "Feed inbox: per user a capped list or sorted set of post ids in Redis, newest first, about 800 entries, written by fan-out workers and rebuilt from the posts store when a user returns after a long absence."
+      - "Store ids, not whole posts. Deleting or editing a post then touches one row instead of millions of inboxes; the reader simply skips ids that no longer resolve."
+      - "Celebrity flag on the author row, set above a follower threshold such as 100,000, decides push or pull."
+    checklist:
+      - { id: tables, text: "Lists the post, follow-graph and feed stores with keys", weight: 2, mustHave: true }
+      - { id: graph-both, text: "Stores the follow graph in both directions", weight: 1 }
+      - { id: ids-only, text: "Stores ids in the inbox and hydrates from a cache", weight: 2 }
+      - { id: shard-key, text: "Chooses shard keys and explains why", weight: 2 }
+      - { id: cap, text: "Caps the inbox size and rebuilds inactive users on demand", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk a post through it and a feed read through it."
+    plainPrompt: "Draw the press room, the delivery runners, the shelves and the news stand, and follow one story."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Write path: client, API gateway, post service writes to the posts store and publishes a post-created event to a queue (Kafka); fan-out workers consume it, look up followers and insert the post id into each follower's inbox."
+      - "Read path: client, gateway, feed service reads the user's inbox ids from Redis, merges recent posts from any celebrities the user follows, hydrates post cards from the post cache, adds counts, ranks (optional) and returns a page with a cursor."
+      - "Queue partitions are keyed by author so ordering per author holds; fan-out work is split into batches of 1,000 followers so one big author becomes many small jobs."
+      - "Separate priority lanes: normal posts first, celebrity or backfill work on a lower lane so it cannot starve fresh posts."
+      - "Media upload goes straight to object storage with a pre-signed url; a CDN serves it. Add a ranking service later that scores about 500 candidates and returns the top 20."
+    checklist:
+      - { id: write-path, text: "Walks the write path from post to inboxes through a queue", weight: 2, mustHave: true }
+      - { id: read-path, text: "Walks the read path including hydration and merging", weight: 2, mustHave: true }
+      - { id: async, text: "Fan-out is asynchronous and decoupled from the post call", weight: 2 }
+      - { id: media-cdn, text: "Handles media with object storage and a CDN", weight: 1 }
+      - { id: ranking-slot, text: "Shows where ranking would plug in", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on fan-out strategy and the celebrity problem."
+    plainPrompt: "What if one reader's favorite writer has forty million fans?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Fan-out on read: build the feed at request time by querying recent posts of everyone you follow. Simple and always fresh, but one read touches hundreds of authors across shards, so latency suffers and reads are the dominant traffic."
+      - "Fan-out on write: precompute inboxes when a post is made. Reads are one lookup, but a post costs followers-many writes and wasted work for inactive followers."
+      - "Hybrid: push for authors under about 100,000 followers; for celebrities store only the post, and at read time merge the user's inbox with the last few posts from each followed celebrity (usually a few dozen at most). Ranking and cache keep that merge cheap."
+      - "Skip fan-out to inactive users: do not push to anyone who has not opened the app in 30 days; rebuild their inbox on return."
+      - "Hot keys: a celebrity's recent-posts list is read millions of times, so cache it in process on each web server for 1 to 5 seconds with jittered expiry."
+      - "Ranking: candidate generation from the inbox (about 500), a light model scores them by affinity, recency and engagement, and the top page is returned; keep a chronological fallback if the ranker is down."
+    checklist:
+      - { id: tradeoffs, text: "Compares fan-out on read and on write with costs", weight: 3, mustHave: true }
+      - { id: hybrid, text: "Proposes a hybrid with a follower threshold", weight: 3, mustHave: true }
+      - { id: inactive, text: "Skips or defers fan-out to inactive users", weight: 1 }
+      - { id: hot-cache, text: "Handles hot celebrity data with local caching", weight: 2 }
+      - { id: rank-fallback, text: "Has a fallback if ranking fails", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, during a viral event or when a region fails?"
+    plainPrompt: "What if ten times as many readers arrive, a story goes viral, or a whole district loses power?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the reads is about 1 million feed reads per second: more feed-service replicas, more cache shards, and a higher cache hit rate for hot post cards; the database should see under 5 percent of reads."
+      - "Viral event: queue lag is the key metric. Autoscale fan-out workers on lag, shed the lowest-priority work first (backfills and inactive users) and keep the live lane healthy."
+      - "Degrade gracefully: if inbox storage is down, fall back to pull for recent posts; if ranking is down, return chronological."
+      - "Region failure: replicate posts and graph asynchronously to a second region; inboxes can be rebuilt there from posts, so accept a few minutes of stale or rebuilt feeds."
+      - "Monitor feed p99, fan-out lag, cache hit ratio, rejected writes and per-region error rate. Revisit: moving heavy celebrities to pre-merged shared feeds."
+    checklist:
+      - { id: scale-reads, text: "Scales the read path and cache for 10 times traffic", weight: 2 }
+      - { id: lag, text: "Uses fan-out lag as the signal and sheds low-priority work", weight: 2, mustHave: true }
+      - { id: degrade, text: "Describes graceful fallbacks when parts fail", weight: 2 }
+      - { id: region, text: "Covers a region failure and rebuilding inboxes", weight: 2 }
+      - { id: honest, text: "Names metrics and what you would revisit", weight: 1 }

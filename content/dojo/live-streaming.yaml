@@ -1,0 +1,148 @@
+kind: dojoDrill
+id: dojo.live-streaming
+system: "Live streaming and live comments"
+plainSystem: "A town broadcast tower sending a show to thousands of seats in a few seconds, while the audience shouts back"
+concepts: [webrtc, bandwidth-latency-jitter, push-channels, cdn-edge-basics, backpressure-lag, load-shedding, hot-partitions, event-streams, tail-at-scale-fan-out, graceful-degradation]
+expedition:
+  number: 4
+  title: "Live Streaming & Live Comments"
+  requires: [w1, w6]
+  incidents:
+    - id: comment-storm
+      event: "A star scores in the last minute of a match. Comments jump from 5,000 to 400,000 per second on one stream. The comment servers fall behind and viewers see comments from three minutes ago."
+      question: "What is the right response?"
+      options:
+        - { text: "Sample and rate-limit comments per stream, batch them into one message per second per viewer and drop the oldest when behind", correct: true }
+        - { text: "Store every comment synchronously before showing any", correct: false }
+        - { text: "Send each comment to each viewer as its own message so nothing is combined", correct: false }
+      explanation: "No viewer can read 400,000 lines a second, so showing a sample is the same experience at a fraction of the cost. Batching and dropping the oldest keep the room live. Per-comment messages to every viewer multiply the load by the audience size."
+    - id: ingest-encoder-drops
+      event: "A streamer's home network drops packets. The ingest server sees gaps, the picture freezes for viewers and then jumps ahead by 20 seconds."
+      question: "What should the system do?"
+      options:
+        - { text: "Let the encoder lower its bitrate, keep keyframes frequent so viewers can resync quickly, and let players stay near the live edge only within a bounded delay", correct: true }
+        - { text: "Buffer all missing data and replay it so nothing is lost, even if the stream falls minutes behind", correct: false }
+        - { text: "Stop the stream and ask viewers to refresh", correct: false }
+      explanation: "Live favors freshness over completeness. Lower bitrate adapts to the weak uplink, and frequent keyframes give viewers a place to resume. Replaying everything would make live no longer live."
+    - id: edge-overload-popular-stream
+      event: "One stream gets 3 million viewers. All of them are routed to the same few edge servers and chunk requests time out."
+      question: "What do you do?"
+      options:
+        - { text: "Use a multi-tier CDN with request collapsing, spread viewers across many edges and cache each short segment once per edge", correct: true }
+        - { text: "Have every viewer fetch directly from the ingest server", correct: false }
+        - { text: "Raise the segment length to 30 seconds so there are fewer requests", correct: false }
+      explanation: "Fan-out is a CDN job. Each edge fetches a segment once and serves it to many viewers. Longer segments do cut requests but add 30 seconds or more of delay, which defeats live."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing live streaming with live comments?"
+    plainPrompt: "Ask the Mayor how live is live, how big the audience gets and what the audience can say."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: a streamer broadcasts from a camera or encoder; viewers watch live and see a live comment stream; comments and reactions are visible to everyone in the room."
+      - "Latency target: standard live is 5 to 15 seconds behind the camera; low-latency live is 2 to 5 seconds; interactive (auctions, Q and A) needs under 1 second and a different protocol such as WebRTC."
+      - "Scale: 100,000 concurrent streams, most with a handful of viewers, and a few with 5 million concurrent viewers; a top comment rate of 50,000 per second."
+      - "Replay: keep the recording to watch later; it becomes a normal video."
+      - "Out of scope: chat moderation tooling, payments and ads."
+    checklist:
+      - { id: latency, text: "Sets a live-latency target and links it to the protocol choice", weight: 3, mustHave: true }
+      - { id: scale, text: "Distinguishes many tiny streams from a few giant ones", weight: 2 }
+      - { id: comments, text: "Clarifies comment volume and visibility", weight: 2 }
+      - { id: replay, text: "Asks whether a recording is kept", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate ingest, viewer bandwidth and comment throughput."
+    plainPrompt: "How much does the tower receive, how much does it send out, and how many shouts per second?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Ingest: 100,000 streams at about 5 Mbps average is 500 Gbps inbound, spread over many ingest points near streamers."
+      - "Egress: one stream with 5 million viewers at 3 Mbps is 15 Tbps for that stream alone; the CDN carries it, and the origin only serves each segment to the CDN a handful of times."
+      - "Segments: with 2-second segments, each viewer requests a segment every 2 seconds, so 5 million viewers make 2.5 million requests per second, almost all cache hits."
+      - "Comments: 50,000 per second inbound on the hottest stream; if every comment went to every viewer that is 50,000 x 5 million = 250 billion deliveries per second, impossible. So sample and batch: show about 20 comments per second to each viewer."
+      - "Comment storage: 50,000 per second x 100 bytes is 5 MB/s, cheap if only the sampled or stored subset is kept for replay."
+    checklist:
+      - { id: ingest, text: "Estimates ingest bandwidth", weight: 1 }
+      - { id: egress, text: "Estimates viewer egress and segment request rate", weight: 2 }
+      - { id: comment-fanout, text: "Shows why per-comment delivery to every viewer fails and proposes sampling", weight: 3, mustHave: true }
+      - { id: origin-load, text: "Shows origin load is tiny when the CDN works", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define ingest, playback and comment interfaces."
+    plainPrompt: "How does a streamer plug into the tower, how do seats tune in, and how do shouts get sent and heard?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Ingest: RTMP or SRT from encoders, or WebRTC from browsers, with a stream key that authenticates the streamer."
+      - "Playback: a manifest at GET /v1/streams/{id}/live.m3u8 (HLS) or low-latency HLS with partial segments of 200 to 500 ms; the manifest grows as new segments appear."
+      - "Comments: POST /v1/streams/{id}/comments with a client id for idempotency, rate-limited per user; viewers receive them over a WebSocket or server-sent events on subscription to the stream room."
+      - "Messages are delivered as batches, for example {room, comments: [...], dropped: n}, once a second."
+      - "A stream state endpoint reports live, ended or replay-ready."
+    checklist:
+      - { id: ingest-proto, text: "Names an ingest protocol and authentication", weight: 2 }
+      - { id: playback-proto, text: "Names a playback protocol and its latency", weight: 2, mustHave: true }
+      - { id: comment-api, text: "Defines comment posting and push delivery with batches", weight: 2 }
+      - { id: limits, text: "Rate-limits comment posting", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose what to store for streams, segments and comments."
+    plainPrompt: "What do we keep on the shelves while the show runs, and what do we throw away?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Live segments: a sliding window of the last minute or two in memory or on fast disk at the origin and edges, then written to object storage as the recording."
+      - "Stream metadata: streamer id, state, title, ingest node and viewer-count estimate in a small key-value store, cached heavily."
+      - "Comments: ephemeral fan-out through pub/sub is the main path; keep a sampled copy and a top-comments list for replay in an append-only log keyed by stream and timestamp."
+      - "Viewer counts: approximate via heartbeats into a counting service (HyperLogLog or per-edge counters rolled up every few seconds)."
+      - "Rooms: a stream's comment room maps to a small set of pub/sub shards chosen by hashing stream_id, with big streams spread over many shards."
+    checklist:
+      - { id: window, text: "Keeps live segments as a short sliding window and archives them", weight: 2 }
+      - { id: comment-store, text: "Treats comments as ephemeral fan-out with an archived sample", weight: 2, mustHave: true }
+      - { id: viewer-count, text: "Counts viewers approximately", weight: 1 }
+      - { id: room-shards, text: "Shards big comment rooms across several servers", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the live pipeline from camera to viewer and the comment path."
+    plainPrompt: "Draw the camera, the tower, the relay stations and the shouting gallery."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Streamer to nearest ingest point; ingest transcodes in real time into a few renditions and cuts 2-second segments (or CMAF chunks) with aligned keyframes."
+      - "Origin packager writes segments and manifests; CDN edges pull them with request collapsing through a shield tier; viewers poll the manifest and fetch segments."
+      - "Comments: viewers hold WebSockets to comment gateways subscribed to the stream's room; a poster's comment goes through validation and rate limits, then to the room's pub/sub shards, which batch and push once a second."
+      - "Recording: segments are copied to object storage and stitched into a replay video when the stream ends."
+      - "A control plane tracks which ingest node owns which stream, with a standby ready to take over."
+    checklist:
+      - { id: ingest-transcode, text: "Shows ingest, real-time transcoding and segmenting", weight: 2 }
+      - { id: cdn-fanout, text: "Uses a CDN for video fan-out with shield and collapsing", weight: 3, mustHave: true }
+      - { id: comment-path, text: "Shows the comment gateways and pub/sub batching", weight: 2, mustHave: true }
+      - { id: replay-path, text: "Shows how the recording is saved", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on latency choices and comment storms."
+    plainPrompt: "How short can the delay be before the picture breaks, and how do a million shouts stay readable?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Latency stack: camera encode 0.5 to 1 s, ingest and transcode 1 to 2 s, segmenting (segment length times about 3 buffered segments is the main delay), CDN 0.5 s, player buffer. Standard HLS at 6-second segments is 15 to 30 s; 2-second segments is 6 to 10 s; low-latency HLS or CMAF chunks reach 2 to 4 s; WebRTC reaches under 1 s but does not scale on the CDN the same way."
+      - "Trade-off: shorter segments mean more requests, worse compression and a higher stall risk. Pick the longest delay the product can accept."
+      - "Comment storm: rate-limit per user, sample per stream when the rate exceeds what a viewer can read, collapse duplicates (such as repeated emotes into a count), drop under backpressure and keep the oldest-first only for the top-voted list."
+      - "Ordering is approximate; show comments in arrival time per room shard, no global order needed."
+      - "Failure: if an ingest node dies, the encoder reconnects to another and the packager continues the segment numbering; viewers see a short freeze, not an ended stream."
+    checklist:
+      - { id: latency-budget, text: "Breaks live delay into stages and ties it to segment size", weight: 3, mustHave: true }
+      - { id: tradeoff, text: "Explains latency versus stability and cost", weight: 2 }
+      - { id: storm, text: "Controls comment storms by sampling and dropping", weight: 3 }
+      - { id: ingest-failover, text: "Handles ingest failure with a quick takeover", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in a surge, or when a region fails?"
+    plainPrompt: "What if ten times as many seats fill, everyone shouts at once, or a relay station goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the audience: more edge capacity and a deeper CDN tier; origin requests stay flat because each edge fetches each segment once. Pre-provision for scheduled events."
+      - "Surge protection: admission control on new connections to comment gateways, load shedding of comments before video, and a degrade mode that shows read-only comments."
+      - "Region failure: ingest is multi-region with the streamer's encoder able to push to a backup ingest in another region; viewers re-resolve to healthy edges via DNS or the manifest."
+      - "Bad actor: a single stream flooding the platform is capped per stream; abuse and illegal content need an emergency kill switch."
+      - "Monitor: glass-to-glass latency, rebuffer rate, segment error rate, comment queue lag and drops per stream."
+    checklist:
+      - { id: scale, text: "Scales the CDN tier and keeps origin load flat", weight: 2 }
+      - { id: shed, text: "Sheds comments before video under overload", weight: 2, mustHave: true }
+      - { id: region, text: "Covers ingest and viewer failover across regions", weight: 2 }
+      - { id: kill-switch, text: "Includes an abuse cap and a kill switch", weight: 1 }
+      - { id: metrics, text: "Names live-specific metrics", weight: 1 }

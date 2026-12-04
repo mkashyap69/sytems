@@ -1,0 +1,149 @@
+kind: dojoDrill
+id: dojo.ticket-booking
+system: "Ticket booking"
+plainSystem: "A box office that sells each seat exactly once, even when a hundred thousand fans rush the window together"
+concepts: [inventory-reservation, locking-strategies, isolation-levels, idempotency-keys, distributed-locks-leases, load-shedding, cache-patterns, saga-pattern, queue-decoupling, mvcc]
+expedition:
+  number: 9
+  title: "Ticket Booking / Hotel Reservation"
+  requires: [w4, w7]
+  incidents:
+    - id: double-booked-seat
+      event: "Two fans successfully pay for seat 14B at the same moment. The checkout read the seat as free, both proceeded, and the second write overwrote the first."
+      question: "What is the right fix?"
+      options:
+        - { text: "Reserve the seat with an atomic conditional write (only if still available) before payment, with a time-limited hold, and enforce uniqueness in the database", correct: true }
+        - { text: "Check availability in the app and trust it", correct: false }
+        - { text: "Run checkout on a single server and hope it is fast enough", correct: false }
+      explanation: "Read-then-write races are the classic failure. A conditional update or unique constraint lets the database decide a single winner. A single server removes redundancy and still fails when it restarts."
+    - id: holds-never-released
+      event: "Users abandon checkout. Seats stay held for hours because the release job crashed, and the event shows as sold out with seats empty."
+      question: "What is the sturdier design?"
+      options:
+        - { text: "Give each hold an expiry time stored with the seat and treat expired holds as available at read time, with a sweeper only as cleanup", correct: true }
+        - { text: "Rely on a nightly job to release holds", correct: false }
+        - { text: "Make holds permanent so nobody loses a seat", correct: false }
+      explanation: "A hold is a lease. Checking the expiry at read time means a crashed job cannot strand inventory, and the cleanup job just tidies up."
+    - id: onsale-stampede
+      event: "Tickets for a stadium tour go on sale. 2 million fans refresh at 10:00. The booking service times out and fans get errors and double-click everything."
+      question: "What do you do?"
+      options:
+        - { text: "Put a virtual waiting room in front that admits fans at the rate the booking system can serve, keep the line fair with random or arrival-order tokens and serve a lightweight page meanwhile", correct: true }
+        - { text: "Scale the booking database 20 times for ten minutes", correct: false }
+        - { text: "Return errors and let people retry until they get in", correct: false }
+      explanation: "The bottleneck is inventory contention, not web servers. Admitting a controlled stream protects the core and gives fans a clear place in line. Retry-until-success amplifies the load."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a ticket or hotel booking system?"
+    plainPrompt: "Ask the Mayor what is being sold, how scarce it is and what happens when two people want the same seat."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: browse events or hotels, see availability, select seats or rooms, hold them while paying, pay, receive confirmation; cancel and refund."
+      - "Critical rule: never sell the same seat or room-night twice. Underselling is bad; overselling is worse (except where hotels deliberately overbook within a set limit)."
+      - "Scale: 10 million daily users browsing, 500,000 bookings a day normally; a hot on-sale puts 1 to 2 million fans on one event of 50,000 seats within minutes."
+      - "Hold time: 5 to 10 minutes to complete payment."
+      - "Out of scope: dynamic pricing, resale marketplace and fraud (mention and cut)."
+    checklist:
+      - { id: functional, text: "Defines browse, hold, pay and confirm and cuts the rest", weight: 2 }
+      - { id: no-double, text: "States the no double-selling rule as the central requirement", weight: 3, mustHave: true }
+      - { id: spike, text: "Asks about on-sale spikes versus normal load", weight: 2 }
+      - { id: hold-time, text: "Asks about hold duration", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate normal and peak traffic, inventory size and contention."
+    plainPrompt: "How many people browse, how many actually buy and how crowded is the window at a big on-sale?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Normal: 10 million browsing users x 20 page views is 200 million reads a day, about 2,300 per second; 500,000 bookings a day is about 6 per second."
+      - "Hot on-sale: 2 million users in the first 5 minutes, each making about 5 requests, is 10 million requests in 300 seconds, about 33,000 per second, nearly all reads of availability."
+      - "Inventory: an event with 50,000 seats is 50,000 rows; contention is about 2 million people chasing 50,000 seats, so about 97 percent will not get one."
+      - "Writes at the hot event: at most 50,000 successful bookings over several minutes, a few hundred per second, but many more attempted holds (maybe 20,000 per second)."
+      - "Storage: all bookings for a year, 180 million rows x 1 KB is under 200 GB. Small."
+    checklist:
+      - { id: read-write-ratio, text: "Shows reads dominate and writes are small", weight: 2 }
+      - { id: spike-math, text: "Computes the on-sale spike rate", weight: 2, mustHave: true }
+      - { id: contention, text: "Quantifies demand against inventory", weight: 2 }
+      - { id: storage, text: "Shows storage is small", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the APIs for availability, hold, pay and confirm."
+    plainPrompt: "How does a fan see open seats, reserve some for a few minutes and then pay?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "GET /v1/events/{id}/availability returns seat sections and counts, heavily cached for a few seconds; exact seats are loaded only when a section is opened."
+      - "POST /v1/holds with seat ids and an Idempotency-Key returns a hold id and expiry time (or 409 conflict if any seat is taken)."
+      - "POST /v1/bookings with hold id and payment details (a payment token) returns a booking id; retrying with the same key returns the same booking."
+      - "DELETE /v1/holds/{id} releases early; cancellation of a booking is a separate refund flow."
+      - "Responses make the deadline explicit (expires_at) so the client can show a countdown."
+    checklist:
+      - { id: avail-api, text: "Defines availability reads and notes they can be slightly stale", weight: 1 }
+      - { id: hold-api, text: "Defines holds with an expiry and a conflict response", weight: 2, mustHave: true }
+      - { id: book-api, text: "Defines idempotent booking that consumes a hold", weight: 2 }
+      - { id: deadline, text: "Exposes the hold deadline to the client", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model and the way to prevent double booking."
+    plainPrompt: "How is each seat written in the ledger so two buyers cannot both own it?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Relational store with transactions. Seat inventory table: (event_id, seat_id, status, hold_id, hold_expires_at, booking_id) with a primary key on (event_id, seat_id)."
+      - "Booking claim as one atomic statement: UPDATE seats SET status = 'held', hold_id = ?, hold_expires_at = now() + 10 min WHERE event_id = ? AND seat_id = ? AND (status = 'available' OR hold_expires_at < now()). If 0 rows changed, the seat is taken."
+      - "Alternatives: optimistic concurrency with a version column; pessimistic row locks with SELECT FOR UPDATE for small, short transactions; a unique constraint on (event_id, seat_id) in a bookings table as a final guard."
+      - "Hotels: inventory per room type per night (hotel_id, room_type, date, available_count) decremented atomically with a check that available_count > 0."
+      - "Bookings table separate from seat holds; payments reference booking ids; shard by event_id so a single event's contention stays in one shard."
+    checklist:
+      - { id: atomic-claim, text: "Uses an atomic conditional update or constraint to claim a seat", weight: 3, mustHave: true }
+      - { id: lock-options, text: "Compares optimistic, pessimistic and constraint-based approaches", weight: 2 }
+      - { id: hold-expiry, text: "Stores hold expiry on the row", weight: 2 }
+      - { id: shard-event, text: "Shards by event so contention stays local", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the booking flow and where the waiting room sits."
+    plainPrompt: "Draw the street outside the box office, the line, the windows and the cash desk."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Browse path: CDN and cache serve event pages and availability summaries; no database for most reads."
+      - "Waiting room: for hot events, a queue service issues each visitor a token and position; the booking service admits users at a controlled rate (for example 500 a second), checking a signed admission token."
+      - "Booking path: gateway, booking service, inventory database (claim seats, set the hold), then redirect to payment; the payment provider's callback confirms the booking and converts the hold to booked."
+      - "Async work: confirmation emails, e-tickets and analytics via a queue after the booking commits."
+      - "Expired holds are released lazily at read time and by a periodic sweeper."
+    checklist:
+      - { id: cache-browse, text: "Keeps browsing off the inventory database", weight: 2 }
+      - { id: waiting-room, text: "Includes a virtual waiting room with controlled admission", weight: 2, mustHave: true }
+      - { id: claim-then-pay, text: "Holds first, then pays, then confirms", weight: 3, mustHave: true }
+      - { id: async-after, text: "Does side effects asynchronously after commit", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on concurrency, holds and payment failures."
+    plainPrompt: "What if two fans click at the same instant, someone pays but the page crashes or the card is declined?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Concurrency: the conditional update is atomic inside the database, so exactly one transaction wins; the loser gets 0 rows and the user sees seat taken. Row-level locks are held only for the microseconds of the update, and the isolation level (read committed with the conditional write) is enough because the condition is in the write itself."
+      - "Lock choices: pessimistic locks (SELECT FOR UPDATE) suit short transactions but hurt throughput under heavy contention; optimistic version checks are cheap but cause retries in a hot event; a distributed lock in Redis adds a second system that can disagree with the database, so keep the database as the source of truth."
+      - "Holds as leases: expiry is a column, so a crash cannot strand inventory; a payment that completes after the hold expired is refunded or re-checked (if the seat is still free, confirm)."
+      - "Payment: use an idempotency key per booking attempt, a saga with compensation: hold, charge, confirm; if the charge succeeds and confirm fails, retry confirm or refund. Webhook callbacks are deduplicated."
+      - "Multi-seat orders: claim seats in one transaction in sorted order to avoid deadlocks; all-or-nothing."
+      - "Hotels may deliberately overbook by a small percentage using a similar counter with a higher cap and a policy for walking guests."
+    checklist:
+      - { id: single-winner, text: "Explains how the database guarantees one winner", weight: 3, mustHave: true }
+      - { id: lock-compare, text: "Compares locking strategies and when each hurts", weight: 2 }
+      - { id: payment-saga, text: "Handles payment success and failure with idempotency and compensation", weight: 3 }
+      - { id: multi-seat, text: "Makes multi-seat claims atomic and deadlock-safe", weight: 2 }
+      - { id: lease, text: "Explains the hold as a time-limited lease", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in a bot attack or when a region fails?"
+    plainPrompt: "What if ten times as many fans rush, bots grab seats, or the box office loses power mid-sale?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: the waiting room absorbs it by design; scale the cache and the queue service, not the inventory database. Inventory writes for one event stay bounded by seat count."
+      - "Bots: per-account and per-IP limits, a challenge at the waiting room entry and a purchase limit per buyer; the room randomizes the order within a short window so speed alone does not win."
+      - "Database failover: a primary with synchronous replica in the same region; during failover, bookings pause rather than risk double sales; availability reads continue from cache."
+      - "Region failure: keep the inventory for an event in a single home region (single writer), with a warm standby replicated synchronously within the region and asynchronously across; accept brief downtime for correctness."
+      - "Monitor: hold conflicts per second, hold-to-booking conversion, queue length and wait time, payment failure rate, expired holds."
+    checklist:
+      - { id: waiting-absorbs, text: "Scales by shielding the inventory core rather than scaling it", weight: 2 }
+      - { id: bots, text: "Defends against bots and scalpers", weight: 2 }
+      - { id: correctness-first, text: "Prefers correctness over availability on the write path during failover", weight: 3, mustHave: true }
+      - { id: metrics, text: "Names booking-specific metrics", weight: 1 }

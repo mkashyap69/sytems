@@ -1,0 +1,148 @@
+kind: dojoDrill
+id: dojo.ride-hailing
+system: "Ride-hailing"
+plainSystem: "A town taxi dispatcher who knows where every cab is this second and pairs each rider with a good one nearby"
+concepts: [hot-partitions, shard-key-strategies, key-value-stores, push-channels, event-streams, distributed-locks-leases, idempotency-keys, partitioning-vs-sharding, cache-patterns, saga-pattern]
+expedition:
+  number: 6
+  title: "Ride-Hailing"
+  requires: [w5, w7]
+  incidents:
+    - id: double-assigned-driver
+      event: "Two ride requests are matched to the same driver within 100 ms. The driver's app gets two offers and one rider waits for a car that never comes."
+      question: "How do you prevent it?"
+      options:
+        - { text: "Make the offer a conditional update on the driver's state (available to offered) with a short expiry, so only one match can win", correct: true }
+        - { text: "Send both offers and let the driver pick", correct: false }
+        - { text: "Slow the matcher so it processes one request a second", correct: false }
+      explanation: "Assignment is a classic contested write. A compare-and-set (or a short lease) on the driver record means exactly one matcher wins and the other tries the next candidate. Slowing the system just reduces capacity."
+    - id: new-year-surge-hot-cell
+      event: "At midnight on New Year, 50,000 riders request cars in the same few city blocks. The location shard for that area is overloaded and nearby searches time out."
+      question: "What helps most?"
+      options:
+        - { text: "Use finer geographic cells for dense areas and split that cell's load across more shards, with a dynamic surge price to balance demand", correct: true }
+        - { text: "Return an error to anyone in that area", correct: false }
+        - { text: "Move the whole city to one bigger server", correct: false }
+      explanation: "Geographic load is uneven. Adaptive cell sizes (and sharding by cell with splits) spread a hotspot, and surge pricing reduces demand while pulling in drivers. Vertical scaling hits a ceiling quickly."
+    - id: stale-driver-locations
+      event: "Riders report that the car on the map shows 5 blocks away but is actually already at the corner. Location updates are arriving 30 seconds late after a queue backed up."
+      question: "What is the best design change?"
+      options:
+        - { text: "Treat locations as ephemeral: keep only the latest per driver in memory, drop old updates when the queue is behind, and prioritize them over analytics traffic", correct: true }
+        - { text: "Persist every location update to the main database before accepting the next one", correct: false }
+        - { text: "Have drivers send updates less often", correct: false }
+      explanation: "A location is only useful when fresh. The latest value wins, so dropping stale updates is correct. Writing every ping synchronously to a durable database is the cause of the backlog."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a ride-hailing service?"
+    plainPrompt: "Ask the Mayor how riders ask, how drivers are found and what makes a good match."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: riders request a ride from A to B; the system finds a nearby available driver, the driver accepts, both see live locations, the trip ends with a fare and a payment."
+      - "Matching: nearest in time (ETA), not just distance; a driver gets an offer with a timeout of about 10 seconds."
+      - "Scale: 20 million trips a day, 5 million drivers online at peak, each sending a location every 4 seconds."
+      - "Non-functional: match in under 10 seconds, location accuracy within seconds, no double-assigned drivers, strong consistency for trip state."
+      - "Out of scope: pooling, scheduled rides, driver onboarding, and payments internals (mention and cut)."
+    checklist:
+      - { id: functional, text: "Names request, match, track, complete and pay", weight: 2, mustHave: true }
+      - { id: matching-rule, text: "Asks how a good match is defined (ETA, rating, offer timeout)", weight: 2 }
+      - { id: scale, text: "States trips per day and number of drivers online", weight: 2 }
+      - { id: consistency, text: "States which parts need strong consistency", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate location update rate, trip rate and storage."
+    plainPrompt: "How often do cabs call in, how many rides start a second and how much do we keep?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Location updates: 5 million drivers every 4 seconds is 1.25 million updates per second at peak. Each is about 50 bytes, so about 60 MB/s."
+      - "Trips: 20 million a day is about 230 per second on average, 1,000 per second at peak."
+      - "Search load: each trip request makes one or a few nearby-driver queries, so about 1,000 to 3,000 queries per second, tiny next to updates."
+      - "Memory: the latest location of 5 million drivers x 100 bytes is 500 MB, easily kept in memory with a spatial index, spread across shards for throughput."
+      - "History: location trails for trips (needed for disputes and ETA learning): 1.25 million per second x 50 bytes x 86,400 is about 5 TB a day if kept at full rate, so sample or compress trails and keep them 90 days."
+    checklist:
+      - { id: location-qps, text: "Computes the location update rate and sees it as the dominant load", weight: 3, mustHave: true }
+      - { id: trip-qps, text: "Computes trip and search rates", weight: 1 }
+      - { id: memory, text: "Shows live locations fit in memory", weight: 2 }
+      - { id: history, text: "Estimates history storage and reduces it", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the rider, driver and internal APIs."
+    plainPrompt: "What does a rider ask for, what do cabs report and what offers does the dispatcher send?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Rider: POST /v1/rides with pickup, dropoff, product type and an Idempotency-Key; returns ride_id and state requested. GET /v1/rides/{id} or a subscription streams state and driver location."
+      - "Driver: PUT /v1/drivers/{id}/location with lat, lng, heading and timestamp (or a streaming connection); POST /v1/offers/{id}/accept or decline."
+      - "Internal: findCandidates(location, radius, product) returns nearby available drivers with ETAs; assign(ride, driver) is a conditional update."
+      - "Push: server pushes offers, ride state changes and driver positions over a persistent connection, with push notifications as a wake-up."
+      - "Fare estimate is returned before the request is confirmed."
+    checklist:
+      - { id: ride-api, text: "Defines ride creation as idempotent and state retrieval", weight: 2, mustHave: true }
+      - { id: loc-api, text: "Defines the driver location update call", weight: 2 }
+      - { id: offer-api, text: "Defines offers with accept, decline and expiry", weight: 2 }
+      - { id: push-channel, text: "Pushes state and locations to apps", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the geospatial index and the data stores."
+    plainPrompt: "How do we divide the map into districts so we can quickly list the cabs nearby?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Geo index: divide the world into cells with geohash, S2 or H3. A driver's cell id is the key; to find nearby drivers query the rider's cell and its neighbors (and widen the ring if few are found). A quadtree that splits dense cells is an alternative that adapts to density."
+      - "Live driver state: in memory (Redis or a purpose-built service) keyed by cell id holding a set of driver ids, with each driver's last location, status and a TTL so offline drivers disappear."
+      - "Trip store: a relational or strongly consistent store keyed by trip_id with a state machine (requested, matched, arrived, in progress, completed, cancelled); sharded by trip_id or rider."
+      - "Location history: appended to a stream and stored in cheap columnar or object storage for later analysis."
+      - "Shard live data by cell (for example cell prefix) so a query touches one or a few shards."
+    checklist:
+      - { id: geo-index, text: "Chooses a geospatial index (geohash, quadtree, S2 or H3) and explains lookups", weight: 3, mustHave: true }
+      - { id: neighbors, text: "Handles queries across cell boundaries", weight: 1 }
+      - { id: live-vs-history, text: "Separates live in-memory state from durable trip data and history", weight: 2 }
+      - { id: state-machine, text: "Models the trip as a state machine", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture from a ride request to a completed trip."
+    plainPrompt: "Draw the dispatcher's board, the radios to the cabs and the trip ledger."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Driver apps send locations over a gateway to a location service, which updates the in-memory spatial index and publishes to a stream for history and ETA models."
+      - "Rider requests go to the ride service, which stores the trip as requested and calls the matching service."
+      - "Matching: query candidates by cell, rank by ETA from a routing service, send an offer to the best driver with a 10-second timer, on decline or timeout try the next. Assignment is a conditional update so a driver can take only one offer."
+      - "After acceptance, ride and driver apps receive a shared live channel (location and ETA); the trip service drives the state machine with events."
+      - "Completion triggers the fare and a payment saga (charge, payout, receipt) run asynchronously and idempotently."
+    checklist:
+      - { id: location-path, text: "Shows the high-volume location path separate from trip handling", weight: 2, mustHave: true }
+      - { id: matching-flow, text: "Walks through candidate search, offer, timeout and retry", weight: 3 }
+      - { id: atomic-assign, text: "Makes assignment atomic so a driver is not double-booked", weight: 2, mustHave: true }
+      - { id: payment-async, text: "Handles payment asynchronously and idempotently", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on geospatial search, matching and surge."
+    plainPrompt: "How do we find the right cab fast, avoid giving one cab two riders and adjust prices when the town is crowded?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Cell size: a geohash of length 6 covers about 1.2 km by 0.6 km; the right level depends on density. Query the center cell plus 8 neighbors, then sort by straight-line distance and refine the top 10 to 20 by routing ETA, since road distance, not straight distance, decides a good match."
+      - "Quadtree versus fixed grid: fixed cells are simple and shard well; a quadtree splits busy areas and merges quiet ones, giving balanced load but harder updates and rebalancing."
+      - "Matching: greedy nearest-first is simple; batching requests over a 2-second window and solving an assignment problem raises overall efficiency in busy areas. Offers use a lease: state moves available to offered with an expiry, and an accept moves it to assigned only if the lease is still valid."
+      - "Surge: per cell, compute demand (requests) over supply (available drivers) in a sliding window, smooth it in time and space to avoid jumps at cell borders, cap it and show it to the rider before confirming."
+      - "ETA: a road graph with live traffic, precomputed for common routes; for matching, an approximate ETA is enough."
+    checklist:
+      - { id: cell-query, text: "Queries neighboring cells and refines by routing ETA", weight: 3, mustHave: true }
+      - { id: index-tradeoff, text: "Compares fixed cells and a quadtree", weight: 2 }
+      - { id: lease, text: "Uses an offer lease or conditional update", weight: 3 }
+      - { id: surge, text: "Describes how surge is computed and smoothed", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in a hotspot or when a region fails?"
+    plainPrompt: "What if ten times as many cabs call in, a stadium empties, or the dispatch office loses power?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the drivers: 12 million location updates a second; shard live state by city and cell across many nodes and send updates over compact binary connections."
+      - "Hotspot: dense cells are split into finer cells or served by dedicated shards; the matcher batches requests; surge reduces demand."
+      - "Failure of a location shard: drivers re-send within 4 seconds, so state rebuilds itself in seconds; the trip store is replicated and fails over."
+      - "Regional isolation: each city belongs to one region so most traffic never crosses regions; a region outage pushes the city to a standby region, with trips in progress resumed from the replicated trip store."
+      - "Monitor: time to match, offer acceptance rate, location staleness, cancel rate and error rate per city."
+    checklist:
+      - { id: scale, text: "Shards live state by city and cell for 10 times load", weight: 2 }
+      - { id: hotspot, text: "Handles a geographic hotspot", weight: 2, mustHave: true }
+      - { id: self-heal, text: "Explains that live location state rebuilds from device updates", weight: 2 }
+      - { id: region, text: "Describes region failover for trips in progress", weight: 2 }
+      - { id: metrics, text: "Names metrics and alerts", weight: 1 }

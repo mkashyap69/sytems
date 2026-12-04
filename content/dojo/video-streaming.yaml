@@ -1,0 +1,149 @@
+kind: dojoDrill
+id: dojo.video-streaming
+system: "Video streaming platform"
+plainSystem: "A town cinema where anyone can leave a reel at the door and every seat in the city can watch it without waiting"
+concepts: [presigned-uploads, object-storage, background-jobs, task-queues-priorities, cdn-edge-basics, cdn-cache-keys-ttl, cdn-purge-origin-shield, event-streams, hyperloglog, bandwidth-latency-jitter, batch-pipelines-dags]
+expedition:
+  number: 3
+  title: "Video Streaming Platform"
+  requires: [w5, w6, w11]
+  incidents:
+    - id: transcode-backlog
+      event: "A big creator uploads a 4-hour 4K stream recording. The transcoding workers all pick up its segments, and thousands of ordinary short videos wait 40 minutes before they can be watched."
+      question: "What is the best way to protect normal uploads?"
+      options:
+        - { text: "Split work into small segment jobs and use separate priority queues with a cap on how many workers one video can occupy", correct: true }
+        - { text: "Reject long videos permanently", correct: false }
+        - { text: "Run the long job first on one huge machine so it finishes quickly", correct: false }
+      explanation: "Segment-level jobs let work spread across workers, and priority lanes with per-video limits give short uploads fair service. A single huge machine is a single point of failure and a bottleneck."
+    - id: origin-stampede-new-release
+      event: "A highly anticipated trailer goes live. Every edge location misses on the first segments at the same moment and all of them ask the origin storage at once. The origin starts returning errors."
+      question: "What protects the origin?"
+      options:
+        - { text: "Add an origin shield tier and request collapsing so each segment is fetched from the origin only once, and pre-warm the edges before launch", correct: true }
+        - { text: "Lower the cache lifetime so content refreshes faster", correct: false }
+        - { text: "Send viewers straight to the origin to skip the cache", correct: false }
+      explanation: "A shield layer collapses many edge misses into one origin fetch, and pre-warming the first segments before release avoids a cold start. A shorter lifetime means more misses, not fewer."
+    - id: view-count-drift
+      event: "A view counter updates a single database row on every play. During a viral clip the row is locked constantly, plays slow down, and the displayed count is wrong."
+      question: "What is the better design?"
+      options:
+        - { text: "Write view events to a stream and aggregate them in batches, showing an approximate count that is refreshed every few seconds", correct: true }
+        - { text: "Add an index on the view count column", correct: false }
+        - { text: "Remove the view counter", correct: false }
+      explanation: "Counting is a write-heavy aggregation problem. A stream plus batch counts takes the hot row out of the playback path, and an eventually updated number is fine for a view count; an exact total can be reconciled later."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a video streaming platform?"
+    plainPrompt: "Ask the Mayor who uploads, who watches, on what devices, and how fast a new reel must be ready."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: upload a video, watch it with smooth playback on any device, search and recommendations are separate. Include view counts and a basic like and comment surface."
+      - "Scale: 1 billion daily viewers, 5 million new videos a day, average video 5 minutes, and average viewing 1 hour a day per viewer."
+      - "Latency: playback starts in under 2 seconds; a new upload becomes watchable in a lower quality within a few minutes and in all qualities in under an hour."
+      - "Devices: phones on slow networks, browsers and TVs, so adaptive bitrate is needed."
+      - "Out of scope: live streaming, ads, copyright matching and recommendations (name them and cut)."
+    checklist:
+      - { id: functional, text: "Names upload, playback and view counting and cuts the rest", weight: 2, mustHave: true }
+      - { id: scale, text: "States viewers, uploads and watch time", weight: 2 }
+      - { id: latency, text: "Sets playback start and time-to-publish targets", weight: 2 }
+      - { id: devices, text: "Asks about device and network variety", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate storage, bandwidth and transcoding compute."
+    plainPrompt: "How big is the film vault, how many seats are streaming at once, and how many projectors are needed to cut each reel?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Upload size: 5 million videos a day x about 200 MB for a 5-minute source file is about 1 PB a day of originals."
+      - "Renditions: 6 resolutions and codecs roughly double the storage of the original, so about 2 to 3 PB a day stored in total. Over a year, hundreds of PB, mostly in cheap object storage tiers."
+      - "Playback bandwidth: 1 billion viewers x 1 hour x about 3 Mbps average is about 1.35 EB a day, or about 125 Tbps average, which only a CDN with edges inside ISPs can carry. Peak is about 2 times that."
+      - "Transcoding: a 5-minute video needs perhaps 10 CPU-minutes per rendition; 5 million videos x 6 renditions x 10 minutes = 300 million CPU-minutes a day, about 200,000 cores continuously."
+      - "View events: 1 billion viewers x 10 plays a day = 10 billion plays, about 115,000 events per second."
+    checklist:
+      - { id: storage, text: "Estimates storage including renditions", weight: 2 }
+      - { id: egress, text: "Computes playback bandwidth and concludes a CDN is mandatory", weight: 3, mustHave: true }
+      - { id: compute, text: "Estimates transcoding compute", weight: 2 }
+      - { id: events, text: "Estimates the rate of view events", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the upload, playback and counting APIs."
+    plainPrompt: "How does a reel reach the door, and how does a seat ask for the next scene?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/uploads creates an upload session and returns a resumable upload url; the client sends the file in chunks of 5 to 10 MB with a byte-range header and can resume from the last confirmed offset."
+      - "On completion, POST /v1/videos/{id}/complete starts processing; GET /v1/videos/{id} shows status (uploaded, processing, ready, failed)."
+      - "Playback: GET /v1/videos/{id}/manifest returns an HLS or DASH manifest listing renditions and signed segment urls with short expiry."
+      - "Segments are 2 to 6 seconds long; the player picks the next one by measured bandwidth."
+      - "POST /v1/videos/{id}/views is fire-and-forget and idempotent per viewing session."
+    checklist:
+      - { id: resumable, text: "Uses resumable chunked uploads", weight: 3, mustHave: true }
+      - { id: manifest, text: "Describes a manifest and segment-based playback", weight: 2 }
+      - { id: signed, text: "Protects content with signed, expiring urls", weight: 1 }
+      - { id: status, text: "Exposes processing status asynchronously", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose stores for video files, metadata and counters."
+    plainPrompt: "Where does the film vault sit, where does the catalog live, and where do we keep the tallies?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Blobs: raw uploads and every rendition segment in object storage, organised as video_id/rendition/segment_n, with lifecycle rules that move cold videos to cheaper tiers."
+      - "Metadata: a sharded relational or document store keyed by video_id for title, owner, status, renditions and manifest location; heavily cached because reads dwarf writes."
+      - "View counts: raw events appended to a stream, aggregated into per-video counters in a key-value or columnar store; approximate unique viewers with a HyperLogLog sketch."
+      - "Comments and likes use their own stores, sharded by video_id."
+      - "Keep originals forever (or per policy) so new codecs can be produced later."
+    checklist:
+      - { id: blob-store, text: "Puts media in object storage with segment layout", weight: 2, mustHave: true }
+      - { id: metadata, text: "Separates metadata from blobs and caches it", weight: 2 }
+      - { id: counters, text: "Counts views through an event stream, not one hot row", weight: 2 }
+      - { id: tiering, text: "Uses storage tiers or lifecycle rules", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the upload, processing and playback pipelines."
+    plainPrompt: "Draw the door where reels arrive, the cutting room, the vault and the seats."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Upload: client gets a presigned resumable url and uploads chunks straight to object storage, bypassing app servers; a completion event enters a queue."
+      - "Processing DAG: validate and virus scan, split into 2 to 10 second segments, transcode each segment into each rendition in parallel across a worker pool, generate thumbnails and captions, build manifests, then mark ready. Segments make the job parallel and retryable."
+      - "Playback: the player fetches the manifest, then segments from a CDN edge; a miss goes to a regional shield cache, then to object storage."
+      - "Metadata service and cache answer page loads; a recommendation or search service is a separate system."
+      - "Events: play and heartbeat events go through a stream to aggregation jobs that update view counts and analytics."
+    checklist:
+      - { id: upload-path, text: "Uploads directly to object storage with presigned urls", weight: 2 }
+      - { id: pipeline, text: "Shows a parallel, segment-based processing pipeline with a queue", weight: 3, mustHave: true }
+      - { id: cdn-path, text: "Shows playback through CDN edge, shield and origin", weight: 2, mustHave: true }
+      - { id: events-path, text: "Shows the event path for view counts", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on transcoding, adaptive bitrate and the CDN."
+    plainPrompt: "How is one reel cut into many sizes, how does a seat pick the right one, and how do the cinemas stay stocked?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Transcoding: encode each segment into a ladder, for example 240p, 360p, 480p, 720p, 1080p and 4K, with codecs such as H.264 for compatibility and AV1 or VP9 where devices support them. Parallelism per segment, retries per segment, and a priority queue so popular and new videos are served first."
+      - "Adaptive bitrate (HLS or DASH): the player measures download speed and buffer level and switches renditions at segment boundaries, so a stall becomes lower quality, not a spinner. Keyframes are aligned across renditions to allow clean switching."
+      - "CDN: popular segments cached at edge for days with long TTLs; the cache key is video, rendition and segment, with no per-user parameters so one copy serves everyone. A long tail means a shield tier is vital so cold requests do not all reach the origin."
+      - "Long tail economics: 5 percent of videos get most views; keep hot content in the edge, warm content in regional caches and cold content only in object storage. Encode extra renditions lazily for rarely watched videos."
+      - "Counting: events to a stream, deduplicated per session, aggregated every few seconds; displayed counts are approximate, with a periodic reconciliation for exactness and fraud filtering."
+    checklist:
+      - { id: ladder, text: "Describes a bitrate ladder and segment-level parallel transcoding", weight: 2 }
+      - { id: abr, text: "Explains adaptive bitrate switching by bandwidth and buffer", weight: 3, mustHave: true }
+      - { id: cdn-keys, text: "Designs CDN caching with a shield and sensible cache keys", weight: 3 }
+      - { id: long-tail, text: "Treats hot and cold content differently", weight: 2 }
+      - { id: count-design, text: "Counts views approximately with batching and reconciliation", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, on a viral release or when an origin region fails?"
+    plainPrompt: "What if ten times more seats fill, one reel is suddenly everyone's favorite, or the vault's district goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the viewing is the CDN bill and capacity problem: more ISP-embedded caches, peering and cache-efficiency work; origin load stays low only if hit rate is above 99 percent."
+      - "Viral release: pre-warm the first segments to edges, collapse requests at the shield and keep a low-rendition fallback."
+      - "Origin region failure: replicate object storage across regions; fail over manifest and metadata reads; playback of cached content continues while uploads queue or move to another region."
+      - "Transcode backlog: autoscale workers on queue depth, publish a quick low-resolution rendition first, and shed the lowest priority work."
+      - "Monitor: rebuffer ratio, startup time, CDN hit ratio, queue age and error rate per region. Revisit: per-title encoding to save bitrate."
+    checklist:
+      - { id: cdn-scale, text: "Plans CDN capacity and hit rate for 10 times load", weight: 2 }
+      - { id: viral, text: "Handles a viral release with warming and collapsing", weight: 2, mustHave: true }
+      - { id: region, text: "Handles origin or region failure", weight: 2 }
+      - { id: backlog, text: "Handles transcode backlog with priorities and quick first renditions", weight: 2 }
+      - { id: metrics, text: "Names playback quality metrics", weight: 1 }

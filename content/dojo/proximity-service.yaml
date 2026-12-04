@@ -1,0 +1,149 @@
+kind: dojoDrill
+id: dojo.proximity-service
+system: "Proximity service (nearby places)"
+plainSystem: "A town guidebook that lists the shops closest to wherever you are standing, and answers instantly"
+concepts: [cache-layers, cache-hit-ratio, read-write-splitting, indexes, shard-key-strategies, partitioning-vs-sharding, cache-patterns, hot-keys, skip-lists-and-tries]
+expedition:
+  number: 7
+  title: "Proximity Service"
+  requires: [w4, w5]
+  incidents:
+    - id: dense-downtown-cell
+      event: "Searches in a dense downtown area are slow. The geo cell there holds 80,000 businesses, so every query scans and sorts a huge list while rural cells hold 20."
+      question: "What is the best fix?"
+      options:
+        - { text: "Split dense cells into finer cells (a quadtree or a deeper geohash) so each cell holds a bounded number of places", correct: true }
+        - { text: "Cache every query result for a year", correct: false }
+        - { text: "Return only the first 5 places in any area", correct: false }
+      explanation: "Uneven density is the core problem of geo-indexes. Adaptive cell sizes keep every lookup about the same cost. A year-long cache serves stale data and a hard cap hides most places."
+    - id: new-business-not-visible
+      event: "A new restaurant owner adds a listing, but it does not show in search for six hours and they complain."
+      question: "What do you explain?"
+      options:
+        - { text: "Reads come from a cache and replicated index updated asynchronously; shorten the refresh for new listings and say why a delay is acceptable here", correct: true }
+        - { text: "Search must be perfectly consistent, so every write must wait for every cache and replica", correct: false }
+        - { text: "Delete the cache", correct: false }
+      explanation: "A nearby search is read-heavy, and a short delay on new listings is a fair trade for speed. You can tighten it with event-driven cache invalidation or a fast-path index for new entries, without making writes slow."
+    - id: cache-expiry-stampede
+      event: "At 9:00 a.m. the cached results for a popular tourist area expire together. Thousands of requests miss at once and hit the database."
+      question: "What prevents this?"
+      options:
+        - { text: "Add jitter to expiry and let one request refresh the entry while others serve the slightly old value", correct: true }
+        - { text: "Remove expiry entirely", correct: false }
+        - { text: "Add more database replicas only", correct: false }
+      explanation: "Expiring many hot keys together creates a stampede. Jitter staggers them, and serving stale-while-revalidate keeps the database at one refresh per key. Never expiring means staleness; replicas alone treat the symptom."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a nearby-places service?"
+    plainPrompt: "Ask the Mayor what people search for, how far away, and how fresh the guidebook must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: given a location and radius (and optionally a category), return nearby businesses; add, update and delete businesses; view a business's details."
+      - "Search radius: 0.5 to 20 km, a result list of 20 to 50 places, sorted by distance or rating."
+      - "Scale: 100 million daily users, 5 searches each, 200 million businesses worldwide. Reads dominate: 500 million searches a day, about 6,000 per second, 20,000 at peak."
+      - "Freshness: business changes may take minutes to appear; the location data of businesses changes rarely."
+      - "Out of scope: live location of users (that is ride-hailing), reviews and photos, and ads."
+    checklist:
+      - { id: functional, text: "Defines search by location, radius and category plus listing changes", weight: 2, mustHave: true }
+      - { id: scale, text: "States read volume and number of businesses", weight: 2 }
+      - { id: read-heavy, text: "Recognizes the workload is read-heavy and mostly static", weight: 2 }
+      - { id: freshness, text: "Accepts delay for updates", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate read rate, index size and cache size."
+    plainPrompt: "How many guidebook lookups a second, how big is the shop list and how much fits on the front desk?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Search rate: 500 million a day is about 6,000 per second, peak 3 times is about 20,000."
+      - "Business table: 200 million businesses x 1 KB of details is about 200 GB, which fits on a handful of servers; it is small."
+      - "Geo index: each business needs a cell id and id, about 30 bytes, so 200 million x 30 bytes is 6 GB, which even fits in memory on one machine; replicate it for read throughput, not for size."
+      - "Cache: popular areas are hot, so cache result lists by cell and category; 1 million cells x 5 categories x 5 KB is 25 GB."
+      - "Conclusion: this is a read-throughput and availability problem more than a storage problem."
+    checklist:
+      - { id: qps, text: "Computes search rate with a peak factor", weight: 2 }
+      - { id: index-size, text: "Shows the index and business data are small", weight: 3, mustHave: true }
+      - { id: cache-size, text: "Sizes a cache keyed by cell", weight: 2 }
+      - { id: conclusion, text: "Concludes replication and caching matter more than sharding for size", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the search and business APIs."
+    plainPrompt: "What does a visitor ask the guidebook, and how do shop owners update their entries?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "GET /v1/search/nearby?lat=...&lng=...&radius=5000&category=cafe&limit=20&cursor=... returns business summaries (id, name, location, distance, rating) and a next cursor."
+      - "GET /v1/businesses/{id} returns full details; heavily cacheable."
+      - "Writes (owners or an internal pipeline): POST /v1/businesses, PUT and DELETE, with auth and an idempotency key; they go to a separate write service."
+      - "Radius is capped (for example 20 km) and results are bounded, so no request can scan the world."
+      - "Responses carry cache headers: short for search results, longer for business details."
+    checklist:
+      - { id: search-api, text: "Defines nearby search with radius, category and paging", weight: 2, mustHave: true }
+      - { id: detail-api, text: "Separates the detail read from search", weight: 1 }
+      - { id: write-api, text: "Defines owner writes on a separate path", weight: 1 }
+      - { id: bounds, text: "Bounds radius and result size", weight: 2 }
+  - door: 4
+    name: Data
+    prompt: "Choose the geo-index approach and the stores."
+    plainPrompt: "How do we carve the town into neighborhoods so each lookup reads only a few?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Option 1, geohash: encode latitude and longitude into a string prefix; places in the same cell share a prefix, so an index on (geohash) answers a cell query with a range lookup. Query the center cell and its 8 neighbors, then filter by exact distance."
+      - "Option 2, quadtree: an in-memory tree that splits any node holding more than, for example, 100 businesses; it adapts to density. It is rebuilt or updated when listings change, and loaded on each search server."
+      - "Option 3, S2 or H3 cells: like geohash but with more even cell shapes and well-defined neighbors."
+      - "Business store: relational table keyed by business_id with a secondary index on cell id and category; read replicas for scale."
+      - "Because data is small, replicate the whole index to every search server and shard only if it grows; sharding by region prevents cross-region traffic."
+    checklist:
+      - { id: geo-choice, text: "Picks a geo-index and explains cell lookups", weight: 3, mustHave: true }
+      - { id: compare, text: "Compares at least two geo-index options", weight: 2 }
+      - { id: store, text: "Describes the business store and its indexes", weight: 2 }
+      - { id: replicate-not-shard, text: "Reasons that replication beats sharding for small read-heavy data", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the read and write paths."
+    plainPrompt: "Draw the front desk with a cache, the guidebook copies and the editor's desk for changes."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Read path: client, load balancer, search service, cache by (cell, category, radius bucket); on a miss, query the in-memory geo-index on the search server, enrich with details from the business cache, rank and return."
+      - "Write path: owner changes go to the business service, which writes to the primary database and publishes an event; an indexer updates geo-indexes and invalidates caches."
+      - "Scaling: search servers are stateless apart from their index copy; add replicas behind the load balancer."
+      - "Business detail pages are served through a CDN and cache."
+      - "Geo-index rebuild: a nightly full rebuild plus continuous incremental updates, so it can be restored from the database."
+    checklist:
+      - { id: read-path, text: "Draws a read path with cache then index then details", weight: 2, mustHave: true }
+      - { id: write-path, text: "Draws the write path with events to index and cache updates", weight: 2 }
+      - { id: stateless, text: "Keeps search servers stateless apart from a rebuildable index copy", weight: 2 }
+      - { id: cdn, text: "Uses CDN and caching for details", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on the geo-index, cache design and ranking."
+    plainPrompt: "How do we search a neighborhood and its neighbors without missing a shop at the border?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Geohash border problem: two nearby points can have totally different prefixes if they sit across a major boundary, so always search the 8 neighboring cells and filter by true distance (haversine). Choose a cell size at least as large as the radius so 9 cells cover it."
+      - "Variable radius: pick the geohash precision from the radius (for example 5 km uses precision 5 at about 4.9 km), and widen to the next lower precision if too few results come back."
+      - "Dense areas: a quadtree or hierarchical cells keep a bounded count per cell; geohash can do this by increasing precision for dense prefixes."
+      - "Caching: cache by (cell, category) and rank at request time so one cache entry serves many different radii and exact positions. Quantize the user's position to the cell to raise hit rate (typically above 90 percent in popular areas)."
+      - "Ranking: filter by distance, then sort by a blend of distance, rating, popularity and open-now; do the ranking on the top 100 candidates, not the whole radius."
+    checklist:
+      - { id: border, text: "Handles the cell boundary problem with neighbor cells and exact distance", weight: 3, mustHave: true }
+      - { id: precision, text: "Chooses cell precision from the radius", weight: 2 }
+      - { id: density, text: "Handles density differences", weight: 2 }
+      - { id: cache-keying, text: "Designs a cache key by cell and category to raise hit rate", weight: 2 }
+      - { id: ranking, text: "Ranks a bounded candidate set", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, with a hot area or when a region fails?"
+    plainPrompt: "What if ten times as many visitors ask, a festival fills one square, or a district's guidebook office goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: 200,000 searches per second. Add search replicas and raise the cache hit rate; the database is shielded by the cache and by in-memory indexes."
+      - "Hot area: cache entries for a festival cell are read by many; use local in-process caches with a short TTL and request collapsing so each server refreshes the entry once."
+      - "Stampede: jittered expiry and stale-while-revalidate."
+      - "Region failure: each region holds a full index copy, so traffic shifts by DNS to another region; write path catches up from a replicated event log."
+      - "Monitor: search p99, cache hit ratio, index freshness lag and zero-result rate. Revisit: personalised ranking."
+    checklist:
+      - { id: replicas, text: "Scales read replicas and cache for 10 times load", weight: 2 }
+      - { id: hot-cell, text: "Handles a hot cell with local caches and request collapsing", weight: 2, mustHave: true }
+      - { id: stampede, text: "Prevents synchronized expiry", weight: 1 }
+      - { id: region, text: "Fails over regions with a full index copy", weight: 2 }
+      - { id: metrics, text: "Names metrics", weight: 1 }

@@ -1,0 +1,151 @@
+kind: dojoDrill
+id: dojo.message-queue
+system: "Distributed message queue"
+plainSystem: "A town post office built from many sorting rooms that never lose a letter and let many clerks work through the same pile"
+concepts: [write-ahead-log, partitioning-vs-sharding, leader-follower-replication, consumer-groups, delivery-guarantees, acks-visibility-ordering, raft-log-replication, event-streams, backpressure-lag, retries-backoff-dlq, hot-partitions]
+expedition:
+  number: 10
+  title: "Distributed Message Queue"
+  requires: [w6, w7]
+  incidents:
+    - id: broker-leader-dies
+      event: "The broker that leads partition 7 loses power. Producers writing to it get errors and the consumers reading it stall."
+      question: "What should happen?"
+      options:
+        - { text: "A new leader is elected from the in-sync replicas, clients refresh their metadata and retry, and no acknowledged message is lost", correct: true }
+        - { text: "Wait for the dead broker to come back so ordering is preserved", correct: false }
+        - { text: "Promote any replica, even one that is far behind, so writes resume at once", correct: false }
+      explanation: "Only a replica that has every acknowledged message may lead, otherwise acknowledged data is lost. Election takes seconds and clients retry. Waiting for the old broker turns a node failure into an outage."
+    - id: hot-partition
+      event: "One customer's key produces 60 percent of all messages. Its partition's consumer is hours behind while other consumers sit idle."
+      question: "What is the best response?"
+      options:
+        - { text: "Spread that key over several sub-keys (a salt) if strict per-key order is not needed, or split it by a finer natural key, and add partitions for new traffic", correct: true }
+        - { text: "Add more consumers to the group without changing anything else", correct: false }
+        - { text: "Delete old messages from the partition", correct: false }
+      explanation: "A partition is read by one consumer at a time in a group, so more consumers cannot help one hot partition. Spreading the key trades ordering for parallelism. Where order matters, find a finer key."
+    - id: poison-message
+      event: "One malformed message crashes every consumer that tries it. The consumer restarts, reads the same message again and the whole partition is blocked."
+      question: "What do you do?"
+      options:
+        - { text: "Retry a few times with backoff, then move the message to a dead-letter queue with its error and keep going", correct: true }
+        - { text: "Skip all messages until the next hour", correct: false }
+        - { text: "Retry forever until it works", correct: false }
+      explanation: "A poison message must not block everyone behind it. After bounded retries it goes to a dead-letter queue where people can inspect and replay it."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a distributed message queue?"
+    plainPrompt: "Ask the Mayor what the post office carries, how fast, in what order and what happens when a clerk drops a letter."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: producers publish to named topics; consumers read from topics, in groups so that work is shared; messages are durable for a retention period (for example 7 days) and can be replayed."
+      - "Delivery semantics: at-least-once as the default; ordering within a partition (per key), not globally; exactly-once-style processing is something consumers build with idempotence or transactions."
+      - "Scale: 1 million messages per second, 1 KB each, so 1 GB/s in; 10,000 topics; consumers 3 times the producers in fan-out."
+      - "Non-functional: end-to-end latency under 10 ms at p99 for small messages in a region, no loss of acknowledged messages, and tolerance of broker failures."
+      - "Out of scope: stream processing, a schema registry and multi-region replication (mention and cut)."
+    checklist:
+      - { id: model, text: "Defines topics, producers and consumer groups", weight: 2, mustHave: true }
+      - { id: semantics, text: "States delivery and ordering guarantees", weight: 3 }
+      - { id: scale, text: "States message rate and size", weight: 2 }
+      - { id: retention, text: "Asks about retention and replay", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate throughput, storage and the number of brokers and partitions."
+    plainPrompt: "How many letters a second, how long do we keep them and how many sorting rooms do we need?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Inbound: 1 million messages per second x 1 KB is 1 GB/s. With replication factor 3 the cluster writes 3 GB/s internally."
+      - "Retention: 7 days x 86,400 s x 1 GB/s is about 600 TB; times 3 replicas is about 1.8 PB on disk. Compression often saves 2 to 4 times."
+      - "Brokers: a broker with a 10 Gbps network and fast disks handles about 100 to 200 MB/s of writes comfortably, so about 10 brokers for the inbound traffic and about 30 for headroom, replication and reads."
+      - "Outbound: three consumer groups reading everything is 3 GB/s out, served mostly from the page cache because readers are near the tail."
+      - "Partitions: if one partition handles about 10 MB/s, 1 GB/s needs at least 100 partitions for the busiest topics; plan for several thousand in total, not millions."
+    checklist:
+      - { id: throughput, text: "Computes bytes per second in and out including replication", weight: 2, mustHave: true }
+      - { id: disk, text: "Computes disk from retention, rate and replicas", weight: 2 }
+      - { id: broker-count, text: "Derives broker count from per-broker throughput", weight: 2 }
+      - { id: partition-count, text: "Derives partitions from per-partition throughput", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the producer and consumer API."
+    plainPrompt: "How does someone drop a letter in and how does a clerk take letters out and say done?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Produce: send(topic, key, value, headers) to a partition chosen by hash of the key (or round robin when no key); the broker returns an ack with partition and offset once the acks policy is met (acks=0, 1 or all)."
+      - "Batching: producers batch messages per partition and compress them; linger time trades a few milliseconds for throughput."
+      - "Consume: subscribe(topic, group); poll(max_records) returns messages from assigned partitions in offset order; commit(offsets) records progress; seek(offset) replays."
+      - "Idempotent producer: a producer id and sequence number let the broker drop duplicates from retries."
+      - "Admin: create topics with partition count and replication factor, set retention, list consumer lag."
+    checklist:
+      - { id: produce-api, text: "Defines produce with keys, partitions, offsets and acks levels", weight: 2, mustHave: true }
+      - { id: consume-api, text: "Defines consume with groups, polling and offset commits", weight: 2, mustHave: true }
+      - { id: idempotent, text: "Makes producer retries safe", weight: 2 }
+      - { id: batching, text: "Mentions batching and compression", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the on-disk layout and the metadata."
+    plainPrompt: "How is the pile of letters kept on shelves so reading and writing are fast and cheap?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Each partition is an append-only log: a directory of segment files (for example 1 GB each) plus a sparse offset index and a time index per segment. Messages are only ever appended, never edited."
+      - "Sequential writes and reads: appending to disk and reading sequentially are fast, and the operating system page cache serves the tail to consumers with little extra work. Zero-copy send (sendfile) moves bytes from the cache to the network without copying through the broker process."
+      - "Retention: delete whole old segments by time or size; compaction keeps only the latest message per key for state topics."
+      - "Consumer offsets: stored in an internal replicated topic keyed by group, topic and partition."
+      - "Cluster metadata: topics, partitions, replica assignments and leaders, kept by a consensus quorum (Raft, or ZooKeeper in older designs)."
+    checklist:
+      - { id: log-layout, text: "Describes append-only segmented logs with offset indexes", weight: 3, mustHave: true }
+      - { id: why-fast, text: "Explains why sequential I/O and the page cache are fast", weight: 2 }
+      - { id: retention-compaction, text: "Covers retention and optionally compaction", weight: 1 }
+      - { id: offsets-metadata, text: "Stores consumer offsets and cluster metadata durably", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the cluster: brokers, partitions, replicas, producers and consumer groups."
+    plainPrompt: "Draw the sorting rooms, which room leads each shelf, who copies it and which clerks share the work."
+    timeBoxMin: 9
+    modelAnswer:
+      - "A cluster of brokers; each topic splits into partitions; each partition has a leader and followers (replication factor 3) placed on different brokers and racks."
+      - "Producer path: look up the partition leader from metadata, send a batch to the leader, which appends to its log; followers fetch and append; the leader acks when the in-sync replicas have it (acks=all)."
+      - "Consumer path: a group coordinator assigns each partition to exactly one consumer in the group; consumers fetch from the leader (or a nearby follower), process and commit offsets. Different groups read the same data independently."
+      - "Control plane: a controller (elected via Raft) tracks broker liveness, elects partition leaders on failure and updates metadata."
+      - "Add mirror or tiered storage later: old segments offloaded to object storage."
+    checklist:
+      - { id: partitions-replicas, text: "Shows partitions with a leader and followers on different brokers", weight: 2, mustHave: true }
+      - { id: write-path, text: "Traces the write path through replication to the ack", weight: 2 }
+      - { id: group-assign, text: "Shows partition assignment within a consumer group", weight: 2, mustHave: true }
+      - { id: controller, text: "Includes a controller and metadata consensus", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on replication, delivery guarantees and consumer rebalancing."
+    plainPrompt: "How do the copies stay in step, what does a clerk's receipt really promise and what happens when a clerk quits mid-shift?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Replication: followers continuously fetch from the leader. The in-sync replica set (ISR) holds followers that are caught up. The high watermark is the highest offset replicated to all ISR members; consumers only see up to it. With acks=all and min.insync.replicas=2, an acknowledged write exists on at least 2 brokers, so one failure loses nothing."
+      - "Leader failure: the controller elects a new leader from the ISR (clean election). Allowing an out-of-sync replica (unclean election) restores availability at the cost of losing acknowledged messages: a CAP-style choice made explicit."
+      - "Delivery: at-most-once (commit before processing), at-least-once (process, then commit; duplicates after a crash) and exactly-once effects through idempotent producers plus transactions, or consumers that dedupe by message id. Most systems pick at-least-once plus idempotent handlers."
+      - "Ordering: guaranteed per partition. One in-flight batch per partition, or the idempotent producer, keeps order across retries. Key choice sets the unit of order and the risk of hot partitions."
+      - "Rebalancing: when a consumer joins or leaves, partitions are reassigned. Stop-the-world rebalances pause the group, so use cooperative (incremental) assignment and static membership, and keep processing time per poll short to avoid being kicked out."
+      - "Backpressure: consumers pull, so a slow consumer builds lag instead of overloading itself; alert on lag and age of the oldest unconsumed message."
+    checklist:
+      - { id: isr, text: "Explains ISR, high watermark and acks with min in-sync replicas", weight: 3, mustHave: true }
+      - { id: unclean, text: "States the availability versus durability choice on leader election", weight: 2 }
+      - { id: semantics, text: "Distinguishes at-most-once, at-least-once and exactly-once effects", weight: 3, mustHave: true }
+      - { id: rebalance, text: "Describes consumer group rebalancing and its costs", weight: 2 }
+      - { id: pull-lag, text: "Explains pull-based consumption and lag", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, with a failed broker, a slow consumer or a lost rack?"
+    plainPrompt: "What if ten times as many letters arrive, a sorting room burns, or a clerk stops reading?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: 10 GB/s needs about 100 or more brokers and more partitions; add partitions for throughput (this changes key-to-partition mapping, so plan capacity ahead) and spread leaders evenly."
+      - "Broker loss: partition leadership moves in seconds, re-replication of the lost replicas copies terabytes in the background; throttle it so it does not starve live traffic."
+      - "Rack or zone loss: place replicas in different zones and require min.insync.replicas of 2 so a zone loss keeps the service writable."
+      - "Slow consumers and poison messages: lag alerts, retry topics with backoff, a dead-letter queue, and the ability to skip or replay by offset."
+      - "Disk full: retention limits and quotas per topic and per client; producers are throttled before the broker fails."
+      - "Monitor: under-replicated partitions, ISR shrinks, request latency, consumer lag, disk use and controller changes."
+    checklist:
+      - { id: scale, text: "Scales brokers and partitions and notes partition changes affect keys", weight: 2 }
+      - { id: failure, text: "Explains recovery after a broker or zone failure including re-replication throttling", weight: 3, mustHave: true }
+      - { id: poison, text: "Handles slow consumers and poison messages with retries and a dead-letter queue", weight: 2 }
+      - { id: quotas, text: "Uses quotas and retention to protect disks", weight: 1 }
+      - { id: metrics, text: "Names the key broker and consumer metrics", weight: 1 }

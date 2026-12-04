@@ -1,0 +1,149 @@
+kind: dojoDrill
+id: dojo.cloud-file-sync
+system: "Cloud file storage and sync"
+plainSystem: "A town storage locker that keeps your boxes safe and makes every copy of your folder match, on every device you own"
+concepts: [blob-metadata-split, hashing, object-storage, offline-sync-conflicts, version-vectors, presigned-uploads, durability-erasure-coding, signed-urls, access-control-models, push-channels]
+expedition:
+  number: 5
+  title: "Cloud File Storage & Sync"
+  requires: [w4, w7]
+  incidents:
+    - id: conflicting-edits
+      event: "Two laptops edit the same spreadsheet while offline. Both reconnect. The server accepts the later upload and the first person's changes silently vanish."
+      question: "What is the right behavior?"
+      options:
+        - { text: "Detect the conflict with version information, keep both versions and surface a conflicted copy for a human to resolve", correct: true }
+        - { text: "Always keep the newest by wall-clock time", correct: false }
+        - { text: "Lock the file forever after the first edit", correct: false }
+      explanation: "Wall clocks drift and last write wins loses work. A version vector or base version shows that two edits share a parent, so neither is thrown away. For files that cannot be merged automatically, a conflicted copy is the safe answer."
+    - id: large-file-upload-fails
+      event: "A user uploads a 20 GB video on hotel wifi. At 95 percent the connection drops and the app starts again from zero. This happens repeatedly."
+      question: "What should the upload design do?"
+      options:
+        - { text: "Split the file into chunks, upload each separately, record which chunks the server has and resume with only the missing ones", correct: true }
+        - { text: "Raise the request timeout to two hours", correct: false }
+        - { text: "Limit uploads to 1 GB", correct: false }
+      explanation: "Chunking makes uploads resumable and parallel, and the hash of each chunk makes retries safe. A longer timeout still loses everything on a drop, and a cap removes a feature people need."
+    - id: dedup-hash-collision-worry
+      event: "A teammate worries that deduplicating chunks by hash might serve one user another user's data if two different chunks ever shared a hash, and proposes removing dedup."
+      question: "What is the best response?"
+      options:
+        - { text: "Keep dedup with a strong hash such as SHA-256, where collisions are practically impossible, and require proof of possession before linking an existing chunk to a new user", correct: true }
+        - { text: "Use a 16-bit checksum for speed", correct: false }
+        - { text: "Drop dedup and store a copy per user", correct: false }
+      explanation: "With a 256-bit cryptographic hash, an accidental collision is not a real concern. The real risk is a user learning that a file exists by guessing its hash, so the server should ask the client to prove it holds the data. A 16-bit checksum would collide constantly."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing cloud file storage and sync?"
+    plainPrompt: "Ask the Mayor what lockers hold, how many devices share them and what happens when two people edit at once."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: upload and download files, automatic sync across a user's devices, share files and folders with others, keep version history."
+      - "File sizes: up to about 50 GB; most files are small documents, but most bytes are in large media."
+      - "Scale: 500 million registered users, 100 million daily active, each with 2 devices and 20 GB stored on average, so about 10 EB total; 1 percent of files change per day."
+      - "Consistency: a change appears on other devices within seconds; no data loss; concurrent edits must not silently overwrite each other."
+      - "Out of scope: real-time co-editing (a different design), full-text search and virus scanning (mention them)."
+    checklist:
+      - { id: functional, text: "Names upload, sync, sharing and versions and cuts the rest", weight: 2, mustHave: true }
+      - { id: scale, text: "States users, files per user and bytes per user", weight: 2 }
+      - { id: size-range, text: "Asks about file sizes including huge files", weight: 1 }
+      - { id: conflicts, text: "Raises concurrent edits and the no-data-loss promise", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate storage, sync traffic and metadata size."
+    plainPrompt: "How big is the locker hall, how many people change files each day and how big is the index card cabinet?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Storage: 500 million users x 20 GB = 10 EB of user data; with deduplication saving 20 to 30 percent and erasure coding adding about 1.5 times, raw capacity is about 10 to 12 EB."
+      - "Files: say 200 files per user, so 100 billion files; chunks of about 4 MB mean maybe 500 billion chunk records (most files are small and are one chunk)."
+      - "Metadata: 100 billion file rows x 500 bytes is 50 TB, which must be sharded relational or key-value storage; it is tiny compared with data but hot."
+      - "Sync: 100 million daily active x 2 devices x 1 percent changed files x 200 files means about 400 million changed files per day, about 5,000 file changes per second, with 3x peaks."
+      - "Bandwidth: if 400 million changes average 1 MB after chunk-level deltas, that is about 400 TB a day, about 5 GB/s average."
+    checklist:
+      - { id: total, text: "Estimates total stored bytes and applies dedup and replication overhead", weight: 2 }
+      - { id: metadata-size, text: "Estimates the number of files and metadata size separately from data", weight: 3, mustHave: true }
+      - { id: change-rate, text: "Estimates changes per second", weight: 2 }
+      - { id: bandwidth, text: "Estimates sync bandwidth including delta savings", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for uploads, sync and sharing."
+    plainPrompt: "How do we hand over a box, ask what changed since last time, and give a friend a key?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Upload: POST /v1/files/begin with path, size and the list of chunk hashes; the server replies which chunks it already has. The client PUTs only the missing chunks to presigned urls, then POST /v1/files/commit with the base version."
+      - "Download: GET /v1/files/{id}?version=... returns a manifest of chunk hashes and short-lived signed urls."
+      - "Sync: GET /v1/changes?cursor=... returns the changes in a user's namespace since the cursor (long poll or push notification to wake the client)."
+      - "Sharing: POST /v1/shares with a target, role (viewer, editor) and optional expiry; access checks use that table."
+      - "Commit carries the base version. If it no longer matches the head, the server returns a conflict."
+    checklist:
+      - { id: begin-commit, text: "Uses a begin and commit upload that asks which chunks are missing", weight: 2, mustHave: true }
+      - { id: changes-feed, text: "Defines a cursor-based change feed for sync", weight: 2 }
+      - { id: base-version, text: "Commits against a base version to detect conflicts", weight: 2 }
+      - { id: share-api, text: "Defines sharing with roles", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model for metadata, chunks and versions."
+    plainPrompt: "What goes on the index cards, and how are the boxes labeled so duplicates share a shelf?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Chunk store: object storage keyed by the SHA-256 hash of the chunk content. Content addressing gives deduplication for free: a chunk with the same hash is stored once, with a reference count."
+      - "File metadata: file_id, namespace (owner or shared folder), path, current version, size and modified time. A version row holds an ordered list of chunk hashes and its parent version."
+      - "Sharded by namespace_id so that listing a folder and the change feed are single-shard queries; a relational store with strong consistency per namespace is a good fit."
+      - "Change log: an append-only journal per namespace with an increasing sequence number; devices keep the last sequence they saw."
+      - "Sharing: an access table (namespace, principal, role); a shared folder gets its own namespace so many users can sync it."
+    checklist:
+      - { id: content-addressed, text: "Stores chunks by content hash and uses it for dedup", weight: 3, mustHave: true }
+      - { id: versions, text: "Models versions as chunk lists with parents", weight: 2 }
+      - { id: shard-ns, text: "Shards metadata by namespace", weight: 2 }
+      - { id: journal, text: "Keeps a per-namespace change journal with sequence numbers", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the system: client, metadata service, block servers and notifications."
+    plainPrompt: "Draw the desk clerk with the index cards, the vault of boxes and the bell that tells your other devices."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Client: a watcher notices a file change, splits it into chunks, hashes them and syncs through the API. It keeps a local database of known versions."
+      - "Metadata service: authenticates, checks access and manages versions and the change journal; backed by a sharded database with a cache."
+      - "Block service: receives chunk uploads via presigned urls into object storage, verifies hashes and tracks reference counts."
+      - "Notification service: keeps a long-poll or WebSocket connection per device and publishes a hint (namespace has a new sequence) whenever the journal advances; the device then fetches the changes."
+      - "Background workers: garbage-collect unreferenced chunks, build thumbnails, enforce retention for old versions and generate previews."
+    checklist:
+      - { id: client, text: "Includes a smart client with chunking, hashing and a local database", weight: 2 }
+      - { id: services, text: "Separates the metadata service from the block storage path", weight: 2, mustHave: true }
+      - { id: notify, text: "Notifies other devices with a lightweight push", weight: 2 }
+      - { id: gc, text: "Includes background garbage collection and retention", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on chunking, delta sync and conflict handling."
+    plainPrompt: "How is a big box cut so that a small change moves only a small piece, and who wins a tie?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Chunking: fixed-size chunks (4 MB) are simple but an insert at the front shifts every later chunk. Content-defined chunking (a rolling hash such as Rabin or FastCDC) cuts at content-based boundaries, so an insert changes only nearby chunks. Average size around 4 MB balances metadata overhead against dedup gains."
+      - "Delta sync: on a change the client re-chunks, hashes, asks the server which hashes are missing and uploads only those. Typical edits to a large file move a few megabytes."
+      - "Conflicts: every commit names the version it was based on. If the head has moved, the server rejects it with a conflict; the client uploads the file as a conflicted copy with the device name. Version vectors let the system tell a true concurrent edit from a plain newer edit."
+      - "Dedup and security: use a cryptographic hash; do not let a user attach an existing chunk just by claiming its hash. Require a proof, for example a hash of the chunk mixed with a server-chosen nonce. Convergent encryption has the privacy risk of confirming whether a file exists."
+      - "Durability: object storage with erasure coding (for example 10 data plus 4 parity shards) across zones gives 11 nines for far less than three copies."
+    checklist:
+      - { id: cdc, text: "Explains content-defined versus fixed chunking", weight: 3, mustHave: true }
+      - { id: delta, text: "Uploads only missing chunks on edit", weight: 2 }
+      - { id: conflict-handling, text: "Detects conflicts with a base version and keeps both copies", weight: 3, mustHave: true }
+      - { id: dedup-risk, text: "Raises the privacy risks of cross-user dedup", weight: 1 }
+      - { id: durability, text: "Mentions erasure coding or replication for durability", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, when a huge folder is shared or a region fails?"
+    plainPrompt: "What if ten times as many lockers fill, a thousand people share one folder, or a locker hall floods?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the users: metadata shards split by namespace (use a directory service for the shard map), object storage scales out, hot namespaces get their own shard."
+      - "A shared folder with 10,000 members: the journal and the notification fan-out become hot. Notify through a topic per namespace and keep the hint small; devices fetch the journal themselves."
+      - "Thundering herd after an outage: all clients reconnect and re-scan. Clients use backoff with jitter, and the change feed lets them ask only for what changed."
+      - "Region failure: replicate metadata synchronously within a region and asynchronously to a second; chunk data is erasure-coded across zones and replicated across regions for premium tiers."
+      - "Monitor: sync latency p99, upload failure rate, journal lag, dedup ratio and storage growth. Revisit: tiering cold files to archive."
+    checklist:
+      - { id: shard-scale, text: "Scales metadata shards and storage", weight: 2 }
+      - { id: shared-hot, text: "Handles a very large shared namespace", weight: 2 }
+      - { id: reconnect, text: "Prevents a reconnect herd with backoff and cursors", weight: 2 }
+      - { id: region, text: "Covers region failure and recovery", weight: 2, mustHave: true }
+      - { id: metrics, text: "Names metrics and what to revisit", weight: 1 }

@@ -1,0 +1,149 @@
+kind: dojoDrill
+id: dojo.maps-navigation
+system: "Maps and navigation"
+plainSystem: "A town atlas that draws any neighborhood on demand and tells you the fastest way across the city, traffic included"
+concepts: [batch-pipelines-dags, cdn-edge-basics, graph-databases, time-series-databases, event-time-watermarks, real-time-analytics, cache-layers, data-skew, partitioning-vs-sharding, batch-vs-stream]
+expedition:
+  number: 8
+  title: "Maps & Navigation"
+  requires: [w11]
+  incidents:
+    - id: tile-cache-miss-storm
+      event: "A new map version is published. All cached tiles are invalidated at once. Millions of phones request tiles and the tile renderer is overwhelmed."
+      question: "What is the safest rollout?"
+      options:
+        - { text: "Version tile urls, pre-render popular zoom levels and regions, and shift traffic to the new version gradually while the old one still serves", correct: true }
+        - { text: "Purge the whole CDN and render tiles on demand", correct: false }
+        - { text: "Keep serving the old map forever", correct: false }
+      explanation: "Treat the map like a release. Versioned urls avoid a mass purge, pre-rendering warms the hot part and the gradual shift lets the cache fill without a storm."
+    - id: traffic-feed-delayed
+      event: "The traffic pipeline falls 20 minutes behind. Routes ignore a new accident and send people into the jam."
+      question: "What is the best behavior?"
+      options:
+        - { text: "Attach a freshness timestamp to every traffic segment and fall back to historical typical speeds for that time of day when data is too old", correct: true }
+        - { text: "Keep using the latest traffic data however old", correct: false }
+        - { text: "Stop all routing until traffic recovers", correct: false }
+      explanation: "A route with slightly stale information is better than none, but data older than its useful life should not be trusted as live. Historical speeds are a graceful default and the freshness flag keeps the system honest."
+    - id: route-query-too-slow
+      event: "A cross-country route request takes 8 seconds because the search explores most of the national road graph."
+      question: "What makes it fast?"
+      options:
+        - { text: "Use precomputed hierarchical shortcuts (such as contraction hierarchies) so long routes use highways and only the ends search locally", correct: true }
+        - { text: "Use a bigger machine and the same plain search", correct: false }
+        - { text: "Return a straight line on the map", correct: false }
+      explanation: "A plain Dijkstra search grows with the area explored. Preprocessing the graph into a hierarchy lets long trips skip small roads, answering in milliseconds, with the shortcuts refreshed in batch."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a maps and navigation service?"
+    plainPrompt: "Ask the Mayor whether we draw the map, give directions, follow the traveler or all three, and for how much of the world."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: render a map at any zoom level; search an address or place; compute a route between two points for driving (walking and transit are extensions); live navigation with rerouting; ETA that reflects traffic."
+      - "Scale: 1 billion monthly users, assume 20 million concurrent navigations at peak and 100,000 route requests per second."
+      - "Accuracy: ETA within 10 percent; routes updated within a minute of a major incident."
+      - "Offline: tiles and routing for a downloaded region should work without a connection."
+      - "Out of scope: places reviews, street-level photos, ride-hailing and map editing by users."
+    checklist:
+      - { id: functional, text: "Separates map display, search, routing and live navigation", weight: 2, mustHave: true }
+      - { id: scale, text: "States users, concurrent navigations and route requests", weight: 2 }
+      - { id: freshness, text: "Sets expectations for traffic freshness and ETA accuracy", weight: 2 }
+      - { id: offline, text: "Raises offline use", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate tile storage, graph size and traffic data rate."
+    plainPrompt: "How many map pages exist, how big is the road web and how many speed readings stream in each second?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Tiles: a 256 px tile pyramid from zoom 0 to 20 has about 4^20 x 1.33 = 1.5 trillion tiles at the deepest level, but most are empty ocean or land with nothing; pre-render up to zoom 14 or 15 (about 1 billion tiles at 10 to 20 KB is 10 to 20 TB) and render deeper zooms on demand from vector data."
+      - "Vector tiles are much smaller (around 20 to 50 KB for a whole city region) and let the phone style them, so the stored data is mostly a few TB of vector data."
+      - "Road graph: the world has about 500 million road segments (edges). At 50 bytes each that is about 25 GB, which fits in memory on one machine and is replicated for throughput."
+      - "Traffic input: 100 million phones report every 5 seconds while moving, about 20 million per second at peak; at 50 bytes, 1 GB/s of raw pings, aggregated into per-segment speeds every minute."
+      - "Route queries: 100,000 per second, each must finish in under 200 ms."
+    checklist:
+      - { id: tiles, text: "Estimates tile count and notes pre-rendering is partial", weight: 2 }
+      - { id: graph, text: "Estimates road graph size and notes it fits in memory", weight: 3, mustHave: true }
+      - { id: traffic-rate, text: "Estimates traffic ping volume and aggregation", weight: 2 }
+      - { id: route-qps, text: "States route query rate and latency target", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the tile, routing and location APIs."
+    plainPrompt: "How does a phone ask for a map page, a route and an update while it moves?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Tiles: GET /v1/tiles/{version}/{z}/{x}/{y}.pbf, vector tiles that are immutable per version and cached for a long time by the CDN."
+      - "Routing: POST /v1/routes with origin, destination, mode, departure time and options (avoid tolls); returns up to 3 routes with polylines, step instructions, distance and ETA, plus a route_id."
+      - "Rerouting: the phone sends position updates against route_id; the server replies only if the route is no longer best (off route, new incident)."
+      - "Search: GET /v1/geocode?q=... and reverse geocode; autocomplete is a separate typeahead service."
+      - "Traffic: phones upload anonymous, batched, rate-limited speed samples."
+    checklist:
+      - { id: tile-api, text: "Defines versioned, cacheable tile urls", weight: 2, mustHave: true }
+      - { id: route-api, text: "Defines the route request and response", weight: 2 }
+      - { id: reroute, text: "Describes rerouting without a full recompute each time", weight: 1 }
+      - { id: privacy, text: "Anonymizes and batches location uploads", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose how maps, the road graph and traffic are stored."
+    plainPrompt: "How is the atlas stored, how do we note every road and crossing and where do live speeds go?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Map data: a batch pipeline turns raw sources (road data, satellite derived features, partner feeds) into a cleaned base map, then into vector tiles written to object storage and served through a CDN."
+      - "Road graph: nodes are intersections, edges are road segments with length, speed limit, class, turn restrictions and a segment id. Partition the graph geographically into regions with a few boundary links; keep each partition in memory on routing servers."
+      - "Traffic: raw pings go to a stream; aggregated per segment per minute into a time-series store (segment_id, timestamp, speed); keep a historical profile per segment, per day-of-week and time-of-day (for example 5-minute buckets)."
+      - "Places and addresses: a search index (inverted index plus geo filter) separate from the graph."
+      - "Version everything: map version ids so a route and its tiles come from the same data."
+    checklist:
+      - { id: tile-pipeline, text: "Describes a batch pipeline to vector tiles in object storage", weight: 2 }
+      - { id: graph-model, text: "Models the road graph with nodes, edges and attributes", weight: 3, mustHave: true }
+      - { id: traffic-store, text: "Stores live and historical speeds per segment", weight: 2 }
+      - { id: partition, text: "Partitions the graph by geography", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the system: tile serving, routing, traffic and navigation."
+    plainPrompt: "Draw the atlas printing room, the pathfinding clerks, the traffic watchers and the guide in your pocket."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Tile path: client, CDN edge, tile service (reads vector tiles from object storage); a cache miss goes to the origin, never to a renderer for popular zooms."
+      - "Routing path: client, gateway, routing service. It locates the start and end edges via a spatial index, runs a hierarchical shortest-path search on the in-memory graph partition, reads current segment speeds from a fast cache, and returns the result."
+      - "Traffic path: phones to ingestion, a stream, an aggregation job that computes segment speeds every minute, written to the speed cache and the time-series store. Incidents from partners arrive through the same stream."
+      - "Navigation sessions: a lightweight service keeps the route state for active trips and pushes reroute suggestions."
+      - "Offline: the phone downloads tile packs and a compact graph for a region."
+    checklist:
+      - { id: tile-flow, text: "Draws the CDN-first tile path", weight: 1 }
+      - { id: routing-flow, text: "Draws the routing service with in-memory graph and live speed lookups", weight: 3, mustHave: true }
+      - { id: traffic-flow, text: "Draws the streaming traffic aggregation", weight: 2, mustHave: true }
+      - { id: nav-state, text: "Shows how live trips get reroutes", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on routing algorithms and traffic-aware ETA."
+    plainPrompt: "How do we find the fastest road across a whole country in a blink, and keep up with the jams?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Dijkstra explores in circles; on a national graph with 500 million edges that is too slow. A* adds a heuristic (straight-line distance) and prunes a lot, but still large for long trips."
+      - "Preprocessing: contraction hierarchies add shortcut edges that skip unimportant nodes; a long query climbs up the hierarchy near the ends, crosses the highway layer and descends, touching thousands of nodes instead of millions, answering in a few milliseconds."
+      - "The catch: shortcuts assume fixed edge weights. With live traffic weights change, so use customizable approaches that reuse the graph structure and recompute only weights (customizable route planning), or keep the hierarchy on free-flow speeds and correct with a time-dependent search near the route."
+      - "ETA: per segment predicted speed = blend of live speed (if fresh) and the historical profile for that time of day; predict for the time you will reach the segment, not now. Machine learning models correct systematic errors from intersections and signals."
+      - "Traffic aggregation: group pings by segment with map-matching (snap GPS points to roads), use event time with a watermark, discard outliers and require a minimum sample count before trusting a speed."
+    checklist:
+      - { id: algo, text: "Explains why plain Dijkstra is too slow and what replaces it", weight: 3, mustHave: true }
+      - { id: hierarchy, text: "Describes hierarchical preprocessing such as contraction hierarchies", weight: 2 }
+      - { id: live-weights, text: "Reconciles precomputation with changing traffic weights", weight: 3 }
+      - { id: eta-model, text: "Builds ETA from live plus historical speeds at the time of arrival", weight: 2 }
+      - { id: map-match, text: "Mentions map-matching and sample thresholds for traffic", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, with a big incident or when a region fails?"
+    plainPrompt: "What if ten times as many travelers ask, a bridge closes, or an atlas office goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: routing is CPU-bound but graph partitions are replicated and stateless; add replicas by region. Tiles are mostly CDN hits."
+      - "Major incident (bridge closed): propagate the closure within a minute as a penalty on affected edges, which triggers reroute checks for sessions whose routes cross them; limit the rate of reroute pushes to avoid sending everyone down the same alternate road (add randomization or spread of alternatives)."
+      - "Traffic pipeline lag: use freshness flags and fall back to historical profiles."
+      - "Map update gone wrong: versioned data allows a rollback to the previous version."
+      - "Region failure: the graph and tile data are replicated per region; navigation sessions are recoverable because the phone holds the route and can re-request."
+    checklist:
+      - { id: scale, text: "Scales routing replicas and relies on CDN for tiles", weight: 2 }
+      - { id: incident, text: "Propagates incidents and avoids herd rerouting", weight: 3, mustHave: true }
+      - { id: degrade, text: "Falls back to historical data when live data is late", weight: 2 }
+      - { id: rollback, text: "Keeps map versions so a bad update can be rolled back", weight: 1 }
+      - { id: region, text: "Covers region failure", weight: 1 }

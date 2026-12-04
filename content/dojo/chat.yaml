@@ -1,0 +1,154 @@
+kind: dojoDrill
+id: dojo.chat
+system: "Chat / messaging app"
+plainSystem: "A town post office where every letter reaches the right person within a second, even if they were out"
+concepts: [push-channels, polling, delivery-guarantees, acks-visibility-ordering, logical-clocks, offline-sync-conflicts, encryption-keys, resharding-consistent-hashing, idempotency-keys, service-discovery]
+expedition:
+  number: 2
+  title: "Chat / Messaging App"
+  requires: [w1, w6, w7]
+  incidents:
+    - id: gateway-reconnect-storm
+      event: "One WebSocket gateway host crashes. Its 500,000 connected phones all reconnect within seconds. The load balancer sends most of them to the next host, which falls over too."
+      question: "What should the clients and the fleet do?"
+      options:
+        - { text: "Clients reconnect with exponential backoff and random jitter; gateways cap new connections per second and the load balancer spreads by least connections", correct: true }
+        - { text: "Clients retry every 100 ms until they connect so users notice nothing", correct: false }
+        - { text: "Keep one very large gateway so a crash is rare", correct: false }
+      explanation: "A reconnect storm is a thundering herd. Jittered backoff spreads the arrivals, a connection-rate cap protects each host and least-connections routing fills the fleet evenly. Instant retries make the storm worse."
+    - id: duplicate-messages-on-retry
+      event: "A phone on a weak network sends a message, gets no ack, and resends. Some recipients now see the message twice."
+      question: "What is the right fix?"
+      options:
+        - { text: "The client generates a message id before sending; the server deduplicates on that id, so retries are safe", correct: true }
+        - { text: "Never retry; show an error and make the user tap send again", correct: false }
+        - { text: "Have the recipient app hide any message with the same text as the last one", correct: false }
+      explanation: "Delivery is at-least-once, so make handling idempotent. A client-generated id lets the server accept the same message once however many times it arrives. Matching text would hide genuine repeats such as two messages that both say ok."
+    - id: messages-out-of-order
+      event: "In a busy group chat, replies sometimes appear above the question they answer, differently on different phones."
+      question: "What do you change?"
+      options:
+        - { text: "Assign a per-conversation sequence number on the server and order by it", correct: true }
+        - { text: "Order by each phone's clock, since users know their own time", correct: false }
+        - { text: "Remove ordering; chat is informal", correct: false }
+      explanation: "Phone clocks drift and differ. One server-side sequencer per conversation gives a single agreed order that every device can display, and it also makes gaps detectable on sync."
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a chat app?"
+    plainPrompt: "Ask the Mayor who talks to whom, how fast, and what happens to letters for people who are out."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: one-to-one chat, group chat (up to a limit such as 500 members), sent, delivered and read receipts, presence (online or last seen), media sharing and message history across devices."
+      - "Scale: 500 million daily users, 40 messages sent per user per day, groups are a small share of traffic but each message fans out to many."
+      - "Delivery promise: no message lost, per-conversation ordering, delivery in under a second when both sides are online, and queued delivery for offline users."
+      - "Security: end-to-end encryption, so the servers cannot read content. Mention it, treat the key exchange as an overview."
+      - "Out of scope: voice and video calls, payments, bots, and search over encrypted content."
+    checklist:
+      - { id: features, text: "Lists one-to-one, group, receipts, presence and history and cuts the rest", weight: 2, mustHave: true }
+      - { id: scale, text: "States users and messages per day", weight: 2 }
+      - { id: guarantees, text: "States delivery, ordering and latency promises", weight: 2 }
+      - { id: offline, text: "Asks about offline users and multiple devices", weight: 2 }
+      - { id: e2ee, text: "Raises end-to-end encryption and its limits", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate message rate, connections, storage and bandwidth."
+    plainPrompt: "How many letters a second, how many open lines, and how big is the mail room?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Messages: 500 million users x 40 = 20 billion messages a day, about 230,000 per second on average and about 700,000 at peak."
+      - "Connections: say 200 million users online at once, each holding one connection. One tuned gateway holds about 500,000 idle connections, so about 400 gateway hosts, 600 with headroom."
+      - "Storage: average message about 100 bytes of text plus 100 bytes of metadata, so 20 billion x 200 bytes = 4 TB a day, about 1.5 PB a year before replication. Media goes to object storage."
+      - "Bandwidth: 230,000 per second x 200 bytes is only about 46 MB/s of text; media dominates, for example if 5 percent of peak messages carry a 200 KB photo, that is about 7 GB per second."
+      - "Receipts roughly triple the event count: each message produces a delivered and a read event."
+    checklist:
+      - { id: qps, text: "Computes messages per second with a peak factor", weight: 2 }
+      - { id: conns, text: "Estimates concurrent connections and gateway count", weight: 3, mustHave: true }
+      - { id: storage, text: "Estimates storage per day and per year", weight: 2 }
+      - { id: media, text: "Notes that media dominates bandwidth and storage", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the client-server protocol and the message envelope."
+    plainPrompt: "What does a letter look like, and what receipt slips travel back and forth?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "A persistent WebSocket (or a mobile push channel when the app is closed) carries frames: send, ack, deliver, receipt, presence and sync."
+      - "Envelope: client_msg_id (generated by the sender), conversation_id, sender, server_seq (assigned by the server), timestamp, type, ciphertext and attachment references."
+      - "send returns an ack with the server_seq once the message is durably stored; the sender's tick moves from clock to one check. delivered and read events then flow back as receipts."
+      - "REST for the rest: GET /v1/conversations/{id}/messages?after_seq=... for sync and history; presigned upload urls for media."
+      - "Idempotent by client_msg_id: resending the same id returns the same ack."
+    checklist:
+      - { id: envelope, text: "Defines the message envelope with a client id and a server sequence", weight: 2, mustHave: true }
+      - { id: ack-flow, text: "Describes send, ack, deliver and read receipts", weight: 2 }
+      - { id: sync-api, text: "Defines history and sync by sequence number", weight: 2 }
+      - { id: idem, text: "Makes sends idempotent", weight: 2 }
+  - door: 4
+    name: Data
+    prompt: "Choose how messages, conversations and device state are stored."
+    plainPrompt: "How are the letters filed, and how does each phone know what it has already seen?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Messages: a wide-column store (Cassandra-style) keyed by conversation_id as partition key and server_seq as clustering key, so a conversation is read as one sorted range."
+      - "Hot partitions: very active groups can be bucketed by conversation_id plus a time bucket such as month so no partition grows without bound."
+      - "Inbox (per user): a list of conversations with last_seq, unread count and the last seq each device has acknowledged, so a returning device syncs from its own cursor."
+      - "Undelivered messages: stay in the store and are marked pending per recipient device; deliver on reconnect and delete the pending marker on ack."
+      - "Presence: ephemeral, in a Redis hash with a short TTL refreshed by heartbeats every 20 to 30 seconds, not in the message store."
+      - "Retention: ciphertext kept until all recipients ack, then optionally deleted from servers and kept on devices."
+    checklist:
+      - { id: msg-store, text: "Chooses a message store with a partition key and ordering key", weight: 2, mustHave: true }
+      - { id: hot-groups, text: "Prevents unbounded or hot partitions", weight: 1 }
+      - { id: device-cursor, text: "Tracks a per-device sync cursor", weight: 2 }
+      - { id: presence-store, text: "Keeps presence ephemeral with a TTL", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and trace a message from sender to receiver, online and offline."
+    plainPrompt: "Draw the counters where people hold lines open, the sorting room behind, and follow one letter."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients hold WebSockets to a fleet of gateway servers behind a layer-4 load balancer. A session registry (Redis) maps user and device to the gateway holding its connection."
+      - "Send path: sender's gateway forwards to the chat service, which stores the message with its sequence number, acks the sender, then looks up each recipient in the session registry."
+      - "Online recipient: route the message to that gateway over an internal pub/sub or direct RPC, which pushes it down the socket; the device acks and the delivered receipt goes back."
+      - "Offline recipient: the message stays pending and a push notification service (APNs or FCM) sends a wake-up; on reconnect the device syncs from its last_seq."
+      - "Groups: the chat service fans out to members via the registry; members of large groups are handled in batches."
+      - "Sequencing: one logical owner per conversation, found with consistent hashing of conversation_id, hands out server_seq."
+    checklist:
+      - { id: gateways, text: "Shows stateful gateways and a session registry", weight: 2, mustHave: true }
+      - { id: online-path, text: "Traces delivery to an online recipient", weight: 2 }
+      - { id: offline-path, text: "Traces delivery to an offline recipient with push and sync", weight: 2, mustHave: true }
+      - { id: group-fanout, text: "Explains group fan-out", weight: 1 }
+      - { id: sequencer, text: "Places ordering with a per-conversation owner", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on ordering, delivery guarantees and multi-device sync."
+    plainPrompt: "How do letters stay in order, never get lost, and show up on both your phone and your laptop?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Ordering: wall clocks are unreliable, so the conversation owner assigns a monotonically increasing server_seq. Devices display by it and detect gaps (saw 41 then 43) by asking for the missing range."
+      - "Delivery: at-least-once with deduplication gives effectively exactly-once. The sender retries until acked; the receiver ignores a client_msg_id it already has."
+      - "Receipts: delivered is sent when the device stores the message, read when the conversation is opened; both are small events that can be batched. Read receipts in large groups are often dropped."
+      - "Multi-device: each device has its own cursor; a message is pending per device. With end-to-end encryption the sender encrypts once per device, using the Signal-style double ratchet and per-device keys, so the server stores several ciphertexts."
+      - "Presence: heartbeats are expensive at 200 million users, so send presence only to people who have the contact open, throttle changes, and treat last seen as approximate."
+      - "Gateway failure: because state is only the connection, clients reconnect to any gateway and sync from last_seq; nothing is lost because messages are stored before the ack."
+    checklist:
+      - { id: ordering, text: "Orders with a server sequence, not clocks, and detects gaps", weight: 3, mustHave: true }
+      - { id: guarantee, text: "Explains at-least-once plus deduplication", weight: 3, mustHave: true }
+      - { id: multi-device, text: "Handles several devices with per-device cursors", weight: 2 }
+      - { id: presence-cost, text: "Controls the cost of presence updates", weight: 2 }
+      - { id: e2ee-impact, text: "Explains how end-to-end encryption changes the design", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, during a reconnect storm or when a region fails?"
+    plainPrompt: "What if ten times as many people chat, every line drops at once, or a whole district goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: gateways scale horizontally (about 6,000 hosts for 2 billion connections) while the message store shards by conversation; hot conversations need bucketing."
+      - "Reconnect storm: client backoff with jitter, a connection-rate cap per gateway, and a cheap sync path so reconnecting is mostly a cursor lookup."
+      - "Region failure: users are homed to a primary region; replicate messages asynchronously to a second region and fail over by DNS, accepting that very recent messages may arrive late. Clients resend unacked messages safely thanks to client_msg_id."
+      - "Abuse: rate-limit sends per user and per conversation, and cap group size."
+      - "Monitor: connection count per gateway, send-to-deliver p99, undelivered backlog, reconnect rate and push failures."
+    checklist:
+      - { id: scale, text: "Scales gateways and the store for 10 times load", weight: 2 }
+      - { id: storm, text: "Handles a reconnect storm with backoff and caps", weight: 3, mustHave: true }
+      - { id: region, text: "Covers regional failover and what may be lost or delayed", weight: 2 }
+      - { id: abuse, text: "Adds rate limits against spam and abuse", weight: 1 }
+      - { id: metrics, text: "Names metrics and alerts", weight: 1 }
