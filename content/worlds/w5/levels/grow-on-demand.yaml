@@ -22,11 +22,11 @@
     "cards":
       - "plain": "A manager watches one number, like how busy the Kitchens are. If it stays high for a bit, she opens more Kitchens. If it stays low, she closes some."
       - "plain": "She follows rules: never fewer than two Kitchens, never more than twenty. The smallest number keeps you safe at night. The largest number keeps the bill, and the Storeroom, safe."
-      - "plain": "Open fast, close slowly. If she closes a Kitchen the moment the line dips, the line comes back and she reopens it, over and over."
-      - "plain": "She can also follow the clock. If every weekday at six the crowd arrives, open the Kitchens at 5:45, not when the line is already out the door."
+      - "plain": "Open fast, close slowly. If she closes a Kitchen the moment the line dips, the line comes back. Then she reopens it, over and over."
+      - "plain": "She can also follow the clock. If the crowd arrives every weekday at six, open the Kitchens at 5:45. Do not wait until the line is out the door."
       - "plain": "A clever manager learns the pattern from past weeks and opens early on her own."
       - "plain": "A new Kitchen is not ready the moment it opens. It must unpack, learn the menu and fill its own shelf. For the first minute its plates are slow."
-      - "plain": "So keep a few cooks already in aprons in the back, and give a new Kitchen just a few orders at first, then more."
+      - "plain": "So keep a few cooks already in aprons in the back. Give a new Kitchen just a few orders at first, then more."
   - "beat": "nameIt"
     "type": "pictureCards"
     "cards":

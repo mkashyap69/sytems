@@ -14,7 +14,7 @@
     "type": "story"
     "lines":
       - "speaker": "Pip"
-        "text": "The famous baker's fans live in forty countries. The menu photo takes a second and a half to reach them, because every request travels all the way to our one Kitchen."
+        "text": "The famous baker's fans live in forty countries. The menu photo takes a second and a half to reach them. Every request travels all the way to our one Kitchen."
       - "speaker": "Wren"
         "text": "Light is only so fast. A request across an ocean takes 100 to 200 ms before the Kitchen even starts. We cannot move the ocean, so we move the copy."
   - "beat": "picture"
@@ -24,7 +24,7 @@
       - "plain": "When a guest asks, the nearest kiosk answers in a few milliseconds. The Kitchen never hears about it."
       - "plain": "How does a kiosk get its copies? Usually the first guest asks, the kiosk fetches from the Kitchen, and keeps a copy. That is a pull kiosk. The first guest in each district waits a little."
       - "plain": "Or you stock the kiosks yourself ahead of time with a big delivery. That is a push kiosk. Best for huge things you know everyone will want."
-      - "plain": "A kiosk must decide which orders count as the same jar. If the order slip has a tracking tag that differs for every guest, no two slips look alike and the kiosk never finds a copy."
+      - "plain": "A kiosk must decide which orders count as the same jar. Suppose each order slip carries a different tracking tag. Then no two slips look alike, and the kiosk never finds a copy."
       - "plain": "So you tell the kiosk which parts of the slip matter, and ignore the rest."
       - "plain": "And each copy gets a shelf life. A photo with a fingerprint in its name never changes, so it can sit for a year. A home page might last one minute."
   - "beat": "nameIt"

@@ -14,9 +14,9 @@
     "type": "story"
     "lines":
       - "speaker": "Pip"
-        "text": "Every guest asks for the same lemonade menu and the same top ten drinks, and every time a Kitchen walks to the Storeroom to fetch them."
+        "text": "Every guest asks for the same menu and the same top ten drinks. Every time, a Kitchen walks to the Storeroom to fetch them."
       - "speaker": "Wren"
-        "text": "A shelf of ready answers fixes that. But a shelf can stand in many places along a guest's journey, and each place has its own good and bad side."
+        "text": "A shelf of ready answers fixes that. But a shelf can stand in many places along a guest's journey. Each place has its own good and bad side."
   - "beat": "picture"
     "type": "pictureCards"
     "cards":

@@ -1,0 +1,129 @@
+"kind": "dojoDrill"
+"id": "dojo.scale-to-ten-million"
+"system": "Scale from 1 to 10 million users"
+"plainSystem": "Grow one stand from its first customer to ten million, one bottleneck at a time"
+"concepts":
+  - "scaling-journey"
+  - "capacity-planning"
+  - "autoscaling"
+  - "vertical-horizontal-scaling"
+  - "load-balancing-algorithms"
+  - "cache-eviction-sizing"
+  - "leader-follower-replication"
+  - "partitioning-vs-sharding"
+"level": "w5.capstone-scale-to-ten-million"
+"doors":
+  - "door": 1
+    "name": "Clarify"
+    "prompt": "What would you ask before designing a system that must grow to 10 million users?"
+    "plainPrompt": "Ask the Mayor what the stand sells, how fast it grows, and what must never fail."
+    "timeBoxMin": 5
+    "modelAnswer":
+      - "Product: what does the application do, and what is the read to write ratio? A content app is 100 to 1 reads, a chat or trading app is write heavy. Who are the users, and where?"
+      - "Growth: how fast, and is it steady or spiky (a launch, a sale)? 10 million users is registered or daily active? I assume 10 million daily active users."
+      - "Non-functional: latency targets (say p99 under 300 ms), availability (99.9 percent is about 8.8 hours of downtime a year; 99.99 percent is under an hour), data loss tolerance and consistency needs."
+      - "Constraints: budget, team size, regions and compliance. A small team argues for managed services and simplicity."
+      - "State the plan: start simple, scale in stages, and move to the next stage only when the numbers demand it."
+    "checklist":
+      - { "id": "product", "text": "Asks about the product, the read to write ratio and the users", "weight": 2, "mustHave": true }
+      - { "id": "growth", "text": "Asks about growth rate, spikiness and what 10 million means", "weight": 2 }
+      - { "id": "nfr", "text": "Names latency, availability and data-loss needs", "weight": 2 }
+      - { "id": "constraints", "text": "Considers budget, team, regions and compliance", "weight": 1 }
+      - { "id": "staged", "text": "Commits to a staged approach", "weight": 1 }
+  - "door": 2
+    "name": "Estimate"
+    "prompt": "Estimate load at 1,000, 100,000 and 10 million users."
+    "plainPrompt": "How many orders a second at each stage, and when does one machine stop being enough?"
+    "timeBoxMin": 5
+    "modelAnswer":
+      - "Assume 20 requests per user per day, 10 percent of them writes, and a peak factor of 3. At 1,000 users: 20,000 requests a day, under 1 per second. One box."
+      - "At 100,000 users: 2 million a day, about 23 per second average and 70 at peak. One app server is still enough, but you want a second for availability."
+      - "At 10 million users: 200 million a day, about 2,300 per second average, 7,000 at peak, with about 700 writes. At 1,000 per second per instance and 60 percent target load, about 12 instances plus 2 spare, so 14 across 3 zones."
+      - "Storage: 10 percent writes of 1 KB is 20 million records a day, 20 GB a day, about 7 TB a year before indexes and replicas. That exceeds one comfortable machine within a year or two."
+      - "Database: 7,000 requests at a 90 percent cache hit ratio leaves about 700 reads plus 700 writes per second, which one primary can still handle with replicas. Sharding is needed when writes reach a few thousand per second or the data passes several TB."
+    "checklist":
+      - { "id": "rates", "text": "Converts users to requests per second with a peak factor", "weight": 2, "mustHave": true }
+      - { "id": "servers", "text": "Turns peak requests into a number of servers with headroom", "weight": 2 }
+      - { "id": "storage", "text": "Estimates storage growth", "weight": 1 }
+      - { "id": "dbload", "text": "Estimates database load after the cache and compares it with a single-primary limit", "weight": 2 }
+      - { "id": "threshold", "text": "Says at what numbers each stage becomes necessary", "weight": 2 }
+  - "door": 3
+    "name": "Contract"
+    "prompt": "What must stay stable while the system changes underneath?"
+    "plainPrompt": "What promises do the guests rely on while we keep rebuilding behind the walls?"
+    "timeBoxMin": 4
+    "modelAnswer":
+      - "The public API and its data contract do not change between stages, so scaling is invisible to clients: same endpoints, versioned under /v1, with cursor pagination and idempotency keys for writes."
+      - "Clients are stateless: authentication by token, so any server can handle any request. No sticky sessions."
+      - "Cache headers are part of the contract: static content immutable for a year, APIs with short s-maxage or no-store where needed."
+      - "Error behaviour: 429 with Retry-After under overload, 503 when shedding load, timeouts and retries with backoff and jitter, so overload degrades gracefully instead of cascading."
+    "checklist":
+      - { "id": "stable", "text": "Keeps the API stable across scaling stages", "weight": 2, "mustHave": true }
+      - { "id": "stateless", "text": "Requires stateless clients and servers", "weight": 2 }
+      - { "id": "cachecontract", "text": "Treats cache headers as part of the contract", "weight": 1 }
+      - { "id": "overload", "text": "Defines overload behaviour (429, 503, backoff)", "weight": 2 }
+  - "door": 4
+    "name": "Data"
+    "prompt": "How does data storage evolve through the stages?"
+    "plainPrompt": "Where does the ledger live at each step, and when is it copied and split?"
+    "timeBoxMin": 6
+    "modelAnswer":
+      - "Stage 1: one relational database on the same box. Stage 2: a separate managed primary with backups and a connection pool."
+      - "Stage 3: add a cache (Redis) and read replicas with read/write splitting, sending read-after-write reads to the primary. Files move to object storage with a CDN in front."
+      - "Stage 4: add a queue for slow work, and denormalise hot read paths. Archive old data."
+      - "Stage 5: shard when one primary cannot take the writes or the data. Pick a high-cardinality key that appears in the hot queries, such as user id, with hash placement and a directory or fixed logical partitions so resharding does not move most keys. Use a search index or a global index for other lookups."
+      - "Consistency by data type: balances and orders on the primary or a quorum; feeds, counts and recommendations are eventually consistent."
+    "checklist":
+      - { "id": "stages", "text": "Describes the data tier at each stage in order", "weight": 3, "mustHave": true }
+      - { "id": "replicas", "text": "Uses replicas with read/write splitting and read-after-write handling", "weight": 2 }
+      - { "id": "shardkey", "text": "Chooses a shard key and a resharding approach", "weight": 3 }
+      - { "id": "consistency", "text": "Chooses consistency by data type", "weight": 1 }
+  - "door": 5
+    "name": "Sketch"
+    "prompt": "Draw the architecture at 10 million users."
+    "plainPrompt": "Draw the kiosk, Host gates, Kitchens, shelf, branch ledgers and wings, and the first stand beside them."
+    "timeBoxMin": 9
+    "modelAnswer":
+      - "Start with the one-box stand and say what is in it. Then draw the final design on the same page."
+      - "Final: users, then GeoDNS or anycast, then CDN, then redundant load balancers in three zones, then stateless app servers in an autoscaling group, then a Redis cluster, then a sharded database where each shard has a primary and two replicas, plus object storage and a queue with workers."
+      - "Request flow: static files from the CDN, API calls to the Kitchens, a read hits the cache first and then a replica, a write goes to the primary of the right shard, and slow work goes to the queue."
+      - "Mention what is deliberately absent: no microservices until teams or hotspots demand them, and no multi-region active-active until latency or availability needs it."
+    "checklist":
+      - { "id": "start", "text": "Starts from the simple version and evolves it", "weight": 2 }
+      - { "id": "final", "text": "Draws CDN, balancers, app tier, cache, sharded database, storage and queue", "weight": 3, "mustHave": true }
+      - { "id": "flow", "text": "Walks a read and a write through the design", "weight": 2 }
+      - { "id": "absent", "text": "Says what is deliberately not built yet", "weight": 1 }
+  - "door": 6
+    "name": "Deep Dive"
+    "prompt": "Go deep on the bottleneck at each stage, and the cost of each fix."
+    "plainPrompt": "At every step, what breaks first, what is the smallest fix, and what new trouble does it bring?"
+    "timeBoxMin": 11
+    "modelAnswer":
+      - "One box to two tiers: the database competes with the app for CPU and memory. Fix: separate them. New cost: network hop of about 1 ms, and two things to operate."
+      - "One app server to many: a single point of failure and a CPU ceiling. Fix: stateless servers, a load balancer with health checks, sessions in Redis. Cost: the balancer and the shared store become things to keep available."
+      - "Database reads: add a cache with TTL and stampede protection, then replicas. Cost: staleness and replica lag, which needs read-your-writes routing. Connection limits: 14 instances times 20 connections is 280, above a typical limit of 100 to 200, so use smaller pools and a pooler such as PgBouncer."
+      - "Writes: sharding by user id with consistent hashing or fixed partitions. Cost: no cross-shard joins or transactions, hot partitions for celebrities, and operational complexity."
+      - "Spikes and cost: autoscaling follows requests per instance with a target around 55 percent, a minimum of 3 and a maximum the database can support, scheduled scaling for known peaks, and warm pools to hide cold starts of one to three minutes."
+    "checklist":
+      - { "id": "order", "text": "Orders the bottlenecks correctly with a fix for each", "weight": 3, "mustHave": true }
+      - { "id": "cost", "text": "Names what each fix costs or breaks", "weight": 3 }
+      - { "id": "connections", "text": "Notices database connection limits and pooling", "weight": 2 }
+      - { "id": "autoscale", "text": "Explains autoscaling limits such as lag and cold starts", "weight": 2 }
+      - { "id": "sharding", "text": "Explains the sharding cost: joins, hot partitions, resharding", "weight": 2 }
+  - "door": 7
+    "name": "Stress Test"
+    "prompt": "What breaks at 10 times the load, in a spike, or in a zone or region outage?"
+    "plainPrompt": "What if the crowd triples in a minute, a street loses power, or a whole city goes dark?"
+    "timeBoxMin": 5
+    "modelAnswer":
+      - "Sudden spike beyond what autoscaling can follow: autoscaling lags by one to five minutes, so the CDN, the cache, rate limiting and a queue absorb it, and the app sheds non-essential load with 503 for low-priority routes."
+      - "Zone failure: three zones, so losing one leaves two thirds capacity. Run each zone below about 60 percent at peak so the other two can absorb it. Database primaries fail over with a replica in another zone in 10 to 60 seconds, with semi-sync replication to keep recent writes."
+      - "Region failure: needs a second region. Start with a warm standby that replicates asynchronously, with a recovery point of seconds and recovery time of minutes, and GeoDNS failover limited by a 60 second TTL. Active-active costs conflict handling, so only when the business needs it."
+      - "Cache loss: a cold cache sends all reads to the database. Protect it with replicated cache nodes, TTL jitter, request coalescing and a circuit breaker, and pre-warm after restarts."
+      - "10 times more users: add shards, resize the cache fleet with consistent hashing, and revisit the design again. Monitor p99 latency, error rate, CPU, queue depth, replica lag, cache hit ratio and connection pool use, and alert on them."
+    "checklist":
+      - { "id": "spike", "text": "Handles a spike faster than autoscaling (CDN, cache, queue, shedding)", "weight": 2, "mustHave": true }
+      - { "id": "zone", "text": "Handles a zone loss with headroom and failover", "weight": 2 }
+      - { "id": "region", "text": "Explains region failure and an honest recovery objective", "weight": 2 }
+      - { "id": "cache", "text": "Handles cache loss and cold starts", "weight": 1 }
+      - { "id": "monitor", "text": "Names metrics and alerts, and says what to revisit", "weight": 1 }

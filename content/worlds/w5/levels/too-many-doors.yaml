@@ -27,7 +27,7 @@
       - "plain": "If one Kitchen comfortably handles a thousand a second, run it at about sixty percent, so about six hundred. You need around twelve Kitchens, plus two spare for a failure."
       - "plain": "Each Kitchen keeps a pool of doors to the Storeroom, say twenty. Fifteen Kitchens times twenty is three hundred doors. If the Storeroom has two hundred, trouble. Use fewer doors per Kitchen, or a pass desk that shares a small number of real doors among many Kitchens."
       - "plain": "Most guests only read. So send writes to the head ledger and reads to the branch ledgers. This is a split of reading and writing, and it means the head ledger serves far fewer."
-      - "plain": "A branch may be a little behind, so a guest who just wrote should read from the head for a moment."
+      - "plain": "A branch may be a little behind. So a guest who just wrote should read from the head for a moment."
   - "beat": "nameIt"
     "type": "pictureCards"
     "cards":

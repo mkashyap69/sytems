@@ -21,13 +21,13 @@
   - "beat": "picture"
     "type": "pictureCards"
     "cards":
-      - "plain": "The empty-shelf rush. A popular jar expires, a thousand guests miss at once, and every one of them fetches the same thing from the Storeroom."
+      - "plain": "The empty-shelf rush. A popular jar expires. A thousand guests miss at once, and every one fetches the same thing from the Storeroom."
       - "plain": "Fix: let one runner fetch it while the others wait or take the old jar. Better, restock popular jars early. And give jars slightly different expiry dates, so they do not all go at noon."
       - "plain": "The missing dish. Someone keeps asking for a dish that does not exist. The shelf never has it, so the Storeroom is searched every time."
       - "plain": "Fix: write a small note that says there is no such dish, for a minute. Or keep a quick yes-or-no list of real dishes at the door."
       - "plain": "The shelf collapse. If the one shelf machine dies, every guest goes to the Storeroom at once. Fix: run more than one shelf, in different places."
       - "plain": "The one jar everyone wants. A celebrity's page is on one shelf machine, and that machine is swamped while the others sleep."
-      - "plain": "Fix: keep a tiny copy of the hot jar in every Kitchen for a few seconds, or stock the same jar under several names on several machines."
+      - "plain": "Fix: keep a tiny copy of the hot jar in every Kitchen for a few seconds. Or stock the same jar under several names."
   - "beat": "nameIt"
     "type": "pictureCards"
     "cards":

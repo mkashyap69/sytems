@@ -20,13 +20,13 @@
   - "beat": "picture"
     "type": "pictureCards"
     "cards":
-      - "plain": "If guests are placed by guest number divided by the number of wings, then adding a wing changes the answer for almost everyone. Nearly every guest has to move, and every shelf of ready answers goes cold at once."
-      - "plain": "A gentler way: put the wings around a big circle, and put each guest at a spot on the circle too. A guest belongs to the next wing clockwise."
+      - "plain": "Say guests are placed by their number divided by the count of wings. Adding a wing then changes the answer for almost everyone. Nearly every guest has to move, and every shelf of ready answers goes cold at once."
+      - "plain": "A gentler way: put the wings around a big circle. Put each guest at a spot on the circle too. A guest belongs to the next wing clockwise."
       - "plain": "A new wing takes a spot on the circle and steals only the guests just before it. Everyone else stays where they were."
       - "plain": "To keep the slices fair, give every wing many spots around the circle, not just one."
-      - "plain": "Another popular way: cut the town into a thousand small fixed rooms from the start, and give each wing a bunch of rooms. A new wing takes whole rooms from the others. Nobody is renumbered."
+      - "plain": "Another popular way: cut the town into a thousand small fixed rooms from the start. Give each wing a bunch of rooms. A new wing takes whole rooms from the others. Nobody is renumbered."
       - "plain": "Last puzzle: finding guests by something other than the wing key, such as their email. Each wing can keep its own card file, which is cheap to update, but a search must ask every wing."
-      - "plain": "Or keep one town-wide card file, which is quick to search, but each new guest must be added to it too, and it may lag a little."
+      - "plain": "Or keep one town-wide card file. It is quick to search. But each new guest must be added to it too, and it may lag a little."
   - "beat": "nameIt"
     "type": "pictureCards"
     "cards":

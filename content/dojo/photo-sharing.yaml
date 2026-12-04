@@ -1,0 +1,132 @@
+"kind": "dojoDrill"
+"id": "dojo.photo-sharing"
+"system": "Photo-sharing app"
+"plainSystem": "A photo stand for the whole town: post a picture, follow friends, tap a heart"
+"concepts":
+  - "presigned-uploads"
+  - "photo-pipeline"
+  - "like-counters"
+  - "basic-feed"
+  - "cdn-edge-basics"
+  - "cache-layers"
+  - "hot-partitions"
+"level": "w5.capstone-photo-sharing"
+"doors":
+  - "door": 1
+    "name": "Clarify"
+    "prompt": "What would you ask before designing a photo-sharing app?"
+    "plainPrompt": "Ask the Mayor what guests can do, how many there are, and what matters most: speed, never losing a photo, or cost."
+    "timeBoxMin": 5
+    "modelAnswer":
+      - "Functional: upload a photo with a caption, view a photo, follow users, see a home feed of followed users' photos, like a photo. Out of scope for now: comments, stories, direct messages, search, video and ads."
+      - "Scale: 10 million daily active users, 1 million uploads a day, each user views about 20 photos a day. Photo sizes up to 10 MB, average 3 MB."
+      - "Non-functional: views feel instant, under 200 ms at p99 for the feed and under 1 second to first photo bytes anywhere in the world. Uploads must never be lost once confirmed, so durability is more important than freshness."
+      - "Availability of 99.9 percent for viewing, and eventual consistency is fine for like counts and for the feed, which may be seconds old."
+      - "Priorities: read-heavy, so optimise views over uploads. Ask about regions, moderation and privacy, since private photos change the CDN design."
+    "checklist":
+      - { "id": "features", "text": "Lists the core features and what is out of scope", "weight": 2, "mustHave": true }
+      - { "id": "scale", "text": "Asks for or assumes scale in numbers (users, uploads, views)", "weight": 2 }
+      - { "id": "nfr", "text": "Names latency, durability and availability needs", "weight": 2 }
+      - { "id": "consistency", "text": "Says which data may be stale (counts, feed) and which may not (uploads)", "weight": 2 }
+      - { "id": "privacy", "text": "Asks about private photos and regions", "weight": 1 }
+  - "door": 2
+    "name": "Estimate"
+    "prompt": "Estimate request rates, storage and bandwidth."
+    "plainPrompt": "How many views, uploads and hearts a second, and how much room do the photos take?"
+    "timeBoxMin": 5
+    "modelAnswer":
+      - "Uploads: 1 million a day is about 12 per second on average, about 50 per second at a peak factor of 4."
+      - "Views: 10 million users times 20 views is 200 million a day, about 2,300 per second on average and 7,000 at a peak factor of 3. Likes: 3 per user is 30 million a day, about 350 per second on average and about 1,000 at peak."
+      - "Storage: 1 million photos times 3 MB is 3 TB a day of originals. Three renditions add about 0.7 MB per photo, so about 3.7 TB a day, or about 1.35 PB a year, in object storage."
+      - "Metadata: about 300 bytes per photo, so 300 MB a day and about 110 GB a year. One database holds that, but a social graph of follows and likes is larger."
+      - "Bandwidth: 7,000 views per second at about 200 KB for a medium rendition is about 1.4 GB per second, about 11 Gbps, nearly all from the CDN. At a 95 percent CDN hit ratio the origin sees about 350 requests per second."
+    "checklist":
+      - { "id": "rates", "text": "Computes uploads, views and likes per second with a peak factor", "weight": 2 }
+      - { "id": "storage", "text": "Computes daily and yearly storage including renditions", "weight": 2, "mustHave": true }
+      - { "id": "bandwidth", "text": "Computes bandwidth and shows the CDN absorbing it", "weight": 2 }
+      - { "id": "metadata", "text": "Separates photo bytes from the small metadata", "weight": 1 }
+      - { "id": "origin", "text": "Uses a hit ratio to find the origin load", "weight": 1 }
+  - "door": 3
+    "name": "Contract"
+    "prompt": "Define the API."
+    "plainPrompt": "What do the phone and the Kitchen say to each other to upload, view, feed and heart?"
+    "timeBoxMin": 4
+    "modelAnswer":
+      - "POST /photos with caption and size returns a photo id and a presigned upload URL (or multipart parts) valid for about 15 minutes with size and content-type limits. The client uploads straight to object storage."
+      - "POST /photos/{id}/complete confirms the upload. The photo is processing until renditions exist, then ready. Idempotent, so retries are safe."
+      - "GET /photos/{id} returns metadata and CDN URLs for the renditions. GET /feed?cursor=... returns photo ids and metadata for the next page, with a cursor, not an offset."
+      - "PUT /photos/{id}/like and DELETE /photos/{id}/like are idempotent: liking twice leaves one like. Authenticated by token, rate limited per user."
+      - "Errors and limits: 413 for too large, 415 for a bad type, 429 with Retry-After, and a stable error body. Versioned under /v1."
+    "checklist":
+      - { "id": "presigned", "text": "Uses a presigned upload and a completion call", "weight": 3, "mustHave": true }
+      - { "id": "cursor", "text": "Paginates the feed with a cursor", "weight": 2 }
+      - { "id": "idempotent", "text": "Makes like and complete idempotent", "weight": 2 }
+      - { "id": "limits", "text": "Defines size and type limits and rate limiting", "weight": 1 }
+  - "door": 4
+    "name": "Data"
+    "prompt": "Design the data model and storage choices."
+    "plainPrompt": "What goes in the warehouse, what goes on the cards in the ledger, and how is the ledger split?"
+    "timeBoxMin": 6
+    "modelAnswer":
+      - "Object storage holds originals and renditions under immutable keys such as photos/{id}/{size}.webp. Never overwritten, so the CDN can cache for a year."
+      - "Photos table: id, owner_id, object_key, width, height, status, created_at, caption. Sharded by owner_id so a user's photos live together, with an index on (owner_id, created_at)."
+      - "Follows table: (follower_id, followee_id), sharded by follower for the feed, and a copy keyed by followee for fan-out. Likes table: (photo_id, user_id) unique, which prevents double likes and lets counts be rebuilt."
+      - "Like counts: a Redis counter per photo, flushed to the photos table in batches. Hot photos use sub-counters, summed on read."
+      - "At 300 bytes per photo, 110 GB a year fits one primary with replicas at first. Shard by owner id when writes or size outgrow it, using hashing so a viral user does not hot-spot by key range. Replicas serve reads."
+    "checklist":
+      - { "id": "blobs", "text": "Puts bytes in object storage and only metadata in the database", "weight": 3, "mustHave": true }
+      - { "id": "immutable", "text": "Uses immutable keys for photos and renditions", "weight": 1 }
+      - { "id": "schema", "text": "Defines photos, follows and likes with keys and indexes", "weight": 2 }
+      - { "id": "shardkey", "text": "Chooses a shard key and says why", "weight": 2 }
+      - { "id": "counts", "text": "Stores like counts separately from the like rows", "weight": 2 }
+  - "door": 5
+    "name": "Sketch"
+    "prompt": "Draw the architecture and walk through upload and view."
+    "plainPrompt": "Draw the kiosk, the Host gate, the Kitchens, the shelf, the ledgers, the warehouse and the resizing room."
+    "timeBoxMin": 9
+    "modelAnswer":
+      - "Clients, then CDN, then load balancer, then stateless API servers across three zones, then a Redis cache, then the metadata database with read replicas, and object storage on the side."
+      - "Upload flow: client asks the API for a presigned URL, uploads directly to object storage, the storage event puts a job on a queue, workers create thumbnail, medium and large renditions, then mark the photo ready. The user sees a placeholder until then."
+      - "View flow: the client gets metadata from the API (cache first, then replica), and then requests the image from the CDN with an immutable URL. A hit costs about 10 to 30 ms. A miss goes to an origin shield, then object storage."
+      - "Feed: the API collects recent photo ids from the people the user follows, merges, and caches the page for 10 to 30 seconds. Later, a hybrid fan-out on write fills Redis inbox lists for ordinary accounts."
+      - "Likes go to Redis, and a flusher writes batches to the database. Cross-cutting: rate limiting at the gateway, metrics, tracing, and autoscaling on requests per instance."
+    "checklist":
+      - { "id": "boxes", "text": "Shows CDN, load balancer, stateless API, cache, database and object storage", "weight": 2, "mustHave": true }
+      - { "id": "upload", "text": "Walks through the direct upload and background renditions", "weight": 3 }
+      - { "id": "view", "text": "Walks through a view, with a CDN hit and a miss", "weight": 2 }
+      - { "id": "feed", "text": "Explains how the feed is produced and cached", "weight": 2 }
+      - { "id": "async", "text": "Uses a queue and workers for thumbnails and flushing counts", "weight": 1 }
+  - "door": 6
+    "name": "Deep Dive"
+    "prompt": "Go deep on the feed and the like counter."
+    "plainPrompt": "How is the home page built for a guest who follows thousands, and how do hearts survive a viral photo?"
+    "timeBoxMin": 11
+    "modelAnswer":
+      - "Feed on read: for each followed user, fetch recent photo ids from their shard by (owner_id, created_at), merge by time, cache. Cost grows with follows, so cap the window and parallelise, and it scatters across shards, so tail latency matters."
+      - "Feed on write: when a user posts, push the photo id into each follower's Redis list, capped at about 800 entries. A feed read is one lookup. A user with 10 million followers would cause 10 million writes per post, so for accounts above about 100,000 followers skip the push and merge their recent posts at read time: a hybrid."
+      - "Likes: the naive UPDATE on one row serialises thousands of writers. Use the likes table for correctness and a Redis counter for display, incremented atomically and flushed in batches of about a second. For viral photos, split the counter into 10 to 20 sub-keys, summed on read. A reconciliation job recomputes counts from the likes table to repair drift."
+      - "Hot keys: a viral photo's metadata is hot, so cache it, add a few seconds of near-cache per instance, and rely on the CDN for the bytes."
+      - "Consistency: counts and feeds may be seconds stale. An uploaded photo must be visible to its owner at once, so read the owner's own recent photos from the primary or the cache they just wrote."
+    "checklist":
+      - { "id": "fanout", "text": "Compares fan-out on read and write and names the celebrity problem", "weight": 3, "mustHave": true }
+      - { "id": "hybrid", "text": "Proposes a hybrid and a follower threshold", "weight": 2 }
+      - { "id": "counter", "text": "Explains why a single-row counter fails and uses an atomic or sharded counter", "weight": 3 }
+      - { "id": "reconcile", "text": "Reconciles counts from the source of truth", "weight": 1 }
+      - { "id": "ryw", "text": "Handles read-your-writes for the uploader", "weight": 1 }
+  - "door": 7
+    "name": "Stress Test"
+    "prompt": "What breaks at 10 times the load, or when a zone fails?"
+    "plainPrompt": "What if a famous person posts, a whole street loses power, or the warehouse is slow?"
+    "timeBoxMin": 5
+    "modelAnswer":
+      - "Viral photo: the CDN absorbs the views. The metadata row is hot, so a cache with a short near-cache protects the database, and the counter uses sub-counters. A 10 times spike of 70,000 views per second is still mostly CDN hits."
+      - "10 times growth overall: 70,000 views per second at the edge, 500 uploads per second, so scale API servers with autoscaling (about 150 instances), add database read replicas, then shard metadata by owner id. Origin shield and tiered caching keep origin load steady."
+      - "Zone failure: API servers and caches run in three zones, so losing one leaves 67 percent of capacity, which needs headroom of at least 50 percent per zone at peak, or load shedding. The primary fails over to a replica in another zone in 10 to 60 seconds, with semi-sync replication so no confirmed upload record is lost."
+      - "Storage or queue slowdown: uploads still succeed to object storage, thumbnails lag, and the app shows the original or a placeholder. Queue depth and lag are alerts, and abandoned uploads expire."
+      - "Abuse: rate limit uploads and likes per user, scan content, and signed URLs for private photos. Monitor p99 view latency, CDN hit ratio, queue lag, replica lag and error rates."
+    "checklist":
+      - { "id": "viral", "text": "Explains how a viral photo is absorbed (CDN, cache, sub-counters)", "weight": 2, "mustHave": true }
+      - { "id": "scale10", "text": "Scales each tier for 10 times the load", "weight": 2 }
+      - { "id": "zones", "text": "Describes zone failure, headroom and database failover", "weight": 2 }
+      - { "id": "degrade", "text": "Degrades gracefully when thumbnails or queues lag", "weight": 1 }
+      - { "id": "monitoring", "text": "Names metrics and alerts", "weight": 1 }

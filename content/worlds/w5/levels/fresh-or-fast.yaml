@@ -22,7 +22,7 @@
       - "plain": "Easiest: give every jar an expiry date. After that it is thrown out and fetched fresh. It can be stale until then, but never for long."
       - "plain": "Better for must-be-fresh jars: when the Storeroom changes, the cook also throws out the jar on the shelf. The next guest fetches the new one."
       - "plain": "Neat trick: put a version in the jar's name, like price-v7. When the price changes, the cook asks for price-v8. The old jar is simply never asked for again and expires by itself."
-      - "plain": "For many shelves at once, the Storeroom can announce every change on a loudspeaker, and each shelf throws out what it hears about."
+      - "plain": "For many shelves at once, the Storeroom can announce every change on a loudspeaker. Each shelf throws out what it hears about."
       - "plain": "Beware the slow runner. A cook reads the old price from the Storeroom. The owner changes the price and the shelf is cleared. Then the slow cook arrives and puts the old price back on the shelf."
       - "plain": "That is why expiry dates stay on even when you throw jars out by hand. They are the safety net."
   - "beat": "nameIt"

@@ -1,0 +1,217 @@
+"kind": "level"
+"id": "w5.capstone-photo-sharing"
+"order": 1
+"world": "w5"
+"chapter": "photo-sharing-app"
+"title": "Capstone: the photo-sharing app"
+"plainTitle": "Design a photo stand for the whole town"
+"concepts":
+  - "presigned-uploads"
+  - "photo-pipeline"
+  - "like-counters"
+  - "basic-feed"
+"minutes": 12
+"capstone": true
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Mayor Hale"
+        "text": "The town wants a photo stand: post a picture, follow your friends, tap a heart. A million photos a day, and everyone expects them to open instantly."
+      - "speaker": "Wren"
+        "text": "This is the chapter's final exam. Heavy photos, copies in every district, a feed, and a heart counter that famous photos will hammer. Every tool you have learned is in play."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "A photo is heavy. Carrying it through the Kitchen blocks the Kitchen. So the Kitchen hands the guest a one-time pass, and the guest carries the photo straight to the warehouse door."
+      - "plain": "The warehouse holds the original on huge cheap shelves. The Kitchen's ledger holds only a small card: who posted it, where it lives, how big it is."
+      - "plain": "Once the photo arrives, a resizing room makes small versions: a thumbnail, a medium and a large. This work happens in the back, so the guest is not kept waiting."
+      - "plain": "Guests then see the small versions from kiosks near them, not from the warehouse. Every version has its own fixed name, so the kiosks can keep it for a year."
+      - "plain": "The home page is a feed of the newest photos from the people you follow. For a first version, collect them when the guest opens the app. Keep the result on the shelf for a few seconds."
+      - "plain": "Hearts are tiny writes that a famous photo gets thousands of times a second. Count them on a quick tally sheet, and write the total to the ledger every second or so. The number on the wall may be a few seconds old."
+      - "plain": "Each guest can heart a photo once. A separate list of who hearted what keeps that honest."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "A one-time pass to the warehouse door is an upload pass."
+        "reveal":
+          "term": "upload-pass"
+          "definition": "A short-lived signed link, limited in size and type, that lets the client upload straight to object storage instead of through the app server."
+      - "plain": "The huge cheap shelves for photos are the photo warehouse."
+        "reveal":
+          "term": "photo-warehouse"
+          "definition": "Durable, cheap storage for large immutable blobs, with higher latency than a database. The database keeps only the key and metadata."
+      - "plain": "The back room that makes small versions is the resizing room."
+        "reveal":
+          "term": "resizing-room"
+          "definition": "Background workers that create several renditions of each upload, such as thumbnail, medium and large, usually driven by a queue, with idempotent jobs."
+      - "plain": "The small card in the ledger that points to the photo is a photo card."
+        "reveal":
+          "term": "photo-card"
+          "definition": "A small database row with owner, object key, dimensions, status and created time. Hundreds of bytes, versus megabytes for the file."
+      - "plain": "The quick tally sheet for hearts is a tap tally."
+        "reveal":
+          "term": "tap-tally"
+          "definition": "An atomic counter in memory, such as Redis, flushed to the database in batches or split into sub-counters, so viral photos do not lock one database row."
+      - "plain": "Collecting a guest's feed when they open the app is a collected feed."
+        "reveal":
+          "term": "collected-feed"
+          "definition": "At request time, fetch the latest posts of everyone you follow, merge and cache. Simple and fresh, but slower when a user follows many accounts. The alternative is to push into inboxes on write."
+  - "beat": "play"
+    "type": "build"
+    "title": "Build the photo stand"
+    "prompt": "The stand gets 3,000 reads and 150 writes a second: photo views, feeds, uploads, hearts. The two Kitchens, the Storeroom (photo cards) and the Warehouse (photos) are in place, but nothing leads to them. Add a Street kiosk for the photos, a Host gate for the Kitchens, a shelf for hot cards, and two branch ledgers for reads."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen-a", "kind": "server", "plainName": "Kitchen A", "realName": "App server", "capacityRps": 800 }
+        - { "id": "kitchen-b", "kind": "server", "plainName": "Kitchen B", "realName": "App server", "capacityRps": 800 }
+        - { "id": "warehouse", "kind": "objectStore", "plainName": "Photo warehouse", "realName": "Object storage", "config": { "share": 0.3 } }
+        - { "id": "storeroom", "kind": "database", "plainName": "Storeroom (photo cards)", "realName": "Metadata database", "capacityRps": 500 }
+      "edges":
+        - { "from": "kitchen-a", "to": "storeroom" }
+        - { "from": "kitchen-b", "to": "storeroom" }
+        - { "from": "kitchen-a", "to": "warehouse" }
+        - { "from": "kitchen-b", "to": "warehouse" }
+    "palette":
+      - "cdn"
+      - "loadBalancer"
+      - "cache"
+      - "readReplica"
+    "goals":
+      - { "p99LatencyMs": { "max": 300 } }
+      - { "errorRate": { "max": 0.02 } }
+      - { "readPathIncludes": { "kind": "cdn" } }
+      - { "readPathIncludes": { "kind": "cache" } }
+      - { "readPathIncludes": { "kind": "loadBalancer" } }
+    "scenario":
+      "readRps": 3000
+      "writeRps": 150
+      "curve": "steady"
+      "durationSec": 24
+    "solution":
+      "nodes":
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN", "config": { "hitRatioTarget": 0.9, "cacheableShare": 0.8, "warmupTauSec": 1 } }
+        - { "id": "gate", "kind": "loadBalancer", "plainName": "Host gate", "realName": "Load balancer" }
+        - { "id": "shelf", "kind": "cache", "plainName": "Ready shelf", "realName": "Cache", "config": { "hitRatioTarget": 0.9, "warmupTauSec": 0.5 } }
+        - { "id": "branch-1", "kind": "readReplica", "plainName": "Branch ledger 1", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
+        - { "id": "branch-2", "kind": "readReplica", "plainName": "Branch ledger 2", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
+      "edges":
+        - { "from": "customers", "to": "kiosk" }
+        - { "from": "kiosk", "to": "gate" }
+        - { "from": "gate", "to": "kitchen-a" }
+        - { "from": "gate", "to": "kitchen-b" }
+        - { "from": "kitchen-a", "to": "shelf" }
+        - { "from": "kitchen-b", "to": "shelf" }
+        - { "from": "shelf", "to": "storeroom" }
+        - { "from": "storeroom", "to": "branch-1" }
+        - { "from": "storeroom", "to": "branch-2" }
+    "hints":
+      - "Follow the guest's path: kiosk first, then the Host gate, then a Kitchen, then the shelf, then the Storeroom."
+      - "Branch ledgers hang off the Storeroom. Photos themselves come from the Warehouse, which the Kitchens already reach."
+  - "beat": "breakIt"
+    "type": "spotTheFlaw"
+    "title": "Vex's photo stand"
+    "prompt": "Vex says: 'My photo stand is done in a weekend.' Tap what will break on the first viral day."
+    "vexSays": "One server takes the upload, resizes it on the fly, and counts the hearts in the database."
+    "settings":
+      - "id": "upload-path"
+        "label": "How a photo gets in"
+        "value": "The phone sends the whole file to the app server, which saves it"
+      - "id": "photo-storage"
+        "label": "Where photo bytes live"
+        "value": "A blob column in the same database as the photo cards"
+      - "id": "resize"
+        "label": "Making small versions"
+        "value": "On the fly, every time a guest opens a photo"
+      - "id": "likes"
+        "label": "Counting hearts"
+        "value": "UPDATE photos SET likes = likes + 1 on every tap, one row per photo"
+      - "id": "feed"
+        "label": "Building the feed"
+        "value": "Query every account followed on every refresh, with no shelf, even for people following 5,000 accounts"
+      - "id": "photo-names"
+        "label": "Names of stored photos"
+        "value": "A new random id for every upload, never reused, served with a one-year cache life"
+      - "id": "heart-list"
+        "label": "Who hearted what"
+        "value": "One row per (user, photo), checked before counting"
+    "flaws":
+      - "id": "through-the-kitchen"
+        "kind": "other"
+        "target":
+          "setting": "upload-path"
+        "plain": "Every 5 MB photo blocks a Kitchen. A thousand uploads a second would be 5 GB a second."
+        "real": "Uploads proxied through the app tier"
+        "explanation": "Large bodies tie up app servers and bandwidth that object storage handles routinely."
+        "fix": "Return a presigned URL and let the client upload straight to object storage, then confirm with the API."
+      - "id": "blobs-in-db"
+        "kind": "other"
+        "target":
+          "setting": "photo-storage"
+        "plain": "The ledger fills with megabytes and slows for everything else."
+        "real": "Large binary data in the database"
+        "explanation": "Databases are costly per GB and slow for big blobs, and backups and replicas grow huge."
+        "fix": "Put bytes in object storage and keep only the key and metadata in the database."
+      - "id": "resize-on-request"
+        "kind": "other"
+        "target":
+          "setting": "resize"
+        "plain": "Every view pays the cost of resizing, and a viral photo resizes the same image thousands of times."
+        "real": "Rendition work on the request path"
+        "explanation": "The work is repeated, slow and unbounded under load."
+        "fix": "Create renditions once in the background, store them under fixed names, and serve them through the CDN."
+      - "id": "hot-row"
+        "kind": "other"
+        "target":
+          "setting": "likes"
+        "plain": "Thousands of taps queue at one row of the ledger, and the viral photo's page stalls."
+        "real": "Hot row on a counter"
+        "explanation": "Row locks serialise increments on one row."
+        "fix": "Count in Redis with atomic increments and flush totals in batches, or split into sub-counters and sum on read."
+      - "id": "unbounded-feed"
+        "kind": "other"
+        "target":
+          "setting": "feed"
+        "plain": "Opening the app triggers thousands of lookups every time."
+        "real": "Uncached, unbounded fan-out on read"
+        "explanation": "Cost grows with follows and refreshes."
+        "fix": "Cache the feed page for 10 to 30 seconds, cap the follow set per page, and move to fan-out on write for heavy readers."
+    "decoys":
+      - "target":
+          "setting": "photo-names"
+        "explanation": "Fine. Immutable, never-reused names let the CDN cache for a year, with no recalls needed."
+      - "target":
+          "setting": "heart-list"
+        "explanation": "Fine. A uniqueness table keeps one heart per user and lets you rebuild counts if the fast counter drifts."
+  - "beat": "choose"
+    "type": "tradeoffDuel"
+    "prompt": "For the first version of the home feed, a typical user follows about 200 accounts. Which build is right to start?"
+    "options":
+      - "label": "Collect on open (fan-out on read), cached for a few seconds"
+        "pros":
+          - "Simple, no extra storage, always correct"
+          - "Works well while follows stay in the hundreds"
+        "cons":
+          - "Slow for people who follow thousands"
+          - "Each refresh costs many lookups unless cached"
+      - "label": "Push into each follower's inbox on every post (fan-out on write)"
+        "pros":
+          - "Reading the feed is one quick lookup"
+          - "Scales to heavy readers"
+        "cons":
+          - "A celebrity with 10 million followers means 10 million writes per post"
+          - "Needs inbox storage and more moving parts"
+    "bestOption": 0
+    "explanation": "Start with the simplest design that meets the numbers: collect on read, index on (author, created time), cache the page. Move to push when feed latency becomes the problem, and use a hybrid, push for normal accounts and collect on read for celebrities, since a celebrity's post would otherwise cause millions of writes. Always paginate with a cursor, not an offset."
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Photos go straight to the warehouse by a one-time pass. The ledger keeps only small cards."
+      - "A resizing room makes small versions once, and kiosks serve them under fixed names for a year."
+      - "Collect the feed on read and shelf it. Count hearts on a tally sheet and write totals in batches."
+    "interviewCard":
+      "question": "Design a photo-sharing app."
+      "answer": "Clarify: upload, view, follow, feed, likes; 10 million daily users, 1 million uploads a day. Estimate: 1 million uploads a day is about 12 per second on average, perhaps 50 at peak; at 3 MB each that is 3 TB a day of originals, plus renditions perhaps 30 percent more; views are 200 million a day, about 2,300 per second on average and 7,000 at peak, almost all served by the CDN. Contract: POST /photos returns a photo id and a presigned URL; the client uploads directly and calls POST /photos/{id}/complete; GET /feed?cursor; PUT /photos/{id}/like. Data: object storage for originals and renditions under immutable keys; a metadata table sharded by owner id, with follows and likes tables. Pipeline: a storage event pushes a job to a queue, workers create 3 sizes and WebP or AVIF, and mark the photo ready, with idempotent jobs and retries. Serving: CDN with a one-year immutable TTL and an origin shield. Feed: fan-out on read with a 10 to 30 second cache and cursor pagination at first; hybrid push and pull later. Likes: unique (user, photo) rows plus Redis counters flushed in batches, split into sub-counters for hot photos. Failure: replicas for reads, cache and CDN absorb spikes, and abandoned uploads expire."
+    "sayItLikeAPro": "Presigned uploads to object storage, background renditions, CDN for views, a cached collected feed, and batched like counters."
+    "cliffhanger": "You designed a stand for a town. Now the biggest challenge: take one stand from its very first customer to ten million, one bottleneck at a time."

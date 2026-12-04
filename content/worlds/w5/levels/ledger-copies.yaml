@@ -14,7 +14,7 @@
     "type": "story"
     "lines":
       - "speaker": "Pip"
-        "text": "The shelf and the kiosks help, but every new guest still asks the Storeroom something that is not on any shelf. One ledger, one pair of hands, and a line out the door."
+        "text": "The shelf and the kiosks help. But new guests still ask the Storeroom things that are on no shelf. One ledger, one pair of hands, and a line out the door."
       - "speaker": "Wren"
         "text": "Nine out of ten visitors only read the ledger. They do not write in it. So give the readers their own copies, and let only one person write."
   - "beat": "picture"
@@ -24,7 +24,7 @@
       - "plain": "Each change is also copied, line by line, to branch ledgers. Guests who only want to read go to a branch."
       - "plain": "Ten branches can serve ten times the readers. But every new entry still goes through one librarian, so writing does not get faster."
       - "plain": "Now a question. When the head librarian writes an entry, does she wait until a branch confirms the copy before saying done?"
-      - "plain": "If she waits for every branch, nothing is ever lost, but every save is slow, and one closed branch freezes saving."
+      - "plain": "If she waits for every branch, nothing is ever lost. But every save is slow, and one closed branch freezes saving."
       - "plain": "If she does not wait, saving is quick, but if she collapses, the last few entries may exist nowhere else."
       - "plain": "Middle way: wait for one branch to confirm, and let the rest catch up. That is often the best deal."
   - "beat": "nameIt"

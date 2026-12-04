@@ -24,7 +24,7 @@
     "cards":
       - "plain": "Every few seconds the Host knocks on each Kitchen's door. If there is no answer three times, he stops sending guests there. When it answers again, he takes it back."
       - "plain": "A shallow knock asks: are you there? A deep knock asks: can you also reach the Storeroom and the Warehouse? Deep knocks find more problems, but one Storeroom hiccup can mark every Kitchen sick at once."
-      - "plain": "When a Kitchen is to close for the night, the Host stops sending new guests but lets it finish the plates already cooking. That is letting them finish."
+      - "plain": "When a Kitchen closes for the night, the Host sends no new guests. It lets the Kitchen finish the plates already cooking. That is letting them finish."
       - "plain": "Some Kitchens remember your table. The Host then sends you back to that one every time. That works, but one Kitchen gets all the regulars, and if it closes you lose your order."
       - "plain": "And what if the Host is sick? Put two Hosts at two gates. Guests may use either, and if one is gone, the other still works."
       - "plain": "Even two gates in one street burn down together. So build them in different streets, which we call zones."

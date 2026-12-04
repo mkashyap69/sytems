@@ -1,0 +1,209 @@
+"kind": "level"
+"id": "w5.capstone-scale-to-ten-million"
+"order": 1
+"world": "w5"
+"chapter": "scale-to-ten-million"
+"title": "Capstone: from one to ten million"
+"plainTitle": "Grow one stand, one bottleneck at a time"
+"concepts":
+  - "scaling-journey"
+"minutes": 12
+"capstone": true
+"beats":
+  - "beat": "hook"
+    "type": "story"
+    "lines":
+      - "speaker": "Mayor Hale"
+        "text": "Every great stand started with one cook. Tell me the whole story, from the first customer to ten million. Say what broke at each step."
+      - "speaker": "Wren"
+        "text": "No jumping ahead. At each step, find the slowest station, apply the smallest fix, and say what new trouble that fix brings. That is how every large system really grew."
+  - "beat": "picture"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "Step one: a single box. One cook, one counter, one storeroom in the back. Perfectly fine for the first thousand customers."
+      - "plain": "Step two: the storeroom gets its own room, and the kitchen gets its own. They can now grow separately."
+      - "plain": "Step three: add a second Kitchen and a Host gate. Move the shared notebook out of the Kitchens so they can forget."
+      - "plain": "Step four: put photos and files in a warehouse, with kiosks near the guests. Put a shelf of ready answers in front of the Storeroom."
+      - "plain": "Step five: add branch ledgers for readers. Let the auto-manager open and close Kitchens."
+      - "plain": "Step six: slow work, like resizing photos and sending emails, goes to the ticket rail. The guest does not wait. (World 6 tells that story.)"
+      - "plain": "Step seven: when writing outgrows one room, split the ledger into wings. When guests live on every continent, open stands in several cities. At every step, measure first."
+  - "beat": "nameIt"
+    "type": "pictureCards"
+    "cards":
+      - "plain": "The first stand, where one machine does everything, is the one-box stand."
+        "reveal":
+          "term": "one-box-stand"
+          "definition": "App, database and files on one machine. Simple, cheap and enough for the first thousands of users."
+      - "plain": "Moving the Storeroom to its own room is splitting the tiers."
+        "reveal":
+          "term": "split-the-tiers"
+          "definition": "Run the app and the database on different machines so each can be sized and scaled on its own."
+      - "plain": "The ordered list of fixes a stand grows through is the growth ladder."
+        "reveal":
+          "term": "growth-ladder"
+          "definition": "A typical order: split the database, add a load balancer, cache and CDN, add replicas, autoscale, add queues, shard, then go multi-region."
+      - "plain": "Whatever step is slowest decides how fast the whole stand goes: that is the slowest station."
+        "reveal":
+          "term": "slowest-station"
+          "definition": "The part of a system that limits overall throughput, so improving anything else changes nothing until it is fixed."
+      - "plain": "Stands in several cities, each serving nearby guests, are stands in many cities."
+        "reveal":
+          "term": "stands-in-many-cities"
+          "definition": "Run the system in several regions for lower latency and survival of a regional outage, at the cost of data placement and consistency problems."
+  - "beat": "play"
+    "type": "build"
+    "title": "The ten-million stand"
+    "prompt": "Rush Hour at last: 5,000 reads and 400 writes a second. You begin with one Kitchen and one wing. Build the grown-up stand: a Street kiosk, a Host gate, four Kitchens in all, a ready shelf, and three wings."
+    "starter":
+      "nodes":
+        - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
+        - { "id": "kitchen-1", "kind": "server", "plainName": "Kitchen 1", "realName": "App server", "capacityRps": 800 }
+        - { "id": "wing-1", "kind": "shard", "plainName": "Wing 1", "realName": "Database shard", "capacityRps": 500 }
+      "edges":
+        - { "from": "kitchen-1", "to": "wing-1" }
+    "palette":
+      - "cdn"
+      - "loadBalancer"
+      - "server"
+      - "cache"
+      - "shard"
+    "goals":
+      - { "p99LatencyMs": { "max": 350 } }
+      - { "errorRate": { "max": 0.03 } }
+      - { "readPathIncludes": { "kind": "cdn" } }
+      - { "readPathIncludes": { "kind": "loadBalancer" } }
+      - { "readPathIncludes": { "kind": "cache" } }
+      - { "readPathIncludes": { "kind": "shard" } }
+    "scenario":
+      "readRps": 5000
+      "writeRps": 400
+      "curve": "steady"
+      "durationSec": 24
+    "solution":
+      "nodes":
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN", "config": { "hitRatioTarget": 0.9, "cacheableShare": 0.8, "warmupTauSec": 1 } }
+        - { "id": "gate", "kind": "loadBalancer", "plainName": "Host gate", "realName": "Load balancer" }
+        - { "id": "kitchen-2", "kind": "server", "plainName": "Kitchen 2", "realName": "App server", "capacityRps": 800 }
+        - { "id": "kitchen-3", "kind": "server", "plainName": "Kitchen 3", "realName": "App server", "capacityRps": 800 }
+        - { "id": "kitchen-4", "kind": "server", "plainName": "Kitchen 4", "realName": "App server", "capacityRps": 800 }
+        - { "id": "shelf", "kind": "cache", "plainName": "Ready shelf", "realName": "Cache", "config": { "hitRatioTarget": 0.9, "warmupTauSec": 0.5 } }
+        - { "id": "wing-2", "kind": "shard", "plainName": "Wing 2", "realName": "Database shard", "capacityRps": 500 }
+        - { "id": "wing-3", "kind": "shard", "plainName": "Wing 3", "realName": "Database shard", "capacityRps": 500 }
+      "edges":
+        - { "from": "customers", "to": "kiosk" }
+        - { "from": "kiosk", "to": "gate" }
+        - { "from": "gate", "to": "kitchen-1" }
+        - { "from": "gate", "to": "kitchen-2" }
+        - { "from": "gate", "to": "kitchen-3" }
+        - { "from": "gate", "to": "kitchen-4" }
+        - { "from": "kitchen-1", "to": "shelf" }
+        - { "from": "kitchen-2", "to": "shelf" }
+        - { "from": "kitchen-3", "to": "shelf" }
+        - { "from": "kitchen-4", "to": "shelf" }
+        - { "from": "shelf", "to": "wing-1" }
+        - { "from": "shelf", "to": "wing-2" }
+        - { "from": "shelf", "to": "wing-3" }
+        - { "from": "kitchen-2", "to": "wing-1" }
+        - { "from": "kitchen-2", "to": "wing-2" }
+        - { "from": "kitchen-2", "to": "wing-3" }
+        - { "from": "kitchen-3", "to": "wing-1" }
+        - { "from": "kitchen-3", "to": "wing-2" }
+        - { "from": "kitchen-3", "to": "wing-3" }
+        - { "from": "kitchen-4", "to": "wing-1" }
+        - { "from": "kitchen-4", "to": "wing-2" }
+        - { "from": "kitchen-4", "to": "wing-3" }
+        - { "from": "kitchen-1", "to": "wing-2" }
+        - { "from": "kitchen-1", "to": "wing-3" }
+    "hints":
+      - "Work outward in: the kiosk takes the copyable reads, the gate shares the rest, the shelf protects the wings."
+      - "Every Kitchen needs a road to the shelf for reads and to each wing for writes."
+  - "beat": "breakIt"
+    "type": "gremlinAttack"
+    "title": "Day-one mega-architecture"
+    "event": "A founder reads about big systems and, on day one, with 200 users, builds ten services, a sharded database across five wings, and three regions. Three months later the team is exhausted, the bill is huge, and every change takes weeks."
+    "question": "What went wrong, in the language of the growth ladder?"
+    "options":
+      - "text": "They skipped the ladder. Each step solves a bottleneck that did not exist yet, and each adds cost and failure modes. Measure, find the slowest station, and apply the smallest fix."
+        "correct": true
+      - "text": "They did not build enough, and should have added more regions."
+        "correct": false
+      - "text": "Sharding was the wrong choice. Everyone should use only a single server forever."
+        "correct": false
+    "explanation": "Over-engineering is a real failure. Complexity has a running cost: more things to deploy, monitor, debug and keep consistent. Start with a simple stand, know your numbers, and move to the next step when a measured bottleneck demands it. The skill is knowing the order, and not hurrying through it. Also design so the next step stays possible: stateless servers, a clean data layer and sensible ids."
+  - "beat": "choose"
+    "type": "speedRound"
+    "title": "Rush Hour speed round"
+    "prompt": "True or false, or pick the best answer, before the clock runs out."
+    "timeLimitSec": 60
+    "items":
+      - "kind": "trueFalse"
+        "id": "sr-stateless-first"
+        "statement": "Servers should be stateless before you scale them out behind a load balancer."
+        "answer": true
+        "explanation": "Shared state lets any server serve anyone."
+        "concept": "vertical-horizontal-scaling"
+      - "kind": "trueFalse"
+        "id": "sr-replicas-writes"
+        "statement": "Adding read replicas makes a database accept more writes."
+        "answer": false
+        "explanation": "Every replica must apply every write. Sharding scales writes."
+        "concept": "leader-follower-replication"
+      - "kind": "pickOne"
+        "id": "sr-l7"
+        "question": "Which balancer can route /photos and /login to different servers?"
+        "choices":
+          - "Layer 4"
+          - "Layer 7"
+        "answerIndex": 1
+        "explanation": "Layer 7 reads the HTTP request."
+        "concept": "l4-l7-load-balancing"
+      - "kind": "pickOne"
+        "id": "sr-hash"
+        "question": "Adding a node to a modulo-hashed cache fleet does what?"
+        "choices":
+          - "Moves about 1 in N keys"
+          - "Moves most keys"
+        "answerIndex": 1
+        "explanation": "N to N+1 changes the shard of about N/(N+1) of keys."
+        "concept": "resharding-consistent-hashing"
+      - "kind": "trueFalse"
+        "id": "sr-ttl-jitter"
+        "statement": "Adding random jitter to expiry times helps avoid an avalanche of simultaneous misses."
+        "answer": true
+        "explanation": "It spreads expiries over time."
+        "concept": "cache-penetration-avalanche"
+      - "kind": "pickOne"
+        "id": "sr-hot-key"
+        "question": "A single cache key is overloading one node. What helps?"
+        "choices":
+          - "More nodes"
+          - "A copy in each app instance for a few seconds"
+        "answerIndex": 1
+        "explanation": "More nodes do not move a single key."
+        "concept": "hot-keys"
+      - "kind": "trueFalse"
+        "id": "sr-cdn-private"
+        "statement": "A signed URL lets a CDN serve a private file for a short time without calling your servers."
+        "answer": true
+        "explanation": "The edge checks the signature and expiry itself."
+        "concept": "signed-urls"
+      - "kind": "pickOne"
+        "id": "sr-autoscale"
+        "question": "What can an autoscaler not fix?"
+        "choices":
+          - "A steady daily peak"
+          - "A sudden spike that arrives faster than instances boot"
+        "answerIndex": 1
+        "explanation": "Scaling lags by minutes, so headroom, queues and a CDN absorb sharp spikes."
+        "concept": "autoscaling"
+  - "beat": "pocketIt"
+    "type": "pocketIt"
+    "recap":
+      - "Grow in order: split the tiers, balance and cache, add a CDN and replicas, autoscale, queue slow work, shard, then go multi-region."
+      - "At each step, measure, find the slowest station, apply the smallest fix, and name its new cost."
+      - "Do not build for ten million on day one. Keep the next step possible."
+    "interviewCard":
+      "question": "Scale a system from 1 to 10 million users."
+      "answer": "I tell it as a sequence of bottlenecks with rough numbers. Up to about 1,000 users, a single box is fine. At around 10,000, I separate the database, add a second stateless app server behind a load balancer, and move sessions to a shared store. At around 100,000, a cache, a CDN and object storage for files cut origin and database reads by 90 percent or more, and I add read replicas with read/write splitting. Around 1 million users, with peak around 7,000 requests per second, I add autoscaling across three zones, a queue and workers for slow jobs, connection pooling, and monitoring with alerts. Beyond that writes dominate, so I shard by user id with hashed placement, consistent hashing for caches, and a cache in front of hot keys. For 10 million users and a global audience I add regions with data-placement rules, GeoDNS or anycast routing, and an origin shield. At each step I name what I measured, what broke first, what the fix costs in complexity, and what I deliberately did not build yet."
+    "sayItLikeAPro": "Measure, find the slowest station, apply the smallest fix, and say what it costs."
+    "cliffhanger": "You can scale a stand. But what happens when the work itself cannot be done while the guest waits? That is the Post Office's story, in World 6."

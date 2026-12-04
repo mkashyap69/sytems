@@ -22,10 +22,10 @@
       - "plain": "Rule one: throw out the jar nobody has touched for the longest time. It was useful once, but maybe not now."
       - "plain": "Rule two: throw out the jar picked the fewest times. Steady favourites stay, but a new hit takes a while to earn its place."
       - "plain": "Rule three: throw out the oldest arrival, no matter what. Simple, but it can throw out the best seller."
-      - "plain": "Whatever the rule, stamp every jar with an expiry date, so even a jar nobody touches cannot sit there stale forever."
+      - "plain": "Whatever the rule, stamp every jar with an expiry date. Then even an untouched jar cannot sit there stale forever."
       - "plain": "Here is the trick. In most towns a fifth of the jars get four fifths of the orders. A shelf with room for only that fifth answers most guests."
       - "plain": "Count the jars guests touch in a normal day. That is the working set. A shelf about the size of the hot part of it does most of the work."
-      - "plain": "More shelf helps less and less. Going from half the hot jars to all of them helps a lot, and then doubling the shelf adds almost nothing."
+      - "plain": "More shelf helps less and less. Going from half the hot jars to all of them helps a lot. Doubling the shelf after that adds almost nothing."
   - "beat": "nameIt"
     "type": "pictureCards"
     "cards":
