@@ -13,12 +13,17 @@
   "dependencies": {
     "@stackopolis/ai": "workspace:*",
     "@stackopolis/game-core": "workspace:*",
-    "zod": "^3.25.76",
-    "@stackopolis/sim-engine": "workspace:*"
+    "@stackopolis/sim-engine": "workspace:*",
+    "firebase-admin": "^14.5.1",
+    "google-auth-library": "^11.3.4",
+    "pg": "^8.23.1",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   }
