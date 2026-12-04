@@ -1,0 +1,5 @@
+kind: term
+id: cook-pool
+plain: Pool of cooks
+real: Thread pool
+oneLiner: A fixed set of reusable worker threads that take tasks from a bounded queue.

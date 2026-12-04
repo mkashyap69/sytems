@@ -1,0 +1,14 @@
+kind: concept
+id: rate-limit-algorithms
+title: Rate limiting algorithms
+plainTitle: Five ways to count at the turnstile
+summary: A rate limiter decides how many requests one caller may make. Token bucket, leaky bucket, fixed window, sliding window log and sliding window counter count in different ways.
+prerequisites:
+- requests-per-second
+- peak-vs-average
+- bottleneck
+interviewNotes: 'Token bucket: a bucket of capacity B refills at r tokens per second, each request takes one; allows bursts up to B at average rate r; two numbers of state per key. Leaky bucket: requests drain at a fixed rate; smooths output; excess waits or is dropped. Fixed window: a counter per time window; simple, but up to 2x the limit can pass across a window boundary. Sliding window log: store every timestamp; exact; memory grows with the limit. Sliding window counter: weight the previous window''s count by overlap; small memory and close to exact.'
+depth:
+  plain: A turnstile hands out tokens at a steady pace. Each visitor spends one. A quiet visitor saves tokens and can rush a little. Other turnstiles count per minute, or keep a diary of visits.
+  builder: 'Token bucket: a bucket holds up to 20 tokens and gains 5 per second. Each request takes one token. If the bucket is empty, the request waits or is rejected. A quiet client can burst 20, then settle to 5 per second. Leaky bucket: requests drip out at a steady rate, which smooths bursts. Fixed window: count requests per minute and reset at the minute mark. Cheap, but a client can send 100 at 0:59 and 100 at 1:01, 200 in two seconds. Sliding window log keeps every timestamp and is exact but memory-hungry. Sliding window counter blends the last two windows for a close estimate.'
+  interview: 'I pick per use case. Token bucket is my default for APIs: it allows bursts by design (capacity B) while holding the long-run rate at r, and it stores just two values per key (tokens and last refill time, computed lazily on each request, with no timer). Leaky bucket suits shaping traffic into a downstream with a fixed processing rate. Fixed window is the cheapest, one counter with a TTL, but the boundary problem lets a client send twice the limit across the edge, so I avoid it for strict limits. Sliding window log is exact but costs memory proportional to the limit per key, so 10,000 keys at limit 1,000 means up to 10 million timestamps. Sliding window counter keeps two counters and estimates count = current + previous x (1 minus fraction elapsed), with an error small enough for nearly all APIs. I express the limit as a rate plus burst, for example 100 per minute with burst 20.'

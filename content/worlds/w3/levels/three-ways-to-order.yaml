@@ -1,0 +1,106 @@
+kind: level
+id: w3.three-ways-to-order
+order: 4
+world: w3
+chapter: taking-orders
+title: "Three ways to order"
+plainTitle: "Fixed menu, coded line or custom form, seen from the Kitchen"
+concepts: [rpc-grpc, graphql-server, n-plus-one, api-styles-client]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Three teams, three demands. The phone app wants tiny replies. The website wants a custom plate for every screen. The Kitchens talk to each other twenty thousand times a second."
+      - speaker: Wren
+        text: "In the shop window you met three ways to ask. Now we stand in the Kitchen and see what each one costs to serve."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A fixed menu gives each dish an address. It is easy to learn and easy to keep on a shelf. But the plate is the same for everyone."
+      - plain: "A coded order line is a call straight into another Kitchen: 'prepare order 42'. Both Kitchens share a codebook, so slips are tiny and quick to read."
+      - plain: "A coded line can also stay open. A Kitchen can keep sending 'ticket updated' for as long as the line is up."
+      - plain: "A custom order form lets the caller tick exactly the boxes they want. The Kitchen keeps a field list, and a station cook fills in each box."
+      - plain: "Here is the trap. Ask for 50 restaurants and each owner's name, and a cook walks to the Storeroom once for the list and then 50 more times, once per owner."
+      - plain: "A smarter runner waits a moment, gathers all 50 owner numbers, and makes one trip."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The shared-codebook call is the coded order line."
+        reveal:
+          term: coded-order-line
+          definition: "gRPC: calls described in a .proto file and sent as compact Protocol Buffers messages over HTTP/2, with client and server code generated for you."
+      - plain: "A line that stays open and keeps sending is a live ticket feed."
+        reveal:
+          term: live-ticket-feed
+          definition: "gRPC streaming: one call where the server, the client or both keep sending messages, such as live courier positions."
+      - plain: "The list of every box a caller may tick is the form's field list."
+        reveal:
+          term: field-list
+          definition: "A GraphQL schema: a typed list of every object and field a client may ask for, which also serves as the documentation."
+      - plain: "The station cook behind each box is a cook for every field."
+        reveal:
+          term: field-cooks
+          definition: "GraphQL resolvers are small functions, one per field, that fetch the value when a query asks for it."
+      - plain: "One trip for the list and one more trip per item is a trip for every dish."
+        reveal:
+          term: trip-per-dish
+          definition: "The N+1 problem: one query for a list, then one extra query per item, so cost grows with the length of the list."
+      - plain: "Gathering the numbers and making one trip is one pickup for the whole batch."
+        reveal:
+          term: batch-pickup
+          definition: "Batching, as DataLoader does: collect the ids asked for in a moment and fetch them in one query, such as WHERE id IN (...)."
+  - beat: play
+    type: sortIt
+    title: "Which style fits?"
+    prompt: "Sort each situation by the ordering style that suits it best."
+    buckets: ["Fixed menu (REST)", "Coded order line (gRPC)", "Custom order form (GraphQL)"]
+    items:
+      - text: "A public API for partners, usable from a browser or a simple command-line tool"
+        bucket: "Fixed menu (REST)"
+      - text: "Menu data that a CDN should cache for everyone"
+        bucket: "Fixed menu (REST)"
+      - text: "Two internal Kitchens calling each other 20,000 times a second"
+        bucket: "Coded order line (gRPC)"
+      - text: "Streaming live courier positions between services"
+        bucket: "Coded order line (gRPC)"
+      - text: "A mobile app whose screens each need a different slice of data, on slow networks"
+        bucket: "Custom order form (GraphQL)"
+      - text: "A dashboard that stitches data from five services into one reply"
+        bucket: "Custom order form (GraphQL)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A query asks for 50 restaurants and each owner's name. A cook makes 1 trip for the list and 50 trips for the owners, 51 in all. Each trip takes 2 ms, and 200 people ask every second."
+    question: "What is the cleanest fix?"
+    options:
+      - text: "Batch the lookups: gather the 50 owner ids and run one query with WHERE id IN (...), so 2 trips instead of 51."
+        correct: true
+      - text: "Hire more cooks so the 51 trips run at the same time."
+        correct: false
+      - text: "Cache every owner's name forever so the trips are never needed again."
+        correct: false
+    explanation: "At 200 asks a second, 51 trips each is over 10,000 Storeroom queries a second, for 2 trips' worth of information. More cooks only spread the same load. A forever-cache serves stale names. Batching removes the extra trips without those costs. ORMs call the same cure eager loading."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The new public API will be used by many outside developers, with simple tools, and its menu pages should be cached by a CDN. Which style should it offer?"
+    options:
+      - label: "REST (fixed menu)"
+        pros: ["Easy to try with a browser or curl, and well known", "GET replies cache naturally on shelves and CDNs"]
+        cons: ["The plate is fixed, so some callers over-fetch or make extra trips", "Many endpoints to design and keep tidy"]
+      - label: "GraphQL (custom order form)"
+        pros: ["Each caller ticks exactly the fields it needs, in one trip", "One typed schema doubles as the documentation"]
+        cons: ["One URL and POST bodies make shelf and CDN caching harder", "One query can ask for a huge amount, so you need depth and cost limits"]
+    bestOption: 0
+    explanation: "For outside developers, caching and simplicity usually win. GraphQL shines when you control several varied clients, such as phone and web apps with different screens. gRPC stays behind the gateway between your own services, because browsers cannot call it directly."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "gRPC is a coded order line: compact, typed, streaming, best between your own services."
+      - "GraphQL is a custom order form: the caller picks fields, and the server runs a resolver per field."
+      - "Watch for N+1 trips: a list plus one query per item. Batch them into one."
+    interviewCard:
+      question: "REST vs gRPC vs GraphQL: how do you choose?"
+      answer: "REST for public and partner APIs: universal tooling, HTTP caching and simple semantics, at the cost of over-fetching and endpoint sprawl. gRPC for internal service-to-service calls: a typed contract generated into every language, compact Protobuf messages often 2 to 5 times smaller than JSON, HTTP/2 multiplexing, deadlines and streaming. The cost is that browsers need gRPC-web and a proxy, and binary is harder to debug. GraphQL when many varied clients, such as mobile and web, need different slices of one graph in one round trip. The costs are weak HTTP caching, the need for query depth and cost limits, and the N+1 problem, which I solve with a per-request DataLoader that batches keys into one WHERE id IN query."
+    sayItLikeAPro: "REST at the edge, gRPC between services, GraphQL when clients vary, and batching to kill N+1."
+    cliffhanger: "Callers can order now. But what if the Kitchen needs to tell them something, and who guards the door for everyone?"

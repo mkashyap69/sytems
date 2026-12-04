@@ -1,0 +1,13 @@
+kind: concept
+id: serialization-formats
+title: 'Serialization: JSON, Protobuf, Avro'
+plainTitle: Slips in plain words or in code
+summary: Programs turn data into bytes before sending it. JSON is readable text. Protobuf and Avro are compact binary formats that use a schema.
+prerequisites:
+- api-basics
+- bits-bytes
+interviewNotes: 'JSON: text, self-describing, universal, no schema, larger and slower; numbers beyond 2^53 lose precision in JavaScript. Protobuf: binary, schema in .proto, fields identified by number, compact, fast, not self-describing. Avro: binary, schema travels with the data or via a schema registry, no field numbers, strong schema evolution rules, popular in Kafka and data pipelines. Choose JSON for public and browser APIs, Protobuf for internal RPC, Avro for event streams. Compression narrows the size gap but not the parse cost.'
+depth:
+  plain: A plain-words slip is easy for anyone to read, but it is long. A coded slip is short, but you need the codebook to read it. Some coded slips carry a copy of their codebook.
+  builder: 'Serialization turns an object in memory into bytes for the network or disk. JSON writes field names as text every time: {"id":12345,"qty":2} is 20 bytes. Protobuf replaces names with small numbers and packs values tightly, so the same data is about 5 bytes, but you need the .proto file to read it. Avro also leaves names out and stores the schema once, beside the data or in a registry. Binary formats save bandwidth and parse faster. JSON wins on readability and browser support.'
+  interview: 'I pick by audience and lifetime. For public APIs and browsers I use JSON because every client can read it and curl can debug it. Between internal services I use Protobuf with gRPC: payloads are often 2 to 5 times smaller and parse several times faster, and the schema is a checked-in contract. For event streams and data lakes I use Avro with a schema registry, because writer and reader schemas are resolved by name, defaults make evolution straightforward, and each message needs only a small schema id. For 5,000 messages per second of 1.2 KB JSON that is 6 MB/s, or 48 Mbit/s, so a format that cuts it by 60 percent matters on cross-region links. The costs of binary formats are tooling, debuggability, and the need to distribute schemas.'

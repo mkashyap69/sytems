@@ -1,0 +1,5 @@
+kind: term
+id: what-youre-allowed
+plain: What you are allowed to do
+real: Authorization
+oneLiner: Deciding whether this caller may do this action on this object.

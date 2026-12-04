@@ -1,0 +1,5 @@
+kind: term
+id: wall-clock-chores
+plain: Chores on the wall clock
+real: Cron job (scheduled job)
+oneLiner: A task that starts on a schedule, such as every night at 02:00, rather than because a user asked.

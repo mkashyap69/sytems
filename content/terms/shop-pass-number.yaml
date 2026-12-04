@@ -1,0 +1,5 @@
+kind: term
+id: shop-pass-number
+plain: Shop pass number
+real: API key
+oneLiner: A long random secret that identifies the calling app, not a person. Whoever holds it can use it.

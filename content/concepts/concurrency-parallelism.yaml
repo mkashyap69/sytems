@@ -1,0 +1,12 @@
+kind: concept
+id: concurrency-parallelism
+title: Concurrency versus parallelism
+plainTitle: Juggling versus side by side
+summary: Concurrency means handling many jobs by switching between them. Parallelism means running many jobs at the same instant on separate cores. Shared data in either case needs care.
+prerequisites:
+- processes-threads
+interviewNotes: 'Concurrency is structure: many tasks in progress, interleaved, possibly on one core. Parallelism is execution: tasks literally running at the same time on multiple cores. I/O-bound work benefits from concurrency; CPU-bound work needs parallelism. Shared mutable state causes race conditions (lost updates), solved with locks, atomic operations, immutability, message passing or by letting the database arbitrate. Deadlock: two parties each wait for the other''s lock. Amdahl''s law limits speedup by the serial fraction.'
+depth:
+  plain: One cook juggling three pots, stirring each in turn, is concurrency. Three cooks at three stoves is parallelism. Juggling helps when pots are mostly waiting to boil. More cooks help when the work is non-stop chopping.
+  builder: Concurrency is about dealing with many things at once, even if only one runs at a time, like a cook switching between pots while one waits. Parallelism is doing many things at literally the same moment, which needs several CPU cores. If requests mostly wait on a database, concurrency is enough. If they crunch numbers, you need parallelism. Whenever two workers touch the same data, a race condition can lose an update, so you guard the data with a lock or an atomic operation.
+  interview: 'I start by classifying the workload. I/O-bound request handling (waiting on databases and APIs) scales with concurrency: one core can interleave thousands of waiting requests. CPU-bound work (image resize, encryption, big sorts) needs parallelism, so I size workers to about the core count. Shared state is where bugs live. A classic one: two requests read stock = 1, both decrement, and both sell the last item. The fix is to avoid shared in-memory state: use a single atomic database statement (UPDATE ... SET stock = stock - 1 WHERE stock > 0), optimistic version checks, or a lock with a timeout. Locks bring deadlock risk, so I take them in a fixed order. Parallel speedup is capped by the serial fraction: if 10 percent of work is serial, even infinite cores give at most 10 times.'

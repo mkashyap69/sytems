@@ -1,0 +1,5 @@
+kind: term
+id: narrow-the-menu
+plain: Narrow the menu
+real: Filtering and sorting parameters
+oneLiner: Query-string options such as ?status=open&sort=-created_at that let a caller ask for a smaller, ordered list.

@@ -1,0 +1,5 @@
+kind: term
+id: storeroom-passes
+plain: Storeroom passes
+real: Database connection pool
+oneLiner: A fixed set of open database connections that requests borrow and return, so the database is never swamped.

@@ -1,0 +1,5 @@
+kind: term
+id: menu-edition
+plain: Menu edition
+real: API version
+oneLiner: A numbered edition of the API, such as /v1, kept running while callers move to the next one.

@@ -1,0 +1,13 @@
+kind: concept
+id: webhooks
+title: Webhooks
+plainTitle: Ring my doorbell when it is ready
+summary: A webhook is the server calling you. Instead of asking again and again, you give a URL, and the service sends an event to it when something happens.
+prerequisites:
+- api-basics
+- polling
+interviewNotes: 'Provider sends an HTTP POST to the subscriber''s URL when an event happens. Replaces polling. Delivery is at least once, so duplicates occur: handlers must be idempotent, using the event id. Verify the sender with an HMAC signature over the raw body plus a timestamp to stop forgery and replay. Respond 2xx fast and do real work in a queue. Providers retry with backoff for hours or days. Order is not guaranteed. Cost: you must expose a public endpoint.'
+depth:
+  plain: Instead of calling the kitchen every minute to ask if your order is ready, you leave your doorbell number. The kitchen rings it when the food is done. You must check it really is the kitchen at your door.
+  builder: 'With polling, the client keeps asking: is it ready yet? With a webhook, the client registers a URL once, and the provider sends an HTTP POST to that URL when an event happens, such as payment.succeeded. This saves calls and delivers news quickly. The receiver must answer fast with a 2xx, check a signature to know the sender is genuine, and expect the same event to arrive twice.'
+  interview: I like webhooks for server-to-server events because they cut latency and wasted polling, but the delivery contract needs care. Delivery is at least once with retries and exponential backoff, so receivers dedupe on the event id and make handlers idempotent. Ordering is not guaranteed, so events carry a timestamp or version, and the receiver can fetch the current resource when order matters. The sender signs the raw body with HMAC-SHA256 using a shared secret and includes a timestamp, and the receiver rejects bad signatures and anything older than about 5 minutes to stop replays. The receiver acknowledges within a few seconds and processes asynchronously from a queue. The sender needs a dead-letter or replay tool, and must protect itself from server-side request forgery when customers supply URLs.

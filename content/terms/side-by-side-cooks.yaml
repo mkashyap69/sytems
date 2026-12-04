@@ -1,0 +1,5 @@
+kind: term
+id: side-by-side-cooks
+plain: Cooks side by side
+real: Parallelism
+oneLiner: Running several jobs at the same instant on separate cores.

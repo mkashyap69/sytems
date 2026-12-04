@@ -1,0 +1,13 @@
+kind: concept
+id: api-keys
+title: API keys
+plainTitle: The shop's pass number
+summary: An API key is a long secret that names the app calling, not a person. It is simple and good for tracking usage, but anyone who holds it can use it.
+prerequisites:
+- authn-vs-authz
+- password-hashing
+interviewNotes: 'A key identifies the calling application or project, not a user. Generate at least 128 bits (32 random bytes is typical), show it once, store only a hash (SHA-256 is enough for high-entropy secrets), and add a visible prefix so leaks can be found and revoked. Send in a header, never the URL. Scope keys, set per-key rate limits, allow rotation with overlap and instant revocation, and never ship a secret key in a mobile or browser app. Weaker than OAuth: no user context and a bearer secret.'
+depth:
+  plain: A shop gets a long pass number from the kitchen. The kitchen knows which shop is calling and how many orders it has made. But anyone who finds the number can pretend to be that shop.
+  builder: 'An API key is a long random string the service gives to a developer. The developer sends it with each call in a header. The service looks it up and knows which app is calling, so it can count usage, apply that app''s limits and cut it off if needed. Keys are easy to start with, but they are bearer secrets: whoever holds one is that app. So keep them out of code, never put them in URLs and make them easy to rotate.'
+  interview: 'I use API keys for identifying server-side integrations and metering, and OAuth when a user''s permission is involved. Generation: 32 random bytes, shown once, stored as a SHA-256 hash (fast hashing is fine because the key has full entropy, unlike a password), with a prefix like sk_live_ plus a short public id so I can look up by id and so secret scanners can detect leaks. Each key has scopes, an owner, a rate limit and optional expiry and IP allowlist. Rotation needs two live keys at once so clients can switch without downtime. Sent in the Authorization header, never in the query string, because URLs land in logs. Publishable keys that ship to browsers are limited to harmless actions. A leaked key is the incident that justifies instant revocation, so I log last-used time and alert on use from new locations.'

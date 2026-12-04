@@ -1,0 +1,5 @@
+kind: term
+id: dish-address
+plain: Dish address
+real: Resource URL
+oneLiner: A noun address for one thing or a list of things, such as /orders/42, so the method can be the verb.

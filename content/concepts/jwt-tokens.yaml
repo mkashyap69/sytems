@@ -1,0 +1,14 @@
+kind: concept
+id: jwt-tokens
+title: JSON Web Tokens
+plainTitle: The sealed pass
+summary: A JWT is a pass that carries your details and a seal. Any shop can check the seal without calling the issuer, but anyone can read what is written on it.
+prerequisites:
+- encryption-keys
+- hashing
+- server-sessions
+interviewNotes: 'A JWT has three base64url parts: header, payload (claims such as sub, iss, aud, exp, iat), and signature. Signing (HS256 with a shared secret, or RS256/ES256 with a private key and published public keys) proves integrity, not secrecy: the payload is readable. Verify signature, pin the allowed algorithm (never accept alg none), and check exp, iss and aud. Benefit: stateless verification by any service. Costs: cannot be revoked before expiry without extra state, larger than a session id (hundreds of bytes per request), claims go stale.'
+depth:
+  plain: A sealed pass has your name and your access written on it, with the town's wax seal. A shop checks the seal and lets you in without phoning anyone. But the writing is not secret, and a stolen pass works until it expires.
+  builder: 'A JSON Web Token is a string with three parts joined by dots: a header, a payload of claims (who you are, who issued it, when it expires) and a signature. The issuer signs it with a secret or a private key. Any service holding the matching key can check the signature and trust the claims without calling the login server. This is called stateless. The payload is only encoded, not encrypted, so never put secrets in it.'
+  interview: 'JWTs let many services verify identity locally. With asymmetric signing (RS256 or ES256), the auth service holds the private key and publishes public keys at a JWKS endpoint, so APIs verify with no network call and no shared secret. I always verify the signature with a pinned algorithm, then exp, nbf, iss and aud, and allow a minute of clock skew. The payload is readable by anyone, so it holds ids and scopes, not personal data. Costs: a token is 300 to 800 bytes on every request, claims are stale until expiry (a user''s role change takes up to the token lifetime), and revocation needs state, which is the trade-off I explain in the lifecycle level. For a single web app, I would still prefer sessions.'

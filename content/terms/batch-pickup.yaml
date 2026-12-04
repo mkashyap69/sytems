@@ -1,0 +1,5 @@
+kind: term
+id: batch-pickup
+plain: One pickup for the whole batch
+real: Batching (DataLoader)
+oneLiner: Collect all the ids asked for in a moment and fetch them with one query, such as WHERE id IN (...).

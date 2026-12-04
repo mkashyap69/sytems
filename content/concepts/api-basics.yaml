@@ -1,0 +1,13 @@
+kind: concept
+id: api-basics
+title: 'API: the contract between programs'
+plainTitle: The menu and the order form
+summary: An API is the published list of things one program may ask another to do, and the exact form for asking. Callers use the menu and never see the kitchen.
+prerequisites:
+- request-response
+- frontend-backend
+interviewNotes: 'An API is a contract: operations, inputs, outputs, errors and guarantees. It hides the implementation so each side can change alone, as long as the contract holds. Public APIs are hard to change because unknown clients depend on them. Design from the consumer''s use cases, document it, and treat breaking changes as costly.'
+depth:
+  plain: A restaurant gives you a menu and an order form. You pick a dish and fill in the form. You never walk into the kitchen. The kitchen can swap its stoves any day, and your order still works.
+  builder: 'An API is the set of requests a service accepts and the replies it gives: the operations, the inputs each one needs, the outputs and the errors. Callers depend only on that contract, never on the code behind it. That lets a team swap databases or rewrite the service without breaking anyone. Web APIs usually run over HTTP with JSON bodies.'
+  interview: 'I treat an API as a contract with three parts: shape (operations, fields, types), behavior (errors, ordering, idempotency, limits) and lifecycle (versions and deprecation). The payoff is independent change: the backend can swap storage or split into services while clients keep working. The cost is that every published field is a promise. With 50 partner apps in the wild, renaming one field becomes a months-long migration, so I add fields freely, remove them rarely and version only when I must. I design from the consumer''s use cases outward, not from my database tables.'

@@ -1,0 +1,13 @@
+kind: concept
+id: schema-evolution
+title: Schema evolution and compatibility
+plainTitle: Changing the menu without breaking old slips
+summary: Old and new programs run side by side during a deploy. Backward compatible means new readers cope with old data. Forward compatible means old readers cope with new data.
+prerequisites:
+- serialization-formats
+- api-versioning
+interviewNotes: 'Backward compatible: new code can read old data (for example a new field has a default). Forward compatible: old code can read new data (it ignores unknown fields). Full compatibility means both. Rolling deploys, long-lived queues and old mobile apps make both directions necessary. Protobuf: add fields with new numbers, never reuse or renumber, mark removed numbers reserved, avoid type changes. Avro: add or remove fields only with defaults. JSON: tolerant reader. Enforce with compatibility checks in CI or a schema registry.'
+depth:
+  plain: The kitchen adds a new box to the slip. Old slips have nothing in it, so it needs a default. Old cooks do not know the box, so they skip it.
+  builder: During a rolling deploy, some servers run the new code and some the old, and old messages may still be waiting in a queue. So two things must hold. New code must read old data, which is backward compatibility, usually by giving new fields defaults. Old code must read new data, which is forward compatibility, by ignoring fields it does not know. Safe changes add optional fields. Unsafe ones rename a field, change its type, or reuse a number.
+  interview: 'I treat schema changes as a two-phase process because deploys are never atomic. In Protobuf I only add fields with fresh numbers, never reuse or renumber them (I mark deleted ones reserved), keep types stable, and rely on defaults for absent values. In Avro I add or drop only fields that have defaults, and a schema registry in CI rejects incompatible changes under a BACKWARD or FULL policy. For a breaking change such as splitting a field, I use expand and contract: ship readers that understand both shapes, then switch writers, then remove the old shape after the oldest message and the oldest mobile app have gone. Queue retention sets how long old data lives, and app store lag can leave 10 percent of users on a version that is months old.'

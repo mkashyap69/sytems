@@ -1,0 +1,5 @@
+kind: term
+id: menu-promise
+plain: Promise on the menu
+real: API contract
+oneLiner: The agreement about what requests are accepted and what replies come back. Changing it can break every caller.

@@ -1,0 +1,5 @@
+kind: term
+id: patience-limit
+plain: Patience limit
+real: Timeout
+oneLiner: A deadline after which a caller stops waiting for an answer, so slow calls cannot tie everything up.

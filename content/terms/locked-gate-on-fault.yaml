@@ -1,0 +1,5 @@
+kind: term
+id: locked-gate-on-fault
+plain: Gate locked shut
+real: Fail-closed
+oneLiner: 'If the limiter breaks, reject requests: the backends stay protected but users see an outage.'

@@ -1,0 +1,13 @@
+kind: concept
+id: processes-threads
+title: Processes and threads
+plainTitle: Separate kitchens or cooks sharing one kitchen
+summary: A process is a program with its own private memory. Threads are several lines of work inside one process that share that memory. Sharing is fast but risky.
+prerequisites:
+- server
+- four-resources
+interviewNotes: 'Process: isolated address space, heavier to start (milliseconds, megabytes), a crash stays contained, communication needs IPC or the network. Thread: shares the process heap, cheaper (a stack of about 1 MB reserved, microsecond switches), but shared mutable state needs locks. Servers use process-per-worker (prefork), thread-per-request, or an event loop. In CPython the GIL stops threads running Python code in parallel, so people use processes for CPU work. Trade-off: isolation versus efficiency.'
+depth:
+  plain: A process is a whole separate kitchen with its own pantry. Threads are extra cooks inside one kitchen sharing the same pantry. Cooks in one kitchen work quickly together, but they can grab the same egg.
+  builder: Each process gets its own memory, so one cannot see or break another's data. If one crashes, the others keep running. A thread lives inside a process and shares its memory with sibling threads. Threads are cheaper to create and switch, and they pass data by just reading shared variables. That also means two threads can change the same data at once and corrupt it, so shared data needs locks.
+  interview: 'On a server, the choice is isolation against efficiency. Processes give fault isolation and avoid shared-state bugs: a worker that crashes or leaks memory can be recycled without taking down the rest, which is why Gunicorn and Nginx use worker processes. Threads cost less memory (a stack of around 1 MB reserved each, versus tens of MB for a process with a runtime) and share caches in-process, but a bug anywhere can corrupt shared state and one crash kills them all. A server with 8 cores might run 8 processes with a handful of threads each. In CPython the global interpreter lock means threads do not run Python bytecode in parallel, so for CPU-bound work I use processes, and threads only help when work waits on I/O.'

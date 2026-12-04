@@ -1,0 +1,5 @@
+kind: term
+id: blended-tally
+plain: Blended tally
+real: Sliding window counter
+oneLiner: Estimate the last-window count by blending the previous and current window counters. Small and close to exact.

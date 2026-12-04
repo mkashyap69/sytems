@@ -1,0 +1,5 @@
+kind: term
+id: minute-tally
+plain: Tally that resets each minute
+real: Fixed window counter
+oneLiner: One counter per time window. Cheap, but a caller can double up across a window boundary.

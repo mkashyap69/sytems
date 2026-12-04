@@ -1,0 +1,14 @@
+kind: concept
+id: rest-resources
+title: 'REST: resources, verbs and status codes'
+plainTitle: Dish addresses and action stamps
+summary: REST gives every thing a noun address, such as /orders/42, and uses standard HTTP methods and status codes to act on it. Safe methods change nothing. Idempotent methods are safe to repeat.
+prerequisites:
+- api-basics
+- http-methods
+- http-status-codes
+interviewNotes: 'Resources are nouns with stable URLs. Methods carry the verb: GET reads, POST creates or triggers, PUT replaces, PATCH changes part, DELETE removes. Safe: GET, HEAD, OPTIONS. Idempotent: GET, PUT, DELETE (and the safe ones), but not POST and not guaranteed for PATCH. Use 201 with Location for create, 204 for no body, 400 or 422 for bad input, 401 unauthenticated, 403 forbidden, 404, 409 conflict, 429 too many requests, 5xx server fault. Statelessness lets any server answer any request.'
+depth:
+  plain: 'Every dish has its own address, like /orders/42. You say what to do with a stamp: look, add, replace or throw away. The reply carries a code that says how it went. Looking never changes anything.'
+  builder: 'A resource is a noun the API exposes: an order, a restaurant, a courier. Its URL names it (/orders/42), and the HTTP method says the action. GET must never change data, so crawlers and caches can call it freely. PUT and DELETE are idempotent: doing them twice leaves the same final state, so a client can retry after a timeout. POST is not, so a retry might create a second order. Status codes tell the client what to do next: 2xx worked, 4xx fix your request, 5xx try again later.'
+  interview: 'I model nouns and use the method for the verb: POST /orders creates (201 Created with a Location header), GET /orders/42 reads, PUT replaces, PATCH changes fields, DELETE cancels. The key distinction is safe (no state change, so caches and prefetchers may call it) versus idempotent (same end state if repeated, so clients may retry). GET, PUT and DELETE are idempotent, POST is not, and PATCH depends: set status to shipped is, add 1 to a counter is not. I choose codes so clients can act without parsing text: 400 or 422 for validation, 401 not signed in, 403 signed in but not allowed, 404, 409 for conflicts such as a stale version, 429 with Retry-After, and 503 when overloaded. Actions that do not fit CRUD become sub-resources, such as POST /orders/42/cancel, rather than verbs in the path.'

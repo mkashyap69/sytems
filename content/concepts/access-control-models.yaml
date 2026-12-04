@@ -1,0 +1,13 @@
+kind: concept
+id: access-control-models
+title: 'Access control models: RBAC, ABAC, ReBAC'
+plainTitle: Job badges, rulebooks and family trees
+summary: 'Three ways to decide who may do what: by job title (RBAC), by rules about facts (ABAC), or by how people and things are related (ReBAC).'
+prerequisites:
+- authn-vs-authz
+- api-keys
+interviewNotes: 'RBAC: users get roles, roles hold permissions (courier, restaurant_owner, admin). Simple, auditable, but suffers role explosion and cannot express ownership. ABAC: a policy evaluates attributes of the user, resource and context (region, time, amount); flexible but harder to audit; engines like OPA or Cedar. ReBAC: access follows relationship graphs (owner of order, member of team) as in Google Zanzibar, SpiceDB, OpenFGA; fits sharing and hierarchies. Principles: deny by default, least privilege, enforce server-side, check each object (BOLA).'
+depth:
+  plain: 'RBAC is a job badge: a courier badge opens the courier doors. ABAC is a rulebook: you may enter if you are on shift and in this district. ReBAC is a family tree: you may open an order because you placed it.'
+  builder: 'With role-based access, each person has roles and each role has permissions, so an admin can refund and a courier cannot. It is easy to explain. But ''a customer may see only their own orders'' is not a role. Attribute-based access writes rules over facts: allow if the order''s customer id equals the caller''s id, or the caller is support during business hours. Relationship-based access stores links, such as user A owns order 42, and answers by following links. Whichever you pick, deny by default and give each caller the least they need.'
+  interview: I usually layer them. RBAC for coarse capabilities (who may call refund endpoints), plus an ownership or relationship check on every object, which is where most real breaches happen. RBAC alone leads to role explosion as exceptions pile up, such as a regional manager for cuisine X. ABAC expresses those exceptions as policies over attributes, evaluated by an engine like OPA or Cedar, at the price of policies that are harder to audit and test. ReBAC models sharing and nesting naturally (a member of a team that owns a folder can view its files) and is how Google Zanzibar-style systems such as SpiceDB or OpenFGA answer millions of checks per second with low-millisecond latency, at the cost of running a relationship store and caching its consistency. The check runs in the service, with the policy decision point separate from the enforcement point so rules change without redeploying.

@@ -1,0 +1,5 @@
+kind: term
+id: family-tree-access
+plain: Family-tree access
+real: Relationship-based access control (ReBAC)
+oneLiner: Access follows links between people and things, such as owner, member or parent folder.

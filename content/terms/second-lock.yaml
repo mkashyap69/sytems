@@ -1,0 +1,5 @@
+kind: term
+id: second-lock
+plain: Second lock
+real: Multi-factor authentication (MFA)
+oneLiner: A second kind of proof, such as a phone code or a security key, in addition to the password.

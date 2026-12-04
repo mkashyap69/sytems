@@ -1,0 +1,14 @@
+kind: concept
+id: rate-limit-responses
+title: Rate limit responses and failure behavior
+plainTitle: Telling people to wait, and what if the board breaks
+summary: 'A good turnstile says how long to wait. If the tally board itself breaks, the town must choose: let everyone in, or lock the gate.'
+prerequisites:
+- rate-limit-placement
+- distributed-counters
+- http-status-codes
+interviewNotes: 'Reject with 429 Too Many Requests and a Retry-After header (seconds or date), plus rate-limit headers (X-RateLimit-Limit, Remaining, Reset, or the newer RateLimit headers) and a clear error body. Use 503 for server-wide overload, 429 for per-caller limits. When the limiter''s store is down: fail-open (allow requests; keeps availability, risks overload and abuse) or fail-closed (reject; protects backends, but causes a total outage). Choose per route, often fail-open for reads and fail-closed for expensive or dangerous routes, with a local fallback limit and a short timeout to the store.'
+depth:
+  plain: 'When the turnstile stops you, it should say wait 12 seconds, not just go away. If the turnstile''s counting machine breaks, the guard must choose: wave everyone through, or keep the gate shut.'
+  builder: When a caller goes over the limit, reply with status 429 and a Retry-After header that says how many seconds to wait. Add headers showing the limit and what is left, so good clients can slow down on their own. Now suppose the shared store behind the limiter is down. Fail-open means let requests through without counting. The site stays up, but a flood could now hurt it. Fail-closed means reject everything until the store is back. That protects the kitchens but turns a small failure into an outage.
+  interview: 'I return 429 with Retry-After and the rate-limit headers so well-behaved clients back off, including jitter on their side, and I tell them in the body which limit they hit. The limiter must never be the weakest link, so calls to the store have a tight timeout (5 to 10 ms) and a defined failure mode. I choose per route. Fail-open for ordinary reads: a few minutes of unlimited traffic is usually survivable and an outage is not. Fail-closed, or a conservative in-memory per-instance limit, for expensive or abuse-prone routes like login, password reset, SMS sending and payments, where a flood causes real harm or cost. The hybrid is my default: on store failure each instance falls back to a local limit of roughly the global limit divided by instance count. I alert on limiter errors and fallback use, and test the failure mode with a chaos drill.'

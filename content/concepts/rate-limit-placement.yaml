@@ -1,0 +1,13 @@
+kind: concept
+id: rate-limit-placement
+title: Where to rate limit
+plainTitle: Where to put the turnstile
+summary: A turnstile can stand at the client's door, at the front desk, or at each kitchen. Each spot sees different things and costs different amounts.
+prerequisites:
+- rate-limit-algorithms
+- api-gateway
+interviewNotes: 'Client side: courtesy and fewer wasted calls, but untrusted. Gateway or edge: rejects abuse early and cheaply, before any work, keyed by IP, API key or user; coarse. Service level: knows cost per endpoint and per tenant, can protect a specific dependency; finer but after the request has arrived. Use layers: coarse at the edge, fine in the service. Keys: IP (shared NATs get unfair limits), API key, user id, endpoint. Per-tier limits (free vs paid). Also protect downstream resources with concurrency limits.'
+depth:
+  plain: A turnstile at the customer's own door is only a polite sign. One at the front desk stops crowds before they enter. One at each kitchen knows which dishes are hard. A good town uses the desk and the kitchens.
+  builder: 'Where you count decides what you can see. A limit in the client app just saves wasted calls, and anyone can bypass it. A limit at the API gateway stops abusers before they use any kitchen time, but it only knows the caller, not the cost of what they ask. A limit inside a service can say that searches are expensive and orders are cheap, and can protect one database. Most systems use both: a broad limit at the gateway and sharper limits in the services.'
+  interview: 'I layer limits. At the edge or gateway: a coarse per-IP and per-key limit, cheap and fast, which absorbs floods and scanners before they cost application CPU. In each service: per-user and per-tenant limits tuned to endpoint cost, so POST /search might get 10 per second while GET /orders/{id} gets 100. Close to scarce resources: concurrency limits and bulkheads for the database or a payment provider. Client-side limits are for politeness, never protection. The choice of key matters: IP alone punishes everyone behind a corporate NAT and is easy to rotate, so authenticated limits key on user or API key, with IP limits only for unauthenticated routes like login. I give each tier its own policy (free 60 per minute, paid 600) and make limits visible in headers so well-behaved clients can adapt.'

@@ -1,0 +1,144 @@
+kind: level
+id: w3.forgetful-kitchens-scale
+order: 3
+world: w3
+chapter: how-the-kitchen-works
+title: "Forgetful Kitchens scale"
+plainTitle: "Stateless versus stateful servers"
+concepts: [stateless-servers]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The stand got popular, so we opened a second Kitchen. Now customers keep getting signed out, and carts empty when the host sends them to the other Kitchen."
+      - speaker: Wren
+        text: "Each Kitchen is keeping your cart in its own head. Move the memory out of the Kitchens and you can open as many as you like."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Kitchen A remembers your table and your cart. Send you to Kitchen B, and B has no idea who you are."
+      - plain: "One fix: the host always seats you with Kitchen A. It works. But if A is crowded the host cannot help, and if A burns down, your cart is gone."
+      - plain: "A better fix: every Kitchen forgets everything after each order. Your cart lives in a shared notebook at the door that every Kitchen can read."
+      - plain: "Now the host can send you anywhere. Open more Kitchens when it is busy, close some when quiet. A Kitchen that breaks costs nobody their cart."
+      - plain: "The price: each order needs a quick look in the notebook. The notebook must never be lost or swamped."
+      - plain: "A few things really must stay in one place, like an open phone line to one customer. Keep those few, and keep the real records in the Storeroom."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A Kitchen that keeps nothing about you between orders is forgetful."
+        reveal:
+          term: forgetful-kitchen
+          definition: "A stateless server keeps no per-user data between requests. Anything it needs arrives with the request or comes from a shared store, so any server can handle any request."
+      - plain: "A Kitchen that remembers your table is a Kitchen with memory."
+        reveal:
+          term: kitchen-with-memory
+          definition: "A stateful server keeps user data in its own memory or disk, so that user must keep returning to it, and a crash loses the data."
+      - plain: "Always seating you at the same table is the same-table rule."
+        reveal:
+          term: same-table-rule
+          definition: "Sticky sessions: the load balancer keeps sending one user to the same server. It hides the problem, causes uneven load and loses carts when that server dies."
+      - plain: "The shared notebook by the door is the cloakroom."
+        reveal:
+          term: cloakroom
+          definition: "A shared session store, such as Redis, that every server reads and writes, usually with an expiry."
+  - beat: play
+    type: build
+    title: "Open more Kitchens"
+    prompt: "Lunch brings 400 reads and 60 writes a second, and one Kitchen can only cook 400. A Kitchen may also crash. Because these Kitchens keep no memory of you, the host can send anyone anywhere. Add two more Kitchens behind the host gate so the stand stays fast and error-free, even when one Kitchen crashes."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: host-gate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen-a, kind: server, plainName: "Kitchen A", realName: "App server", capacityRps: 400 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+      edges:
+        - { from: customers, to: host-gate }
+        - { from: host-gate, to: kitchen-a }
+        - { from: kitchen-a, to: storeroom }
+    palette: [loadBalancer, server, database]
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.01 }
+      - survives: { eventType: crash }
+    scenario:
+      readRps: 400
+      writeRps: 60
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 12, type: crash, target: kitchen-a }
+    solution:
+      nodes:
+        - { id: kitchen-b, kind: server, plainName: "Kitchen B", realName: "App server", capacityRps: 400 }
+        - { id: kitchen-c, kind: server, plainName: "Kitchen C", realName: "App server", capacityRps: 400 }
+      edges:
+        - { from: host-gate, to: kitchen-b }
+        - { from: host-gate, to: kitchen-c }
+        - { from: kitchen-b, to: storeroom }
+        - { from: kitchen-c, to: storeroom }
+    hints:
+      - "One Kitchen is already full at 460 orders a second. Two Kitchens would be full if one crashed."
+      - "Because the Kitchens are forgetful, the host gate can use any of them. Add two and connect them to the host gate and the Storeroom."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's scaling plan"
+    prompt: "Vex says: 'Three Kitchens behind one host. Perfectly scalable!' Tap the settings that will hurt."
+    vexSays: "Add Kitchens whenever it gets busy. What could go wrong?"
+    settings:
+      - { id: cart-location, label: "Where the cart is kept", value: "In each Kitchen's own memory" }
+      - { id: host-rule, label: "How the host seats customers", value: "Always the same Kitchen for the same customer" }
+      - { id: photo-location, label: "Where uploaded photos are saved", value: "On the disk of the Kitchen that received them" }
+      - { id: order-records, label: "Where finished orders are stored", value: "In the shared Storeroom" }
+      - { id: identity, label: "How a Kitchen knows who you are", value: "A signed pass sent with every order" }
+    flaws:
+      - id: memory-cart
+        kind: other
+        target: { setting: cart-location }
+        plain: "If a Kitchen crashes or is swapped out, its carts vanish, and no other Kitchen can see them."
+        real: "Session state held in server memory"
+        explanation: "State inside a server ties customers to that server and is lost with it."
+        fix: "Keep carts in a shared store such as Redis, or in the Storeroom, with an expiry."
+      - id: same-table
+        kind: other
+        target: { setting: host-rule }
+        plain: "A busy Kitchen cannot hand off its regulars, and a crash still loses their carts."
+        real: "Sticky sessions used to hide stateful servers"
+        explanation: "Sticky routing makes load uneven and does not protect the state it hides."
+        fix: "Make the Kitchens forgetful, then let the host send each order anywhere."
+      - id: local-photos
+        kind: other
+        target: { setting: photo-location }
+        plain: "Another Kitchen cannot find the photo, and it is gone if this Kitchen is replaced."
+        real: "User files on local disk"
+        explanation: "Local disk is private to one server and disappears when it does."
+        fix: "Save uploads in object storage, the self-storage lockers, and keep only a link in the Storeroom."
+    decoys:
+      - target: { setting: order-records }
+        explanation: "Fine. Durable shared state in the Storeroom is exactly what forgetful Kitchens rely on."
+      - target: { setting: identity }
+        explanation: "Fine. A signed pass lets any Kitchen know who you are without remembering you."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip's cart changes every few seconds as items are added and removed. Where should it live?"
+    options:
+      - label: "In a shared notebook (a session store such as Redis)"
+        pros: ["Changes and cancellations are instant: edit or delete the record", "Little data travels with each request"]
+        cons: ["Every request pays a lookup, about a millisecond", "The notebook must be kept alive and scaled"]
+      - label: "Inside a signed pass the customer carries"
+        pros: ["No lookup, and any Kitchen can read it", "No shared store to run"]
+        cons: ["Bigger requests, and the customer can read what is inside", "Hard to change or cancel before the pass expires"]
+    bestOption: 0
+    explanation: "A cart changes constantly and may need to be cancelled, so a shared store fits. A signed pass suits stable facts such as who you are. The extra millisecond is the price of forgetful Kitchens, and it is usually a bargain."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A stateless server keeps nothing between requests, so any server can serve any request."
+      - "Move state out: sessions to a shared store, files to object storage, work to a queue."
+      - "Stateless scales by adding copies, but the shared store now needs care and costs a lookup."
+    interviewCard:
+      question: "Why do we prefer stateless servers, and what do we do about state?"
+      answer: "With stateless servers every instance is interchangeable, so a load balancer can send any request anywhere. Capacity grows roughly linearly as I add instances, crashes lose only in-flight requests, and rolling deploys and autoscaling become easy. I push state outward: sessions into Redis or a signed token, uploads into object storage, scheduled and slow work onto a queue, durable data into the database. The costs are about 1 ms per lookup to the shared store and a new dependency to replicate and scale. Truly stateful cases, such as WebSocket connections or in-memory game rooms, use sticky routing by connection or room, with the durable truth kept elsewhere so a lost instance means a reconnect, not lost data. Sticky sessions for ordinary web traffic are a smell."
+    sayItLikeAPro: "I keep servers interchangeable by pushing state into shared stores, and I accept the extra lookup."
+    cliffhanger: "Now any Kitchen can read any slip. But the new courier app writes slips in a different style, and the old Kitchens cannot read them."

@@ -1,0 +1,5 @@
+kind: term
+id: tidy-names
+plain: Tidy menu names
+real: Resource naming conventions
+oneLiner: Plural nouns, shallow nesting and one consistent style for fields and formats, so clients learn the pattern once.

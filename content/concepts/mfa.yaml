@@ -1,0 +1,13 @@
+kind: concept
+id: mfa
+title: Multi-factor authentication
+plainTitle: A second lock
+summary: A password is one lock. Multi-factor adds a second kind of proof, such as a code from your phone or a physical key, so a stolen password alone is not enough.
+prerequisites:
+- authn-vs-authz
+- password-hashing
+interviewNotes: 'Factors: something you know (password), have (phone, security key), are (biometric). TOTP (RFC 6238) shows a 6-digit code derived from a shared secret and the current 30-second window. SMS codes are weakest (SIM swap, interception). Push approvals can suffer prompt fatigue. WebAuthn passkeys and hardware keys are phishing-resistant because they sign for the real origin only. Provide recovery codes. Trade-off: security versus friction and lockouts. Step-up MFA for sensitive actions.'
+depth:
+  plain: A password alone is like one lock on the door. A second lock needs a different key, such as a code on your phone. A thief who steals the first key still cannot get in.
+  builder: 'Multi-factor authentication asks for two different kinds of proof: something you know, like a password, plus something you have, like a phone or a security key. An authenticator app shows a code that changes every 30 seconds, made from a secret the app and the server share. Text message codes are better than nothing, but a thief can sometimes take over your phone number. Security keys and passkeys are the strongest, because they refuse to answer a fake website.'
+  interview: 'I offer MFA tiers. TOTP authenticator apps are the baseline: the server and the app share a secret, and both compute HMAC of the current 30-second window into 6 digits, accepting a window either side for clock drift. SMS is a fallback only, because of SIM swap and interception. WebAuthn passkeys are best: the private key never leaves the device, and the signature is bound to the site''s origin, so phishing fails. I require MFA for admins and apply step-up checks before sensitive actions like changing payout details. Operationally I need single-use recovery codes, rate limits on code attempts (a 6-digit code has only 1,000,000 possibilities), and a plan for lost devices, since the support path is often the weakest link.'

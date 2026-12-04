@@ -1,0 +1,5 @@
+kind: term
+id: delivery-menu
+plain: The delivery menu
+real: Food-delivery API
+oneLiner: Resources, endpoints, pages, safe retries, editions and callbacks designed together for a delivery app.

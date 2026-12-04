@@ -1,0 +1,13 @@
+kind: concept
+id: token-lifecycle
+title: Token expiry, refresh and revocation
+plainTitle: Short passes, renewal cards and banned lists
+summary: Passes expire quickly so a stolen one soon stops working. A longer-lived renewal card gets a fresh pass. A banned list can cancel one early, at the cost of a lookup.
+prerequisites:
+- jwt-tokens
+- token-storage
+interviewNotes: 'Short-lived access token (5 to 15 minutes) plus a longer-lived refresh token (days to weeks) kept more safely. Refresh rotation: each use issues a new refresh token, and reuse of an old one signals theft, so revoke the whole family. Revocation options: wait for expiry; keep a denylist of token ids until they expire; keep a per-user token version or session record. Each option that checks a store brings state back. Shorter lifetime means more refresh traffic and less exposure.'
+depth:
+  plain: A day pass runs out in ten minutes. A renewal card, kept safer, buys a new pass. If a pass is stolen, it dies soon. If you must cancel it now, the guard checks a banned list, which takes a little time.
+  builder: An access token is sent with every call, so it should expire fast, say in 10 minutes. A refresh token lives longer and is only sent to the login server to get a new access token. Each time you use a refresh token, you get a new one, and the old one is dead. If an old one shows up again, someone stole it, and the server cancels the whole chain. To cancel a token early, the server keeps a short list of banned token ids. That list is state, so it costs a lookup.
+  interview: 'I use 5 to 15 minute access tokens and a refresh token with rotation and reuse detection, so a stolen refresh token is caught the first time both parties use it. Revocation is the trade-off with JWTs. Option one: accept the window, which is simple and fine for low-risk apps. Option two: a denylist of jti values in Redis that expires entries when the token would have expired, so the list stays small, at one lookup per request. Option three: a per-user token version checked against a cache. Each reintroduces state, so I use them for high-risk events such as password change, account takeover and logout-everywhere. Shorter lifetimes shrink exposure but raise refresh traffic: 1 million active users on 10 minute tokens refresh at roughly 1,700 requests per second at steady state.'

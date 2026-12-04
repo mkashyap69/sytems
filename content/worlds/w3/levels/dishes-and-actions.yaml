@@ -1,0 +1,99 @@
+kind: level
+id: w3.dishes-and-actions
+order: 2
+world: w3
+chapter: taking-orders
+title: "Dishes and action stamps"
+plainTitle: "REST: addresses, verbs, reply codes and safe repeats"
+concepts: [rest-resources, http-methods, http-status-codes]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The menu works now, but every dish is named differently. There is getOrder, makeNewOrderNow and removeOrder7. I cannot guess any of them."
+      - speaker: Wren
+        text: "Give each thing one address. Then let a small stamp on the slip say what to do with it. Callers will guess the rest."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Give every thing its own address, like /orders/42. The address names the dish. A stamp says what to do with it."
+      - plain: "The READ stamp means look, but change nothing. Looking is safe, so anyone may look as often as they like."
+      - plain: "The ADD stamp makes a new order. Stamp it twice and you get two orders."
+      - plain: "The REPLACE stamp swaps the whole order for a new one. Stamp it twice and the result is the same."
+      - plain: "The REMOVE stamp throws the order away. Doing it twice leaves the same empty spot."
+      - plain: "Every reply carries a code. Twenty-something means it worked. Forty-something means you made a mistake. Fifty-something means the Kitchen did."
+      - plain: "Repeating matters. If a reply is lost, you can safely stamp REPLACE again, but not ADD."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "An address for a thing, such as /orders/42, is a dish address."
+        reveal:
+          term: dish-address
+          definition: "A resource URL names a noun, such as an order or a restaurant. The method says the action, so paths stay free of verbs."
+      - plain: "A stamp that changes nothing is look but do not touch."
+        reveal:
+          term: safe-look
+          definition: "A safe method, such as GET, never changes data on the server, so caches, crawlers and prefetchers may call it freely."
+      - plain: "A stamp that gives the same result however often you press it is repeat-proof."
+        reveal:
+          term: repeat-proof
+          definition: "An idempotent method leaves the same final state whether you call it once or many times. GET, PUT and DELETE are. POST is not."
+      - plain: "The code on every reply is the reply code stamp."
+        reveal:
+          term: reply-code-stamp
+          definition: "Use 201 for created, 400 or 422 for bad input, 401 for not signed in, 403 for not allowed, 404 for missing, 409 for a conflict, 429 for too many, and 5xx for a server fault."
+  - beat: play
+    type: sortIt
+    title: "Safe, repeat-proof, or neither?"
+    prompt: "Sort each call by what happens if it is sent twice."
+    buckets: ["Safe: changes nothing", "Repeat-proof but changes data", "Neither: repeating adds more"]
+    items:
+      - text: "GET /orders/42 (read an order)"
+        bucket: "Safe: changes nothing"
+      - text: "PUT /orders/42 (replace the whole order)"
+        bucket: "Repeat-proof but changes data"
+      - text: "DELETE /orders/42 (cancel the order)"
+        bucket: "Repeat-proof but changes data"
+      - text: "POST /orders (place a new order)"
+        bucket: "Neither: repeating adds more"
+      - text: "PATCH that sets the status to 'ready'"
+        bucket: "Repeat-proof but changes data"
+      - text: "PATCH that adds 1 to the tip"
+        bucket: "Neither: repeating adds more"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The stand's page has a link to GET /orders/42/cancel. A link-preview robot visits every link on the page, as robots do. Forty orders are cancelled before lunch."
+    question: "What was the real design mistake?"
+    options:
+      - text: "A GET changed data. GET must be safe, because robots, caches and prefetchers call it freely. Cancelling belongs behind POST or DELETE."
+        correct: true
+      - text: "The robot should have been blocked. Robots are the only problem here."
+        correct: false
+      - text: "Cancelling is too important for a stamp, so it should only be done by phone."
+        correct: false
+    explanation: "Blocking one robot does not help, because browsers prefetch links and caches replay GETs too. The rule is simple: if a call changes something, it must not be a GET. Then anything that calls GET blindly is harmless."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip only wants to change the delivery note on an order. Which stamp should the menu offer?"
+    options:
+      - label: "PATCH /orders/42 with just the note"
+        pros: ["Sends only what changed, so a small slip", "Two people editing different fields do not overwrite each other"]
+        cons: ["Repeating is only safe if the patch says 'set', not 'add'", "Rules for partial updates must be spelled out"]
+      - label: "PUT /orders/42 with the whole order"
+        pros: ["Always repeat-proof, so a lost reply can be retried", "The meaning is simple: this is now the order"]
+        cons: ["Sends everything, including fields the caller did not mean to change", "A stale copy can quietly overwrite someone else's edit"]
+    bestOption: 0
+    explanation: "For a single field PATCH is lighter and avoids overwrites, as long as it sets a value rather than adds to one. PUT is the right choice when the caller really owns the whole thing, or when you want the simplest retry story. Either way, add a version check if two people may edit at once."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Name things with nouns, like /orders/42, and let the stamp (GET, POST, PUT, PATCH, DELETE) say the action."
+      - "Safe calls change nothing. Repeat-proof calls (GET, PUT, DELETE) can be retried. POST cannot."
+      - "Reply codes tell callers what to do: 2xx worked, 4xx fix your slip, 5xx try again later."
+    interviewCard:
+      question: "What makes an HTTP method safe or idempotent, and why does it matter?"
+      answer: "Safe means the call does not change server state, so caches, crawlers and prefetchers may call it: GET, HEAD and OPTIONS. Idempotent means repeating it leaves the same final state: GET, PUT and DELETE are, POST is not, and PATCH depends on whether it sets a value or adds to one. It matters because networks fail. After a timeout the client cannot know whether the server acted, so it may blindly retry idempotent calls. For POST I add an idempotency key. I also pick status codes so clients can act without parsing text: 201 with Location for creates, 422 for validation, 401 versus 403, 409 for conflicts, 429 with Retry-After."
+    sayItLikeAPro: "Nouns in the path, the method as the verb, and a status code the client can act on."
+    cliffhanger: "The addresses are tidy. But what happens when the menu has ten thousand dishes? And what should an error look like?"

@@ -1,0 +1,5 @@
+kind: term
+id: self-described-slip
+plain: Slip that carries its codebook
+real: Avro
+oneLiner: A binary format whose schema is stored with the data or in a registry, with strong rules for changing the schema.

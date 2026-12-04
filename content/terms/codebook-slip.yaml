@@ -1,0 +1,5 @@
+kind: term
+id: codebook-slip
+plain: Slip in code
+real: Protocol Buffers
+oneLiner: A compact binary format where each field is a number defined in a shared .proto file.

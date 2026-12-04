@@ -1,0 +1,5 @@
+kind: term
+id: last-item-clash
+plain: Two hands on the last item
+real: Race condition
+oneLiner: Two workers read and change the same data at once, so one update is lost and the result depends on timing.

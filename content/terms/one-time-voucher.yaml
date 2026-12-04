@@ -1,0 +1,5 @@
+kind: term
+id: one-time-voucher
+plain: One-time voucher
+real: Authorization code
+oneLiner: A short-lived, single-use code returned to the app, which it trades for tokens at the token endpoint.

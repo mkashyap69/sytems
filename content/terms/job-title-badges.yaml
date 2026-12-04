@@ -1,0 +1,5 @@
+kind: term
+id: job-title-badges
+plain: Job-title badges
+real: Role-based access control (RBAC)
+oneLiner: Users hold roles, and roles hold permissions.

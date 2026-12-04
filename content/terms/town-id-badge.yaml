@@ -1,0 +1,5 @@
+kind: term
+id: town-id-badge
+plain: Town ID badge
+real: OpenID Connect
+oneLiner: A layer on OAuth that returns a signed ID token saying who signed in.

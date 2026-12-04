@@ -1,0 +1,5 @@
+kind: term
+id: polite-retry
+plain: Polite retry
+real: Retry with exponential backoff and jitter
+oneLiner: Try again after a growing, randomized pause, only for failures that can be repeated safely.

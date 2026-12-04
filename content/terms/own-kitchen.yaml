@@ -1,0 +1,5 @@
+kind: term
+id: own-kitchen
+plain: Own kitchen
+real: Process
+oneLiner: A running program with its own private memory. A crash inside it does not touch other processes.

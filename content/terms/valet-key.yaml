@@ -1,0 +1,5 @@
+kind: term
+id: valet-key
+plain: Valet key
+real: OAuth 2.0
+oneLiner: A way for an app to get a limited, revocable key to act for you without ever seeing your password.

@@ -1,0 +1,5 @@
+kind: term
+id: menu-and-order-form
+plain: Menu and order form
+real: API (application programming interface)
+oneLiner: The published list of what you may ask a service for and the exact form to ask it in, so callers never see the kitchen.

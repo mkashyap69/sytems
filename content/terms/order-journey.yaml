@@ -1,0 +1,5 @@
+kind: term
+id: order-journey
+plain: Order journey
+real: Order state machine
+oneLiner: A fixed set of steps, such as placed, accepted, preparing, picked up and delivered, with only legal moves between them.

@@ -1,0 +1,5 @@
+kind: term
+id: doorbell-callback
+plain: Doorbell callback
+real: Webhook
+oneLiner: The service sends an HTTP POST to a URL you registered when an event happens, so you do not have to keep asking.

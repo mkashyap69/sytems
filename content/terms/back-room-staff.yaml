@@ -1,0 +1,5 @@
+kind: term
+id: back-room-staff
+plain: Back-room staff
+real: Background worker
+oneLiner: A process that takes jobs from a queue and does them away from the customer's request.

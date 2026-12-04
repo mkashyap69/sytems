@@ -1,0 +1,92 @@
+kind: level
+id: w3.wristbands-or-cloakroom
+order: 2
+world: w3
+chapter: who-are-you
+title: "Cloakroom ticket or sealed pass"
+plainTitle: "Server sessions versus tokens, and what to do when one leaks"
+concepts: [server-sessions, jwt-tokens, token-lifecycle]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Every time I order, the Kitchen asks for my password again. It is very annoying."
+      - speaker: Wren
+        text: "After the first check, the Kitchen should hand Pip something to show next time. There are two classic ways to do that, and each one has a catch."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Once you have proved who you are, the Kitchen gives you something to show on later visits, so you need not repeat the password."
+      - plain: "Coat check. You hand over your coat and get a numbered ticket. The ticket means nothing alone. The attendant finds your coat by the number. Lose the ticket and the attendant can cancel it."
+      - plain: "Sealed pass. The Kitchen writes your name and access on a card and stamps it with the town seal. Any shop can check the seal without phoning the Kitchen. But the writing is not secret."
+      - plain: "A coat check needs the attendant on every visit. A sealed pass does not, so many shops can accept it."
+      - plain: "A sealed pass stays good until it expires. If it is stolen, a shop cannot tell. So passes expire fast, within minutes."
+      - plain: "A renewal card, kept more carefully, buys a new pass. Each time you use it you get a fresh card, and the old one dies. If an old card shows up twice, someone copied it."
+      - plain: "To kill a pass right now, shops check a short banned list. That is a lookup, so it costs something."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The numbered ticket for the coat check is a coat-check ticket."
+        reveal:
+          term: coat-check-ticket
+          definition: "A server-side session: a random id pointing to a record the server keeps, so logging out or banning someone just deletes the record."
+      - plain: "The stamped card is a sealed pass."
+        reveal:
+          term: sealed-pass
+          definition: "A JSON Web Token (JWT): a signed token with claims such as who and until when. Any service can verify the signature. It is signed, not secret."
+      - plain: "A short-lived pass plus a renewal card is a day pass and a renewal card."
+        reveal:
+          term: day-pass-and-renewal-card
+          definition: "An access token expires in minutes and is sent on every call. A refresh token lasts longer and is used only to get a new access token."
+      - plain: "The list of cancelled passes is the banned list."
+        reveal:
+          term: banned-passes-list
+          definition: "A revocation list: token ids refused until they would have expired anyway. It restores cancellation, but needs a lookup."
+  - beat: play
+    type: sequenceIt
+    title: "Renewing a pass"
+    prompt: "Put the steps in order for how Pip's day pass is renewed safely."
+    steps:
+      - "Pip signs in and gets a ten-minute day pass and a renewal card."
+      - "Pip shows the day pass with every order."
+      - "After ten minutes the day pass expires, and a shop refuses it."
+      - "Pip hands the renewal card to the login office, not to the shops."
+      - "The office checks the card and issues a new day pass and a new renewal card."
+      - "The old renewal card is now dead. If anyone shows it again, the office cancels the whole chain."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin finds a day pass that Pip pasted into a public help chat. The pass lasts 24 hours, and the shops only check its seal."
+    question: "What would have limited the damage?"
+    options:
+      - text: "Passes that last minutes, a renewal card with rotation, and a banned list or a per-user version for emergency cancellation."
+        correct: true
+      - text: "Make passes last longer so Pip signs in less often."
+        correct: false
+      - text: "Scramble the writing on the pass so a thief cannot read it."
+        correct: false
+    explanation: "A thief does not need to read a pass, only to show it. Hiding the contents does not stop that. Short lifetimes shrink the window, rotation catches copied renewal cards, and a banned list lets you cancel at once for serious cases such as a password change."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand has one website and one team, and wants to be able to sign people out instantly. Which should it use?"
+    options:
+      - label: "Coat-check ticket (server session)"
+        pros: ["Sign out or ban instantly by deleting the record", "Nothing sensitive leaves the server"]
+        cons: ["A lookup on every request, about a millisecond", "A shared session store to run and keep alive"]
+      - label: "Sealed pass (JWT)"
+        pros: ["Many services can verify it with no lookup", "No session store to run"]
+        cons: ["Cannot be cancelled before expiry without extra state", "Larger on every request, and its claims go stale until it expires"]
+    bestOption: 0
+    explanation: "For one web app, sessions are simpler and safer. Sealed passes earn their keep when many separate services, or mobile clients, must verify identity without calling a central store. Even then, keep them short-lived."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A server session is a coat-check ticket: easy to cancel, but every visit needs a lookup."
+      - "A JWT is a sealed pass: verified anywhere with no lookup, but readable and hard to cancel early."
+      - "Keep access tokens short, rotate refresh tokens, and use a banned list only for urgent cases."
+    interviewCard:
+      question: "Sessions vs JWT: which would you use, and how do you handle logout and revocation?"
+      answer: "For a first-party web app I default to server sessions: a random 128-bit id in an HttpOnly, Secure, SameSite cookie, a record in Redis, instant revocation by deleting it, at a cost of about 1 ms per request and a store to run. JWTs let many services verify locally. A JWT has a header, claims (sub, iss, aud, exp) and a signature, with RS256 or ES256 so services verify with a public key from a JWKS endpoint; I pin the algorithm and check exp, iss and aud. The payload is readable, so no secrets in it. The trade-off is revocation. I use 5 to 15 minute access tokens plus a rotating refresh token with reuse detection, and for urgent cases a denylist of token ids in Redis kept only until expiry, or a per-user token version. That reintroduces some state, but only for rare events."
+    sayItLikeAPro: "Sessions by default, short-lived JWTs when many services must verify, and rotation plus a denylist for revocation."
+    cliffhanger: "A recipe app now asks Pip to type the stand password into its screen. Surely there is a way that never shares the password at all?"

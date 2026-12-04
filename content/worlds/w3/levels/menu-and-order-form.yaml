@@ -1,0 +1,94 @@
+kind: level
+id: w3.menu-and-order-form
+order: 1
+world: w3
+chapter: taking-orders
+title: "The menu and the order form"
+plainTitle: "What an API is, and why every caller needs one"
+concepts: [api-basics]
+minutes: 6
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Orders for the stand now arrive by phone, by text and from the website. Each one is written differently, and the Kitchen cannot read half of them."
+      - speaker: Pip
+        text: "Yesterday I carried a slip that just said 'two of the usual, whenever'. Nobody knew what to make."
+      - speaker: Wren
+        text: "Welcome to the Kitchen. The cure is a menu and an order form, so every caller asks in exactly the same way."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A restaurant hands you a menu. It lists what you may order. You never need to see the stoves."
+      - plain: "It also hands you an order form with boxes: dish, quantity, notes. Fill in the boxes and the Kitchen understands."
+      - plain: "Phone, text and website all use the same menu and form. The Kitchen learns to read just one format."
+      - plain: "The menu is a promise. If it says 'soup', soup arrives, even if the cook changes the recipe."
+      - plain: "Callers only read the menu. So the Kitchen can rebuild its stoves and nobody has to be told."
+      - plain: "But a promise is hard to take back. If the menu drops soup, everyone who ordered soup is upset."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The menu and the order form together are what programmers call an API."
+        reveal:
+          term: menu-and-order-form
+          definition: "An API is the published list of requests a service accepts and the replies it gives, so callers never need to see the code behind it."
+      - plain: "What the menu promises is the contract."
+        reveal:
+          term: menu-promise
+          definition: "An API contract is the agreement about inputs, outputs and errors. Changing it can break every caller."
+  - beat: play
+    type: sortIt
+    title: "Menu or kitchen?"
+    prompt: "Sort each item: is it part of the menu callers rely on, or hidden behind the Kitchen door?"
+    buckets: ["On the menu (the contract)", "Behind the Kitchen door (hidden)"]
+    items:
+      - text: "The list of dishes you may order"
+        bucket: "On the menu (the contract)"
+      - text: "The boxes on the order form, such as quantity"
+        bucket: "On the menu (the contract)"
+      - text: "The reply you get back, such as an order number"
+        bucket: "On the menu (the contract)"
+      - text: "The error you get for a dish that does not exist"
+        bucket: "On the menu (the contract)"
+      - text: "Which kind of database the Kitchen uses"
+        bucket: "Behind the Kitchen door (hidden)"
+      - text: "How the cook chops the onions"
+        bucket: "Behind the Kitchen door (hidden)"
+      - text: "The name of the cook's private notes file"
+        bucket: "Behind the Kitchen door (hidden)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slips into the Kitchen and renames the box 'qty' to 'quantity' on the order form. Nobody is told. Pip's phone app still sends 'qty'."
+    question: "What happens, and what does it teach?"
+    options:
+      - text: "The old app's orders arrive with no quantity and fail. A published menu is a promise, so renaming a field breaks everyone who relied on it."
+        correct: true
+      - text: "Nothing happens, because the Kitchen is private and callers never see its insides."
+        correct: false
+      - text: "The app fixes itself, because apps always follow whatever the Kitchen changes."
+        correct: false
+    explanation: "Field names are part of the visible form, not the hidden kitchen. Callers copied them into their own code. Renaming one is a breaking change. Add new boxes freely, but treat existing ones as promises."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A friend says: skip the menu, and let the website read the Storeroom directly. It would save a week. What do you do?"
+    options:
+      - label: "Publish a menu and order form (an API)"
+        pros: ["The Kitchen can reorganize its Storeroom without breaking anyone", "One place to check who may order and to count orders"]
+        cons: ["Extra work to design and document the menu", "One more step between the website and the data"]
+      - label: "Let every app read the Storeroom directly"
+        pros: ["Fastest to build at first", "No extra layer to run"]
+        cons: ["Every app depends on the Storeroom's exact layout, so changing it breaks them all", "Anyone with access can read or change anything, with no checks in between"]
+    bestOption: 0
+    explanation: "A shared database is a tempting shortcut for a prototype. It does not last, because every app is now glued to your table layout. An API costs a little more up front and buys the freedom to change what is behind it."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "An API is a menu and order form: the requests a service accepts and the replies it gives."
+      - "Callers depend on the contract, not on the code, so the Kitchen can change inside."
+      - "Adding to the menu is easy. Removing or renaming something breaks callers."
+    interviewCard:
+      question: "What is an API, and why does it matter in a system design?"
+      answer: "An API is a contract: the operations a service offers, their inputs and outputs, and their error behavior. It matters because it decouples teams. The backend can change storage, split into services or rewrite internals while clients keep working, as long as the contract holds. The cost is that every published field is a promise, so changes must be additive or versioned. I design the API from the consumer's use cases, not from my database tables, and I never let clients read my database directly."
+    sayItLikeAPro: "An API is a contract that lets each side change independently, so I keep it small, documented and additive."
+    cliffhanger: "The menu exists. But what should each dish be called, and what do the stamps on a slip mean?"

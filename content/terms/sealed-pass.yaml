@@ -1,0 +1,5 @@
+kind: term
+id: sealed-pass
+plain: Sealed pass
+real: JSON Web Token (JWT)
+oneLiner: A signed token carrying claims such as who and until when, which any service can verify without calling the issuer. It is signed, not secret.

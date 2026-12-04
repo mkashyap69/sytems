@@ -1,0 +1,5 @@
+kind: term
+id: banned-passes-list
+plain: Banned passes list
+real: Token revocation list
+oneLiner: A short list of token ids to refuse before they expire. It restores cancellation but needs a lookup.

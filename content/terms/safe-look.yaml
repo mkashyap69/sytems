@@ -1,0 +1,5 @@
+kind: term
+id: safe-look
+plain: Look but do not touch
+real: Safe method
+oneLiner: A method that changes nothing on the server, such as GET, so caches, crawlers and prefetchers may call it freely.

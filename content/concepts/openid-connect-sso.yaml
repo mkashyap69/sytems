@@ -1,0 +1,12 @@
+kind: concept
+id: openid-connect-sso
+title: OpenID Connect and single sign-on
+plainTitle: The town ID badge
+summary: 'OAuth says what an app may do. OpenID Connect adds who you are: a signed ID badge. With single sign-on, one login at the town registry opens every shop.'
+prerequisites:
+- oauth2-flows
+interviewNotes: 'OIDC is an identity layer on OAuth 2.0. It adds the openid scope, an ID token (a JWT with sub, iss, aud, exp, nonce) and a userinfo endpoint, plus discovery at /.well-known/openid-configuration. Clients must validate the ID token and nonce. SSO: users sign in once at an identity provider; many apps (relying parties) trust its ID tokens; SAML is the older enterprise equivalent. Benefits: one place for MFA and offboarding. Costs: the identity provider is a single point of failure and a high-value target; single logout is hard.'
+depth:
+  plain: OAuth alone tells the shop what you may do, not who you are. OpenID Connect adds an ID badge issued by the town registry. Sign in at the registry once, and every shop in town accepts your badge.
+  builder: OAuth gives an app an access token, but that token does not promise to say who you are. OpenID Connect fixes that by also returning an ID token, a signed JWT that says who signed in, who issued the badge and who it is for. Single sign-on builds on this. You log in once at the identity provider, such as your company's. Each app redirects you there, sees you already have a session, and gets your badge without asking for your password again.
+  interview: 'OIDC standardizes identity on top of OAuth: scope openid, an ID token whose claims I validate (signature against the provider''s JWKS, iss, aud equal to my client id, exp, and the nonce I sent), and standard claims like sub, email and name. The stable user key is the pair (iss, sub), never the email. SSO centralizes authentication, so MFA policy, session lifetime and employee offboarding live in one place, and users face one password instead of fifty. The costs: the identity provider becomes a critical dependency and a prime target, so I want it highly available and I keep app sessions short-lived but independent. Single logout is unreliable because each app holds its own session, so I plan for back-channel logout and short session lifetimes. For enterprise customers I expect SAML or OIDC federation per tenant.'

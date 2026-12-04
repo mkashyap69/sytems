@@ -1,0 +1,15 @@
+kind: concept
+id: oauth2-flows
+title: 'OAuth 2.0: authorization code with PKCE, and client credentials'
+plainTitle: The valet key
+summary: OAuth lets an app act for you without ever seeing your password. You approve at the real login page, and the app gets a limited key, like a valet key.
+prerequisites:
+- authn-vs-authz
+- jwt-tokens
+- token-lifecycle
+- same-origin-cors
+interviewNotes: 'OAuth 2.0 is delegated authorization: a user lets a client app access limited resources (scopes) without sharing a password. Authorization code flow: redirect to the authorization server, user logs in and consents, the server redirects back with a short-lived one-time code, the app exchanges it at the token endpoint for tokens. PKCE: the app sends a hash of a random code_verifier first and proves it later, so a stolen code is useless; required for public clients and recommended for all. Client credentials: machine-to-machine, no user. Use state to stop CSRF and exact redirect URI matching. Implicit flow is deprecated.'
+depth:
+  plain: You hand the car to a valet with a special key. It starts the car but does not open the trunk or glove box. OAuth gives an app a key like that. You approve at the real front desk, never at the app.
+  builder: 'In OAuth, an app that wants to read your calendar sends you to the calendar provider''s own login page. You sign in there and approve exactly what the app may do. The provider sends you back with a one-time code. The app trades the code for an access token, a limited key. The app never sees your password. PKCE adds a secret the app invents before the trip and shows after it, so a thief who grabs the code on the way back cannot use it. When no user is involved, like one service calling another, the app uses client credentials: its own id and secret for a token.'
+  interview: 'I use authorization code with PKCE for every user-facing client, including single-page and mobile apps, which cannot keep a secret. Flow: the client generates a random code_verifier and sends code_challenge = BASE64URL(SHA-256(verifier)) with the authorization request, plus a state value; after login and consent the server redirects to an exactly matched redirect URI with a one-time code; the client posts the code and the verifier to the token endpoint, which checks the hash. An attacker who intercepts the code lacks the verifier. Tokens are scoped, short-lived, with refresh rotation. For service-to-service calls I use client credentials with a confidential client, or mTLS or signed client assertions for stronger proof, and cache the token until near expiry. The implicit flow and password grant are deprecated because tokens leak through URLs and clients touch passwords.'

@@ -1,0 +1,5 @@
+kind: term
+id: compatible-changes
+plain: Changes that old slips survive
+real: Backward and forward compatibility
+oneLiner: New readers can read old data, and old readers can read new data, so deploys can roll out in any order.

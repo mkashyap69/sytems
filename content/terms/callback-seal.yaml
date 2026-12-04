@@ -1,0 +1,5 @@
+kind: term
+id: callback-seal
+plain: Seal on the callback
+real: Webhook signature
+oneLiner: An HMAC of the raw body and a timestamp, made with a shared secret, that proves the sender is genuine and the message is fresh.

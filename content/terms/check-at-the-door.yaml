@@ -1,0 +1,5 @@
+kind: term
+id: check-at-the-door
+plain: Check at the door
+real: Input validation
+oneLiner: Server-side checks of every field for type, size, range and format before any work is done.

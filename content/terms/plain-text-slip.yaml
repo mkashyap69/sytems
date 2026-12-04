@@ -1,0 +1,5 @@
+kind: term
+id: plain-text-slip
+plain: Slip in plain words
+real: JSON
+oneLiner: Text with field names written out in every message. Easy to read and debug, but large.

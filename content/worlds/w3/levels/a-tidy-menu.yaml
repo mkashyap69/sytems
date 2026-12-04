@@ -1,0 +1,100 @@
+kind: level
+id: w3.a-tidy-menu
+order: 3
+world: w3
+chapter: taking-orders
+title: "A tidy menu"
+plainTitle: "Naming, editions, pages and error slips"
+concepts: [api-design-conventions, pagination-cursor, api-versioning]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The menu has /getAllOrdersForCustomer, /Order_List and /order/new. And asking for orders returns all ten thousand in one gulp."
+      - speaker: Wren
+        text: "A kind menu is one people can guess. Let us make it tidy, then teach it to serve long lists a page at a time."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Name collections with plural nouns in one style, such as /orders and /restaurants. Guessable beats clever."
+      - plain: "Nest only when it helps, like /restaurants/7/menus. If the address goes three levels deep, that thing wants its own address."
+      - plain: "Let callers narrow the menu: only open restaurants, newest first. They add small notes to the address instead of asking for everything."
+      - plain: "A long list arrives in pages. 'Skip the first 40' is simple, but it repeats or loses items when the list changes."
+      - plain: "A bookmark that says 'carry on after this exact order' keeps its place. It stays quick even on page 5,000."
+      - plain: "When something goes wrong, the refusal slip always has the same boxes: what happened, which field, a code and a number to quote to support."
+      - plain: "Sometimes the menu must change in a way that breaks old callers. Print a new edition and keep the old one running for a while."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Plural nouns, shallow nesting, one style: that is a tidy menu."
+        reveal:
+          term: tidy-names
+          definition: "Resource naming conventions: plural nouns, nesting only where ownership is clear, one casing style, UTC ISO 8601 times and money in whole minor units."
+      - plain: "Small notes on the address that shrink or reorder the list narrow the menu."
+        reveal:
+          term: narrow-the-menu
+          definition: "Filtering and sorting live in the query string, such as ?status=open&sort=-created_at&limit=20, with a maximum page size."
+      - plain: "A bookmark with a tiebreaker keeps your place however the list changes."
+        reveal:
+          term: keyset-bookmark
+          definition: "Keyset pagination continues after the last row's sort key and id, using an index. Each page costs the same and inserts do not shift pages."
+      - plain: "The same-shaped note for every failure is the refusal slip."
+        reveal:
+          term: refusal-slip
+          definition: "One error format for the whole API: a status, a stable machine-readable code, a message, field-level details and a request id, for example RFC 9457 problem details."
+      - plain: "A numbered copy of the menu for callers who have not moved yet is an edition."
+        reveal:
+          term: menu-edition
+          definition: "An API version, such as /v1 and /v2, run side by side while callers migrate. Adding optional fields is safe; renaming or removing is not."
+  - beat: play
+    type: speedRound
+    title: "Tidy or messy?"
+    prompt: "Answer as many as you can before the clock runs out."
+    timeLimitSec: 60
+    items:
+      - { kind: trueFalse, id: noun-address, statement: "/orders/42 is a tidier address than /getOrder?id=42.", answer: true, explanation: "The path names the thing, and the method says the action.", concept: api-design-conventions }
+      - { kind: pickOne, id: list-name, question: "Which name fits the list of restaurants?", choices: ["/restaurant", "/restaurants", "/getRestaurants"], answerIndex: 1, explanation: "Plural nouns for collections, with no verb in the path.", concept: api-design-conventions }
+      - { kind: trueFalse, id: sort-verb, statement: "Sorting is best sent as a verb in the path, like /orders/sortByDate.", answer: false, explanation: "Use a query note instead: /orders?sort=-created_at.", concept: api-design-conventions }
+      - { kind: pickOne, id: huge-limit, question: "A caller asks for limit=1000000. What should the API do?", choices: ["Return everything", "Cap it at a maximum such as 100", "Crash"], answerIndex: 1, explanation: "A maximum page size protects the Kitchen from one greedy call.", concept: api-design-conventions }
+      - { kind: trueFalse, id: money-float, statement: "Money is safest as a decimal number like 12.99.", answer: false, explanation: "Use whole minor units, such as 1299 cents, plus a currency code. Decimals can round badly.", concept: api-design-conventions }
+      - { kind: pickOne, id: time-format, question: "Which timestamp is clearest to every caller?", choices: ["03/04/25 5pm", "2025-04-03T17:00:00Z", "April third"], answerIndex: 1, explanation: "ISO 8601 in UTC has one meaning everywhere.", concept: api-design-conventions }
+      - { kind: trueFalse, id: add-field, statement: "Adding a new optional field to a reply breaks old callers.", answer: false, explanation: "Callers that ignore unknown fields are not affected. This is an additive change.", concept: api-versioning }
+      - { kind: pickOne, id: breaking, question: "Which change forces a new edition?", choices: ["Adding an optional field", "Renaming a field", "Adding a new endpoint"], answerIndex: 1, explanation: "Renaming breaks every caller that used the old name.", concept: api-versioning }
+      - { kind: pickOne, id: deep-page, question: "Which paging style costs the same on page 5,000 as on page 1?", choices: ["Skip-N (offset)", "Bookmark (keyset)", "Both"], answerIndex: 1, explanation: "A bookmark jumps straight to its place in the index. Offset must walk past every skipped row.", concept: pagination-cursor }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Pip is on page 2 of the open orders, 20 per page, newest first. The Gremlin slips 3 new orders onto the top of the list. Pip then asks for page 3 using 'skip 40'."
+    question: "What does Pip see?"
+    options:
+      - text: "Three orders from the end of page 2 show up again at the top of page 3, because everything shifted down by three."
+        correct: true
+      - text: "Three orders are missing, because new orders always push old ones off the end."
+        correct: false
+      - text: "Nothing odd, because the count always matches the list as it was when Pip started."
+        correct: false
+    explanation: "Skip-N counts from the top on every request, so inserts at the top move every row down and repeat some. Deletes cause the opposite: gaps. A bookmark that says 'after this order' ignores what happens above it. This is why feeds use cursors."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip builds the endless 'my orders' screen. New orders arrive all day and people scroll far back. Which paging fits?"
+    options:
+      - label: "Skip-N paging (offset)"
+        pros: ["Simple, and callers can jump straight to page 37", "Easy to show 'page 3 of 12'"]
+        cons: ["Repeats or loses items when the list changes", "Gets slower the deeper you go, as the database walks past every skipped row"]
+      - label: "Bookmark paging (keyset)"
+        pros: ["Stable while the list changes", "Same cost on every page, using an index on (created_at, id)"]
+        cons: ["No jumping to page 37 and no cheap total count", "The bookmark must be opaque and include a tiebreaker such as the id"]
+    bestOption: 1
+    explanation: "For feeds and long histories, bookmarks win on correctness and speed. Skip-N is still fine for small admin tables where people want page numbers and the data rarely changes."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A tidy menu uses plural nouns, shallow nesting, small notes for filter and sort, and one error shape."
+      - "Page long lists with a bookmark (keyset) when data changes. Skip-N repeats items and slows down."
+      - "Add to the menu freely. Rename or remove only in a new edition, with a retirement date."
+    interviewCard:
+      question: "How would you design pagination, filtering, errors and versioning for a public API?"
+      answer: "Pagination: cursor (keyset) on (created_at, id) with an opaque cursor, a default limit of 20 and a cap of 100, because offset gives duplicates when rows are inserted and gets slower with depth. I accept losing page jumps and cheap totals. Filtering and sorting use whitelisted query parameters backed by indexes. Errors use one format, such as RFC 9457 problem details, with a stable code, field-level details and a request id. Versioning: evolve additively, since added optional fields are safe, and use a major version in the path only for breaking changes, running at most two at once with Deprecation and Sunset headers and per-client usage tracking."
+    sayItLikeAPro: "Opaque cursors, capped limits, one error shape, and additive changes before any new version."
+    cliffhanger: "The REST menu is tidy. But some callers want tiny coded slips, and others want to tick their own boxes. Which style is right?"

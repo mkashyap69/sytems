@@ -1,0 +1,5 @@
+kind: term
+id: field-list
+plain: The form's field list
+real: GraphQL schema
+oneLiner: A typed list of every object and field a client may ask for, which is also the documentation.

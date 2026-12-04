@@ -1,0 +1,5 @@
+kind: term
+id: rulebook-checks
+plain: Rulebook checks
+real: Attribute-based access control (ABAC)
+oneLiner: A policy decides using facts about the user, the object and the situation, such as region and time.

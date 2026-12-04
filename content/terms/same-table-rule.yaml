@@ -1,0 +1,5 @@
+kind: term
+id: same-table-rule
+plain: Same table every time
+real: Sticky sessions
+oneLiner: The load balancer keeps sending one user to the same server. It hides state, uneven load and lost data on a crash.

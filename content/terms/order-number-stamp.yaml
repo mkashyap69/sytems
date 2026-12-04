@@ -1,0 +1,5 @@
+kind: term
+id: order-number-stamp
+plain: Order-number stamp
+real: Idempotency key
+oneLiner: A unique id sent with a request so the server can recognize a repeat and return the first result instead of acting twice.

@@ -1,0 +1,5 @@
+kind: term
+id: please-wait-sign
+plain: Please-wait sign
+real: 429 and Retry-After
+oneLiner: The reply that says too many requests, with a header telling the caller how long to wait.

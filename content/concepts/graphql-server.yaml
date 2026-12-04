@@ -1,0 +1,13 @@
+kind: concept
+id: graphql-server
+title: GraphQL from the server side
+plainTitle: The custom order form, seen from the kitchen
+summary: A GraphQL server publishes one typed schema. The client asks for exactly the fields it wants, and the server runs a small function, a resolver, for each field.
+prerequisites:
+- api-basics
+- api-styles-client
+interviewNotes: 'Single endpoint, usually POST /graphql. A typed schema defines types, queries, mutations and subscriptions. Resolvers fetch each field. Clients choose fields, which removes over-fetching and under-fetching. Costs: HTTP caching is harder, expensive queries need depth and cost limits, every field resolver can hit the database (N+1), errors return 200 with an errors array, and rate limiting by request count is not enough. Persisted queries help caching and security.'
+depth:
+  plain: The kitchen hangs up one big order form with tick boxes. A customer ticks only the fields they want. Each box has its own station cook who fills it in. The reply has exactly that shape.
+  builder: GraphQL has one endpoint and a schema that lists every type and field. A query names the fields it needs, such as an order with its restaurant name and item names. The server walks the query and calls a resolver, a small function, for each field. This stops over-fetching and saves round trips for mobile apps. The price is that the server must guard itself, because one query can ask for a lot.
+  interview: GraphQL fits clients with varied screens, like a mobile app and a web app that need different slices of the same graph, because one round trip returns exactly the requested shape. The server costs are concrete. Each field resolver may hit a data source, so naive code causes the N+1 problem, which I fix with batching. Because every request is a POST to one URL, HTTP and CDN caching do not work by default, so I use persisted queries or automatic persisted queries with GET and cache at the object level. Queries can be arbitrarily deep, so I enforce depth and cost limits and time budgets, and I rate limit by query cost, not by request count. Errors come back with status 200 and an errors array, so monitoring must read the body.

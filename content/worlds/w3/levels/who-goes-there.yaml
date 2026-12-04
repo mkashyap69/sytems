@@ -1,0 +1,95 @@
+kind: level
+id: w3.who-goes-there
+order: 1
+world: w3
+chapter: who-are-you
+title: "Who goes there?"
+plainTitle: "Proving who you are, keeping passwords safe, and a second lock"
+concepts: [authn-vs-authz, password-hashing, mfa]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "A cleaner found the stand's account notebook on the tram. Every customer's password was written in it, in plain words."
+      - speaker: Wren
+        text: "Then we must never write passwords down again. Let us learn what to keep instead, and who is allowed to do what."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Showing your ID at the door says who you are. Whether you may enter the manager's office is a separate question."
+      - plain: "A good guard asks both questions every time, even for people they know."
+      - plain: "Never write passwords down. Stamp a fingerprint of the password and keep only that. At login, stamp what was typed and compare."
+      - plain: "Two people with the same password would leave the same fingerprint. So each person gets their own pinch of salt before stamping."
+      - plain: "The stamp machine is slow on purpose, a fraction of a second. You never notice. A thief with millions of guesses hits a wall."
+      - plain: "A password alone is one lock. A second lock needs a different kind of key, such as a code on your phone."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Proving who you are is showing your ID."
+        reveal:
+          term: show-your-id
+          definition: "Authentication: proving who is calling, with a password, a token or a key. A 401 reply means the caller is not authenticated."
+      - plain: "Deciding what you may do is what you are allowed to do."
+        reveal:
+          term: what-youre-allowed
+          definition: "Authorization: deciding whether this caller may do this action on this object. A 403 reply means known caller, answer no."
+      - plain: "A fingerprint made with your own pinch of salt is a salted stamp."
+        reveal:
+          term: salted-stamp
+          definition: "A salted password hash: a one-way fingerprint of a password mixed with a random per-user salt, so equal passwords differ and precomputed tables fail."
+      - plain: "The deliberately slow stamping machine is the slow stamp machine."
+        reveal:
+          term: slow-stamp-machine
+          definition: "bcrypt, scrypt and Argon2 are password hashes made slow and memory-hungry on purpose, so each guess costs an attacker real time."
+      - plain: "A phone code or key on top of the password is a second lock."
+        reveal:
+          term: second-lock
+          definition: "Multi-factor authentication: a second kind of proof, such as an authenticator code or a security key, in addition to the password."
+  - beat: play
+    type: sequenceIt
+    title: "Sign up, then sign in"
+    prompt: "Put the steps in the order they happen when Pip creates an account and later signs in."
+    steps:
+      - "Pip chooses a password and sends it over the sealed road (HTTPS)."
+      - "The Kitchen makes a random pinch of salt just for Pip."
+      - "The Kitchen stamps the password plus salt with the slow stamp machine."
+      - "It stores the salt and the stamp, and never the password."
+      - "Later, Pip types the password. The Kitchen stamps it with the same salt."
+      - "If the two stamps match, Pip is in. Only then does the guard check what Pip may do."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A script tries 40,000 common passwords a minute against the manager's account. The Kitchen answers every attempt, and each answer is instant."
+    question: "Which defence helps most?"
+    options:
+      - text: "Limit attempts per account and per address, keep hashing slow, and ask for a second lock after a few failures."
+        correct: true
+      - text: "Say exactly what was wrong, 'no such user' or 'wrong password', so honest people can fix typos quickly."
+        correct: false
+      - text: "Require passwords of at least four characters."
+        correct: false
+    explanation: "A slow hash only protects a stolen notebook. It does not stop someone guessing at the front door. That needs attempt limits, slow-downs and a second lock. Telling the Gremlin which usernames exist helps the Gremlin, so give the same message either way."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Which second lock should the stand offer first?"
+    options:
+      - label: "Text-message codes"
+        pros: ["Works on any phone, with no app to install", "Easy for anyone to understand"]
+        cons: ["A thief can take over a phone number (SIM swap)", "Messages can be intercepted or delayed"]
+      - label: "An authenticator app or a passkey"
+        pros: ["Much harder to steal, and passkeys refuse fake websites", "Codes work with no signal"]
+        cons: ["Takes some effort to set up", "Lose the phone and you need recovery codes"]
+    bestOption: 1
+    explanation: "Text codes are better than nothing and a fine fallback. Authenticator codes are stronger, and passkeys are the strongest because they only answer the real site. Whatever you choose, give people single-use recovery codes, because lost devices are where support gets tricked."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Authentication is who you are. Authorization is what you may do. Check both on every request."
+      - "Keep only a salted, slow hash of a password: Argon2id, scrypt or bcrypt."
+      - "A second lock, such as an authenticator code or a passkey, stops a stolen password from being enough."
+    interviewCard:
+      question: "How do you store passwords, and what is the difference between authentication and authorization?"
+      answer: "Authentication verifies identity. Authorization decides whether that identity may perform this action on this object, and I check it server-side on every request, because the most common API flaw is a valid login with no ownership check on the object. For passwords I store only an Argon2id hash with a unique random salt, tuned to take about 100 to 500 ms, for example OWASP's 19 MiB of memory with 2 passes, or bcrypt at cost 10 to 12. Fast hashes like SHA-256 let a GPU try billions of guesses a second. Hashing protects stored data after a breach, so I also rate limit logins and offer MFA, preferring TOTP or WebAuthn over SMS. The slow hash is itself a CPU risk during a login flood, so it runs behind rate limits."
+    sayItLikeAPro: "Salted slow hashes at rest, rate limits and MFA at the door, and an authorization check on every object."
+    cliffhanger: "The guard knows who Pip is. But must Pip show a password on every single order?"

@@ -1,0 +1,5 @@
+kind: term
+id: shared-tally-board
+plain: Shared tally board
+real: Distributed counter store
+oneLiner: One shared place, such as Redis, that holds each caller's count so every limiter instance sees the same number.

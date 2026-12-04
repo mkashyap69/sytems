@@ -1,0 +1,126 @@
+kind: level
+id: w3.dont-stand-and-wait
+order: 2
+world: w3
+chapter: how-the-kitchen-works
+title: "Don't stand and wait"
+plainTitle: "Blocking and non-blocking I/O, event loops and pools"
+concepts: [blocking-nonblocking-io, event-loop, resource-pools]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "We have forty cooks now, and the Kitchen still crawls. I looked closely. Thirty-five of them are standing at the Storeroom door doing nothing."
+      - speaker: Wren
+        text: "Waiting is not working. Let us teach the cooks to move on while they wait, and to share the few Storeroom doors fairly."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A cook asks the Storeroom for flour and stands at the door until it arrives. Nothing else gets cooked. Forty cooks, forty people standing."
+      - plain: "A smarter cook leaves a note, goes back to chopping, and returns when the bell rings."
+      - plain: "One cook with a bell can keep hundreds of orders moving. The Kitchen needs far fewer cooks."
+      - plain: "But the bell cook has one weakness. A job that is all chopping and no waiting holds up every other order. It is the single cashier again."
+      - plain: "Hiring a new cook for every order is slow. Keep a pool of ready cooks and give each order to a free one. If all are busy, the order waits in line."
+      - plain: "The Storeroom has only so many doors. A pool of door passes keeps it from being rushed. If every pass is out, the next order waits."
+      - plain: "If the wait for a pass drags on, drop the order with an apology. Do not leave it hanging."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Standing at the door until the answer comes is stand and wait."
+        reveal:
+          term: stand-and-wait
+          definition: "Blocking I/O: the thread does nothing while it waits for the database or network to answer."
+      - plain: "Leaving a note and returning to other work is leave a note and move on."
+        reveal:
+          term: move-on-cook
+          definition: "Non-blocking I/O: ask for the data, keep working on something else, and handle the answer when it arrives."
+      - plain: "One cook watching many orders with a bell is the kitchen bell loop."
+        reveal:
+          term: bell-loop
+          definition: "A server event loop: one thread waits for many connections and runs a small handler whenever one is ready. Node.js and Nginx work this way."
+      - plain: "A fixed team of ready cooks is a pool of cooks."
+        reveal:
+          term: cook-pool
+          definition: "A thread pool: a fixed set of reusable worker threads that take tasks from a bounded queue."
+      - plain: "A fixed set of doors to the Storeroom is storeroom passes."
+        reveal:
+          term: storeroom-passes
+          definition: "A database connection pool: a fixed set of open connections that requests borrow and return, so the database is never swamped."
+  - beat: play
+    type: configPuzzle
+    title: "Tune the Kitchen"
+    prompt: "Each order mostly waits on the Storeroom. 400 reads and 40 writes arrive every second. Keep p99 under 200 ms with under 2 percent errors. Choose how the Kitchen waits and how many Storeroom passes it has."
+    graph:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 300 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 150 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    controls:
+      - id: how-it-waits
+        plainLabel: "How the Kitchen waits for the Storeroom"
+        label: "Concurrency model"
+        target: { node: kitchen, setting: capacityRps }
+        values:
+          - { label: "One cook per order, standing and waiting", value: 300 }
+          - { label: "A pool of cooks, still standing and waiting", value: 800 }
+          - { label: "A bell loop that moves on while waiting", value: 1500 }
+        start: 300
+      - id: passes
+        plainLabel: "How many Storeroom passes the Kitchen holds"
+        label: "Connection pool size"
+        target: { node: storeroom, setting: capacityRps }
+        values:
+          - { label: "5 passes", value: 150 }
+          - { label: "20 passes", value: 600 }
+          - { label: "60 passes", value: 900 }
+        start: 150
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.02 }
+    scenario: { readRps: 400, writeRps: 40, curve: steady, durationSec: 24 }
+    reference:
+      - { control: how-it-waits, value: 1500 }
+      - { control: passes, value: 600 }
+    hints:
+      - "A cook who stands and waits serves only one order at a time. A cook who moves on while waiting keeps many orders going. Pick the style that wastes the least waiting."
+      - "Too few passes make orders queue for a door. Too many would swamp the Storeroom in real life, so pick the middle."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes one Storeroom shelf slow: each lookup now takes 8 seconds instead of 20 ms. The Kitchen has 20 passes and waits forever for a pass or an answer. Within seconds every pass is out."
+    question: "What would have kept the rest of the Kitchen working?"
+    options:
+      - text: "A short wait for a pass and a short deadline per lookup, so slow calls fail fast and give their pass back."
+        correct: true
+      - text: "A bigger pool, so the slow lookups never use up all the passes."
+        correct: false
+      - text: "Retry every slow lookup straight away until it works."
+        correct: false
+    explanation: "A bigger pool only delays the day all passes are stuck, and costs the Storeroom more load. Instant retries add even more waiting calls. Deadlines free the passes quickly, and a clear error beats a hung page. Separate pools for separate shelves keep one slow shelf from starving the rest."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The Storeroom works well with about 30 active queries at once. The stand runs 10 Kitchens. How many passes should each Kitchen hold?"
+    options:
+      - label: "3 passes each (30 in total)"
+        pros: ["The Storeroom never gets more queries at once than it handles well", "Orders waiting for a pass fail fast with a clear error"]
+        cons: ["A burst makes orders queue for a pass", "Needs sensible timeouts and monitoring of wait time"]
+      - label: "50 passes each (500 in total)"
+        pros: ["Orders almost never wait for a pass"]
+        cons: ["500 queries at once overwhelm the Storeroom, so every query slows down", "May exceed the Storeroom's connection limit, which is often around 100 by default"]
+    bestOption: 0
+    explanation: "A pool is also a safety valve. Sizing it to what the database can serve keeps it fast for everyone. If you need many app instances, a pooler placed in front of the database shares few real connections among many Kitchens."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Blocking cooks stand and wait. Non-blocking cooks move on, so one bell loop can keep thousands of orders going."
+      - "Never put long all-chopping jobs on the bell loop. They stall every other order."
+      - "Pools of cooks and Storeroom passes are fixed on purpose. Use short waits so a slow shelf cannot freeze everyone."
+    interviewCard:
+      question: "Blocking vs non-blocking I/O: how do thread pools and connection pools fit in?"
+      answer: "With blocking I/O a thread parks while it waits. By Little's law, requests in flight equal arrival rate times latency: 2,000 req/s at 50 ms is 100 concurrent requests, so a thread-per-request server needs at least 100 threads. A non-blocking event loop, as in Node.js or Nginx, holds those as small state objects and serves thousands of connections on a few threads. The catch is that CPU-heavy work blocks the loop, so I offload it to a worker pool. Connection pools bound database load: I size them to what the database handles well, often 10 to 20 per instance, keep the total across instances under max_connections or use PgBouncer, set an acquire timeout so exhaustion fails fast, and alert on pool wait time."
+    sayItLikeAPro: "I size pools with Little's law, keep waits short with timeouts, and keep heavy computation off the event loop."
+    cliffhanger: "Now the Kitchen is busy and quick. But a customer's cart vanished when the host sent them to a different Kitchen. Who remembers the cart?"

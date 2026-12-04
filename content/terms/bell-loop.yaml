@@ -1,0 +1,5 @@
+kind: term
+id: bell-loop
+plain: The kitchen bell loop
+real: Server event loop
+oneLiner: One thread that waits for many connections at once and runs a small handler whenever one is ready.

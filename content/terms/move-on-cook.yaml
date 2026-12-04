@@ -1,0 +1,5 @@
+kind: term
+id: move-on-cook
+plain: Leave a note and move on
+real: Non-blocking I/O
+oneLiner: Ask for the data, keep working on something else, and handle the answer when it arrives.

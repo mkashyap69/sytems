@@ -1,0 +1,5 @@
+kind: term
+id: diary-of-visits
+plain: Diary of visits
+real: Sliding window log
+oneLiner: Keep a timestamp for every request and count those inside the last window. Exact, but memory grows with the limit.

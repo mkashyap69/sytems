@@ -1,0 +1,13 @@
+kind: concept
+id: input-validation
+title: Input validation
+plainTitle: Check the slip at the door
+summary: 'Never trust what arrives. Check every field at the door: is it the right type, size and shape? Turn bad slips away early with a clear note.'
+prerequisites:
+- rest-resources
+- api-design-conventions
+interviewNotes: 'Validate on the server at the boundary, always (client checks are only convenience). Check type, length, range, format and use allowlists. Limit body size, array length and nesting depth. Return 400 or 422 with field-level errors. Use parameterized queries to stop SQL injection, and encode output. Validate against a schema (OpenAPI, JSON Schema). Reject unknown fields or ignore them deliberately. Normalize before comparing. Trade-off: strict validation catches bugs but can break harmless client changes.'
+depth:
+  plain: A gatekeeper checks each slip before it enters the kitchen. Is the quantity a number? Is the note too long? Is the address real? Bad slips go back with a short note saying exactly which box to fix.
+  builder: 'Anything from outside can be wrong or hostile: a missing field, a number where text should be, a 50 MB body, or text crafted to trick your database. Validate at the edge of your service. Check the type, the length, the range and the format of every field, and cap sizes. Reply 400 or 422 and say which field failed. Client-side checks are friendly, but only server-side checks protect you, because an attacker skips the form.'
+  interview: 'I validate at the boundary with a declared schema (OpenAPI or JSON Schema, or a typed validation library), so the rules are documented and testable, and the handler only ever sees valid, typed data. I cap the request body (for example 1 MB), string lengths, array sizes and JSON nesting depth, since a deeply nested payload can exhaust the parser. Responses list every failing field with a stable code, not just the first. Database access uses parameterized queries, never string concatenation, which closes SQL injection. I use allowlists over denylists, and decide on unknown fields explicitly: rejecting them catches typos, ignoring them eases evolution. Validation checks shape, not permission: a valid order id still needs an authorization check. Validation also guards business rules, such as non-negative quantities and a maximum order value.'

@@ -1,0 +1,5 @@
+kind: term
+id: token-turnstile
+plain: Turnstile that hands out tokens
+real: Rate limiter
+oneLiner: A gate that limits how many requests a caller may make in a period and turns the rest away.

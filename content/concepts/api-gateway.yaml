@@ -1,0 +1,13 @@
+kind: concept
+id: api-gateway
+title: API gateway
+plainTitle: The front desk
+summary: An API gateway is the single front door to many services. It checks identity, applies limits, routes each request to the right kitchen, and writes it all down.
+prerequisites:
+- api-basics
+- proxies
+interviewNotes: 'A gateway sits in front of services and handles cross-cutting work once: routing, TLS termination, authentication, rate limiting, request validation, caching, logging and metrics, sometimes response aggregation. Benefits: one place for policy and one stable public address. Costs: an extra hop (typically 1 to 5 ms), a possible bottleneck and single point of failure unless run as several instances, and the temptation to put business logic in it. Different from a plain load balancer, which only spreads traffic.'
+depth:
+  plain: A big building has one front desk. Visitors say who they are and where they are going. The desk checks their pass, turns away troublemakers and sends them to the right office. Offices do not each need their own guard.
+  builder: An API gateway is a server that all outside requests go through before they reach your services. It routes by path, so /orders goes to the orders service. It checks identity and rate limits once, instead of in every service. It also records logs and metrics for every call. Because every request passes through it, it must be run as several copies behind a load balancer, or it becomes a single point of failure.
+  interview: 'I put cross-cutting concerns in the gateway: TLS termination, authentication of the token, coarse rate limits, routing, request size limits, and access logs with a request id that follows the call downstream. That keeps services simple and gives clients one stable entry. The trade-offs are an added hop of a few milliseconds, a shared dependency whose outage takes everything down, and organizational risk when it becomes a dumping ground for business logic and a team bottleneck. I run it stateless across zones behind a load balancer, keep its config in version control with canary rollout, and keep fine-grained authorization and domain rules in the services. A gateway also differs from a service mesh: the gateway handles north-south traffic from outside, the mesh handles east-west traffic between services.'

@@ -1,0 +1,5 @@
+kind: term
+id: kitchen-with-memory
+plain: Kitchen that remembers your table
+real: Stateful server
+oneLiner: A server that keeps per-user data in its own memory or disk, so the same user must return to it.

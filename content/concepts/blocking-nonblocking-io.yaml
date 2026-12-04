@@ -1,0 +1,13 @@
+kind: concept
+id: blocking-nonblocking-io
+title: Blocking and non-blocking I/O
+plainTitle: Standing and waiting versus moving on
+summary: A blocking cook stands at the storeroom door until the answer arrives. A non-blocking cook leaves a note, starts another dish, and returns when the bell rings.
+prerequisites:
+- processes-threads
+- latency
+interviewNotes: 'Blocking I/O parks the thread until the database or network replies. Thread-per-request therefore needs many threads: by Little''s law, concurrent requests = throughput x latency (1,000 req/s x 100 ms = 100 in flight). Non-blocking I/O with an event loop (epoll, kqueue) lets one thread track thousands of waiting sockets, using callbacks, promises or async/await. Cost: CPU-heavy work blocks the loop and stalls everyone, and code style is harder. Use worker threads for heavy computation.'
+depth:
+  plain: A blocking cook asks the storeroom for flour and stands there until it arrives. Nothing else gets cooked. A smarter cook asks, then starts chopping. When the bell rings, the cook picks up the flour.
+  builder: When code blocks on I/O, its thread does nothing until the reply comes back. To serve 100 requests that each wait 100 ms, a blocking server needs 100 threads parked at once. A non-blocking server registers interest in the reply and moves on. One thread running an event loop can keep thousands of connections going. The catch is that anything slow and CPU-heavy on that thread freezes every other request, exactly like the single cashier in the shop window.
+  interview: 'Little''s law gives the sizing: requests in flight equal arrival rate times latency. At 2,000 req/s with a 50 ms average, that is 100 concurrent requests, so a blocking server needs at least 100 threads, each with its own stack. A non-blocking server holds those 100 as small state objects on a few threads. That is why Node.js, Nginx and async frameworks handle many mostly-idle connections cheaply. The costs: one CPU-heavy handler of 200 ms stalls everything on that loop, so I offload to a worker pool, and I must never call blocking libraries from inside the loop. For CPU-bound services, plain threads or processes are simpler and just as fast. Mixed models are common: an event loop at the edge, thread or worker pools behind it.'

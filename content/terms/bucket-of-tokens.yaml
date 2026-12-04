@@ -1,0 +1,5 @@
+kind: term
+id: bucket-of-tokens
+plain: Bucket of tokens
+real: Token bucket
+oneLiner: A bucket refills at a steady rate and each request takes a token, so short bursts are allowed but the average is capped.

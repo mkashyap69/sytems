@@ -1,0 +1,19 @@
+kind: world
+id: w3
+title: "The Kitchen"
+order: 3
+chapters:
+  - id: taking-orders
+    title: "Taking orders"
+  - id: how-the-kitchen-works
+    title: "How the kitchen works"
+  - id: who-are-you
+    title: "Who are you?"
+  - id: not-so-fast
+    title: "Not so fast"
+  - id: rate-limiter
+    title: "Capstone: the rate limiter"
+  - id: work-that-can-wait
+    title: "Work that can wait"
+  - id: food-delivery-api
+    title: "Capstone: the food-delivery API"

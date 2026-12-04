@@ -1,0 +1,5 @@
+kind: term
+id: atomic-mark
+plain: Mark made in one move
+real: Atomic operation
+oneLiner: An update that reads and changes a value as one step, so two clerks cannot lose each other's mark.

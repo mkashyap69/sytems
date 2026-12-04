@@ -1,0 +1,13 @@
+kind: concept
+id: distributed-counters
+title: Distributed counters and races
+plainTitle: One shared tally board
+summary: When many front desks each count separately, one caller can slip through them all. A single shared tally board fixes that, but two clerks updating it at once can lose a mark.
+prerequisites:
+- rate-limit-algorithms
+- concurrency-parallelism
+interviewNotes: 'With N limiter instances, local counters let a caller use up to N times the limit; a shared store such as Redis keeps one count. Race condition: read count, add one, write back lets two instances both read 99 and both allow, so use atomic operations: INCR with EXPIRE for fixed windows, a Lua script or MULTI for token bucket and sliding window. Use the store''s clock to avoid clock skew. Costs: about 0.5 to 1 ms per check; one Redis handles roughly 100,000 operations per second, so shard by key. Alternatives: local limits with periodic sync, trading accuracy for speed.'
+depth:
+  plain: Three front desks each keep their own tally. A pushy visitor can use all three and get three times as many entries. So the desks share one board. But if two clerks read the board and write it back together, one mark is lost.
+  builder: 'If a gateway runs on 5 servers and each counts alone, a caller allowed 100 per minute might make up to 500. So the servers keep the count in one shared place, such as Redis. A new problem appears: the check-then-update is not one step. Two servers read 99, both think there is room, both write 100, and 101 requests got in. The fix is an atomic operation that reads and updates in one indivisible step, such as Redis INCR, or a small Lua script that runs without interruption.'
+  interview: 'Per-instance counters are fast but let a caller exceed the limit by up to the number of instances, and uneven load balancing skews them. A shared Redis gives one truth. The race to avoid is read-modify-write across the network: GET, compare, then SET, which loses updates under concurrency. I use atomic server-side operations: INCR plus EXPIRE for a fixed window, or a Lua script that refills and takes a token in one atomic step for a token bucket, using Redis TIME so all gateways share one clock. Capacity: the check adds about 0.5 to 1 ms and one Redis node handles around 100,000 scripted operations per second, so 100,000 requests per second needs at least 2 shards with headroom; I shard by hash of the key. Memory is small: 10 million active keys at about 100 to 200 bytes is 1 to 2 GB. To cut load I can allow local pre-approval of small batches, accepting slight overshoot.'

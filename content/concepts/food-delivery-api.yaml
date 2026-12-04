@@ -1,0 +1,16 @@
+kind: concept
+id: food-delivery-api
+title: Design the API for a food-delivery app
+plainTitle: The delivery menu
+summary: 'A real API puts the pieces together: tidy resources, pages, safe retries, editions and callbacks. A food-delivery menu shows how they fit.'
+prerequisites:
+- api-design-conventions
+- api-versioning
+- idempotency-keys
+- webhooks
+- pagination-cursor
+interviewNotes: 'Resources: restaurants, menus, orders, couriers, payments. Endpoints: GET /v1/restaurants (filters, cursor pagination), GET /v1/restaurants/{id}/menu, POST /v1/orders with Idempotency-Key, GET /v1/orders/{id}, POST /v1/orders/{id}/cancel, PUT /v1/couriers/me/location. Order state machine with legal transitions only. Webhooks for status changes and payments. Auth: OAuth for users, client credentials or API keys for partners. Errors in one format, rate limits per key, a version in the path.'
+depth:
+  plain: 'The delivery town needs a menu for apps: find restaurants, place an order, watch it travel. Each thing has an address. Repeats are safe. Long lists come in pages. The kitchen rings a doorbell when the status changes.'
+  builder: 'Start from the nouns: restaurants, menu items, orders, couriers, payments. List them with GET and narrow with filters, using bookmark pages for long lists. Create an order with POST and an idempotency key, so a retry on a bad connection does not make two orders. An order moves through steps, such as placed, accepted, preparing, picked up and delivered, and the API only allows legal moves. Apps can poll the status, but partners get webhooks. Put /v1 in the path so you can grow later.'
+  interview: 'I design from use cases outward. Customer app: GET /v1/restaurants?lat=&lng=&cuisine=&open_now=true&cursor=&limit=20, GET /v1/restaurants/{id}/menu (cacheable with ETag), POST /v1/orders with Idempotency-Key returning 201 and a Location header, GET /v1/orders/{id}, POST /v1/orders/{id}/cancel. Orders are a state machine (placed, accepted, preparing, ready, picked_up, delivered, cancelled) and the server rejects illegal transitions with 409. Lists use keyset cursors on (created_at, id) because new orders arrive constantly. Courier app sends location with PUT /v1/couriers/me/location, idempotent and last-write-wins, or over a stream, since 200,000 couriers every 5 seconds is 40,000 writes per second. Restaurant partners authenticate with client credentials and receive signed webhooks (order.created, order.status_changed) with event ids for dedupe. Everything shares one problem+json error shape, 429 with Retry-After, and per-key limits. Versioning is additive within /v1.'

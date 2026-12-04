@@ -1,0 +1,5 @@
+kind: term
+id: dripping-bucket
+plain: Dripping bucket
+real: Leaky bucket
+oneLiner: Requests wait in a bucket and drip out at a fixed rate, which smooths bursts into a steady flow.

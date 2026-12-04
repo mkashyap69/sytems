@@ -1,0 +1,5 @@
+kind: term
+id: field-cooks
+plain: A cook for every field
+real: GraphQL resolvers
+oneLiner: Small functions, one per field, that fetch the value when a query asks for it.

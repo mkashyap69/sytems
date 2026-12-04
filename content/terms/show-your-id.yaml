@@ -1,0 +1,5 @@
+kind: term
+id: show-your-id
+plain: Show your ID
+real: Authentication
+oneLiner: Proving who is calling, with a password, a token or a key.

@@ -1,0 +1,5 @@
+kind: term
+id: front-desk
+plain: Front desk
+real: API gateway
+oneLiner: The single entry that checks identity, applies limits, routes each request to the right service and logs it.

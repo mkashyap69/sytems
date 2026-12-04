@@ -1,0 +1,101 @@
+kind: level
+id: w3.many-cooks
+order: 1
+world: w3
+chapter: how-the-kitchen-works
+title: "Many cooks"
+plainTitle: "Processes, threads, and doing many things at once"
+concepts: [processes-threads, concurrency-parallelism]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "On Friday a hundred orders arrived and the Kitchen had one cook. We fell an hour behind. A second cook helped. Then two cooks sold the last cake to two different people."
+      - speaker: Wren
+        text: "More hands is the right idea, but there are different kinds of hands. Let us look at the choices, and at what can go wrong."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "To serve more orders, open a second Kitchen with its own pantry, or hire a second cook inside the same Kitchen."
+      - plain: "A separate Kitchen is safe. A fire in one does not reach the other. But it needs a whole pantry and a lot of space."
+      - plain: "Cooks in one Kitchen share a pantry. They are cheap to add and can pass notes just by shouting."
+      - plain: "Sharing is the danger. If two cooks both see one cake left and both sell it, someone goes home with nothing."
+      - plain: "One cook juggling three pots, stirring each in turn, is handling many jobs. But never at the same instant."
+      - plain: "Three cooks at three stoves are really working at the same instant. That needs three stoves."
+      - plain: "Juggling helps when pots mostly wait to boil. More stoves help when the work is non-stop chopping."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A whole separate Kitchen with its own pantry is an own kitchen."
+        reveal:
+          term: own-kitchen
+          definition: "A process: a running program with its own private memory. If it crashes, other processes carry on."
+      - plain: "Extra cooks inside one Kitchen share the pantry."
+        reveal:
+          term: shared-kitchen-cooks
+          definition: "Threads: several lines of work inside one process that share its memory. Cheap and fast, but shared data needs locks."
+      - plain: "One cook switching between pots is juggling."
+        reveal:
+          term: juggling-cook
+          definition: "Concurrency: making progress on many jobs by switching between them, even on a single core."
+      - plain: "Several cooks at several stoves are side by side."
+        reveal:
+          term: side-by-side-cooks
+          definition: "Parallelism: running several jobs at the same instant on separate cores."
+      - plain: "Two cooks grabbing the last cake together is two hands on the last item."
+        reveal:
+          term: last-item-clash
+          definition: "A race condition: two workers read and change the same data at once, one update is lost, and the result depends on timing."
+  - beat: play
+    type: sortIt
+    title: "Juggling or side by side?"
+    prompt: "Sort each example by whether it is concurrency (switching) or parallelism (at the same instant)."
+    buckets: ["Concurrency (juggling)", "Parallelism (side by side)"]
+    items:
+      - text: "One thread switches between 1,000 connections that are waiting for replies"
+        bucket: "Concurrency (juggling)"
+      - text: "Eight cores each resize a different photo at the same moment"
+        bucket: "Parallelism (side by side)"
+      - text: "A phone with one core plays music while a file downloads"
+        bucket: "Concurrency (juggling)"
+      - text: "A video is cut into four parts, and four cores encode them together"
+        bucket: "Parallelism (side by side)"
+      - text: "A server starts a new request while earlier ones wait for the database"
+        bucket: "Concurrency (juggling)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Two requests arrive at the same moment to buy the last cake. Each reads 'stock = 1', each sells one, and each writes 'stock = 0'. Two cakes were sold and only one existed."
+    question: "Which fix works?"
+    options:
+      - text: "Make the check and the change one step, such as UPDATE ... SET stock = stock - 1 WHERE stock > 0, and sell only if one row changed."
+        correct: true
+      - text: "Hire more cooks so each request finishes faster and the clash is less likely."
+        correct: false
+      - text: "Read the stock twice before selling, just to be sure."
+        correct: false
+    explanation: "Faster does not remove a race, it only makes it rarer, so it surfaces on your busiest day. A second read has the same gap. The check and the change must happen as one indivisible step, which a single database statement, a lock or an atomic operation gives you."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A CPython app on an 8-core machine resizes big photos. Should it run 8 worker processes or 8 threads in one process?"
+    options:
+      - label: "8 worker processes"
+        pros: ["Run truly in parallel on 8 cores for CPU-heavy work", "A crash or memory leak in one worker does not take down the others"]
+        cons: ["More memory, since each process loads its own copy", "Sharing data needs messages or a shared store"]
+      - label: "8 threads in one process"
+        pros: ["Light on memory and quick to start", "Share data directly, with no copying"]
+        cons: ["In CPython the global interpreter lock stops threads running Python code in parallel", "A bug can corrupt data shared by every thread"]
+    bestOption: 0
+    explanation: "For CPU-heavy work in CPython, processes give real parallelism. Threads still help when the work mostly waits on I/O. In languages without that lock, such as Java or Go, threads run in parallel and the trade-off shifts to memory and safety."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A process is its own Kitchen with a private pantry. Threads are cooks sharing one pantry."
+      - "Concurrency is juggling many jobs. Parallelism is doing many at the same instant on separate cores."
+      - "Shared data needs care: make check-and-change one atomic step, or two cooks sell the last cake."
+    interviewCard:
+      question: "What is the difference between concurrency and parallelism, and between processes and threads?"
+      answer: "Concurrency is structuring work so many tasks make progress by interleaving, even on one core. Parallelism is running tasks at the same instant on multiple cores. I/O-bound request handling benefits from concurrency, because one core can interleave thousands of waiting requests. CPU-bound work needs parallelism, so I size workers to about the core count. A process has its own memory, so it is isolated, heavier, and communicates through IPC or the network. Threads share memory, so they are cheap but need locks, and a race such as two requests both selling the last item is fixed with an atomic update, not with speed. In CPython I use processes for CPU work because of the GIL."
+    sayItLikeAPro: "I classify the work as I/O-bound or CPU-bound first, then pick concurrency or parallelism, and I never share mutable state without an atomic step."
+    cliffhanger: "More cooks help. But look closely: most of them are just standing at the Storeroom door, waiting. Could they cook something else meanwhile?"

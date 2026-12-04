@@ -1,0 +1,5 @@
+kind: term
+id: coat-check-ticket
+plain: Coat-check ticket
+real: Server-side session
+oneLiner: A random id that points to a record the server keeps, so logging out or banning is just deleting the record.

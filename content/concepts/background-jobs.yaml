@@ -1,0 +1,14 @@
+kind: concept
+id: background-jobs
+title: Background jobs
+plainTitle: Work for the back room
+summary: Some work should not happen while the customer waits. The kitchen writes a ticket, tells the customer it is coming, and back-room staff do the slow job later.
+prerequisites:
+- stateless-servers
+- resource-pools
+- idempotency-keys
+interviewNotes: 'Move slow, unreliable or non-urgent work (email, image processing, reports, webhook delivery) out of the request: the handler writes a job to a queue and returns quickly (202 Accepted with a status URL). Workers consume jobs with retries, backoff and a dead-letter queue. Benefits: fast responses, spike smoothing, isolated failures. Costs: eventual completion, at-least-once delivery means jobs must be idempotent, queue depth and age need monitoring. Size workers by Little''s law. Deeper queue semantics come in World 6.'
+depth:
+  plain: A customer orders a custom cake. The counter does not make them wait three hours. It writes a ticket, says it will be ready tomorrow, and the back room bakes it. The customer is free right away.
+  builder: In a web request, the user is waiting. Sending an email or resizing a photo takes seconds and sometimes fails. So the handler saves what is needed as a job on a queue, replies at once, and a separate pool of workers does the job. If a job fails, the worker retries later. If it keeps failing, it goes to a dead-letter queue for a person to look at. Because a job may run twice, it must be safe to repeat.
+  interview: 'I keep the request path to what the user must see immediately: validate, write the primary record, enqueue the rest. The response is 201 with the order, or 202 Accepted with a job status URL for longer work. Workers pull from the queue with at-least-once delivery, so every job is idempotent, keyed by job or business id. Failures retry with exponential backoff and jitter up to a limit, then land in a dead-letter queue with alerts. Capacity follows Little''s law: 50 jobs per second at 2 seconds each needs about 100 concurrent workers. I watch queue depth and the age of the oldest message, because depth alone hides a stuck consumer. To avoid losing a job if the app crashes between the database write and the enqueue, I use a transactional outbox. The trade-off is that effects like email arrive later, and the system now has more moving parts to run.'

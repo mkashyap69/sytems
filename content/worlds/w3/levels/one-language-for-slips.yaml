@@ -1,0 +1,130 @@
+kind: level
+id: w3.one-language-for-slips
+order: 4
+world: w3
+chapter: how-the-kitchen-works
+title: "One language for slips"
+plainTitle: "Serialization formats and changing the menu safely"
+concepts: [serialization-formats, schema-evolution]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The new courier app writes its slips in a shorter style. The old Kitchen cannot read them, and the old app cannot read the new replies."
+      - speaker: Wren
+        text: "Two things to settle. What language do slips use on the road? And how do we change the form while old and new slips are both still travelling?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A slip in plain words writes every box name out: 'quantity: 2'. Anyone can read it. But it is long."
+      - plain: "A coded slip uses numbers instead of names and packs the values tightly. It is tiny, but you need the codebook to read it."
+      - plain: "A third kind staples its codebook to the order, or files it at the town hall, so readers always know which codebook was used."
+      - plain: "At 5,000 slips a second, long slips add up. The road carries more, and the cooks spend longer reading."
+      - plain: "Kitchens are updated one at a time. For a while some read the new slip and some read the old one."
+      - plain: "A new box on the slip needs a default, so old slips still make sense. Old cooks must skip any box they do not know."
+      - plain: "Never reuse a box number for a new meaning. Old slips still waiting on the rail will be misread."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The slip in plain words is a plain-text slip."
+        reveal:
+          term: plain-text-slip
+          definition: "JSON: text with field names written out in every message. Easy to read and debug, universal in browsers, but large."
+      - plain: "The tiny coded slip is a slip in code."
+        reveal:
+          term: codebook-slip
+          definition: "Protocol Buffers: a compact binary format where each field has a number defined in a shared .proto file."
+      - plain: "The slip with its codebook attached describes itself."
+        reveal:
+          term: self-described-slip
+          definition: "Avro: a binary format whose schema is stored with the data or in a registry, with strong rules for changing the schema. Common in event streams."
+      - plain: "Changes that old and new slips both survive are compatible changes."
+        reveal:
+          term: compatible-changes
+          definition: "Backward compatible: new readers can read old data. Forward compatible: old readers can read new data. Rolling deploys need both."
+  - beat: play
+    type: sortIt
+    title: "Safe or breaking?"
+    prompt: "Old and new Kitchens run side by side during a rollout. Sort each change by whether it is safe or breaking."
+    buckets: ["Safe: old and new still understand each other", "Breaking: someone will misread a slip"]
+    items:
+      - text: "Add an optional 'notes' box with a default"
+        bucket: "Safe: old and new still understand each other"
+      - text: "Rename 'qty' to 'quantity'"
+        bucket: "Breaking: someone will misread a slip"
+      - text: "Change price from a whole number to text"
+        bucket: "Breaking: someone will misread a slip"
+      - text: "Add a 'tip' box with a brand-new number, and let old readers skip it"
+        bucket: "Safe: old and new still understand each other"
+      - text: "Reuse the deleted box number 4 for a new box with a different meaning"
+        bucket: "Breaking: someone will misread a slip"
+      - text: "Make an optional box required"
+        bucket: "Breaking: someone will misread a slip"
+      - text: "Remove an optional box nobody reads, and reserve its number"
+        bucket: "Safe: old and new still understand each other"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "On Friday the new Kitchen starts writing 'quantity' instead of 'qty'. For ten minutes one Kitchen in three is still running the old code. It finds no 'qty' and reads 0. Hundreds of orders ship empty."
+    question: "What would have prevented it?"
+    options:
+      - text: "Roll out in steps: first ship readers that accept both names, then switch writers, then remove the old name once nothing old remains."
+        correct: true
+      - text: "Deploy every Kitchen at the exact same instant."
+        correct: false
+      - text: "Tell customers not to order during the rollout."
+        correct: false
+    explanation: "No deploy is truly instant, and old slips can sit on a rail for hours. So you design for both versions at once. This is called expand and contract: expand what is accepted, switch, then contract. Schema checks in CI can reject an incompatible change before it ships."
+  - beat: choose
+    type: estimationSprint
+    title: "How big is a slip, really?"
+    scenario: "The order Kitchens send 5,000 slips a second to the billing Kitchen. A slip in plain words is about 1.2 KB. The coded version of the same slip is about 40 percent of that."
+    prompt: "Work out what the road must carry."
+    givens:
+      - { label: "Slips per second", value: "5,000" }
+      - { label: "Plain-words slip", value: "1.2 KB" }
+      - { label: "Coded slip", value: "about 40 percent of the plain size" }
+    quantities:
+      - id: json-rate
+        plainLabel: "Data per second with plain-words slips"
+        label: "Bandwidth as JSON"
+        unit: "MB/s"
+        answer: 6
+        accepted: { min: 3, max: 12 }
+        scale: { min: 0.1, max: 1000 }
+        steps:
+          - "5,000 slips a second times 1.2 KB is 6,000 KB a second."
+          - "That is about 6 MB a second, or roughly 48 megabits a second."
+      - id: coded-rate
+        plainLabel: "Data per second with coded slips"
+        label: "Bandwidth as Protobuf"
+        unit: "MB/s"
+        answer: 2.4
+        accepted: { min: 1.2, max: 4.8 }
+        scale: { min: 0.1, max: 1000 }
+        steps:
+          - "40 percent of 1.2 KB is about 0.5 KB per slip."
+          - "5,000 times 0.5 KB is about 2.4 MB a second."
+      - id: json-day
+        plainLabel: "Plain-words slips carried in a whole day"
+        label: "Daily volume as JSON"
+        unit: "GB/day"
+        answer: 520
+        accepted: { min: 260, max: 1040 }
+        scale: { min: 1, max: 100000 }
+        steps:
+          - "A day has about 86,400 seconds."
+          - "6 MB a second times 86,400 is about 518,000 MB, or roughly 520 GB."
+    rememberThis: "Bytes on the wire = messages per second x bytes per message. Binary formats often cut size by half or more, but cost readability, so use JSON at the public edge and binary between your own services."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "JSON is readable text and travels everywhere. Protobuf and Avro are compact binary formats that need a schema."
+      - "During a rollout, old and new code meet. Backward and forward compatibility keep slips readable."
+      - "Add optional fields with defaults, never rename or reuse a field number, and expand before you contract."
+    interviewCard:
+      question: "JSON vs Protobuf vs Avro, and how do you evolve a schema safely?"
+      answer: "JSON is text, self-describing and universal, so I use it for public and browser APIs, at the cost of size and parse time. Protobuf is binary with numbered fields from a .proto schema: payloads are often 2 to 5 times smaller and faster to parse, which suits internal gRPC. Avro stores or references the writer schema and resolves it against the reader schema by name with defaults, which suits event streams with a schema registry. For 5,000 messages per second at 1.2 KB, JSON is about 6 MB/s, so a 60 percent cut matters on cross-region links. Evolution: deploys are not atomic and queues hold old messages, so I need backward and forward compatibility. In Protobuf I add fields with new numbers, never reuse or renumber, and reserve removed ones. In Avro, new fields get defaults. A registry check in CI blocks incompatible changes, and for breaking changes I expand, switch writers, then contract."
+    sayItLikeAPro: "Additive changes only, defaults for new fields, and expand, switch, contract for anything else."
+    cliffhanger: "The slips are readable now. But anyone can write a slip and sign it with a stranger's name. How does the Kitchen know who is really ordering?"

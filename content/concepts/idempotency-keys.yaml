@@ -1,0 +1,13 @@
+kind: concept
+id: idempotency-keys
+title: Idempotency keys
+plainTitle: The order number stamp
+summary: A unique number stamped on each order lets the kitchen notice a repeat. If the same stamp arrives twice, the kitchen returns the first answer and does not cook again.
+prerequisites:
+- rest-resources
+- timeouts-retries
+interviewNotes: 'Client generates a unique key (UUID) per logical operation and sends it in an Idempotency-Key header. Server stores the key with a fingerprint of the request and the saved response, using a unique constraint. First request: process and store the result atomically. Repeat with the same key: return the saved response without redoing the side effect. Same key with a different body: reject (422). Concurrent duplicates: lock or return 409. Keep keys about 24 hours. Cost: storage and an extra write. Natural idempotency (PUT, upsert by id) needs no key.'
+depth:
+  plain: 'Each order gets a number written on the slip before it leaves the table. If the waiter brings it twice, the kitchen sees the same number. It says: already cooked, here is your reply.'
+  builder: 'A client times out on POST /orders. Did the order go through? Retrying might create a second order and charge twice. The fix is an idempotency key: the client invents a unique id for this one purchase and sends it as a header. The server saves the key with the result. If the same key comes again, the server returns the saved result and does nothing new. The key should be saved in the same step as the work, so a crash cannot leave one without the other.'
+  interview: 'For any non-idempotent write that a client might retry (payments, order creation), I accept an Idempotency-Key. Server side: a table with a unique index on (account, key) storing a hash of the request body, the status, the response and a state of in-progress or done. I insert the row and perform the business write in one database transaction, so a crash cannot leave one without the other. A duplicate with a finished row returns the stored response; a duplicate while in progress gets 409 or waits briefly; a duplicate with a different body is a client bug and gets 422. Keys expire after about 24 hours to bound storage. The downstream payment provider also gets its own key derived from mine, so even an unlucky crash between charging and recording cannot charge twice. The cost is an extra write and extra storage per mutating call, a small price compared to double-charging.'

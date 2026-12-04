@@ -1,0 +1,13 @@
+kind: concept
+id: authn-vs-authz
+title: Authentication and authorization
+plainTitle: Who are you, and what may you do
+summary: Authentication proves who you are. Authorization decides what you may do. Both must be checked on the server for every request.
+prerequisites:
+- http-stateless
+- request-response
+interviewNotes: 'AuthN: verify identity (password, token, key). AuthZ: decide permission for this action on this resource. Do both server-side on every request, because clients can be forged. HTTP naming is confusing: 401 Unauthorized means not authenticated; 403 Forbidden means authenticated but not allowed. The most common API flaw is broken object-level authorization: checking login but not whether the order belongs to this user (OWASP API #1). Deny by default.'
+depth:
+  plain: Showing your ID at the door says who you are. That is one check. Whether you may enter the manager's office is another. A guard must do both, every time, even for people they know.
+  builder: 'Authentication answers who is calling: a password, a token or a key proves it. Authorization answers what this caller may do: can user 7 read order 42? They are separate checks. A server must run both on every request, because anything the client says about itself can be faked. A 401 reply means we do not know who you are. A 403 reply means we know you, and the answer is no.'
+  interview: 'I keep the two concerns separate in code: authentication middleware establishes a principal (user id, roles, scopes) from a token, and authorization checks that principal against the specific resource inside the handler or a policy layer. The failure I look for first is broken object-level authorization: GET /orders/42 returns the order to any signed-in user because the code only checked for a valid login. The fix is to scope every query by owner or to run a policy check on each object, and to return 404 instead of 403 when revealing existence would leak information. I default to deny, log authorization failures, and never trust role or user id fields in the request body. Cost: policy checks add a lookup per request, which I cache briefly.'

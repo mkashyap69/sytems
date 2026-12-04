@@ -1,0 +1,13 @@
+kind: concept
+id: stateless-servers
+title: Stateless and stateful servers
+plainTitle: Kitchens that forget, and a shared notebook
+summary: A stateless server keeps nothing about you between requests, so any kitchen can serve any order. Memory about you lives in a shared place, which makes adding kitchens easy.
+prerequisites:
+- http-stateless
+- single-server-limits
+interviewNotes: 'Stateless: every request carries or can look up what the server needs; user state lives in a database, shared cache or client token. Benefits: horizontal scaling behind a load balancer, easy replacement of crashed servers, rolling deploys, autoscaling. Stateful servers (in-memory sessions, local files, WebSocket connections, game rooms) need sticky routing and lose state on a crash. Move sessions to Redis, uploads to object storage, jobs to a queue. Cost: an extra network hop (about 1 ms) to the shared store, which must itself be scaled.'
+depth:
+  plain: If each kitchen remembers your table, you must always go back to that kitchen. If a kitchen forgets everything and checks a shared notebook, any kitchen can serve you. Then adding kitchens is easy.
+  builder: A stateless server does not keep anything about earlier requests in its own memory or disk. Whatever it needs comes with the request, such as a token, or is fetched from a shared place such as a database or Redis. Because of that, a load balancer can send each request to any server. You can add servers when busy, remove them when quiet, and lose one without losing anyone's data.
+  interview: 'Stateless services are the foundation of horizontal scaling: with N identical instances behind a load balancer, capacity grows roughly linearly and a crash only loses in-flight requests. I push state outward: sessions to Redis or into a signed token, uploads to object storage, scheduled work to a queue, and caches to a shared tier, accepting about 1 ms extra per lookup and a new dependency to scale. Some state is unavoidable, such as long-lived WebSocket connections or in-memory game rooms. There I use sticky routing by connection or room id, accept uneven load and failover pain, and keep the durable truth elsewhere so a lost instance means a reconnect, not data loss. Sticky sessions for ordinary web requests are a smell: they hide state that should be shared.'

@@ -1,0 +1,5 @@
+kind: term
+id: repeat-proof
+plain: Same result if stamped twice
+real: Idempotent method
+oneLiner: A method whose repeats leave the same final state as one call. GET, PUT and DELETE are idempotent, POST is not.

@@ -1,0 +1,5 @@
+kind: term
+id: live-ticket-feed
+plain: Live ticket feed
+real: gRPC streaming
+oneLiner: 'One call that keeps sending messages for a long time: from the server, from the client, or both ways at once.'

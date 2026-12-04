@@ -1,0 +1,5 @@
+kind: term
+id: coded-order-line
+plain: Coded order line
+real: gRPC and Protocol Buffers
+oneLiner: Remote calls described in a .proto schema and sent as compact binary messages over HTTP/2, with generated client and server code.

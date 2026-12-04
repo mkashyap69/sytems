@@ -1,0 +1,115 @@
+kind: level
+id: w3.front-desk-and-doorbells
+order: 5
+world: w3
+chapter: taking-orders
+title: "The front desk and the doorbell"
+plainTitle: "Webhooks and the API gateway, a first look"
+concepts: [webhooks, api-gateway]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I phone the payment office every five seconds to ask 'is it done yet?' Forty calls for one order, and thirty-nine answers are 'no'."
+      - speaker: Wren
+        text: "Leave them your doorbell number and let them ring you. And while we are at it, every Kitchen checks passes by itself. One front desk could do that for all of them."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Calling again and again wastes everyone's time. Most answers are 'not yet'."
+      - plain: "Better: leave a doorbell number. When the payment is done, the office rings it with a short message."
+      - plain: "But anyone can ring a doorbell. So each message carries a seal, made with a secret only the two of you share."
+      - plain: "Rings can come twice or late. So the doorbell answers quickly, writes the message on a ticket for later, and ignores repeats it has already seen."
+      - plain: "Meanwhile, every Kitchen in the building checks passes and counts visitors on its own. That is repeated work, and each guard may do it differently."
+      - plain: "A front desk does it once. Visitors show a pass, get counted, and are sent to the right Kitchen. The desk writes everything down."
+      - plain: "But everyone goes through the desk. One clerk who falls ill closes the building. So the desk has several clerks."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Leaving a number so the office rings you is a doorbell callback."
+        reveal:
+          term: doorbell-callback
+          definition: "A webhook: the service sends an HTTP POST to a URL you registered when an event happens, so you do not have to keep asking."
+      - plain: "The secret seal on each message is the seal on the callback."
+        reveal:
+          term: callback-seal
+          definition: "A webhook signature: an HMAC of the raw body and a timestamp made with a shared secret, proving the sender is genuine and the message is fresh."
+      - plain: "The single entrance that checks, counts and routes is the front desk."
+        reveal:
+          term: front-desk
+          definition: "An API gateway: one entry for many services that handles routing, TLS, authentication, rate limits and logging, and runs as several copies."
+  - beat: play
+    type: followPip
+    title: "Through the front desk"
+    prompt: "Pip asks to see order 42. Follow the request from the street to the Storeroom and watch where the time goes."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: front-desk, kind: loadBalancer, plainName: "Front desk", realName: "API gateway" }
+        - { id: kitchen, kind: server, plainName: "Orders Kitchen", realName: "Orders service" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Orders database" }
+      edges:
+        - { from: street, to: front-desk, latencyMs: 20 }
+        - { from: front-desk, to: kitchen, latencyMs: 1 }
+        - { from: kitchen, to: storeroom, latencyMs: 1 }
+    request: { kind: read, plain: "Pip asks to see order 42" }
+    path: [street, front-desk, kitchen, storeroom]
+    hops:
+      - at: street
+        question: "Pip leaves the street. Which building is the one front door?"
+        options: [front-desk, kitchen, storeroom]
+        explanation: "Every outside request enters through the front desk. The Kitchens and the Storeroom are not on the street."
+        latencySoFarMs: 0
+      - at: front-desk
+        question: "The desk checks Pip's pass, counts the visit and finds the right Kitchen. Where does Pip go next?"
+        options: [kitchen, storeroom]
+        explanation: "The desk never opens orders itself. It only checks, counts and forwards. That check costs about a millisecond or two, which is the price of doing it in one place."
+        latencySoFarMs: 21
+        latencyChoices: [2, 21, 210]
+      - at: kitchen
+        question: "The Orders Kitchen needs the order's details. Where does it ask?"
+        options: [storeroom, front-desk]
+        explanation: "The Kitchen asks the Storeroom, where the records live. The desk is not a place for data."
+        latencySoFarMs: 34
+        latencyChoices: [3, 34, 340]
+      - at: storeroom
+        question: "The Storeroom hands back order 42. What was the biggest part of the trip?"
+        explanation: "The trip from the street dominates. The desk added only a sliver, and bought one shared place for passes, limits and logs."
+        latencySoFarMs: 52
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin sends a fake 'payment done' message to the stand's doorbell, claiming order 42 is paid. The stand's handler trusts every message it receives."
+    question: "What stops the Gremlin?"
+    options:
+      - text: "Check the seal: recompute the HMAC of the raw body with the shared secret, compare, and reject old timestamps."
+        correct: true
+      - text: "Keep the doorbell address secret so nobody can find it."
+        correct: false
+      - text: "Answer every message with an error so fakes give up."
+        correct: false
+    explanation: "A secret address is not a defence, because URLs leak into logs and screenshots. Only the real sender knows the shared secret, so a valid seal proves who sent it. A timestamp inside the seal stops someone replaying an old real message."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip wants to know the moment a payment finishes. Ask every 5 seconds, or leave a doorbell?"
+    options:
+      - label: "Poll every 5 seconds"
+        pros: ["Works behind firewalls, with nothing public to expose", "Simple: no signatures or duplicate handling"]
+        cons: ["Most calls are wasted", "News can arrive up to 5 seconds late"]
+      - label: "Leave a doorbell (webhook)"
+        pros: ["News arrives within a second", "No wasted calls"]
+        cons: ["Needs a public address, seal checks and duplicate handling", "A missed ring needs a replay or a fallback check"]
+    bestOption: 1
+    explanation: "For events that are rare but urgent, a doorbell wins. The mature design uses both: doorbells for speed, plus a slow check now and then to catch any missed ring."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A webhook is a doorbell: the service calls you instead of you asking again and again."
+      - "Check the seal (HMAC plus timestamp), reply fast, and expect the same event twice."
+      - "An API gateway is the front desk: passes, limits, routing and logs in one place, run as several copies."
+    interviewCard:
+      question: "What is an API gateway, and how would you design webhook delivery?"
+      answer: "An API gateway is the single entry in front of services. It terminates TLS, authenticates tokens, applies coarse rate limits, routes by path and writes access logs with a request id. That keeps services simple, at the cost of an extra hop of a few milliseconds and a shared dependency, so I run it stateless across zones and keep business logic out of it. For webhooks: delivery is at least once, so receivers dedupe on event id. The sender signs the raw body with HMAC-SHA256 plus a timestamp, retries with exponential backoff, offers replay, and receivers acknowledge within a few seconds and process asynchronously. Ordering is not guaranteed, so events carry a version."
+    sayItLikeAPro: "Gateway for cross-cutting concerns, signed at-least-once webhooks with idempotent receivers."
+    cliffhanger: "The menu, the desk and the doorbell are ready. But the Kitchen itself has only one cook. What happens when a hundred orders arrive?"

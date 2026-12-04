@@ -1,0 +1,13 @@
+kind: concept
+id: resource-pools
+title: Thread pools and connection pools
+plainTitle: Pools of cooks and storeroom passes
+summary: A pool keeps a fixed set of ready workers or connections and hands them out in turn. It stops the kitchen from hiring a new cook, or opening a new storeroom door, for every order.
+prerequisites:
+- blocking-nonblocking-io
+- database
+interviewNotes: 'Thread pool: a fixed set of reusable threads with a bounded task queue. Size about the core count for CPU-bound work, and roughly cores x (1 + wait/compute) for I/O-bound work. Connection pool: reuses expensive database connections (a Postgres connection is a whole server process using several MB of memory). Total across all app instances must stay under the database limit (often 100 by default). When a pool is exhausted, callers queue and time out. Use acquire timeouts, bound queues, and watch pool wait time. Do not set sizes huge: more connections can slow the database.'
+depth:
+  plain: Opening a new storeroom door for every order is slow. So the kitchen keeps a few doors open and hands them out in turn. If all doors are taken, new orders wait. If the wait is too long, the order is dropped.
+  builder: Creating a thread or opening a database connection is slow and uses memory. A pool creates a fixed number up front and lends them out. A request borrows a connection, uses it, and returns it. If all are lent out, the next request waits in line. A good pool has a limit on how long to wait, so a slow database does not freeze the whole server. Pools also protect the database from too many connections at once.
+  interview: 'Pools are bulkheads as much as optimizations. A database connection pool of 20 per instance across 10 instances is 200 connections, which can exceed a Postgres default max_connections of 100, so I either lower the per-instance size or put PgBouncer in front. Smaller is often faster: a database with 8 cores serves best with a few dozen active queries, and more just adds contention. Little''s law sizes it: 500 queries/s at 10 ms each is 5 connections busy on average, so a pool of 10 to 20 covers bursts. I set an acquire timeout (say 200 ms) so exhaustion fails fast with a clear error instead of stalling threads, bound the task queue, and alert on pool wait time and in-use count. The classic outage is one slow query that holds every connection, then every request waits.'

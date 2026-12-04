@@ -1,0 +1,14 @@
+kind: concept
+id: timeouts-retries
+title: Timeouts and retries
+plainTitle: How long to wait and when to try again
+summary: Every call needs a deadline, or one slow shop freezes everyone. A failed call may be retried, but with growing, randomized pauses so a crowd does not trample the kitchen.
+prerequisites:
+- rest-resources
+- resource-pools
+- latency
+interviewNotes: 'Set a timeout on every network call (connect and read), ideally as a deadline passed down the chain. Retry only transient failures (timeouts, connection resets, 502, 503, 504, 429 honoring Retry-After) and only idempotent operations, never 400-level client errors. Exponential backoff doubles the wait each time (base x 2^n, capped); jitter randomizes it to avoid synchronized retries. Cap attempts (2 to 3) and use a retry budget. Retries multiply across layers: 3 layers x 3 tries is 27 calls at the bottom. Pair with circuit breakers.'
+depth:
+  plain: If the storeroom is slow, a cook must not wait forever. After a few seconds, give up. A second try is fine. Wait longer each time, and pick a random moment, so cooks do not all return together.
+  builder: 'A timeout says: if there is no answer in 2 seconds, stop waiting. Without one, slow calls pile up and use all your threads. A retry tries again after a failure, which helps with short glitches. But retrying instantly makes an overloaded server worse. So wait 1 second, then 2, then 4: that is exponential backoff. Add jitter, which means a random amount of waiting, so a thousand clients do not all come back at the same second. Retry only calls that are safe to repeat.'
+  interview: 'My rule set: every outbound call has a timeout shorter than the caller''s own deadline, so a 1 second user budget never waits on a 5 second dependency. Retry only on transient errors and idempotent operations, with capped exponential backoff and full jitter: sleep = random(0, min(cap, base x 2^attempt)). Two or three attempts is usually plenty. The danger is amplification: if the gateway, the service and the client library each retry 3 times, the database sees up to 27 attempts per user request exactly when it is already struggling. I retry at one layer only, enforce a retry budget (for example retries may add at most 10 percent extra load), honor Retry-After, and add a circuit breaker to stop calls to a failing dependency. Non-idempotent POSTs get an idempotency key before they are retried.'

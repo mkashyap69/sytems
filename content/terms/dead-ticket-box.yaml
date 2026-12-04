@@ -1,0 +1,5 @@
+kind: term
+id: dead-ticket-box
+plain: Box of failed tickets
+real: Dead-letter queue
+oneLiner: Where jobs go after too many failed tries, so a person can look at them without blocking the rest.

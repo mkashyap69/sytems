@@ -1,0 +1,12 @@
+kind: concept
+id: api-design-conventions
+title: API design conventions
+plainTitle: A tidy menu
+summary: A tidy API uses plural nouns, shallow nesting, query parameters for filtering and sorting, one consistent error shape, and the same field names and formats everywhere.
+prerequisites:
+- rest-resources
+interviewNotes: 'Plural nouns (/restaurants/7/menus), at most two levels of nesting, query parameters for filter and sort (?status=open&sort=-created_at), limit with a maximum, consistent field casing, UTC ISO 8601 timestamps, and one error format such as RFC 9457 problem details with a stable machine-readable code and a request id. Consistency beats cleverness: clients learn the pattern once.'
+depth:
+  plain: A tidy menu names dishes the same way every time. You can narrow it down, such as only vegetarian, or sort it by price. When something goes wrong, the refusal slip always has the same layout and says what to fix.
+  builder: 'Name collections with plural nouns (/orders) and nest only when ownership is clear (/restaurants/7/menus). Filtering and sorting go in the query string: /orders?status=open&sort=-created_at&limit=20. Cap the page size, for example at 100, so one call cannot ask for everything. Return times in UTC as ISO 8601 strings. For errors, return the right status plus a JSON body with a stable code, a human message, field-level details and a request id, for example in the RFC 9457 problem details shape.'
+  interview: I optimize for consistency, because every inconsistency costs each client developer once. Plural nouns, shallow nesting (more than two levels signals a missing top-level resource), snake_case or camelCase chosen once, money as integer minor units plus a currency code (never floats), timestamps in UTC ISO 8601. Filtering and sorting use whitelisted query parameters, since arbitrary field filters invite slow queries and index misses. Errors follow application/problem+json with type, title, status, detail, a stable machine-readable code that clients can switch on, and a request id for support. The cost of strict conventions is some verbosity, but it makes SDK generation, docs and review mostly mechanical.

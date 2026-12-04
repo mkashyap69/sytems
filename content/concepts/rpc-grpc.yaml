@@ -1,0 +1,13 @@
+kind: concept
+id: rpc-grpc
+title: RPC and gRPC
+plainTitle: The coded order line
+summary: RPC lets one program call a function on another as if it were local. gRPC does this with compact Protocol Buffers messages over HTTP/2, and it supports streaming in both directions.
+prerequisites:
+- api-basics
+- http-versions
+interviewNotes: 'gRPC: a .proto file defines services and messages; code generators build client stubs and server skeletons. Protocol Buffers is a compact binary format with numbered fields, often 2 to 5 times smaller than JSON and faster to parse. HTTP/2 gives multiplexing. Four modes: unary, server streaming, client streaming, bidirectional streaming. Deadlines propagate across calls. Browsers need gRPC-web through a proxy. Best for internal service-to-service calls. Cost: binary is hard to inspect, and public clients are harder.'
+depth:
+  plain: Instead of writing a full order slip, the shops agree on a codebook. A short coded line says everything. It is fast, and both sides know the codes. A live line can also keep sending updates both ways.
+  builder: 'RPC means remote procedure call: you call getOrder(42) and the library sends it over the network. In gRPC you describe the calls and messages in a .proto file. Tools generate the client and server code in many languages. Messages are sent in Protocol Buffers, a compact binary format where each field has a number. gRPC runs on HTTP/2 and supports streaming: a server can keep sending courier positions on one open call. Calls carry a deadline so slow work gets cut off.'
+  interview: 'I choose gRPC for internal service-to-service traffic where I control both ends: a typed contract generated into every language, binary messages that are often 2 to 5 times smaller than JSON, HTTP/2 multiplexing and first-class streaming and deadlines. Protobuf compatibility rules matter: never reuse or renumber a field, add fields with new numbers, and reserve removed ones. The costs are real. Browsers cannot call it directly without gRPC-web and a proxy, binary payloads are harder to debug with curl, load balancers must understand HTTP/2 and balance per request rather than per connection, and caching is not built in. So the public edge stays REST or GraphQL, and gRPC lives behind the gateway.'

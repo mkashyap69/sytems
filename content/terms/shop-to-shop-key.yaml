@@ -1,0 +1,5 @@
+kind: term
+id: shop-to-shop-key
+plain: Shop-to-shop key
+real: Client credentials flow
+oneLiner: A service gets a token with its own id and secret when no user is involved.

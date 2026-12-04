@@ -1,0 +1,5 @@
+kind: term
+id: trip-per-dish
+plain: A trip for every dish
+real: N+1 query problem
+oneLiner: One query for a list, then one extra query for each item, so the cost grows with the length of the list.

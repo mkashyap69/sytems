@@ -1,0 +1,5 @@
+kind: term
+id: slow-stamp-machine
+plain: Slow stamp machine
+real: bcrypt, scrypt and Argon2
+oneLiner: Password hashes that are slow and memory-hungry on purpose, so guessing is costly.

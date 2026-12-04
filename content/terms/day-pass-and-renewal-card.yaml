@@ -1,0 +1,5 @@
+kind: term
+id: day-pass-and-renewal-card
+plain: Day pass and renewal card
+real: Access token and refresh token
+oneLiner: A short-lived token sent on every call, and a longer-lived one used only to get a new access token.

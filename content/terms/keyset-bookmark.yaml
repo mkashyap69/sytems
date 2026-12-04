@@ -1,0 +1,5 @@
+kind: term
+id: keyset-bookmark
+plain: Bookmark with a tiebreaker
+real: Keyset pagination
+oneLiner: Continue after the last row's sort key and id, using an index, so each page costs the same and inserts do not shift pages.

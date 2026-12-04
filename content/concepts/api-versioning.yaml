@@ -1,0 +1,12 @@
+kind: concept
+id: api-versioning
+title: API versioning and deprecation
+plainTitle: Menu editions
+summary: Adding things is safe. Removing, renaming or retyping things breaks callers. Versions let old callers keep the old menu while new callers get the new one.
+prerequisites:
+- api-basics
+interviewNotes: Additive changes (new optional fields, new endpoints) are non-breaking if clients ignore unknown fields. Removing or renaming a field, changing a type, tightening validation or making an optional field required is breaking. Version in the path (/v1), a header or a media type. Run old and new in parallel, announce deprecation, send a Sunset header, measure usage per version, and retire only when usage is near zero. Fewer versions is better.
+depth:
+  plain: When the menu changes, people who ordered from the old menu still expect it to work. So the kitchen prints a new edition and keeps the old one for a while. It tells everyone when the old edition will stop.
+  builder: 'A breaking change is anything that can make a working client fail: removing or renaming a field, changing its type, or making an optional input required. Adding an optional field is safe when clients ignore fields they do not know. When you must break, publish a new version, most simply in the path (/v1/orders, /v2/orders). Keep the old version running, announce a retirement date, and watch which clients still call it.'
+  interview: 'My default is to evolve additively and avoid new versions: add optional fields, add endpoints, never reuse a field name for new meaning. When a break is unavoidable I use a major version in the path, because it is visible, cacheable and easy to route at the gateway. Header or media-type versioning is cleaner in theory but harder to test and debug. I support at most two majors at once, publish a deprecation date, add Deprecation and Sunset headers, and track traffic per version per client so I can contact the stragglers. The cost of each extra live version is duplicated tests and bug fixes, which is why I push hard to stay additive.'

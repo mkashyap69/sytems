@@ -1,0 +1,5 @@
+kind: term
+id: juggling-cook
+plain: Juggling cook
+real: Concurrency
+oneLiner: Making progress on many jobs by switching between them, even on a single core.

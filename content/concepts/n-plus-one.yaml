@@ -1,0 +1,13 @@
+kind: concept
+id: n-plus-one
+title: The N+1 query problem and batching
+plainTitle: A trip for every dish
+summary: Fetching a list with one query and then one more query for each item makes N+1 trips. Batching collects the keys and fetches them together.
+prerequisites:
+- graphql-server
+- database
+interviewNotes: 'Symptom: 1 query for the list plus N queries for a related field, so latency and database load grow with N. Cause: per-item resolvers or lazy ORM loading. Fixes: batching with a DataLoader (collect keys in one tick, run a single WHERE id IN (...)), joins or eager loading, and caching per request. Find it by counting queries per request in tracing. Trade-off: batching adds a small wait and slightly more complex code.'
+depth:
+  plain: You ask for 50 restaurants, then send a runner to the storeroom once for each restaurant's rating. That is 51 trips. A smarter runner collects all 50 names and makes one trip.
+  builder: 'The N+1 problem happens when code loads a list with one query, then loops and runs one more query per item to load a related thing. With 50 restaurants that is 51 queries, and each one costs a network round trip, say 2 ms, so about 100 ms instead of 4 ms. Batching fixes it: a loader waits a moment, gathers all the ids that were asked for, and runs one query with WHERE id IN (...). ORMs call the same cure eager loading.'
+  interview: 'I detect N+1 by counting database queries per request in traces or in tests, and by seeing latency that scales linearly with page size. With 100 items at 2 ms each, one sequential round trip per item is 200 ms of pure waiting. The fix depends on the layer. In GraphQL I use a per-request DataLoader that coalesces keys within the same event-loop tick into one WHERE id IN query and caches repeats within the request. In an ORM I use joins or eager loading. A JOIN can multiply rows, so for one-to-many I often prefer two queries: one for parents, one for children by parent ids. Batching adds a small delay and a cap on batch size, usually a few hundred keys, so the IN list stays reasonable.'

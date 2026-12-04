@@ -1,0 +1,5 @@
+kind: term
+id: shared-kitchen-cooks
+plain: Cooks sharing one kitchen
+real: Threads
+oneLiner: Several lines of work inside one process that share its memory, which is cheap and fast but needs locks.

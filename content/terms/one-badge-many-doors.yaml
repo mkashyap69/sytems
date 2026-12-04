@@ -1,0 +1,5 @@
+kind: term
+id: one-badge-many-doors
+plain: One badge, many doors
+real: Single sign-on (SSO)
+oneLiner: Sign in once at a central identity provider and every connected app accepts the result.

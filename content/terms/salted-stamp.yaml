@@ -1,0 +1,5 @@
+kind: term
+id: salted-stamp
+plain: Salted stamp
+real: Salted password hash
+oneLiner: A one-way fingerprint of a password, mixed with a random per-user salt so equal passwords differ.

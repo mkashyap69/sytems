@@ -1,0 +1,5 @@
+kind: term
+id: stand-and-wait
+plain: Stand and wait
+real: Blocking I/O
+oneLiner: The thread does nothing while it waits for the database or network to answer.

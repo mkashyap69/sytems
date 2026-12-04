@@ -1,0 +1,12 @@
+kind: concept
+id: cron-jobs
+title: Scheduled jobs and cron
+plainTitle: Chores on the wall clock
+summary: 'Some chores happen by the clock, not because someone ordered: nightly reports, weekly cleanups. A schedule starts them, and care is needed so they do not run twice or overlap.'
+prerequisites:
+- background-jobs
+interviewNotes: 'A scheduler (cron expression such as 0 2 * * * for 02:00 daily) enqueues or runs jobs. Pitfalls: several app instances each running the same schedule gives duplicate runs, so use one scheduler, leader election or a distributed lock; overlapping runs when the last one has not finished; missed runs during downtime; time zones and daylight saving (schedule in UTC); everyone scheduling on the hour makes a spike, so add jitter. Make jobs idempotent, record heartbeats, alert when a job does not run.'
+depth:
+  plain: The town clock strikes two at night, and the street sweeper starts. If three sweepers each hear the bell and all start, the street is swept three times. And if last night's sweep is still going, they must not start another.
+  builder: A cron job is a task that starts on a schedule, such as every night at 2 am. Simple on one machine. But with ten servers, each one has the same schedule, so the task could run ten times. Fix this with a single scheduler that puts one job on the queue, or a lock that lets only one server proceed. Also decide what happens if a run is late, if the last run is still going, or if the server was down.
+  interview: On a fleet, I never let every instance run the schedule. A dedicated scheduler enqueues one job per tick into the same worker queue, or I use a distributed lock with a lease so exactly one instance runs it and a crash releases the lock. I design jobs to be idempotent and resumable, so a duplicate or a retry does no harm, and I guard against overlap by skipping a tick if the previous run is still active. I schedule in UTC to avoid daylight-saving skips and repeats, add random jitter to avoid every team's 02:00 job hitting the database at once, and emit a heartbeat so a missed run alerts me, because the failure mode of cron is silence. For work driven by data rather than the clock, such as retry after 30 minutes, I use delayed queue messages instead of polling with cron.
