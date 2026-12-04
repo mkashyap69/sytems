@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "photo-warehouse"
+"plain": "Photo warehouse"
+"real": "Object storage (such as S3)"
+"oneLiner": "Durable, cheap storage for large immutable blobs, with higher latency than a database. The database keeps only the key and metadata."

@@ -19,10 +19,10 @@ beats:
     type: pictureCards
     cards:
       - plain: "A thick cookbook has an index at the back: words in order, each with page numbers. You jump straight to the page."
-      - plain: "The clerk can keep the same kind of list for any column, sorted, with a pointer to the page where each line lives."
-      - plain: "A long sorted list is still slow to scan. So the list is cut into pages, and a top page says 'A to M this way, N to Z that way'."
+      - plain: "The clerk can keep this kind of list for any column. It is sorted, and each entry points to its page."
+      - plain: "A long sorted list is still slow to scan. So the list is cut into pages. A top page says 'A to M this way, N to Z that way'."
       - plain: "Each step splits the choices hundreds of ways. A few steps reach one entry, even among hundreds of millions."
-      - plain: "Because the bottom pages are in order and linked side by side, 'orders from Monday to Wednesday' is one walk along them."
+      - plain: "The bottom pages are in order and linked side by side. So 'orders from Monday to Wednesday' is one walk."
       - plain: "A different trick: run the name through a formula that points straight at a locker. Fast for 'exactly Bo', useless for 'names from B to D'."
   - beat: nameIt
     type: pictureCards

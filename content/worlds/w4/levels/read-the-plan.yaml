@@ -20,10 +20,10 @@ beats:
     cards:
       - plain: "Every new order must also be filed in every index, like updating each index at the back of ten books. More indexes, more filing."
       - plain: "Indexes take shelf space too, sometimes as much as the pages they point to."
-      - plain: "Before running a question, you can ask the clerk: 'How will you do this?' The clerk shows a plan, step by step."
+      - plain: "Before running a question, you can ask the clerk how it will be done. The clerk shows a plan, step by step."
       - plain: "The plan says either 'I will read every page' or 'I will use this signpost list'. It also guesses how many lines each step returns."
       - plain: "If the plan says 'read every page' on a big page, a missing index is the usual cause."
-      - plain: "So the habit is simple: ask for the plan, add the one index that fits the hot question, and remove indexes that nobody uses."
+      - plain: "So the habit is simple. Ask for the plan, add the one index that fits, and remove indexes nobody uses."
   - beat: nameIt
     type: pictureCards
     cards:

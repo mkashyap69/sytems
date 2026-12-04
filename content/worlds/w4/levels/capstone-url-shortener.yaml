@@ -13,13 +13,13 @@ beats:
     type: story
     lines:
       - speaker: Mayor Hale
-        text: "I am printing 50,000 flyers. The web address is a monster, three lines long. I want a tiny code that sends people to the right page, and I want to count how many scan it."
+        text: "I am printing 50,000 flyers. The web address is a monster, three lines long. I want a tiny code that sends people to the right page. And I want to count how many scan it."
       - speaker: Wren
-        text: "A short-address post office. It looks small, but it uses the whole warehouse: keys, a quick shelf, the right redirect, and a plan for clashes and abuse."
+        text: "A short-address post office. It looks small, but it uses the whole warehouse. You need keys, a quick shelf, the right redirect, and a plan for clashes and abuse."
   - beat: picture
     type: pictureCards
     cards:
-      - plain: "A short code is just a number written with 62 symbols: a to z, A to Z and 0 to 9. Seven symbols give about 3.5 trillion codes."
+      - plain: "A short code is just a number written with 62 symbols. These are a to z, A to Z and 0 to 9. Seven symbols give about 3.5 trillion codes."
       - plain: "Three ways to make codes. Take the next number in line. Pick a random one and check it is free. Or stamp the long address and keep the first seven symbols."
       - plain: "A fingerprint of two different addresses can match when cut short. A clash would send one visitor to the wrong page, so you must check."
       - plain: "Next-number is clash-free, if the Kitchens do not all ask one counter every time. Each Kitchen takes a block of 1,000 numbers and uses them up alone."

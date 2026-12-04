@@ -12,7 +12,7 @@ beats:
     type: story
     lines:
       - speaker: Pip
-        text: "Customers keep asking for odd things. 'Who else bought from people I know?' 'How many orders per minute, all day?' 'Find the dish with lemon in the name.' 'Show me something similar to this cake.'"
+        text: "Customers keep asking for odd things. 'Who else bought from people I know?' 'How many orders per minute?' 'Find the dish with lemon.' 'Show me something like this cake.'"
       - speaker: Wren
         text: "A ledger can fake each of those, slowly. Four more cabinets are built for exactly these shapes."
   - beat: picture
@@ -20,7 +20,7 @@ beats:
     cards:
       - plain: "A map of people and their links. 'Friends of friends of Bo' is a short walk along the lines, however big the town is."
       - plain: "A logbook of readings, each stamped with a time, only ever added at the end. You ask 'between 2 and 3 pm', and old pages are squashed or thrown away."
-      - plain: "The index at the back of a book, but for every word in every document: 'lemon' lists all the pages that mention it. Finding words is instant."
+      - plain: "The index at the back of a book, but for every word in every document. 'Lemon' lists all pages that mention it. Finding words is instant."
       - plain: "It also ranks the pages by how well they match, and can forgive typos. But it is a helper copy, not the master ledger."
       - plain: "A shelf organised by meaning, not alphabet. Every item is turned into a long list of numbers, and similar items end up close together."
       - plain: "You hand over a cake photo's numbers, and the shelf returns its nearest neighbours. Fast, but approximate: close enough, not exact."

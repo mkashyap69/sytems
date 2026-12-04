@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "split-the-tiers"
+"plain": "Split the tiers"
+"real": "Separate web and database tiers"
+"oneLiner": "Run the app and the database on different machines so each can be sized and scaled on its own."

@@ -10,7 +10,7 @@
   ],
   "interviewNotes": "B-tree (PostgreSQL, InnoDB): in-place page updates with a WAL; predictable reads; random write I/O. LSM (RocksDB, Cassandra, HBase): WAL plus memtable, flush to immutable SSTables, background compaction; sequential writes, high write throughput, good compression; reads may touch several SSTables. Amplification: write (compaction rewrites), read (files checked) and space (1.1 to 2 times). Keep 30 to 50 percent disk headroom for compaction. Choose LSM for write-heavy append-like loads.",
   "depth": {
-    "plain": "Shelves in place: the clerk finds the exact page and rewrites it. Notepad and booklets: the clerk jots every new line on a notepad, files it as a sorted booklet when full, and merges booklets later.",
+    "plain": "Shelves in place: the clerk finds the exact page and rewrites it. Notepad and booklets: the clerk jots each new line on a notepad. Full notepads become sorted booklets, which are merged later.",
     "builder": "A B-tree changes the page where the data lives, so writes land in scattered places but reads are simple. An LSM tree never edits files: writes go to memory and a log, are flushed as sorted files, and a background job merges them. Writes are fast and sequential. Reads must check more places, and the merging uses disk and I/O.",
     "interview": "I compare them on amplification: B-trees have steady reads and random writes, while LSM trees have sequential writes, higher write amplification from compaction, read amplification across levels, and extra space during merges. I pick LSM for ingestion-heavy workloads such as time series and messages, and B-tree for read-heavy transactional ones, and I monitor compaction backlog and disk headroom."
   }

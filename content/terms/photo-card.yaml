@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "photo-card"
+"plain": "Photo card"
+"real": "Metadata record"
+"oneLiner": "A small database row with owner, object key, dimensions, status and created time. Hundreds of bytes, versus megabytes for the file."

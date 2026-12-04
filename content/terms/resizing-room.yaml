@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "resizing-room"
+"plain": "Resizing room"
+"real": "Thumbnail pipeline (queue and workers)"
+"oneLiner": "Background workers that create several renditions of each upload, such as thumbnail, medium and large, usually driven by a queue, with idempotent jobs."

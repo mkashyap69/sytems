@@ -14,7 +14,7 @@ beats:
       - speaker: Pip
         text: "Two cooks edited Bo's order at the same time. Ana added mint and Bo's cook added ice. Only the ice survived."
       - speaker: Wren
-        text: "Whoever saved last wiped the other. There are two ways to stop it: put up a reserved sign first, or notice afterwards that someone got there before you."
+        text: "Whoever saved last wiped the other. There are two ways to stop it. Put up a reserved sign first, or notice afterwards that someone got there before you."
   - beat: picture
     type: pictureCards
     cards:
@@ -22,7 +22,7 @@ beats:
       - plain: "Safe, but cooks wait in line, and a sign left up too long blocks everybody."
       - plain: "Version stamp: nobody puts up a sign. Each line has a version number. A cook says 'change this line, but only if it is still version 7'."
       - plain: "If someone else changed it, the version is now 8 and the change is refused. The cook reads again and retries."
-      - plain: "The clerk also keeps old versions of a line for a while. A cook reading mid-deal sees the page as it was when the deal started, and never has to wait for writers."
+      - plain: "The clerk also keeps old versions of a line for a while. A cook reading mid-deal sees the page as it was when the deal started. It never waits for writers."
       - plain: "A standoff: Ana holds shelf A and waits for shelf B. Bo holds B and waits for A. Neither will ever move."
   - beat: nameIt
     type: pictureCards

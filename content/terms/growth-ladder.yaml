@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "growth-ladder"
+"plain": "Growth ladder"
+"real": "Scaling stages (single box to multi-region)"
+"oneLiner": "A typical order: split the database, add a load balancer, cache and CDN, add replicas, autoscale, add queues, shard, then go multi-region."

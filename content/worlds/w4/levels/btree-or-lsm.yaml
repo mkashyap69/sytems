@@ -18,9 +18,9 @@ beats:
   - beat: picture
     type: pictureCards
     cards:
-      - plain: "Shelves in place: to change a line, the clerk walks to its exact page, rewrites that page and notes it in the diary. Reads are easy, since everything has a fixed home."
+      - plain: "Shelves in place: to change a line, the clerk walks to its exact page and rewrites it. The diary notes it. Reads are easy, since everything has a fixed home."
       - plain: "Writes jump around the warehouse, which is slow for the disk and wears out some drives."
-      - plain: "Notepad and booklets: every new line is jotted on a quick notepad on the counter, plus the diary, and nothing is searched for."
+      - plain: "Notepad and booklets: every new line is jotted on a quick notepad, plus the diary. Nothing is searched for."
       - plain: "When the notepad is full, the clerk sorts it and files it as a sealed booklet. Booklets are never edited, only added."
       - plain: "To read, the clerk checks the notepad, then the newest booklet, then older ones. With many booklets that is slow, unless a quick checklist says 'definitely not in this one'."
       - plain: "In the background a tidy-up clerk merges booklets, dropping old versions. It copies data again and again, but keeps reads from slowing down."

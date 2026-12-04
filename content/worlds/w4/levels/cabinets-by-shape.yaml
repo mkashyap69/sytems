@@ -12,7 +12,7 @@ beats:
     type: story
     lines:
       - speaker: Pip
-        text: "The stand now sells to three districts. We need to remember who is logged in, keep a catalog where every product has different details, and log millions of orders."
+        text: "The stand now sells to three districts. We must remember who is logged in. We need a catalog where every product differs. And we log millions of orders."
       - speaker: Wren
         text: "One kind of cabinet does not suit all three. Let me show you the first three shapes in the warehouse, and what each is best at."
   - beat: picture

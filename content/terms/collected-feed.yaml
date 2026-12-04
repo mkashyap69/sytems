@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "collected-feed"
+"plain": "Collected feed"
+"real": "Fan-out on read"
+"oneLiner": "At request time, fetch the latest posts of everyone you follow, merge and cache. Simple and fresh, but slower when a user follows many accounts. The alternative is to push into inboxes on write."

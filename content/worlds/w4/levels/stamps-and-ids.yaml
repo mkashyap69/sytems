@@ -22,7 +22,7 @@ beats:
       - plain: "But if the time is the whole wing label, today's wing is crowded. Spread by customer or by a bucket, and use time as the sort."
       - plain: "Strike-through instead of tearing out: write 'cancelled on Tuesday' on the line. The line stays and can be restored."
       - plain: "Every line also gets stamps: when it was made, when it last changed, and by whom. When something goes wrong, you can see what happened."
-      - plain: "Counting tickets, 1, 2, 3, are tiny and tidy, but guessable, and every building must ask one counter for the next one."
+      - plain: "Counting tickets, 1, 2, 3, are tiny and tidy. But they are guessable, and every building must ask one counter for the next."
       - plain: "Random ticket numbers can be made anywhere, but they scatter. Time-ordered random numbers can be made anywhere and still land in order."
   - beat: nameIt
     type: pictureCards

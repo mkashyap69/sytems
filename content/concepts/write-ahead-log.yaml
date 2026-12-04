@@ -9,7 +9,7 @@
   ],
   "interviewNotes": "WAL: append the change record, fsync the log, then acknowledge COMMIT. Data pages are written later in the background. Crash recovery redoes committed changes from the log and undoes unfinished ones. Sequential appends are fast, and group commit lets many transactions share one fsync. Asynchronous commit trades the last few hundred milliseconds of durability for speed. The log also feeds replication and change data capture.",
   "depth": {
-    "plain": "Before changing the ledger pages, the clerk writes the deal in a diary and makes sure the diary is safely down. After a power cut the clerk reads the diary and finishes any sealed deals.",
+    "plain": "Before changing the ledger pages, the clerk writes the deal in a diary and makes the diary safe. After a power cut, the clerk reads the diary and finishes any sealed deals.",
     "builder": "The log is an append-only file. Each change is written there and flushed to disk before the database says it is committed. The big, scattered page writes can happen later. After a crash, the database replays the log to rebuild everything that was committed. Appending to a log is fast because it is sequential.",
     "interview": "I describe the commit path as: append to WAL, fsync, acknowledge, with pages flushed lazily at checkpoints. Group commit amortizes the fsync across transactions. I mention that the same log drives replication and change data capture, and that disabling fsync or using asynchronous commit risks losing recent commits, so I reserve that for rebuildable data."
   }

@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "one-box-stand"
+"plain": "One-box stand"
+"real": "Single-server architecture"
+"oneLiner": "App, database and files on one machine. Simple, cheap and enough for the first thousands of users."

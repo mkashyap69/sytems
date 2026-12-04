@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "tap-tally"
+"plain": "Tap tally"
+"real": "Counter in a fast store (batched or sharded)"
+"oneLiner": "An atomic counter in memory, such as Redis, flushed to the database in batches or split into sub-counters, so viral photos do not lock one database row."

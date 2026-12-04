@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "upload-pass"
+"plain": "Upload pass"
+"real": "Presigned upload URL"
+"oneLiner": "A short-lived signed link, limited in size and type, that lets the client upload straight to object storage instead of through the app server."

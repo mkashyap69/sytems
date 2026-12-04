@@ -23,7 +23,7 @@ beats:
       - plain: "To upload, the Kitchen gives the customer a temporary locker pass. The customer carries the photo straight to the locker, not through the Kitchen."
       - plain: "Then the customer says 'done', and the Kitchen writes the label card. The Kitchen never carried a single byte of the photo."
       - plain: "Two buildings can disagree. A photo with no label is a stray in the lockers. A label with no photo is a broken link."
-      - plain: "So a tidy-up sweep removes strays, and the Kitchen only publishes the label once the locker confirms the photo is there."
+      - plain: "So a tidy-up sweep removes strays. The Kitchen publishes the label only once the locker confirms the photo."
   - beat: nameIt
     type: pictureCards
     cards:

@@ -23,7 +23,7 @@ beats:
       - plain: "Question three: how big, and how fast will it grow? One machine's worth, or many buildings' worth of writes?"
       - plain: "Question four: how fixed is the shape? Do all records look alike, or does each differ and change often?"
       - plain: "Many stands use several cabinets at once, each for the job it does best, and one remains the master record."
-      - plain: "Common sense: start with the cabinet your team knows best, and a plain ledger usually carries a stand a long way."
+      - plain: "Common sense: start with the cabinet your team knows best. A plain ledger carries a stand a long way."
   - beat: nameIt
     type: pictureCards
     cards:

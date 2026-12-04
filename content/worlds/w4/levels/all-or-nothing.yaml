@@ -23,7 +23,7 @@ beats:
       - plain: "After a deal, the ledger must still follow all its rules: no negative stock, no order for a missing customer."
       - plain: "While a deal is under way, others should not see half of it. They see the ledger before the deal or after, never the middle."
       - plain: "Once the clerk says 'done', it stays done, even if the power goes out one second later."
-      - plain: "How? Before touching the ledger pages, the clerk writes the deal in a diary and makes sure the diary is safely down. If the power fails, the clerk re-reads the diary."
+      - plain: "How? Before touching the ledger pages, the clerk writes the deal in a diary. The diary is made safe first. If the power fails, the clerk re-reads the diary."
   - beat: nameIt
     type: pictureCards
     cards:

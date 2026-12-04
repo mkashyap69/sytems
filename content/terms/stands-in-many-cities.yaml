@@ -1,0 +1,5 @@
+"kind": "term"
+"id": "stands-in-many-cities"
+"plain": "Stands in many cities"
+"real": "Multi-region deployment"
+"oneLiner": "Run the system in several regions for lower latency and survival of a regional outage, at the cost of data placement and consistency problems."
