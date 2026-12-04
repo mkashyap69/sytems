@@ -1,0 +1,133 @@
+kind: level
+id: w3.keys-and-keycards
+order: 4
+world: w3
+chapter: who-are-you
+title: "Keys and keycards"
+plainTitle: "API keys and who may do what"
+concepts: [api-keys, access-control-models]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A partner restaurant pasted its pass number into a public code site. Within an hour, strangers were asking our Kitchen for menus in that restaurant's name."
+      - speaker: Wren
+        text: "Passes need careful handling. And knowing who is calling is only half of it. We also need to decide what each caller may do."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A partner shop gets a long pass number. It tells the Kitchen which shop is calling, so it can count orders and set limits for that shop."
+      - plain: "The number is shown once. The Kitchen keeps only its fingerprint, just as it does with passwords."
+      - plain: "Anyone holding the number can pretend to be the shop. So never put it in a phone app or a web page, and send it in a hidden header, not in the address."
+      - plain: "Knowing who is calling is half. What may they do? One way is job-title badges. A courier badge opens the courier doors."
+      - plain: "A job badge cannot say 'only your own orders'. A rulebook can: you may open this order if you placed it, or if you are support on shift."
+      - plain: "A family tree goes further. You may see this order because you belong to the family that owns the restaurant."
+      - plain: "Whatever the method, the default answer is no. Give each person the least they need, and check every single order, not just the door."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The long pass number for a partner shop is a shop pass number."
+        reveal:
+          term: shop-pass-number
+          definition: "An API key: a long random secret that identifies the calling app, not a person. Whoever holds it can use it, so store only its hash."
+      - plain: "Doors that open by job title are job-title badges."
+        reveal:
+          term: job-title-badges
+          definition: "Role-based access control (RBAC): users hold roles, and roles hold permissions."
+      - plain: "Doors that open by a rule about facts are rulebook checks."
+        reveal:
+          term: rulebook-checks
+          definition: "Attribute-based access control (ABAC): a policy decides using facts about the user, the object and the situation, such as region and time."
+      - plain: "Doors that open because of who is linked to whom are family-tree access."
+        reveal:
+          term: family-tree-access
+          definition: "Relationship-based access control (ReBAC): access follows links, such as owner, member or parent folder, as in Google Zanzibar and OpenFGA."
+  - beat: play
+    type: sortIt
+    title: "Which model fits?"
+    prompt: "Sort each rule by the access model that expresses it most naturally."
+    buckets: ["Job badges (RBAC)", "Rulebook (ABAC)", "Family tree (ReBAC)"]
+    items:
+      - text: "Only admins may issue refunds"
+        bucket: "Job badges (RBAC)"
+      - text: "Support staff may view orders but not change payouts"
+        bucket: "Job badges (RBAC)"
+      - text: "A courier may update a delivery only while on shift and within 2 km of the restaurant"
+        bucket: "Rulebook (ABAC)"
+      - text: "Allow if the order's region equals the caller's region and the amount is under 500"
+        bucket: "Rulebook (ABAC)"
+      - text: "Anyone on a restaurant's team may see its orders, and teams can sit inside bigger groups"
+        bucket: "Family tree (ReBAC)"
+      - text: "A user may open an order because they placed it, or belong to the household that did"
+        bucket: "Family tree (ReBAC)"
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's partner API"
+    prompt: "Vex says: 'Each partner gets one key, and any signed-in user can read any order by number. Simple!' Tap what is wrong."
+    vexSays: "What could possibly go wrong with simple?"
+    settings:
+      - { id: key-storage, label: "How keys are stored", value: "In plain text, so support can read them back" }
+      - { id: key-count, label: "Keys per partner", value: "One key shared by every app and developer" }
+      - { id: key-location, label: "Where the partner's phone app keeps its secret key", value: "Inside the app code" }
+      - { id: order-check, label: "Who may read order 42", value: "Any signed-in user" }
+      - { id: key-header, label: "Where the key is sent", value: "In the Authorization header" }
+      - { id: default-rule, label: "Answer when no rule matches", value: "Deny" }
+    flaws:
+      - id: plain-keys
+        kind: other
+        target: { setting: key-storage }
+        plain: "Anyone who copies the table owns every partner."
+        real: "API keys stored in plain text"
+        explanation: "Keys are bearer secrets. A leaked table is a leaked set of identities."
+        fix: "Show the key once, store only its SHA-256 hash, and keep a short prefix to look it up."
+      - id: one-shared-key
+        kind: other
+        target: { setting: key-count }
+        plain: "To cut off one leaked copy you must cut off everyone, and you cannot give one app a lower limit."
+        real: "No key scoping or rotation"
+        explanation: "One shared key means one blast radius and no way to see who did what."
+        fix: "Issue a key per app with scopes, limits, an expiry and two live keys during rotation."
+      - id: key-in-app
+        kind: other
+        target: { setting: key-location }
+        plain: "Anyone can unpack the app and read the key."
+        real: "Secret key shipped in a client app"
+        explanation: "Anything inside a phone or browser app is public."
+        fix: "Keep secret keys on a server, and ship only limited, publishable keys to clients."
+      - id: any-user-reads-any-order
+        kind: other
+        target: { setting: order-check }
+        plain: "Change the number in the address and read a stranger's order."
+        real: "Broken object-level authorization"
+        explanation: "The Kitchen checked that you are signed in, but not that the order is yours."
+        fix: "Scope every query by owner, or check a policy on each object, and return 404 when existence would leak."
+    decoys:
+      - target: { setting: key-header }
+        explanation: "Fine. A header keeps the key out of URLs, which end up in logs."
+      - target: { setting: default-rule }
+        explanation: "Fine. Deny by default is the safe choice."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A restaurant chain has three roles today: owner, manager and cook. Regional rules may come later. Where should the stand start?"
+    options:
+      - label: "Roles (RBAC) plus an ownership check on every object"
+        pros: ["Easy to explain, audit and test", "One fast lookup per request"]
+        cons: ["Roles multiply as exceptions pile up", "Cannot say 'only your own location' without the extra check"]
+      - label: "Attribute rules (ABAC) from day one"
+        pros: ["One policy covers region, time and amount without new roles", "Rules change without redeploying"]
+        cons: ["Harder to audit: who can do what?", "Needs a policy engine and careful tests"]
+    bestOption: 0
+    explanation: "Start simple. Roles for broad abilities, plus an ownership check on each object. Move to attribute or relationship rules when exceptions multiply, and keep deny as the default."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "An API key names an app, not a person. Show it once, store only its hash, and let it be rotated."
+      - "RBAC uses job badges, ABAC uses rules over facts, ReBAC follows relationships."
+      - "Deny by default, give the least needed, and check every object, not just the login."
+    interviewCard:
+      question: "How would you design authorization for an API, and how do API keys fit in?"
+      answer: "API keys identify a calling application for metering and server-to-server integrations; OAuth is for when a user's permission is involved. A key is 32 random bytes, shown once, stored as a SHA-256 hash (fast hashing is fine because the key has full entropy), with a prefix such as sk_live_, scopes, a per-key rate limit, optional expiry and two live keys for rotation. It goes in a header, never in the URL. For authorization I layer models: RBAC for coarse capabilities, plus an ownership or relationship check on every object, because broken object-level authorization is the top API flaw. ABAC via OPA or Cedar handles exceptions such as region and time, at the cost of harder auditing. ReBAC systems such as SpiceDB or OpenFGA fit sharing and hierarchies. Deny by default and enforce server-side."
+    sayItLikeAPro: "Hashed, scoped, rotatable keys; roles for broad powers; and an ownership check on every object."
+    cliffhanger: "Partners have keys and staff have badges. But last night one partner's script asked for the menu four thousand times a second, and the Kitchen choked."

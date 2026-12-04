@@ -1,0 +1,113 @@
+kind: level
+id: w3.back-room-staff
+order: 1
+world: w3
+chapter: work-that-can-wait
+title: "Back-room staff"
+plainTitle: "Background jobs, and chores that run on the clock"
+concepts: [background-jobs, cron-jobs]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Placing an order takes four seconds. The Kitchen saves it, emails a receipt, makes thumbnails and updates a report, all while I stare at a spinner."
+      - speaker: Wren
+        text: "Only one of those must happen while you wait. The rest can wait for the back room. This is a small taste of the Post Office, which we visit in World 6."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "When Pip orders a custom cake, the counter does not make Pip wait three hours. It writes a ticket, hands over a receipt, and the back room bakes later."
+      - plain: "The Kitchen hangs the ticket on the rail and replies at once: got it, it is coming."
+      - plain: "Back-room staff take tickets off the rail one at a time. If the rail grows long, hire more staff. The counter never slows."
+      - plain: "If a ticket fails, try again later, a few times. Still failing? Put it in a box of failed tickets for a person to look at."
+      - plain: "A ticket might be picked up twice by mistake. So every job must be safe to do twice."
+      - plain: "Some chores run by the clock, not by orders, like sweeping at 2 am. If every Kitchen hears the bell, every Kitchen sweeps."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The rail of waiting tickets is the ticket rail."
+        reveal:
+          term: ticket-rail
+          definition: "A queue holds jobs in order until staff are free, so the request can finish quickly and spikes are smoothed out."
+      - plain: "The people who take tickets off the rail are back-room staff."
+        reveal:
+          term: back-room-staff
+          definition: "A background worker takes jobs from a queue and does them away from the customer's request, with retries when a job fails."
+      - plain: "Chores started by the clock are wall-clock chores."
+        reveal:
+          term: wall-clock-chores
+          definition: "A cron job runs on a schedule, such as 0 2 * * * for 02:00 daily. On many servers, make sure only one runs it."
+      - plain: "The box for tickets that keep failing is the box of failed tickets."
+        reveal:
+          term: dead-ticket-box
+          definition: "A dead-letter queue holds jobs that failed too many times, so a person can inspect them without blocking the rest."
+  - beat: play
+    type: build
+    title: "Hang a ticket on the rail"
+    prompt: "Orders arrive at 100 a second, and at lunch they jump to almost ten times that. The Storeroom can only take 500 writes a second, so orders fail. Put a Ticket Rail between the Kitchen and the Storeroom, with Line Cooks who write the orders when they can."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 5000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.05 }
+      - queueLagSec: { max: 5 }
+    scenario:
+      readRps: 0
+      writeRps: 100
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 5, durationSec: 8, multiplier: 9 }
+    solution:
+      nodes:
+        - { id: ticket-rail, kind: queue, plainName: "Ticket Rail", realName: "Queue" }
+        - { id: line-cook, kind: worker, plainName: "Back-room staff", realName: "Background worker", capacityRps: 800 }
+      edges:
+        - { from: kitchen, to: ticket-rail }
+        - { from: ticket-rail, to: line-cook }
+        - { from: line-cook, to: storeroom }
+    hints:
+      - "The Kitchen accepts each order onto the rail at once. The staff empty the rail at their own pace."
+      - "The rail needs staff on the other end, and the staff need to reach the Storeroom."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The nightly 'send invoices' chore is set on all three Kitchens. At 2:00 each one starts it, and every customer gets three invoices."
+    question: "What is the best fix?"
+    options:
+      - text: "Let one scheduler put one 'send invoices' ticket on the rail, or let a lock allow only one Kitchen to run it. Make the job check 'already sent?' before sending."
+        correct: true
+      - text: "Stagger the three Kitchens by a minute each."
+        correct: false
+      - text: "Move the chore to 3:00 instead."
+        correct: false
+    explanation: "Staggering still runs it three times, and a new time changes nothing. The chore must start from exactly one place, and the job must be safe to repeat, because a failed run is retried. Also schedule in UTC to avoid daylight-saving skips, and alert when the chore does not run, since silence is cron's usual failure."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pip's order is saved, and a receipt email must go out. Send it inside the request, or put a ticket on the rail?"
+    options:
+      - label: "Send the email inside the request"
+        pros: ["Simple: one step that is easy to follow", "Pip sees a failure straight away"]
+        cons: ["Pip waits for the email shop, which is slow and outside our control", "If email fails, the whole order can look like it failed"]
+      - label: "Hang a ticket on the rail for the back room"
+        pros: ["Pip gets an answer in milliseconds", "Failures are retried on their own, and spikes are smoothed"]
+        cons: ["The receipt arrives a little later, not instantly", "More parts to run: rail, staff and the box of failed tickets"]
+    bestOption: 1
+    explanation: "Keep the request to what the customer must see now: validate, save, enqueue. Everything slow or unreliable waits on the rail. The cost is eventual delivery, so watch queue depth and the age of the oldest ticket."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Do only the essential work in the request. Hang the rest on the ticket rail for back-room staff."
+      - "Jobs may run twice, so make them safe to repeat. Retry with backoff, then use a box for failed tickets."
+      - "Chores on the clock must start from one place only, or every Kitchen runs them."
+    interviewCard:
+      question: "Why move work out of the request path, and how do you run background jobs reliably?"
+      answer: "The user is waiting during a request, and slow or flaky work such as email, image processing or webhook delivery hurts both latency and reliability. The handler validates, writes the primary record and enqueues a job, returning 201 or 202 Accepted with a status URL. Workers pull with at-least-once delivery, so every job is idempotent, keyed by job or business id. Failures retry with exponential backoff and jitter, then go to a dead-letter queue with an alert. I size workers with Little's law: 50 jobs per second at 2 seconds each needs about 100 workers. I monitor queue depth and the age of the oldest message. To avoid losing a job if the app crashes between the database write and the enqueue, I use a transactional outbox. For cron, one scheduler or a leased lock, UTC, jitter, and heartbeats to catch missed runs. The cost is eventual completion and more moving parts."
+    sayItLikeAPro: "Validate, save, enqueue, and return fast. Idempotent jobs, retries with backoff, a dead-letter queue, and one scheduler."
+    cliffhanger: "Every piece is ready: menus, passes, turnstiles and a back room. Now the Mayor wants all of them in one design, for a food-delivery app."

@@ -1,0 +1,104 @@
+kind: level
+id: w3.the-valet-key
+order: 3
+world: w3
+chapter: who-are-you
+title: "The valet key"
+plainTitle: "OAuth 2.0, OpenID Connect and single sign-on"
+concepts: [oauth2-flows, openid-connect-sso]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A recipe app wants to show my past orders from the stand. It says: just type your stand password into our screen."
+      - speaker: Wren
+        text: "Never hand a stranger your master key. There is a way to give the app a limited key, and the app never sees the password."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Giving an app your password is like giving a stranger your master key. They can do anything, and you cannot take back just one thing."
+      - plain: "A valet key starts the car but does not open the trunk. You give the app a key like that."
+      - plain: "The app sends you to the stand's own front desk. You sign in there and say what the app may see. The app never sees your password."
+      - plain: "The desk gives the app a one-time voucher. The app trades it at the back window for the valet key."
+      - plain: "A thief on the road might grab the voucher. So the app invents a secret first, shows only its fingerprint at the start, and the secret itself at the end."
+      - plain: "When no person is involved, such as one Kitchen calling another, the Kitchen shows its own id and secret to get a key."
+      - plain: "A valet key says what the app may do, not who you are. A town ID badge adds that. Sign in once at the registry and every shop accepts the badge."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The limited key you approve at the real desk is a valet key."
+        reveal:
+          term: valet-key
+          definition: "OAuth 2.0: a way for an app to get a limited, revocable token to act for you, without ever seeing your password."
+      - plain: "The short-lived paper handed back to the app is a one-time voucher."
+        reveal:
+          term: one-time-voucher
+          definition: "The authorization code: a single-use code returned to the app, which it trades for tokens at the token endpoint."
+      - plain: "The secret the app invents and reveals only at the end is a pickup secret."
+        reveal:
+          term: pickup-secret
+          definition: "PKCE: the app sends a hash of a random code verifier first and the verifier last, so a stolen code is useless without it."
+      - plain: "One Kitchen asking another with its own id and secret uses a shop-to-shop key."
+        reveal:
+          term: shop-to-shop-key
+          definition: "The client credentials flow: a service gets a token with its own id and secret when no user is involved."
+      - plain: "The signed card that says who signed in is a town ID badge."
+        reveal:
+          term: town-id-badge
+          definition: "OpenID Connect: a layer on OAuth that also returns an ID token, a signed JWT saying who signed in, who issued it and who it is for."
+      - plain: "Signing in once and being accepted everywhere is one badge, many doors."
+        reveal:
+          term: one-badge-many-doors
+          definition: "Single sign-on: log in once at a central identity provider, and every connected app trusts the result."
+  - beat: play
+    type: sequenceIt
+    title: "Fetch a valet key"
+    prompt: "Put the authorization code flow with PKCE in order."
+    steps:
+      - "The app makes a random secret, keeps it, and computes its fingerprint."
+      - "The app sends Pip to the stand's login page with the fingerprint and the list of things it wants."
+      - "Pip signs in at the stand and approves the list."
+      - "The stand sends Pip back to the app with a one-time voucher."
+      - "The app gives the voucher and the secret to the stand's token window."
+      - "The stand checks that the secret matches the fingerprint, then hands over the valet key."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "On Pip's phone the Gremlin installs a lookalike app that claims the same return address. When Pip approves the recipe app, the voucher lands in the Gremlin's app instead."
+    question: "What stops the Gremlin from using the voucher?"
+    options:
+      - text: "PKCE. The Gremlin does not have the secret the real app made, so the token window refuses the voucher."
+        correct: true
+      - text: "Make vouchers last a week, so the real app can still use it after the Gremlin."
+        correct: false
+      - text: "Hide the real app's name so the Gremlin cannot copy it."
+        correct: false
+    explanation: "The voucher alone is worth nothing without the secret that matches its fingerprint. That is why PKCE is used for every app, especially phones and browser apps that cannot keep a client secret. Exact return-address matching and a state value add more protection."
+  - beat: choose
+    type: sortIt
+    title: "Which flow?"
+    prompt: "Sort each situation by the OAuth flow that fits."
+    buckets: ["Authorization code + PKCE", "Client credentials"]
+    items:
+      - text: "A phone app reads a user's order history after they approve it"
+        bucket: "Authorization code + PKCE"
+      - text: "A single-page website lets people sign in with the stand's login"
+        bucket: "Authorization code + PKCE"
+      - text: "The billing Kitchen calls the orders Kitchen every night, with no user involved"
+        bucket: "Client credentials"
+      - text: "A nightly report job reads menu data from a partner API"
+        bucket: "Client credentials"
+      - text: "A recipe app asks to show a user's past orders"
+        bucket: "Authorization code + PKCE"
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "OAuth is a valet key: an app gets limited access and never sees your password."
+      - "Use the authorization code flow with PKCE for apps with users, and client credentials between services."
+      - "OpenID Connect adds an ID badge saying who signed in. SSO means one login serves many apps."
+    interviewCard:
+      question: "How does OAuth 2.0 work, and how is OpenID Connect different?"
+      answer: "OAuth 2.0 is delegated authorization. For user-facing clients, including single-page and mobile apps, I use the authorization code flow with PKCE: the client makes a random code_verifier and sends code_challenge = BASE64URL(SHA-256(verifier)) plus a state value; the user signs in and consents at the authorization server, which redirects to an exactly matched redirect URI with a one-time code; the client posts the code and verifier to the token endpoint, which checks the hash. An intercepted code is useless without the verifier. For service-to-service I use client credentials with a confidential client. OpenID Connect sits on top and adds the openid scope and an ID token, a JWT whose signature, iss, aud, exp and nonce I validate. OAuth says what the app may do; OIDC says who signed in. SSO centralizes MFA and offboarding, but the identity provider becomes a critical dependency."
+    sayItLikeAPro: "Authorization code with PKCE for users, client credentials for services, and OIDC when I need to know who signed in."
+    cliffhanger: "Now apps can act for people. But partner shops need their own passes, and some staff should see more than others. Who gets which key?"

@@ -1,0 +1,122 @@
+kind: level
+id: w3.the-turnstile
+order: 1
+world: w3
+chapter: not-so-fast
+title: "The turnstile"
+plainTitle: "Rate limiting and five ways to count"
+concepts: [rate-limit-algorithms]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Overnight, one partner's script asked for the menu four thousand times a second. The Kitchen choked, and everyone else got errors."
+      - speaker: Wren
+        text: "The Gremlin did not even have to try. We need a turnstile at the door that lets each caller through only so fast."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A turnstile hands out tokens at a steady pace, say 5 a second. Each visitor spends one to pass. No token, no entry."
+      - plain: "The bucket holds up to 20 tokens. A visitor who was quiet has saved 20 and can rush in once. After that, 5 a second."
+      - plain: "Another style is a dripping bucket. Visitors queue and drip through at a fixed rate. Bursts are smoothed, but people wait."
+      - plain: "The cheapest way is a tally that resets each minute, say 100 a minute. But someone can use 100 at 0:59 and 100 more at 1:01."
+      - plain: "A diary of visits fixes that, because it counts any 60 seconds. But a diary for every visitor takes space."
+      - plain: "A blended tally mixes last minute's count with this minute's to estimate. It is small and almost as exact."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The gate that hands out tokens is a turnstile."
+        reveal:
+          term: token-turnstile
+          definition: "A rate limiter limits how many requests a caller may make in a period and turns the rest away."
+      - plain: "The saved-up tokens are a bucket of tokens."
+        reveal:
+          term: bucket-of-tokens
+          definition: "Token bucket: refills at rate r up to capacity B, and each request takes a token. It allows bursts up to B and holds the average at r."
+      - plain: "The queue that drips out at a fixed pace is a dripping bucket."
+        reveal:
+          term: dripping-bucket
+          definition: "Leaky bucket: requests wait and leave at a fixed rate, smoothing bursts into a steady flow."
+      - plain: "The count that restarts every minute is a minute tally."
+        reveal:
+          term: minute-tally
+          definition: "Fixed window counter: one counter per time window. Cheap, but up to twice the limit can pass across a window boundary."
+      - plain: "Writing down every visit is a diary of visits."
+        reveal:
+          term: diary-of-visits
+          definition: "Sliding window log: keep a timestamp per request and count those in the last window. Exact, but memory grows with the limit."
+      - plain: "Mixing two minutes' tallies is a blended tally."
+        reveal:
+          term: blended-tally
+          definition: "Sliding window counter: estimate count = current + previous x (1 minus fraction elapsed). Two counters per key, and close to exact."
+  - beat: play
+    type: configPuzzle
+    title: "Set the turnstile"
+    prompt: "A partner's script sends 600 requests a second, but the Kitchen can only cook 500. Keep p99 under 250 ms, and keep turned-away requests under 40 percent. Choose how many tokens a second the turnstile hands out."
+    graph:
+      nodes:
+        - { id: partner, kind: client, plainName: "Partner script", realName: "Client" }
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 2000 } }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 500 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+      edges:
+        - { from: partner, to: turnstile }
+        - { from: turnstile, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    controls:
+      - id: tokens-per-second
+        plainLabel: "How many tokens the turnstile hands out each second"
+        label: "Rate limit"
+        target: { node: turnstile, setting: limitRps }
+        values:
+          - { label: "200 per second", value: 200 }
+          - { label: "380 per second", value: 380 }
+          - { label: "600 per second", value: 600 }
+          - { label: "2,000 per second", value: 2000 }
+        start: 2000
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.4 }
+    scenario: { readRps: 600, writeRps: 0, curve: steady, durationSec: 24 }
+    reference:
+      - { control: tokens-per-second, value: 380 }
+    hints:
+      - "Let through a little less than the Kitchen can cook, so it never falls behind."
+      - "Too tight a limit turns away more requests than you can afford."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The stand limits each caller to 100 requests a minute using a tally that resets on the minute. The Gremlin sends 100 requests at 12:00:59 and 100 more at 12:01:01."
+    question: "How many requests reach the Kitchen in those two seconds, and what fixes it?"
+    options:
+      - text: "200, twice the limit. A token bucket or a sliding window has no sharp edge to exploit."
+        correct: true
+      - text: "100, because each minute has its own count and the limit holds."
+        correct: false
+      - text: "0, because the turnstile locks after the first burst."
+        correct: false
+    explanation: "A fixed window forgets everything at the boundary, so a caller can double up across it. Sliding windows and token buckets look back over any stretch of time. Fixed windows are fine for coarse, cheap limits where a short double burst is harmless."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The public API needs per-key limits for 10 million keys, and should allow short bursts. Which counting method fits?"
+    options:
+      - label: "Token bucket"
+        pros: ["Allows short bursts by design", "Two numbers per key, so 10 million keys is about 1 GB or less"]
+        cons: ["Two settings to tune and explain: rate and burst size", "A burst can reach the Kitchen, up to the bucket size"]
+      - label: "Sliding window log"
+        pros: ["Exact count over any window", "Easy to explain: N requests per 60 seconds"]
+        cons: ["Stores a timestamp for every request, so memory grows with the limit", "No burst allowance beyond the limit"]
+    bestOption: 0
+    explanation: "Token bucket is the usual default for APIs. The sliding window log is exact but costs memory per request. If you want an exact-ish count with small memory and no bursts, the sliding window counter is the middle road."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A turnstile hands out tokens: a steady rate, with a bucket size that allows short bursts."
+      - "Fixed windows are cheap but double up at the edge. Sliding windows avoid that."
+      - "Limits protect the Kitchen from one greedy caller, at the cost of turning some requests away."
+    interviewCard:
+      question: "Explain token bucket, leaky bucket, fixed window and sliding window rate limiting."
+      answer: "Token bucket: capacity B refills at r tokens per second and each request takes one. It allows bursts up to B while holding the long-run rate at r, and stores two values per key, tokens and last refill time, computed lazily. Leaky bucket: requests drain at a fixed rate, which shapes traffic into a downstream with a fixed processing rate. Fixed window: one counter per window, the cheapest, but a caller can send up to twice the limit across the boundary. Sliding window log: store every timestamp, exact, but memory grows with the limit. Sliding window counter: estimate current + previous x (1 minus fraction elapsed) with two counters per key. My default for an API is a token bucket, expressed as a rate plus a burst, for example 100 per minute with burst 20."
+    sayItLikeAPro: "Token bucket by default, sliding window counter when I want no burst, and never a bare fixed window for strict limits."
+    cliffhanger: "The turnstile turns away the flood. But what should a polite caller do when it is turned away, or when the reply is simply lost?"

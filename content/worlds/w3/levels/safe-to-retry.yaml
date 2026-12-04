@@ -1,0 +1,127 @@
+kind: level
+id: w3.safe-to-retry
+order: 2
+world: w3
+chapter: not-so-fast
+title: "Safe to retry"
+plainTitle: "Timeouts, polite retries, order numbers and checking slips"
+concepts: [timeouts-retries, idempotency-keys, input-validation]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I tapped Pay on the tram. The spinner spun, the signal died, and I tapped again. My bank now shows two charges for one lunch."
+      - speaker: Wren
+        text: "A classic. The Kitchen got both slips and cooked both. Let us make trying again safe."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A cook must not wait forever for the Storeroom. After a few seconds, give up. Otherwise one slow shelf freezes every cook."
+      - plain: "Trying again helps with short hiccups. But trying again at once, with a thousand customers, buries a struggling Kitchen."
+      - plain: "So wait longer each time, 1 second, then 2, then 4, and add a random bit so nobody returns in step."
+      - plain: "Only repeat a slip that is safe to repeat. Looking up a menu is fine. Charging a card is not, unless the slip is numbered."
+      - plain: "Each order carries a unique number written before it leaves the table. The Kitchen keeps a note: number 8F3 is cooked, here is the same reply."
+      - plain: "Also check every slip at the door. Is the quantity a number? Is it too big? Bad slips go back with a note, before any cooking."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The deadline after which a cook stops waiting is a patience limit."
+        reveal:
+          term: patience-limit
+          definition: "A timeout: a deadline after which a caller stops waiting, so slow calls cannot tie up threads or connections."
+      - plain: "Trying again after a growing, random pause is a polite retry."
+        reveal:
+          term: polite-retry
+          definition: "Retry with exponential backoff and jitter: wait base x 2^n up to a cap, with a random amount added, and only for failures that are safe to repeat."
+      - plain: "The unique number on each order is an order-number stamp."
+        reveal:
+          term: order-number-stamp
+          definition: "An idempotency key: a unique id sent with a request so the server can recognize a repeat and return the first result instead of acting twice."
+      - plain: "Checking each slip before cooking is a check at the door."
+        reveal:
+          term: check-at-the-door
+          definition: "Input validation: server-side checks of type, size, range and format for every field, rejecting bad requests before any work is done."
+  - beat: play
+    type: sortIt
+    title: "Can we retry blindly?"
+    prompt: "A call timed out or failed. Sort each by what is safe to do next."
+    buckets: ["Safe to retry (after waiting)", "Needs an order number first", "Do not retry"]
+    items:
+      - text: "GET /orders/42 timed out"
+        bucket: "Safe to retry (after waiting)"
+      - text: "PUT /orders/42/status to 'ready' timed out"
+        bucket: "Safe to retry (after waiting)"
+      - text: "A reply of 503 with 'Retry-After: 5'"
+        bucket: "Safe to retry (after waiting)"
+      - text: "POST /payments timed out"
+        bucket: "Needs an order number first"
+      - text: "POST /orders timed out"
+        bucket: "Needs an order number first"
+      - text: "A reply of 400: quantity must be 1 to 20"
+        bucket: "Do not retry"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Pip's payment request reaches the Kitchen and the card is charged, but the reply is lost. The app times out and retries. The Kitchen has no order number to check, so it charges again."
+    question: "Which change prevents the double charge?"
+    options:
+      - text: "The app sends a unique idempotency key with the first try and the retry. The Kitchen saves the key with the result and returns the saved result for the repeat."
+        correct: true
+      - text: "Never retry, and ask Pip to check the bank statement and try later."
+        correct: false
+      - text: "Retry faster, so the second request arrives before the reply is lost."
+        correct: false
+    explanation: "The client cannot know whether the first try worked, so it must be able to repeat the request safely. The key and the result must be saved in the same step as the charge, so a crash cannot leave one without the other. Keys are kept for about a day."
+  - beat: choose
+    type: estimationSprint
+    title: "How bad can retries get?"
+    scenario: "The billing Kitchen handles 2,000 requests a second and is running at 1,500. A glitch makes it fail for 10 seconds. Each of 3 layers in front of it, the app, the gateway and the service, tries a failing call up to 3 times in total."
+    prompt: "Estimate what retries do to the Kitchen."
+    givens:
+      - { label: "Normal load", value: "1,500 requests a second" }
+      - { label: "Layers that retry", value: "3, each up to 3 tries" }
+      - { label: "Backoff", value: "1 second at first, doubling each time" }
+    quantities:
+      - id: attempts
+        plainLabel: "Attempts the bottom Kitchen sees for one failing user request"
+        label: "Retry amplification"
+        unit: "attempts"
+        answer: 27
+        accepted: { min: 14, max: 54 }
+        scale: { min: 1, max: 1000 }
+        steps:
+          - "Each layer tries 3 times, and each try triggers the next layer's 3 tries."
+          - "3 x 3 x 3 is 27 attempts."
+      - id: storm-load
+        plainLabel: "Requests a second the Kitchen faces during the glitch"
+        label: "Peak load during the retry storm"
+        unit: "req/s"
+        answer: 40500
+        accepted: { min: 20000, max: 81000 }
+        scale: { min: 100, max: 1000000 }
+        steps:
+          - "Normal load is 1,500 requests a second."
+          - "If every one fails and triggers 27 attempts, that is up to 40,500 a second, 20 times what it can handle."
+      - id: fifth-wait
+        plainLabel: "How long to wait before the fifth retry"
+        label: "Backoff wait"
+        unit: "seconds"
+        answer: 16
+        accepted: { min: 8, max: 32 }
+        scale: { min: 1, max: 1000 }
+        steps:
+          - "The waits double: 1, 2, 4, 8, 16."
+          - "The fifth retry waits 16 seconds, before any random jitter is added."
+    rememberThis: "Retries multiply across layers. Retry at one layer only, cap the tries at 2 or 3, use backoff with jitter, and honor Retry-After."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Every call needs a patience limit. Retry only safe or numbered calls, with growing, random pauses."
+      - "An idempotency key lets the Kitchen spot a repeat and return the first result, so no double charge."
+      - "Check every slip at the door: type, size, range and format, on the server."
+    interviewCard:
+      question: "What makes an API idempotent, and why does it matter?"
+      answer: "Idempotent means repeating a request leaves the same final state, so a client can safely retry after a timeout, when it cannot know whether the first attempt succeeded. GET, PUT and DELETE are naturally idempotent. POST is not, so for payments and order creation I accept an Idempotency-Key header. Server side, a table with a unique index on (account, key) stores a hash of the request body, the status and the response. I insert the row and perform the write in one transaction, so a crash cannot leave one without the other. A repeat returns the stored response, a concurrent duplicate gets 409, and the same key with a different body gets 422. Keys expire after about 24 hours. Clients retry with exponential backoff and full jitter, only at one layer, because 3 layers of 3 tries is 27 attempts on the dependency."
+    sayItLikeAPro: "Timeouts everywhere, jittered backoff at one layer, and an idempotency key on every write that may be retried."
+    cliffhanger: "Retries are safe, and the turnstile turns away floods. Now the Mayor wants one turnstile for the whole town, across every front desk."

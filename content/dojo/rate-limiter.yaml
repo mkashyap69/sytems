@@ -1,0 +1,123 @@
+kind: dojoDrill
+id: dojo.rate-limiter
+system: "Rate limiter"
+plainSystem: "A turnstile that stops any one caller from hogging the Kitchens, for the whole town's API"
+concepts: [rate-limit-algorithms, rate-limit-placement, distributed-counters, rate-limit-responses]
+level: w3.capstone-rate-limiter
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a rate limiter?"
+    plainPrompt: "Ask the Mayor who is being limited, where the turnstile stands and what should happen when someone is stopped."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: limit by API key, user or IP; different limits per route and per tier (for example free 60 per minute, paid 600)."
+      - "Is it a library inside services or a shared service at the gateway? Hard limit or soft (warn first)?"
+      - "Burst allowed? Usually yes: a rate plus a burst, such as 100 per minute with burst 20."
+      - "Scale: 50 million daily users, about 20,000 requests per second average and 100,000 at peak, 10 million active keys."
+      - "Non-functional: under 2 ms added at p99, highly available, and accurate to a few percent. Out of scope: bot detection and billing."
+    checklist:
+      - { id: who, text: "Asks what is limited (key, user, IP) and on which routes", weight: 2, mustHave: true }
+      - { id: behavior, text: "Asks about burst, hard versus soft limits and tiers", weight: 2 }
+      - { id: scale, text: "Asks for or assumes scale in numbers (requests per second, active keys)", weight: 2 }
+      - { id: nonfunctional, text: "Names latency, availability and accuracy needs", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate request volume, state size and the load on the counter store."
+    plainPrompt: "How many checks a second, how much room do the tallies take, and how many boards do we need?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "20,000 requests per second on average, peak about 5 times that: 100,000 checks per second, one check per request."
+      - "State per key: a token bucket needs two fields (tokens and last refill time), about 100 to 200 bytes with overhead."
+      - "10 million active keys at 200 bytes is about 2 GB, which fits in memory on one node, and a second copy for replication."
+      - "One Redis node handles about 100,000 simple operations per second, fewer with scripts, so use 4 shards for headroom at about 25,000 each."
+      - "Added latency: about 0.5 to 1 ms per check inside a region, so well under a 2 ms budget."
+    checklist:
+      - { id: qps, text: "Computes peak checks per second from average and a peak factor", weight: 2 }
+      - { id: memory, text: "Estimates memory from keys times bytes per key", weight: 2 }
+      - { id: shards, text: "Uses single-node throughput to choose the number of shards", weight: 2, mustHave: true }
+      - { id: latency, text: "Checks the latency added per request against the budget", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the interface: how services call the limiter, and what callers see."
+    plainPrompt: "What does a service ask the turnstile, and what does a stopped caller read on the slip?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Internal call: allow(key, route, cost) returns allowed or denied, remaining tokens and retry-after seconds."
+      - "Denied responses are HTTP 429 with a Retry-After header, rate-limit headers (limit, remaining, reset) and a problem+json body naming the limit hit."
+      - "Allowed responses also carry the remaining count so good clients can slow down on their own."
+      - "Rules come from config, not code: per route and tier, hot-reloadable, with a default for unknown keys."
+      - "Use 503 for server-wide overload and 429 for a single caller over their limit."
+    checklist:
+      - { id: api, text: "Defines the check call with key, route and cost, and its result", weight: 2, mustHave: true }
+      - { id: status-429, text: "Uses 429 with Retry-After and rate-limit headers", weight: 2 }
+      - { id: config, text: "Keeps rules in configuration per route and tier", weight: 1 }
+      - { id: distinguish, text: "Distinguishes per-caller 429 from overload 503", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the algorithm and the data stored per key."
+    plainPrompt: "Which way of counting, and what goes on each caller's card?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Token bucket: key is limit:{api_key}:{route}; value is tokens (float) and last_refill (ms), refilled lazily on each request: tokens = min(B, tokens + elapsed x r)."
+      - "Two numbers per key, so about 100 to 200 bytes. Expire idle keys with a TTL of a couple of bucket-refill periods."
+      - "Alternatives: fixed window (one INCR with TTL, cheapest, but up to 2x burst at the boundary), sliding window log (exact, but memory grows with the limit), sliding window counter (two counters, close to exact)."
+      - "Store in Redis with the key hashed to a shard; the rule table lives in config with a version number."
+    checklist:
+      - { id: algo, text: "Picks an algorithm and explains why", weight: 2, mustHave: true }
+      - { id: fields, text: "Lists what is stored per key and its size", weight: 2 }
+      - { id: alt, text: "Compares at least one alternative algorithm with its trade-off", weight: 2 }
+      - { id: ttl, text: "Expires idle keys", weight: 1 }
+      - { id: lazy, text: "Refills lazily instead of using timers", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture: where the limiter runs and how counts are shared."
+    plainPrompt: "Draw the front desk, the shared tally board and the Kitchens, and where the turnstile stands."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients, then a load balancer, then 5 or more stateless gateway instances that run the limiter, then the services."
+      - "Each gateway calls a sharded Redis cluster (4 shards, each with a replica) through one atomic Lua script per check."
+      - "Coarse per-key and per-IP limits at the gateway; finer per-endpoint and per-tenant limits inside services; concurrency limits near the database."
+      - "Request flow: authenticate, build key, run script, forward or return 429 with Retry-After."
+      - "A small local in-memory fallback limit takes over if Redis is unreachable."
+    checklist:
+      - { id: boxes, text: "Shows gateway instances, a shared counter store and the services", weight: 2, mustHave: true }
+      - { id: layers, text: "Explains where limits live (gateway, service, dependency) and why", weight: 2 }
+      - { id: flow, text: "Walks through one allowed and one denied request", weight: 2 }
+      - { id: sharding, text: "Shards the counter store by key and replicates it", weight: 1 }
+      - { id: fallback, text: "Includes a local fallback if the store is down", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on distributed counting, race conditions and the failure mode."
+    plainPrompt: "How do five clerks share one tally without losing marks, and what if the board breaks?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Race: GET then SET lets two gateways both read 99 and both allow, so a limit of 100 admits 101. Fix with one atomic step."
+      - "A Lua script in Redis does refill, check and decrement together and returns allowed and retry-after. Use Redis TIME inside the script so all gateways share one clock."
+      - "Local counters alone let a caller use up to N times the limit across N gateways. A hybrid takes a small batch of tokens locally and syncs every 100 ms, trading a small overshoot for fewer Redis calls."
+      - "Hot keys: a single abusive key hits one shard. Cache denials locally for a second so denied callers stop costing Redis calls."
+      - "Failure: Redis timeout is 5 to 10 ms. Fail open for reads with a local limit of roughly the global limit divided by instance count. Fail closed, or a strict local limit, for login, password reset and payments."
+    checklist:
+      - { id: race, text: "Explains the read-modify-write race with a concrete example", weight: 3, mustHave: true }
+      - { id: atomic, text: "Fixes it with an atomic operation (Lua script, INCR) and a single clock", weight: 3 }
+      - { id: hybrid, text: "Discusses accuracy versus load, such as local batching", weight: 2 }
+      - { id: failure, text: "Chooses fail-open or fail-closed per route and says why", weight: 3, mustHave: true }
+      - { id: hot, text: "Handles a hot or abusive key", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in a DDoS, or when a region fails?"
+    plainPrompt: "What if ten times as many visitors arrive, a flash mob blocks the door, or a whole district goes dark?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is about 1 million checks per second: add shards to 20, keep headroom of 2 times, and move the first line of defense to the edge or a CDN."
+      - "A DDoS: per-key limits do not help against millions of IPs, so add edge filtering and IP reputation, and make the limiter cheap, such as denial caching, so rejected requests cost almost nothing."
+      - "Redis shard failure: replicas fail over in seconds; during failover the affected keys use the fallback mode."
+      - "Region failure: each region keeps its own counters with a per-region share of the global limit, and accepts some overshoot rather than depend on cross-region calls of 50 to 150 ms."
+      - "Monitor rejection rate by rule, limiter errors, fallback use, Redis latency and p99 added by the limiter. Revisit: dynamic limits that adapt to backend health."
+    checklist:
+      - { id: scale, text: "Scales the counter store for 10 times the load", weight: 2 }
+      - { id: ddos, text: "Explains limits of per-key limiting against a DDoS", weight: 2 }
+      - { id: failure, text: "Describes failover and multi-region behavior", weight: 2, mustHave: true }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }
+      - { id: honest, text: "Says what you would revisit", weight: 1 }

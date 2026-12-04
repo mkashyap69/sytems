@@ -1,0 +1,153 @@
+kind: level
+id: w3.capstone-delivery-api
+order: 1
+world: w3
+chapter: food-delivery-api
+title: "Capstone: the delivery menu"
+plainTitle: "Design the API for a food-delivery app"
+concepts: [food-delivery-api]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Stackopolis Eats launches next month. Customers browse restaurants, order and watch the courier. Restaurants accept orders. Couriers deliver. Partners want updates. And all of it needs one clean API."
+      - speaker: Wren
+        text: "This is the Kitchen's final exam. Every lesson shows up: tidy addresses, bookmarks, safe repeats, editions, doorbells, passes and turnstiles."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Start from the nouns: restaurants, menu items, orders, couriers, payments. Give each its own address."
+      - plain: "Long lists come in pages with a bookmark, because new orders arrive all day."
+      - plain: "Placing an order carries an order number, so a retry on a shaky tram connection never makes two orders."
+      - plain: "An order walks through fixed steps: placed, accepted, preparing, ready, picked up, delivered. Only legal moves are allowed."
+      - plain: "Partner restaurants should not call every second to ask for news. The Kitchen rings their doorbell, with a seal, when an order changes."
+      - plain: "Passes tell us who is calling, a turnstile keeps one app from hogging the Kitchen, and /v1 in the address leaves room to grow."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "All of this, designed together, is the delivery menu."
+        reveal:
+          term: delivery-menu
+          definition: "The food-delivery API: resources, endpoints, pages, safe retries, editions, callbacks, passes and limits designed as one contract."
+      - plain: "The fixed steps an order walks through are the order journey."
+        reveal:
+          term: order-journey
+          definition: "An order state machine: placed, accepted, preparing, ready, picked up, delivered or cancelled, with the server rejecting illegal moves with 409."
+  - beat: play
+    type: build
+    title: "Lunch rush"
+    prompt: "At lunch, reads jump from 450 to over 800 a second as everyone browses menus, and one Kitchen crashes in the middle. Keep the delivery menu fast and error-free: put a Ready shelf on the read path and add a second Kitchen behind the host gate. The Turnstile stays in front."
+    starter:
+      nodes:
+        - { id: apps, kind: client, plainName: "Customer and partner apps", realName: "Clients" }
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 3000 } }
+        - { id: host-gate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen-a, kind: server, plainName: "Kitchen A", realName: "Delivery API" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Orders and menus database" }
+      edges:
+        - { from: apps, to: turnstile }
+        - { from: turnstile, to: host-gate }
+        - { from: host-gate, to: kitchen-a }
+        - { from: kitchen-a, to: storeroom }
+    palette: [loadBalancer, server, cache, database]
+    goals:
+      - p99LatencyMs: { max: 200 }
+      - errorRate: { max: 0.01 }
+      - readPathIncludes: { kind: cache }
+      - survives: { eventType: crash }
+    scenario:
+      readRps: 450
+      writeRps: 40
+      curve: spike
+      durationSec: 24
+      spike: { atSec: 8, durationSec: 10, multiplier: 1.8 }
+      events:
+        - { atSec: 14, type: crash, target: kitchen-a }
+    solution:
+      nodes:
+        - { id: kitchen-b, kind: server, plainName: "Kitchen B", realName: "Delivery API" }
+        - { id: ready-shelf, kind: cache, plainName: "Ready shelf", realName: "Menu and restaurant cache" }
+      edges:
+        - { from: host-gate, to: kitchen-b }
+        - { from: kitchen-a, to: ready-shelf }
+        - { from: kitchen-b, to: ready-shelf }
+        - { from: ready-shelf, to: storeroom }
+        - { from: kitchen-b, to: storeroom }
+    hints:
+      - "Menus and restaurant lists are read far more than they change. A shelf can answer most of them."
+      - "One Kitchen is a single point of failure. Give the host gate a second one, and let both use the shelf."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's delivery API"
+    prompt: "Vex says the delivery API is ready to ship. Tap what is wrong."
+    vexSays: "It works on my laptop. What could go wrong?"
+    settings:
+      - { id: place-order, label: "How an order is placed", value: "POST /v1/orders with no idempotency key, and the app retries on timeout" }
+      - { id: dashboard-paging, label: "How the restaurant dashboard pages new orders", value: "?page=3&per_page=50 (skip-N) while new orders arrive every second" }
+      - { id: partner-updates, label: "How partner restaurants learn of new orders", value: "They poll GET /v1/orders every second" }
+      - { id: webhook-delivery, label: "How webhooks are delivered", value: "One unsigned POST, no retries, no event id" }
+      - { id: error-shape, label: "Error format", value: "One problem+json shape for every error" }
+      - { id: edition, label: "Versioning", value: "/v1 in the path, additive changes only" }
+      - { id: cancel, label: "Cancelling an order", value: "POST /v1/orders/{id}/cancel" }
+    flaws:
+      - id: no-idempotency
+        kind: other
+        target: { setting: place-order }
+        plain: "A retry after a lost reply creates a second order and a second charge."
+        real: "Non-idempotent create with client retries"
+        explanation: "POST is not repeat-proof, and tram connections drop replies."
+        fix: "Require an Idempotency-Key header, store the first result, and return it for repeats."
+      - id: offset-feed
+        kind: other
+        target: { setting: dashboard-paging }
+        plain: "New orders shift the pages, so the dashboard shows repeats or misses an order."
+        real: "Offset pagination on a changing list"
+        explanation: "Skip-N counts from the top every time, so inserts above move every row."
+        fix: "Use keyset cursors on (created_at, id) with an opaque next_cursor."
+      - id: polling-partners
+        kind: other
+        target: { setting: partner-updates }
+        plain: "50,000 restaurants asking every second is 50,000 mostly empty requests a second."
+        real: "Polling instead of webhooks"
+        explanation: "Almost every poll answers 'nothing new', and news can still be a second late."
+        fix: "Send signed order.created and order.status_changed webhooks, with a slow fallback check."
+      - id: weak-webhooks
+        kind: other
+        target: { setting: webhook-delivery }
+        plain: "Anyone can fake an event, a missed ring is lost for good, and repeats cannot be spotted."
+        real: "Unsigned, unretried webhooks without event ids"
+        explanation: "Webhooks are at least once, so receivers need ids, and they need a seal to trust the sender."
+        fix: "Sign the raw body with HMAC and a timestamp, retry with backoff, include an event id, and offer replay."
+    decoys:
+      - target: { setting: error-shape }
+        explanation: "Fine. One consistent error shape is exactly what clients want."
+      - target: { setting: edition }
+        explanation: "Fine. A version in the path with additive changes keeps old apps working."
+      - target: { setting: cancel }
+        explanation: "Fine. An action that is not plain create, read, update or delete works well as a sub-resource."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "200,000 couriers report their location every 5 seconds, which is 40,000 updates a second. How should the courier app send them at launch?"
+    options:
+      - label: "PUT /v1/couriers/me/location every 5 seconds"
+        pros: ["Plain HTTP, easy to test and retry: it is repeat-proof, and the latest value wins", "Works through every gateway, limit and log tool"]
+        cons: ["40,000 requests a second, each paying for headers, auth and routing", "More battery and data than a stream"]
+      - label: "One open streaming connection per courier"
+        pros: ["Tiny messages, so less overhead per update", "The server can push new deliveries down the same line"]
+        cons: ["200,000 open connections to hold, which means stateful servers and sticky routing", "Harder to load balance, retry and debug"]
+    bestOption: 0
+    explanation: "Start with the simple, repeat-proof call, because it reuses everything already built. Move to a stream or a lighter protocol only when measured cost or battery use demands it, and keep the durable truth in the Storeroom either way."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Design from nouns and use cases: restaurants, menus, orders, couriers, with tidy addresses and one error shape."
+      - "Make writes repeat-proof with idempotency keys, page changing lists with cursors, and move orders through legal states."
+      - "Tell partners with signed webhooks, protect with passes and turnstiles, and grow additively inside /v1."
+    interviewCard:
+      question: "Design the API for a food-delivery app."
+      answer: "Resources: restaurants, menus, orders, couriers, payments. Customer endpoints: GET /v1/restaurants?lat=&lng=&cuisine=&open_now=true&cursor=&limit=20, GET /v1/restaurants/{id}/menu (cacheable with an ETag), POST /v1/orders with an Idempotency-Key returning 201 and a Location header, GET /v1/orders/{id}, POST /v1/orders/{id}/cancel. Lists use keyset cursors on (created_at, id), since new orders arrive constantly. Orders are a state machine, placed, accepted, preparing, ready, picked_up, delivered, cancelled, and illegal moves get 409. Couriers send PUT /v1/couriers/me/location, idempotent with last write wins: 200,000 couriers every 5 seconds is 40,000 writes a second, so I would measure before moving to a stream. Partners authenticate with client credentials and receive HMAC-signed webhooks with event ids, retried with backoff. Everything shares one problem+json error shape, 429 with Retry-After and per-key limits, OAuth with PKCE for users, and additive changes inside /v1."
+    sayItLikeAPro: "Nouns for resources, idempotency keys on writes, cursors for lists, a state machine for orders, signed webhooks for partners."
+    cliffhanger: "The Kitchen is open for business. But the Mayor now wants to know what happens when the data itself gets big and precious. Next stop: the Warehouse."

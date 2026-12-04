@@ -1,0 +1,124 @@
+kind: dojoDrill
+id: dojo.food-delivery-api
+system: "Food-delivery API"
+plainSystem: "The menu and order form that customers, restaurants and couriers all use to get dinner delivered"
+concepts: [food-delivery-api, api-design-conventions, idempotency-keys, webhooks, api-versioning, pagination-cursor]
+level: w3.capstone-delivery-api
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing the API for a food-delivery app?"
+    plainPrompt: "Ask the Mayor who uses the app, what they must be able to do, and how big it will get."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Actors: customers browse, order and track; restaurants accept and update orders; couriers receive jobs and report location; partners integrate."
+      - "Functional: search restaurants, view menu, place and cancel an order, pay, track status, rate. Out of scope: promotions, loyalty and the dispatch algorithm itself."
+      - "Scale: 5 million orders a day, 10 million monthly users, 50,000 restaurants, 200,000 couriers online at peak."
+      - "Non-functional: browsing p99 under 200 ms, no double charges, orders never lost, 99.95 percent availability, status updates within a few seconds."
+    checklist:
+      - { id: actors, text: "Names the actors and their main flows", weight: 2, mustHave: true }
+      - { id: scope, text: "States what is out of scope", weight: 1 }
+      - { id: scale, text: "Asks for or assumes scale in numbers", weight: 2 }
+      - { id: nonfunctional, text: "Names latency, availability and correctness needs", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate request rates for orders, browsing and courier location, and the storage."
+    plainPrompt: "How many orders, looks at the menu and courier pings every second, and how much shelf space do orders need?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "5 million orders a day is about 58 per second on average. About 40 percent land in the 3-hour dinner window, about 185 per second, so plan for 300 at peak."
+      - "Browsing: about 30 menu views per order, so about 1,750 reads per second on average and 8,000 at peak, which a cache absorbs."
+      - "Courier location: 200,000 couriers every 5 seconds is 40,000 writes per second, the biggest load by far."
+      - "Storage: 2 KB per order times 5 million a day is 10 GB a day, about 3.6 TB a year, plus indexes and replicas."
+      - "Webhooks: if each order changes status 6 times for a partner, about 1,800 deliveries per second at peak."
+    checklist:
+      - { id: orders-qps, text: "Computes average and peak order rate", weight: 2 }
+      - { id: read-ratio, text: "Estimates browse reads from a read to write ratio", weight: 2 }
+      - { id: location, text: "Finds courier location as the dominant write load", weight: 2, mustHave: true }
+      - { id: storage, text: "Estimates storage per day or year", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API: resources, endpoints, pagination, idempotency, versioning and webhooks."
+    plainPrompt: "Write the menu: the addresses, the order form, how long lists arrive, how repeats stay safe and how the Kitchen rings partners."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Customer: GET /v1/restaurants?lat=&lng=&cuisine=&open_now=true&cursor=&limit=20; GET /v1/restaurants/{id}/menu (ETag, cacheable)."
+      - "POST /v1/orders with an Idempotency-Key header returns 201 and a Location header; GET /v1/orders/{id}; GET /v1/orders?status=&cursor=; POST /v1/orders/{id}/cancel."
+      - "Order states: placed, accepted, preparing, ready, picked_up, delivered, cancelled. Illegal moves return 409."
+      - "Courier: PUT /v1/couriers/me/location is idempotent with last write wins. Partners get webhooks order.created and order.status_changed with an event id."
+      - "Errors use problem+json with a stable code. Limits return 429 with Retry-After. Version in the path, additive changes only. Auth: OAuth with PKCE for users, client credentials for partners."
+    checklist:
+      - { id: resources, text: "Lists resources and endpoints with the right methods and status codes", weight: 3, mustHave: true }
+      - { id: idempotency, text: "Uses an idempotency key on order creation and explains why", weight: 3 }
+      - { id: pagination, text: "Uses cursor pagination and says why not offset", weight: 2 }
+      - { id: webhooks, text: "Defines webhooks with signing, event ids and retries", weight: 2 }
+      - { id: versioning, text: "Explains versioning and additive change", weight: 1 }
+      - { id: errors, text: "Defines one error format and 429 behavior", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Design the data model and choose storage."
+    plainPrompt: "What goes on each card, and which cabinets hold orders, menus and courier positions?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Relational store for restaurants, menus, orders, order_items and payments: orders need transactions and joins. Order row: id, customer_id, restaurant_id, status, total_minor, currency, created_at, and a version number."
+      - "Indexes: (customer_id, created_at DESC, id) for history, (restaurant_id, status, created_at) for the dashboard, and a unique index on (customer_id, idempotency_key)."
+      - "Menus are read-heavy and change rarely: cache them with a TTL and invalidate on edit."
+      - "Courier location is high-rate and short-lived: keep the latest position per courier in Redis with a geospatial index, and write a downsampled trail to cold storage."
+      - "Shard orders by customer_id or restaurant_id once one primary is too small, and store money as integer minor units."
+    checklist:
+      - { id: model, text: "Lists key tables and fields, including status and money as integers", weight: 2 }
+      - { id: access, text: "Ties indexes to access patterns, including the idempotency key", weight: 2, mustHave: true }
+      - { id: location, text: "Stores courier location differently from orders and says why", weight: 2 }
+      - { id: cache, text: "Caches menus and addresses invalidation", weight: 1 }
+      - { id: shard, text: "Mentions how to partition when one primary is too small", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the high-level architecture and walk through placing an order."
+    plainPrompt: "Draw the buildings and arrows from the customer's tap to a delivered dinner."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Apps, then a CDN and a gateway (TLS, auth, rate limits), then a load balancer, then stateless services: catalog, orders, payments, courier and notifications."
+      - "Catalog reads go through a cache. Orders write to a relational primary with replicas for reads. Courier updates go to Redis."
+      - "Place order: gateway authenticates, orders service checks the idempotency key, writes the order and an outbox row in one transaction, then calls the payment provider with its own key."
+      - "A background worker reads the outbox, puts events on a queue, and workers deliver webhooks and push notifications."
+      - "Restaurants and couriers learn of new work by webhook, push or a stream, rather than by polling."
+    checklist:
+      - { id: boxes, text: "Shows the main boxes and arrows, including gateway, cache, database and queue", weight: 2, mustHave: true }
+      - { id: flow, text: "Walks through the place-order flow end to end", weight: 3 }
+      - { id: async, text: "Moves notifications and webhooks off the request path", weight: 2 }
+      - { id: cache, text: "Puts a cache on the menu read path", weight: 1 }
+      - { id: nospof, text: "Avoids single points of failure", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on safe order placement and webhook delivery."
+    plainPrompt: "Explain exactly how a retry avoids a double charge, and how a doorbell message arrives once and is trusted."
+    timeBoxMin: 11
+    modelAnswer:
+      - "Idempotency: unique index on (customer_id, key) storing a request hash, status and response. Insert the row and the order in one transaction. A repeat returns the stored response, a concurrent duplicate gets 409, and a different body with the same key gets 422. Keys expire after about 24 hours."
+      - "Payments: pass a derived idempotency key to the provider, so a crash between charging and saving cannot charge twice. Reconcile with the provider's webhooks."
+      - "Webhooks: at-least-once delivery from a queue. Sign the raw body with HMAC-SHA256 plus a timestamp, include an event id, retry with exponential backoff and jitter for up to 24 hours, then dead-letter and offer replay."
+      - "Receivers reply 2xx within a few seconds, dedupe on event id, and process asynchronously. Ordering is not guaranteed, so events carry a version and receivers fetch the order if unsure."
+      - "State machine: updates use a conditional write (WHERE status = 'accepted') so two actors cannot both move the order."
+    checklist:
+      - { id: idem, text: "Explains the idempotency store, atomicity and the duplicate cases", weight: 3, mustHave: true }
+      - { id: payment, text: "Handles the external payment call safely", weight: 2 }
+      - { id: webhook, text: "Describes signing, retries, dedupe and replay for webhooks", weight: 3 }
+      - { id: state, text: "Protects state transitions from concurrent updates", weight: 2 }
+      - { id: tradeoffs, text: "States the trade-offs of the choices", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, on a payment outage, or when a region fails?"
+    plainPrompt: "What if dinner rush is ten times bigger, the payment shop closes, or a whole district loses power?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load: courier location at 400,000 writes per second is the first limit, so batch updates, shard Redis by courier id, lengthen the interval to 10 seconds when idle, or move to a stream."
+      - "Menu reads rely on cache hit ratio above 95 percent; protect the database from a cache stampede with request coalescing and jittered TTLs."
+      - "Payment outage: accept the order as pending, retry with the same key, and show 'confirming'. A circuit breaker stops hammering the provider."
+      - "Abusive apps: per-key and per-user limits at the gateway, 429 with Retry-After, and tighter limits on order creation than on browsing."
+      - "Region failure: replicate the order database across zones with automatic failover, and keep reads available from replicas. Monitor order success rate, checkout p99, queue age and webhook failure rate."
+    checklist:
+      - { id: bottleneck, text: "Names the first bottleneck at 10 times the load", weight: 2 }
+      - { id: payment, text: "Handles a payment provider outage gracefully", weight: 2, mustHave: true }
+      - { id: abuse, text: "Covers rate limiting and abuse", weight: 1 }
+      - { id: region, text: "Covers zone or region failure", weight: 2 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }

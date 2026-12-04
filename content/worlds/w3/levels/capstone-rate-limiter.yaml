@@ -1,0 +1,153 @@
+kind: level
+id: w3.capstone-rate-limiter
+order: 1
+world: w3
+chapter: rate-limiter
+title: "Capstone: the rate limiter"
+plainTitle: "Design a turnstile for the whole town"
+concepts: [rate-limit-placement, distributed-counters, rate-limit-responses]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The front desk now has five clerks, and the whole town's API runs through them. I want one fair turnstile, so no caller can hog the Kitchens and no honest caller gets turned away by mistake."
+      - speaker: Wren
+        text: "This is the chapter's final exam. Counting, sharing the count, saying no politely, and deciding what happens when the counting itself breaks."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "If each of five clerks keeps their own tally, a pushy visitor can use all five and get five times the entries."
+      - plain: "So the clerks share one tally board. Every visit costs a quick trip to the board."
+      - plain: "Two clerks must never read the board, add one and write it back at the same moment, or a mark is lost. The board must add the mark in one move."
+      - plain: "Where to stand the turnstile? At the visitor's own door it is only a polite sign. At the front desk it saves Kitchen time. At each Kitchen it knows which dishes are costly. Use the desk for the crowd and the Kitchens for the details."
+      - plain: "When someone is stopped, say so kindly: too many, please wait 12 seconds. Do not just slam the door."
+      - plain: "And decide ahead what happens when the tally board breaks. Wave everyone in, or lock the gate?"
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one board all clerks use is the shared tally board."
+        reveal:
+          term: shared-tally-board
+          definition: "A distributed counter store, such as Redis, holding each caller's count so every limiter instance sees the same number. About 0.5 to 1 ms per check."
+      - plain: "Adding a mark in one move is a mark made in one move."
+        reveal:
+          term: atomic-mark
+          definition: "An atomic operation, such as Redis INCR or a Lua script, reads and updates a value as one step so concurrent clerks cannot lose each other's update."
+      - plain: "The note that says how long to wait is the please-wait sign."
+        reveal:
+          term: please-wait-sign
+          definition: "HTTP 429 Too Many Requests with a Retry-After header and rate-limit headers, so well-behaved callers can back off."
+      - plain: "If the board breaks and everyone is let in, the gate is left open."
+        reveal:
+          term: open-gate-on-fault
+          definition: "Fail-open: if the limiter fails, allow requests. The service stays up but is less protected."
+      - plain: "If the board breaks and nobody is let in, the gate is locked shut."
+        reveal:
+          term: locked-gate-on-fault
+          definition: "Fail-closed: if the limiter fails, reject requests. The backends stay protected, but users see an outage."
+  - beat: play
+    type: build
+    title: "Wire the turnstile"
+    prompt: "Customers send 900 requests a second, but the Kitchen can only cook 800. Right now no road leads from the street to the Kitchen. Put a Turnstile on the road, and set it to let through about 500 a second, so the Kitchen stays fast. Turned-away requests count as errors here."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 800 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+      edges:
+        - { from: kitchen, to: storeroom }
+    palette: [rateLimiter]
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.5 }
+      - readPathIncludes: { kind: rateLimiter }
+    scenario: { readRps: 900, writeRps: 0, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 500 } }
+      edges:
+        - { from: customers, to: turnstile }
+        - { from: turnstile, to: kitchen }
+    hints:
+      - "The Turnstile sits between the street and the Kitchen. Connect the customers to it, and it to the Kitchen."
+      - "In the real design the limit is per caller, and a shared tally board counts it. Here the Turnstile caps the whole crowd to keep the Kitchen healthy."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's turnstile"
+    prompt: "Vex says: 'Five gateways, each with its own counter in memory. Fast and simple!' Tap what is wrong."
+    vexSays: "No shared board, no network hop, no problem."
+    settings:
+      - { id: counter-location, label: "Where the counts live", value: "In each gateway's own memory" }
+      - { id: update-method, label: "How the count is updated", value: "Read the count, add one, write it back" }
+      - { id: clock, label: "Which clock the windows use", value: "Each gateway's own clock" }
+      - { id: refusal, label: "What a turned-away caller sees", value: "A 500 error with no hint" }
+      - { id: failure-mode, label: "If the counter store is down", value: "Reject every request, including login and menu reads" }
+      - { id: limit-key, label: "What a limit is keyed on", value: "The API key, with IP address for signed-out routes" }
+      - { id: store-timeout, label: "Timeout when asking the counter store", value: "8 ms" }
+    flaws:
+      - id: local-counts
+        kind: other
+        target: { setting: counter-location }
+        plain: "A caller allowed 100 can make up to 500, by spreading across five gateways."
+        real: "Per-instance counters"
+        explanation: "Each gateway sees only a fifth of the traffic, and uneven balancing skews it further."
+        fix: "Keep counts in a shared store such as Redis, or accept a deliberate per-instance share of the limit."
+      - id: read-modify-write
+        kind: other
+        target: { setting: update-method }
+        plain: "Two gateways both read 99, both let a request through, and both write 100."
+        real: "Race condition in read-modify-write"
+        explanation: "The check and the update are two steps, so concurrent requests slip through the gap."
+        fix: "Use one atomic step: INCR with EXPIRE, or a Lua script that refills and takes a token together."
+      - id: clock-skew
+        kind: other
+        target: { setting: clock }
+        plain: "Gateways disagree about when a minute starts, so windows overlap or gaps appear."
+        real: "Clock skew between instances"
+        explanation: "Even small drifts change which window a request lands in."
+        fix: "Use the store's own clock, such as Redis TIME, inside the atomic script."
+      - id: silent-refusal
+        kind: other
+        target: { setting: refusal }
+        plain: "Honest callers cannot tell a limit from a crash, so they retry at once and make it worse."
+        real: "No 429 and no Retry-After"
+        explanation: "A clear signal lets well-behaved clients back off."
+        fix: "Reply 429 with Retry-After and rate-limit headers, and an error body that names the limit."
+      - id: blanket-fail-closed
+        kind: other
+        target: { setting: failure-mode }
+        plain: "A broken counter turns into a full outage, even for harmless reads."
+        real: "Fail-closed everywhere"
+        explanation: "The limiter must not be the weakest link in the system."
+        fix: "Fail open for ordinary reads, with a local fallback limit, and fail closed for risky routes such as login."
+    decoys:
+      - target: { setting: limit-key }
+        explanation: "Fine. Authenticated limits key on API key or user, and IP is only for signed-out routes."
+      - target: { setting: store-timeout }
+        explanation: "Fine. A tight timeout stops the limiter from being slower than the request it guards."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The shared tally board is down for three minutes. What should the turnstile do for ordinary menu reads?"
+    options:
+      - label: "Fail open: let reads through, with a small local limit"
+        pros: ["The stand stays up for everyone", "A short stretch of weaker protection is usually survivable"]
+        cons: ["A flood could reach the Kitchens while limits are blind", "Needs a local fallback limit and an alert"]
+      - label: "Fail closed: reject every request until the board returns"
+        pros: ["The Kitchens are fully protected", "Easy to reason about"]
+        cons: ["A small failure becomes a total outage", "Honest customers pay for the limiter's problem"]
+    bestOption: 0
+    explanation: "For ordinary reads, availability wins. For login, password reset, text-message sending or payments, a flood does real harm or costs money, so fail closed or use a strict local limit. Choose per route and test the failure mode with a drill."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Layer the limits: coarse at the front desk, finer at the Kitchens, never trusting the client."
+      - "Share one count, and update it in one atomic step, or concurrent clerks lose marks."
+      - "Say no clearly with 429 and Retry-After, and decide per route whether a broken limiter fails open or closed."
+    interviewCard:
+      question: "Design a rate limiter."
+      answer: "Clarify: per user or API key, which routes, what limits, burst allowed. Algorithm: token bucket, a rate plus a burst, stored as two fields per key. Placement: a coarse limit at the gateway, finer per-endpoint limits in services, and concurrency limits near scarce dependencies. Storage: a shared Redis, sharded by key hash, with a Lua script that refills and takes a token atomically using Redis TIME, because read-modify-write loses updates. At 100,000 checks per second one Redis handles roughly 100,000 operations per second, so I use at least 2 to 4 shards, and 10 million keys at 100 to 200 bytes is 1 to 2 GB. Each check adds 0.5 to 1 ms with a 5 to 10 ms timeout. Responses: 429 with Retry-After and rate-limit headers. Failure: fail open for reads with a local per-instance fallback, fail closed for login and payments. Monitor rejection rate, limiter errors and store latency."
+    sayItLikeAPro: "Token bucket in a sharded Redis with an atomic script, 429 with Retry-After, and a failure mode chosen per route."
+    cliffhanger: "The turnstile guards the door. But some work is too slow to do while a customer waits at all. What if the Kitchen could do it later?"
