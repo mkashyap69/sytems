@@ -1,0 +1,122 @@
+kind: level
+id: w10.two-pockets
+order: 1
+world: w10
+chapter: trust-in-money
+title: "Two pockets"
+plainTitle: "Ledgers and double-entry bookkeeping"
+concepts: [double-entry-ledger]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The bakery's till says 120 coins. The bank says 115. Nobody can say where 5 coins went."
+      - speaker: Wren
+        text: "That is what happens when a book only keeps a total and changes it in place. The old merchants learned a better way long ago."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A coin never appears from nowhere or vanishes. It leaves one pocket and lands in another. So the book writes both lines at once: minus 5 here, plus 5 there."
+      - plain: "Add up every line in the whole book and the answer is always zero. If it is not, something is wrong, and you know to look."
+      - plain: "Lines are never erased or edited. A mistake is fixed by writing a new line that cancels it. The book becomes a trustworthy story."
+      - plain: "A person's balance is just the sum of their lines. To avoid adding up millions of lines each time, the clerk keeps a running total beside them, updated in the same stroke, and checks it against the sum."
+      - plain: "Amounts are written in whole cents, never in fractions that drift. Every amount carries its currency."
+      - plain: "Customers' money held by the shop is something the shop owes. It appears in the book as the shop's duty to pay, not as the shop's own wealth."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The book where every coin leaves one pocket and enters another is the two-pocket book."
+        reveal:
+          term: two-pocket-book
+          definition: "Double-entry ledger: every transaction has entries across accounts whose debits equal credits, so all entries sum to zero and money is neither created nor lost."
+      - plain: "A line that is never erased or changed is a permanent line."
+        reveal:
+          term: permanent-line
+          definition: "Immutable, append-only entry. Corrections are new compensating entries, which preserves the audit trail."
+      - plain: "Writing money in whole cents, with its currency, is whole-cent money."
+        reveal:
+          term: whole-cent-money
+          definition: "Integer minor units plus an explicit currency on every amount, never floating point numbers."
+      - plain: "The total kept beside the lines and checked against them is the running total."
+        reveal:
+          term: running-total
+          definition: "A derived balance per account, updated in the same ACID transaction as its entries and verified against the sum of entries, so reads stay fast."
+  - beat: play
+    type: estimationSprint
+    title: "Size the book"
+    scenario: "The city's payment book records 10 million transfers a day. Each transfer writes two lines, and each line takes about 120 bytes with its indexes. The busiest moments run 5 times the daily average."
+    prompt: "Estimate the rate and the size of the book."
+    givens:
+      - { label: "Per day", value: "10 million transfers" }
+      - { label: "Lines per transfer", value: "2 (one out, one in)" }
+      - { label: "Bytes per line", value: "about 120" }
+      - { label: "Peak factor", value: "5 times the average" }
+    quantities:
+      - id: avg-transfers
+        plainLabel: "Transfers a second on an average day"
+        label: "Average transfer rate"
+        unit: "per second"
+        answer: 116
+        accepted: { min: 60, max: 230 }
+        scale: { min: 1, max: 100000 }
+        steps:
+          - "A day has about 86,400 seconds, roughly 100,000 as a rule of thumb."
+          - "10 million / 86,400 is about 116 a second."
+      - id: peak-lines
+        plainLabel: "New lines written a second at the busiest time"
+        label: "Peak entry writes"
+        unit: "per second"
+        answer: 1160
+        accepted: { min: 600, max: 2300 }
+        scale: { min: 10, max: 1000000 }
+        steps:
+          - "Peak transfers are 5 x 116, about 580 a second."
+          - "Each transfer writes 2 lines, so about 1,160 lines a second. One well-tuned relational database handles that, with headroom."
+      - id: storage-year
+        plainLabel: "How much space the lines take in a year"
+        label: "Storage per year"
+        unit: "GB"
+        answer: 876
+        accepted: { min: 440, max: 1750 }
+        scale: { min: 1, max: 1000000 }
+        steps:
+          - "10 million transfers x 2 lines x 120 bytes is 2.4 GB a day."
+          - "2.4 GB x 365 is about 876 GB a year. That fits one large database for a while, and old years can move to cheaper storage."
+    rememberThis: "A ledger is write-heavy but append-only: about 1,000 line writes a second is easy, and the real work is correctness, not volume."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The old book keeps one balance cell per person. Two payments for the same account arrive at the same moment. Both read 100, one subtracts 30, the other subtracts 20, and both write back. The cell ends at 80 or 70, when it should be 50."
+    question: "What fixes it?"
+    options:
+      - text: "Write permanent lines for each payment, and update the running total in the same transaction under a row lock or version check, so the two payments take turns."
+        correct: true
+      - text: "Make the servers faster so the two never overlap."
+        correct: false
+      - text: "Round the balance up, since customers never complain about extra money."
+        correct: false
+    explanation: "This is the lost update. Faster servers only make the collision less likely. The fix is to make the check and the change one atomic step, so concurrent payments queue on the account, and to keep immutable lines, so the sum can always be re-checked against the total."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How should the book answer 'what is Pip's balance?'"
+    options:
+      - label: "Add up all of Pip's lines every time"
+        pros: ["Always exactly right, with no second copy to drift", "Simple to explain"]
+        cons: ["Slow for accounts with millions of lines", "Reads grow heavier as history grows"]
+      - label: "Keep a running total updated with each line, and check it nightly against the sum"
+        pros: ["Reads are one quick lookup", "The nightly check catches any drift"]
+        cons: ["A hot account (such as the shop's own fee account) becomes a lock bottleneck", "Two writes must always happen together"]
+    bestOption: 1
+    explanation: "Real systems keep the running total for speed and keep the lines as the truth. For a very hot account, split it into several sub-accounts or batch the updates, so one row does not become the line everyone waits in."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Every coin leaves one pocket and enters another, written as lines that sum to zero."
+      - "Never edit a line. Fix mistakes with new cancelling lines, and store money in whole cents with its currency."
+      - "Keep a running total in the same transaction as the lines, and check it against their sum."
+    interviewCard:
+      question: "How would you model a ledger for a payments system?"
+      answer: "I model accounts, transactions and entries. A transaction groups entries whose signed amounts sum to zero per currency, enforced in code and by a periodic invariant check. Entries are immutable and append-only; corrections are reversing entries, which keeps the audit trail. Amounts are integers in minor units with an explicit currency, never floats. The whole transaction is one ACID database transaction, including a unique constraint on an idempotency key so a retry cannot post twice. Balances are derived, but summing millions of entries is slow, so I maintain a running balance per account, updated in the same transaction under a row lock or version check, plus periodic snapshots, and I verify them against the sum of entries. For sizing, 10 million transfers a day is about 116 a second on average, roughly 1,200 entry writes a second at a 5 times peak, and under 1 TB a year at 120 bytes per entry. The costs are write amplification and hot accounts, which I split into sub-accounts or batch."
+    sayItLikeAPro: "Immutable double-entry lines in integer cents, one atomic transaction per movement, a running balance checked against the sum, and sub-accounts for hot ones."
+    cliffhanger: "The book is honest. But what if the customer's phone loses signal just after tapping Pay, and they tap again?"

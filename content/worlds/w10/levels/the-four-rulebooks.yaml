@@ -1,0 +1,95 @@
+kind: level
+id: w10.the-four-rulebooks
+order: 3
+world: w10
+chapter: peoples-data
+title: "The four rulebooks"
+plainTitle: "GDPR, CCPA, HIPAA, PCI DSS, tokenization, anonymization and pseudonymization"
+concepts: [compliance-regimes, tokenization-anonymization]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Inspectors have handed me four thick rulebooks. One for personal details, one for Californians, one for health, one for cards. I cannot afford to follow all of them to the letter on every shelf."
+      - speaker: Wren
+        text: "Then follow them on fewer shelves. The trick with every rulebook is to shrink how much of your city it covers."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The European rulebook covers anyone in Europe, wherever your shop is. People may see, fix, take away and erase their details. A leak must be reported within 72 hours."
+      - plain: "The Californian rulebook is similar. People may ask what you hold, ask you to delete it, and opt out of having it sold."
+      - plain: "The health rulebook covers patient records. It demands access controls, a logbook of every look, locks, and signed agreements with every helper who sees them."
+      - plain: "The card rulebook covers anyone who stores or passes card numbers. It is long and costly. But if card numbers never touch your buildings, almost all of it falls away."
+      - plain: "How? The customer types the card into the payment company's own window. Your shop receives only a coat-check tag and the last four digits."
+      - plain: "Swapping names for tags keeps the story but a key can restore the names. Truly scrubbing so nobody can tell whose record it was is much harder, because odd combinations of facts can point at one person."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A random stand-in for a card number, with the real one kept in a guarded vault, is a coat-check tag."
+        reveal:
+          term: coat-check-tag
+          definition: "Tokenization: replace a sensitive value with a random token and keep the mapping in a hardened vault. The token is useless elsewhere, and systems holding only tokens fall out of PCI scope."
+      - plain: "Swapping names for codes, with a key that can swap them back, is a swapped-name file."
+        reveal:
+          term: swapped-name-file
+          definition: "Pseudonymization: replace direct identifiers with a stable pseudonym (token or keyed hash). It is still personal data under GDPR, because re-identification is possible with the key or by linking datasets."
+      - plain: "Changing records so nobody can tell whose they are is a scrubbed record."
+        reveal:
+          term: scrubbed-record
+          definition: "Anonymization: irreversibly remove identifiability using aggregation, generalization, k-anonymity or differential privacy. Hard to do well, because rare attribute combinations can still single a person out."
+      - plain: "Letting the payment company's own window collect card numbers is the payment company's window."
+        reveal:
+          term: payment-companys-window
+          definition: "Hosted fields or redirect: the card goes from the browser straight to the processor, so your servers see only a token and the last four digits, and the lightest PCI validation (SAQ A) applies."
+  - beat: play
+    type: sortIt
+    title: "Which rulebook applies?"
+    prompt: "Match each situation to the rulebook that mainly governs it."
+    buckets:
+      - "GDPR or CCPA (personal data)"
+      - "HIPAA (health records)"
+      - "PCI DSS (card numbers)"
+    items:
+      - { text: "A customer in Paris asks for a file of everything the shop knows about her", bucket: "GDPR or CCPA (personal data)" }
+      - { text: "A Californian clicks 'do not sell my data'", bucket: "GDPR or CCPA (personal data)" }
+      - { text: "A clinic's app stores lab results and must sign agreements with its cloud vendors", bucket: "HIPAA (health records)" }
+      - { text: "Every look at a patient's chart must be written in an access log", bucket: "HIPAA (health records)" }
+      - { text: "The shop wants to avoid ever storing card numbers on its own servers", bucket: "PCI DSS (card numbers)" }
+      - { text: "A breach must be reported to the regulator within 72 hours", bucket: "GDPR or CCPA (personal data)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A support tool prints the full card number in an error message when a payment fails. The error goes to logs, a ticket system and a vendor dashboard. Now 6 systems hold card numbers and all fall under the full card rulebook."
+    question: "What shrinks the damage and the scope?"
+    options:
+      - text: "Collect cards only in the payment company's window, so servers see tokens, and never log card data. Scan logs for card-shaped numbers."
+        correct: true
+      - text: "Encrypt the logs and keep the card numbers."
+        correct: false
+      - text: "Ask the vendor to promise not to look."
+        correct: false
+    explanation: "Scope follows the data. Every system that stores, processes or passes a card number is in scope, so the cheapest compliance is not to touch the number. Tokens and hosted fields keep the number inside the processor."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The shop will charge customers monthly. How should it keep their cards on file?"
+    options:
+      - label: "Encrypt card numbers in our own database"
+        pros: ["Full control, no vendor lock-in", "Can move between processors"]
+        cons: ["Our systems, keys and staff are all in PCI scope", "A breach exposes real card numbers"]
+      - label: "Store the processor's token"
+        pros: ["Card numbers never reach our systems, so scope shrinks sharply", "A stolen token is useless outside our account"]
+        cons: ["Tied to that processor, and moving means migrating tokens", "Depends on the processor's uptime"]
+    bestOption: 1
+    explanation: "Tokenization is the standard answer for most merchants. Processors offer token migration for switching. Keep real card numbers only if you are a payment company yourself."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "GDPR and CCPA guard personal data and give people rights. HIPAA guards health records. PCI DSS guards card numbers."
+      - "Shrink scope: let the payment company collect cards, so your servers see only tokens."
+      - "Swapped names are still personal data. Only truly scrubbed records are anonymous, and that is hard."
+    interviewCard:
+      question: "How do GDPR, HIPAA and PCI DSS affect your design, and what is the difference between tokenization, pseudonymization and anonymization?"
+      answer: "I map each regime to design constraints. GDPR and CCPA need purpose and consent records, data subject request tooling for access, export and erasure, minimization, and breach notification within 72 hours for GDPR. HIPAA needs PHI access control with audit logs, encryption in transit and at rest, minimum necessary access and business associate agreements. For PCI DSS the biggest lever is scope reduction: if the browser sends card data straight to the processor through hosted fields or a redirect and my servers only see a token and the last four digits, I qualify for the lightest validation, SAQ A. Tokenization replaces a value with a random token and keeps the mapping in a vault, with audited, rate-limited detokenization. Pseudonymization, such as tokens or a keyed hash of the user id, is still personal data because re-identification is possible with the key or by joining datasets. Anonymization means re-identification is not reasonably possible, using aggregation, generalization, k-anonymity or differential privacy, and it is difficult, so I treat claims of anonymity with suspicion. SOC 2 and ISO 27001 are audits of controls, not laws, and compliance is a floor, not security."
+    sayItLikeAPro: "Reduce scope first with hosted fields and tokens, then implement the controls, and remember pseudonymized data is still personal data."
+    cliffhanger: "With people's details protected, only one treasure is left: the money itself. How does a city keep honest books?"

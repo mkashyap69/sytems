@@ -1,0 +1,117 @@
+kind: level
+id: w10.robots-and-bridges
+order: 2
+world: w10
+chapter: walls-and-moats
+title: "Robots and walled districts"
+plainTitle: "Bot management, network segmentation, bastions and private connectivity"
+concepts: [bot-management, network-segmentation]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The login desk is busy all night, but the same few thousand faces keep trying new passwords, very fast. They are not people."
+      - speaker: Wren
+        text: "Robots. Some are friends and some are thieves. And if one gets through the front, we want walls inside so it cannot wander to the vault."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Some robots are friends: the map-makers who list your shop, the pulse checkers who ping your door. Give them a verified badge and wave them in."
+      - plain: "Others are thieves: password guessers, price grabbers, ticket scalpers, card testers. They arrive fast, from many addresses, and behave oddly."
+      - plain: "A smart guard scores each visitor on many signs, not one: where they come from, how fast they move, whether their browser acts like a real one."
+      - plain: "Low risk walks in. Medium risk gets a small puzzle or a slow lane. High risk is turned away. Guard the doors robots love most: login, sign-up, reset and checkout."
+      - plain: "Inside, build walled districts. The market is open, the Kitchens are behind a door, and the vault is deeper still, reachable only from the Kitchens through one narrow gate."
+      - plain: "Staff do not stroll in from the street. They enter through one watched gate, with a second proof, a short pass and a recording of what they do."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Scoring each visitor by many signs and choosing allow, slow, puzzle or block is the robot check."
+        reveal:
+          term: robot-check
+          definition: "Bot management: score requests on IP and ASN reputation, TLS and HTTP fingerprints, client challenges and behavior, then allow, throttle, challenge or block. Verify good bots instead of blocking them."
+      - plain: "The walled districts with narrow gates between them are the walled districts."
+        reveal:
+          term: walled-districts
+          definition: "Network segmentation: public, private app and isolated data subnets with security groups that allow only needed flows. A break-in in one zone does not reach the next."
+      - plain: "The single watched gate that staff must use is the staff gate."
+        reveal:
+          term: staff-gate
+          definition: "Bastion or identity-aware access proxy: one audited entry for administrators, with MFA, short sessions and recording, replacing open SSH ports and standing keys."
+      - plain: "A road that connects two buildings without ever crossing the open street is a private bridge."
+        reveal:
+          term: private-bridge
+          definition: "Private connectivity: VPC endpoints, PrivateLink, VPN or dedicated links keep traffic to cloud services and partners off the public internet."
+  - beat: play
+    type: configPuzzle
+    title: "Set the login throttle"
+    prompt: "Password-guessing robots send 1,500 login attempts a second. The login Kitchen can only handle 600. Keep p99 under 250 ms, and keep turned-away attempts under 80 percent. Choose the Turnstile's rate."
+    graph:
+      nodes:
+        - { id: visitors, kind: client, plainName: "Visitors and robots", realName: "Clients" }
+        - { id: turnstile, kind: rateLimiter, plainName: "Login turnstile", realName: "Rate limiter", config: { limitRps: 3000 } }
+        - { id: kitchen, kind: server, plainName: "Login Kitchen", realName: "Auth server", capacityRps: 600 }
+        - { id: storeroom, kind: database, plainName: "Account Storeroom", realName: "Database", capacityRps: 1000 }
+      edges:
+        - { from: visitors, to: turnstile }
+        - { from: turnstile, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    controls:
+      - id: login-rate
+        plainLabel: "How many login attempts per second the turnstile lets in"
+        label: "Rate limit"
+        target: { node: turnstile, setting: limitRps }
+        values:
+          - { label: "300 per second", value: 300 }
+          - { label: "400 per second", value: 400 }
+          - { label: "900 per second", value: 900 }
+          - { label: "3,000 per second", value: 3000 }
+        start: 3000
+    goals:
+      - p99LatencyMs: { max: 250 }
+      - errorRate: { max: 0.8 }
+    scenario: { readRps: 1500, writeRps: 0, curve: steady, durationSec: 24 }
+    reference:
+      - { control: login-rate, value: 400 }
+    hints:
+      - "Stay a little under what the login Kitchen can handle."
+      - "A real limit would also be per account and per device, so one robot cannot use the whole allowance."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The robots switch tactics. Each of 40,000 rented home addresses tries only 2 passwords per hour, spread across many accounts. Your per-address limit never trips."
+    question: "What catches them?"
+    options:
+      - text: "Add per-account and per-device limits, check passwords against breached lists, require a second factor, and score behavior and fingerprints across addresses."
+        correct: true
+      - text: "Lower the per-address limit to 1 attempt per hour."
+        correct: false
+      - text: "Block every address outside the home country."
+        correct: false
+    explanation: "Robots rent home addresses to beat per-address limits. So watch the targets (many accounts failing together), the devices and fingerprints, and the passwords themselves, and add a second factor. Blanket blocks hurt real travelers and customers."
+  - beat: choose
+    type: sortIt
+    title: "Which district?"
+    prompt: "Place each building in the walled district where it belongs."
+    buckets:
+      - "Open market (public)"
+      - "Kitchens (private)"
+      - "Vault (isolated data)"
+    items:
+      - { text: "The host gate that takes visitors in from the street", bucket: "Open market (public)" }
+      - { text: "The Kitchens that cook orders", bucket: "Kitchens (private)" }
+      - { text: "The Storeroom with customer records", bucket: "Vault (isolated data)" }
+      - { text: "The Ledger database holding every payment", bucket: "Vault (isolated data)" }
+      - { text: "The staff gate (bastion) that admins use to reach private rooms", bucket: "Open market (public)" }
+      - { text: "The job runners that process the ticket rail", bucket: "Kitchens (private)" }
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Score each visitor on many signs, wave verified friendly robots through, and raise friction in steps."
+      - "Limit by account and device as well as address, because robots rent many addresses."
+      - "Build walled districts with narrow gates, and let staff in through one watched gate."
+    interviewCard:
+      question: "How do you manage bots, and how do you segment the network?"
+      answer: "For bots I score requests on multiple signals: IP and ASN reputation, TLS and HTTP fingerprints, client-side challenge results and behavior such as velocity and navigation order. The action ladder is allow, throttle, challenge (invisible or proof-of-work first, CAPTCHA last for accessibility), then block. Residential proxies defeat per-IP limits, so I add per-account, per-device and per-payment-instrument limits on login, signup, reset and checkout, plus breached-credential checks and MFA. Good bots are verified by reverse DNS then forward lookup, so they are never caught by accident. For the network I use three tiers: public subnets for load balancers only, private for app services, and isolated for data with no internet route. Security groups express intent (app to database on one port) with default deny. Admin access goes through an identity-aware proxy with SSO, MFA, short-lived credentials and session recording, with no open SSH. Traffic to cloud services uses private endpoints, and egress is allowlisted. Segmentation limits blast radius but is not identity, so I still use mutual TLS and per-call authorization inside."
+    sayItLikeAPro: "Score on many signals, limit by account and device, three network tiers with default deny, and one audited gate for admins."
+    cliffhanger: "The walls are up. Now we must look after what lives inside: the personal details of every customer in town."

@@ -1,0 +1,5 @@
+kind: term
+id: fact-pantry
+plain: "Fact pantry"
+real: "Feature store"
+oneLiner: "An offline store with history for training and an online key-value store with the latest values for serving, from one definition."

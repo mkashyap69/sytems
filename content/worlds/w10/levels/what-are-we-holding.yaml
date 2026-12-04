@@ -1,0 +1,96 @@
+kind: level
+id: w10.what-are-we-holding
+order: 1
+world: w10
+chapter: peoples-data
+title: "What are we holding?"
+plainTitle: "PII, data classification and minimization"
+concepts: [pii-classification]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Auditors are coming. They asked me one question I could not answer: what personal information does the city hold, and where?"
+      - speaker: Wren
+        text: "Good question, Pip. You cannot protect what you have not listed. And the safest record is the one you never wrote down."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Some facts point at a real person: a name, an email, a phone, a home address, even the number of their device. Together they can pin down one person."
+      - plain: "Some facts are far worse to lose: card numbers, health notes, national ID numbers, exact locations."
+      - plain: "Walk through every shelf and label each box by how bad a leak would be: open to all, for staff, private, or locked away."
+      - plain: "Each label comes with rules. Locked-away boxes get stronger locks, fewer readers, and a logbook of every look."
+      - plain: "Then shrink the pile. Ask only what you need. An age band instead of a birth date. Delete when the job is done."
+      - plain: "Keep personal details in one guarded room, and use a plain code number for the person everywhere else. And never write them in the day logbook, or in web addresses that get copied around."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Any fact that points at a real person is a personal detail."
+        reveal:
+          term: personal-detail
+          definition: "PII (personally identifiable information): data that identifies a person alone or combined, such as name, email, phone, address, IP, device id, government ids, location, biometric and health data."
+      - plain: "Labelling each box by how bad a leak would be is box labels."
+        reveal:
+          term: box-labels
+          definition: "Data classification: tiers such as public, internal, confidential and restricted, each with rules for encryption, access, retention and logging."
+      - plain: "Asking for and keeping only what the job needs is take only what you need."
+        reveal:
+          term: take-only-what-you-need
+          definition: "Data minimization: collect the least, store the least, set the shortest retention, and aggregate or drop early. Data you do not hold cannot leak."
+      - plain: "The one guarded room for personal details, with a code number used elsewhere, is the person room."
+        reveal:
+          term: person-room
+          definition: "A dedicated PII store or service keyed by an opaque user id, with strict access, so analytics, search and other services handle ids rather than identities."
+  - beat: play
+    type: sortIt
+    title: "Label the boxes"
+    prompt: "Give each item the right label, by how bad a leak would be."
+    buckets:
+      - "Public"
+      - "Internal"
+      - "Confidential"
+      - "Restricted"
+    items:
+      - { text: "The menu and its prices", bucket: "Public" }
+      - { text: "Last month's total sales per district", bucket: "Internal" }
+      - { text: "Customer names, emails and delivery addresses", bucket: "Confidential" }
+      - { text: "Card numbers and security codes", bucket: "Restricted" }
+      - { text: "National ID numbers collected for age checks", bucket: "Restricted" }
+      - { text: "A list of which courier works which district", bucket: "Internal" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "To track a bug, an engineer adds the customer's email to the web address of a password-reset page: /reset?email=pat@example.com. The address lands in the access logs, the analytics tool, a vendor's dashboard and the browser history on shared computers."
+    question: "What is the right lesson?"
+    options:
+      - text: "Keep personal data out of web addresses and logs. Use an opaque id, redact fields before logging, scan logs for personal data, and set short log retention."
+        correct: true
+      - text: "Only remove the email from the main logs."
+        correct: false
+      - text: "Nothing, since logs are internal."
+        correct: false
+    explanation: "Logs and web addresses are copied far and wide: to vendors, backups and laptops. Once personal data is in them it is hard to find and delete. Prevention at the source, plus scanning and short retention, is far cheaper than cleanup."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A new feature offers birthday discounts. Should the sign-up form ask for the full birth date, or only the birth month?"
+    options:
+      - label: "Full birth date"
+        pros: ["Could power age checks and other features later", "One field, nothing to redesign"]
+        cons: ["A restricted-level fact that must be locked, audited and eventually deleted", "A leak would hand thieves a common security answer"]
+      - label: "Birth month only"
+        pros: ["Does the job, and is far less identifying", "Smaller breach impact and simpler compliance"]
+        cons: ["Cannot do age checks later without asking again", "Product may want the full date eventually"]
+    bestOption: 1
+    explanation: "Collect for a stated purpose, no more. If a new purpose appears later, ask then, with a clear reason. Less data means less to protect, less to delete and less to apologize for."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "List the personal facts you hold and where they travel, then label each box by how bad a leak would be."
+      - "Take only what you need and keep it only as long as needed, because data you never held cannot leak."
+      - "Keep personal details in one guarded room with a code number elsewhere, and never in logs or web addresses."
+    interviewCard:
+      question: "How do you design for data privacy and minimization?"
+      answer: "I start with a data inventory: for every field its classification, purpose, owner, retention and where it flows, including caches, search indexes, analytics, logs, backups and vendors. Classification drives controls: restricted data gets field-level encryption, narrow access with audit logging and masked views for support. Minimization is a design principle: collect only for a stated purpose, prefer coarse or derived values such as an age band, drop early, and set automated retention. Architecturally I isolate PII in a dedicated service or store keyed by an opaque user id, so analytics, search and other services handle ids, not identities. I add automated scanning for PII in logs and event payloads, since logs are where it leaks most, and I keep it out of URLs. The payoff is smaller breach impact, simpler compliance and fewer places to delete from."
+    sayItLikeAPro: "Inventory and classify, collect only what the purpose needs, isolate PII behind an opaque id, and keep it out of logs and URLs."
+    cliffhanger: "Then comes the hardest request of all: a customer says, forget me. Every copy, everywhere."

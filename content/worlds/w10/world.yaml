@@ -1,0 +1,23 @@
+kind: world
+id: w10
+title: "The Vault"
+order: 10
+chapters:
+  - id: thinking-like-a-thief
+    title: "Thinking like a thief"
+  - id: locks-and-keys
+    title: "Locks and keys"
+  - id: common-break-ins
+    title: "Common break-ins"
+  - id: walls-and-moats
+    title: "Walls and moats"
+  - id: peoples-data
+    title: "People's data"
+  - id: trust-in-money
+    title: "Trust in money"
+  - id: payment-system
+    title: "Capstone: the payment system"
+  - id: auth-sso-service
+    title: "Capstone: the sign-in service"
+  - id: digital-wallet
+    title: "Capstone: the digital wallet"

@@ -1,0 +1,5 @@
+kind: term
+id: posted-board
+plain: "Posted board"
+real: "Precomputed top-k in a key-value store"
+oneLiner: "The result is written every few seconds per region and window, and readers get a cached copy."

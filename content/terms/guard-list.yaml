@@ -1,0 +1,5 @@
+kind: term
+id: guard-list
+plain: "Guard list"
+real: "Blocklist and minimum-searcher rule"
+oneLiner: "Rude, private and one-person queries are excluded at build time so they are never suggested."

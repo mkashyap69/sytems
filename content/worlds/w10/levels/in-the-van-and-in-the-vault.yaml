@@ -1,0 +1,95 @@
+kind: level
+id: w10.in-the-van-and-in-the-vault
+order: 1
+world: w10
+chapter: locks-and-keys
+title: "In the van and in the vault"
+plainTitle: "Encryption in transit and at rest"
+concepts: [encryption-in-transit-at-rest]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A courier told me a thief copied a bank slip off the road last week. And last month a cook lost a box of old ledgers at a market."
+      - speaker: Wren
+        text: "Two different thieves. One lurks on the road and one finds things lying on shelves. A letter needs a different protection for each."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "On the road, letters ride in a sealed van. Anyone watching the road sees only a closed box. You met this seal in the Wire: it is the same one HTTPS uses."
+      - plain: "But roads exist inside the city too, between the Kitchens and the Bank. A thief who sneaks inside can watch those. Seal the inside vans too."
+      - plain: "On the shelf, letters rest in a locked vault. If someone carries off the whole shelf, a ledger, or a copy of the backup, they hold scrambled paper."
+      - plain: "The vault also protects old backups and copies, which are easy to forget. A stolen backup is often the quietest, biggest theft."
+      - plain: "But the clerk opens the vault for the Kitchen all day. A thief who steals the Kitchen's own login gets plain letters anyway. The vault does not stop that."
+      - plain: "For the most private slips, such as a national ID number, the Kitchen can lock the slip itself before it goes in. Then even the vault's keeper cannot read it. The price: you cannot search inside a locked slip."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The sealed van on every road, inside the city too, is the sealed van."
+        reveal:
+          term: sealed-van
+          definition: "Encryption in transit: TLS between client and edge, and between services, databases and queues, so observers on the network see only ciphertext."
+      - plain: "The locked shelves for stored data and backups are the locked vault."
+        reveal:
+          term: locked-vault
+          definition: "Encryption at rest: disks, databases, object storage and backups are encrypted, so stolen media or copied snapshots are unreadable without the key."
+      - plain: "Locking one slip before it enters the vault is a slip lock."
+        reveal:
+          term: slip-lock
+          definition: "Field-level (application-level) encryption: the app encrypts a sensitive field itself, so even database operators cannot read it. Searching and sorting by it become hard."
+      - plain: "A short tag that lets you find a locked slip by exact match is a lookup tag."
+        reveal:
+          term: lookup-tag
+          definition: "Blind index: an HMAC of a field's value, stored beside the encrypted field, so you can find a record by exact match without decrypting everything."
+  - beat: play
+    type: sortIt
+    title: "Van, vault or neither?"
+    prompt: "For each danger, decide what protects the letters: the sealed van, the locked vault, or neither."
+    buckets:
+      - "Sealed van (in transit)"
+      - "Locked vault (at rest)"
+      - "Neither helps"
+    items:
+      - { text: "A stranger on cafe wifi reads Pip's order slip as it travels", bucket: "Sealed van (in transit)" }
+      - { text: "Someone on a hacked machine inside the city watches Kitchen-to-Bank calls", bucket: "Sealed van (in transit)" }
+      - { text: "A thief walks off with a nightly database backup copied to a laptop", bucket: "Locked vault (at rest)" }
+      - { text: "A decommissioned hard drive is sold with data still on it", bucket: "Locked vault (at rest)" }
+      - { text: "A bug in the Kitchen lets a visitor run their own database commands and read every row", bucket: "Neither helps" }
+      - { text: "A thief steals the Kitchen's own database login and reads the rows", bucket: "Neither helps" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A contractor's laptop is stolen. It held last night's database backup, copied for testing. The backup file is plain and unencrypted, with 2 million customers' names and addresses inside."
+    question: "What should have been true?"
+    options:
+      - text: "Backups are encrypted with their own key kept in a key service, and test copies use scrubbed data instead of real customer records."
+        correct: true
+      - text: "The laptop should have had a stronger login screen."
+        correct: false
+      - text: "The database should have been behind HTTPS."
+        correct: false
+    explanation: "Encryption in transit does not touch a file at rest, and a login screen is only one more lock the thief can sidestep by pulling out the disk. Encrypted backups, with keys held elsewhere, make the stolen file useless. Better still, do not copy real personal data into test machines."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Customers' national ID numbers are stored in the database. Should we rely on disk encryption, or also lock the ID field inside the app?"
+    options:
+      - label: "Disk or database encryption only"
+        pros: ["Transparent: no code changes, search and sort still work", "Covers the whole database, including backups"]
+        cons: ["Anyone with a database login or an injected query reads plaintext", "The database administrators can read every ID"]
+      - label: "Also lock the field in the app (slip lock)"
+        pros: ["A stolen database login or backup shows only ciphertext for that field", "Keys can be controlled separately from the database"]
+        cons: ["Cannot search or sort by the field without a lookup tag", "More code, key handling and a slightly slower read"]
+    bestOption: 1
+    explanation: "For the few fields where a leak would be devastating, such as national IDs or health data, field-level encryption is worth its cost. For ordinary data, disk and database encryption is the sensible default. Use a lookup tag (an HMAC) if you need exact-match search."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Seal the van on every road, including the ones inside your own city. This is encryption in transit."
+      - "Lock the vault, and the backups too, so stolen media is useless. This is encryption at rest."
+      - "A vault does not stop a thief who holds the app's own keys. For crown-jewel fields, add a slip lock inside the app."
+    interviewCard:
+      question: "What is the difference between encryption at rest and in transit, and what does each not protect against?"
+      answer: "In transit protects data on the network from eavesdropping and tampering: TLS 1.2 or 1.3 between clients and the edge, and mutual TLS or verified TLS between services, databases and queues, because attackers who get a foothold listen on the inside. At rest protects stored bytes against stolen disks, snapshots and backups: volume or database encryption, server-side encryption on object storage with AES-256, and encrypted backups under separate keys. At-rest encryption does not defend against a compromised application or SQL injection, because the database decrypts transparently for any authorized login. For the most sensitive fields I add application-level encryption with envelope keys, so database operators and backups only see ciphertext. The cost is that I cannot search or sort those fields, so I add an HMAC blind index when I need exact-match lookups."
+    sayItLikeAPro: "TLS everywhere, even inside, encrypted storage and backups, and field-level encryption for crown-jewel fields, knowing at-rest does not stop a stolen app login."
+    cliffhanger: "Every lock needs a key, and now there are keys everywhere. Where do you keep the keys, and who guards the key room?"

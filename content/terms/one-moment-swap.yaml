@@ -1,0 +1,5 @@
+kind: term
+id: one-moment-swap
+plain: "One-moment swap"
+real: "Atomic snapshot swap"
+oneLiner: "A versioned snapshot is loaded in memory on every server and switched in with one pointer change, keeping the old version for rollback."

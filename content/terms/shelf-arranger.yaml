@@ -1,0 +1,5 @@
+kind: term
+id: shelf-arranger
+plain: "Shelf arranger"
+real: "Re-ranking"
+oneLiner: "Business rules for diversity, freshness, removing seen items, ads and fairness, applied to the ranked list."

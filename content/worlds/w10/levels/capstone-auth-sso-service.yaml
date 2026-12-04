@@ -1,0 +1,171 @@
+kind: level
+id: w10.capstone-auth-sso-service
+order: 1
+world: w10
+chapter: auth-sso-service
+title: "Capstone: the sign-in service"
+plainTitle: "Design the town registry and single sign-on"
+concepts: [auth-sso-service-design]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Fifty shops, one town, and customers hate fifty passwords. I want one registry where they sign in once, and every shop accepts the badge. And the Gremlin must not walk off with the registry."
+      - speaker: Wren
+        text: "Then the registry is the most valuable building in town. Design it as if it will be attacked every night."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A shop sends the visitor to the registry. The registry checks their papers, with a second proof, and sends them back with a one-use slip. The shop swaps the slip for badges at the registry's back counter."
+      - plain: "The badge is short-lived, say 10 minutes, and signed. Any shop can check the signature using the registry's public stamps, which are posted on a notice board. No call to the registry is needed."
+      - plain: "A longer-lived renewal card gets new badges. Each renewal issues a new card. If an old card is ever used twice, the registry assumes theft and cancels the whole family."
+      - plain: "To cancel someone at once, the registry ends their sitting and refuses renewals. Badges already out expire within minutes, and sensitive actions also check a cancel list."
+      - plain: "Passwords are kept as slow, salted fingerprints. Guessing is slowed per account and per device, and replies never reveal whether an account exists."
+      - plain: "If the registry is down, nobody new can sign in. So run it in several districts, and let people already signed in carry on with their badges."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one building that checks papers and issues badges is the town registry."
+        reveal:
+          term: town-registry
+          definition: "Identity provider (IdP): authenticates users, issues tokens through OIDC, manages sessions and MFA, and is a critical, high-value dependency for every app."
+      - plain: "Signing in once and being accepted at every shop is one login, many shops."
+        reveal:
+          term: one-login-many-shops
+          definition: "Single sign-on: one authentication at the IdP, with many apps (relying parties) trusting its ID tokens. It centralizes MFA policy and offboarding, but makes the IdP a single point of failure."
+      - plain: "The notice board of the registry's public stamps is the stamp board."
+        reveal:
+          term: stamp-board
+          definition: "JWKS endpoint: publishes the public signing keys with key ids, so apps verify tokens locally and keys can rotate with overlap."
+      - plain: "The short pass with a renewal card is the day pass and renewal card."
+        reveal:
+          term: day-pass-and-renewal-card
+          definition: "Short-lived access token (5 to 15 minutes) with a rotating refresh token that has reuse detection."
+      - plain: "A second proof beyond the password is a second lock."
+        reveal:
+          term: second-lock
+          definition: "MFA: TOTP or, better, WebAuthn passkeys, which are bound to the real site and resist phishing. Provide single-use recovery codes."
+  - beat: play
+    type: followPip
+    title: "Follow a sign-in"
+    prompt: "Pip signs in at a shop. Follow the request to the registry, past the session shelf, to the directory of citizens."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Pip's browser", realName: "Client" }
+        - { id: registry, kind: server, plainName: "Registry desk", realName: "Auth server" }
+        - { id: sessions, kind: cache, plainName: "Session shelf", realName: "Session store (Redis)" }
+        - { id: directory, kind: database, plainName: "Citizen directory", realName: "User database" }
+      edges:
+        - { from: street, to: registry, latencyMs: 20 }
+        - { from: registry, to: sessions, latencyMs: 2 }
+        - { from: sessions, to: directory, latencyMs: 2 }
+    request: { kind: write, plain: "Pip signs in with a password and a code" }
+    path: [street, registry, sessions, directory]
+    hops:
+      - at: street
+        question: "Pip's browser was redirected from the shop and posts a password and a code. Where does it go?"
+        options: [registry, directory]
+        explanation: "Only the registry desk is exposed. The directory is never reachable from the street."
+        latencySoFarMs: 0
+      - at: registry
+        question: "The desk limits attempts per account and device, then needs to look up Pip's sign-in state and recent failures. Where does it look first?"
+        options: [sessions, directory]
+        explanation: "Counters and sessions live on the fast session shelf, so repeated guesses are throttled without touching the directory every time."
+        latencySoFarMs: 32
+      - at: sessions
+        question: "Pip is not signed in yet and the attempt looks normal. Where does the desk go to check the password?"
+        options: [directory, registry]
+        explanation: "The directory holds the slow, salted fingerprint. The desk computes the same fingerprint of what Pip typed and compares. This costs tens of milliseconds of CPU by design."
+        latencySoFarMs: 35
+      - at: directory
+        question: "The fingerprints match and the code is right. What does the desk do next?"
+        explanation: "It creates a session on the shelf, issues a one-use code to the shop, and later a short badge and a renewal card. It also writes an audit record of the sign-in."
+        latencySoFarMs: 53
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's registry"
+    prompt: "Vex says: 'JWTs that last 30 days, fast and no database lookups!' Tap what is wrong."
+    vexSays: "Stateless badges mean the registry never gets any load."
+    settings:
+      - { id: lifetime, label: "How long a badge lasts", value: "30 days, no renewal card" }
+      - { id: revoke, label: "How a stolen badge is cancelled", value: "It cannot be, it just expires" }
+      - { id: redirect, label: "Where the registry may send visitors back", value: "Any address that starts with the shop's domain" }
+      - { id: login-errors, label: "What the login page says on failure", value: "'No account with that email' or 'Wrong password'" }
+      - { id: reset-token, label: "Password reset link", value: "A 6-digit code that lasts a day and can be tried any number of times" }
+      - { id: keys, label: "Signing key", value: "One key, never rotated, kept in the app's config file" }
+      - { id: pkce, label: "Authorization code flow", value: "Code plus PKCE, with exact-match redirect addresses" }
+      - { id: password-store, label: "Password storage", value: "Argon2id with a per-user salt" }
+    flaws:
+      - id: long-badge
+        kind: other
+        target: { setting: lifetime }
+        plain: "A stolen badge works for a month."
+        real: "Long-lived access token"
+        explanation: "Damage equals exposure time."
+        fix: "Issue 10-minute access tokens and a rotating refresh token with reuse detection."
+      - id: no-revoke
+        kind: other
+        target: { setting: revoke }
+        plain: "A fired employee or a stolen phone keeps access."
+        real: "No revocation path"
+        explanation: "Self-contained tokens trade revocation for scale."
+        fix: "Keep sessions server side, refuse renewals on cancel, and check a denylist for high-risk calls."
+      - id: loose-redirect
+        kind: other
+        target: { setting: redirect }
+        plain: "A thief registers a lookalike address and steals the code."
+        real: "Loose redirect URI matching"
+        explanation: "Open redirects leak authorization codes and tokens."
+        fix: "Match registered redirect URIs exactly, with PKCE."
+      - id: chatty-errors
+        kind: other
+        target: { setting: login-errors }
+        plain: "Thieves learn which emails have accounts."
+        real: "Account enumeration"
+        explanation: "Different messages leak who is a customer."
+        fix: "Return one generic message and identical timing."
+      - id: weak-reset
+        kind: other
+        target: { setting: reset-token }
+        plain: "A million guesses cover every 6-digit code, and the day gives plenty of time."
+        real: "Weak reset token"
+        explanation: "Reset links are a second way to log in, often the weakest."
+        fix: "Use a long random single-use token that expires in minutes, with attempt limits."
+      - id: stuck-key
+        kind: other
+        target: { setting: keys }
+        plain: "One leaked key forges badges forever."
+        real: "Unrotated signing key in config"
+        explanation: "Keys should live in a KMS and rotate with overlap."
+        fix: "Sign through a KMS or HSM, publish keys by id on the stamp board, and rotate."
+    decoys:
+      - target: { setting: pkce }
+        explanation: "Fine. Authorization code with PKCE and exact-match redirects is the modern standard."
+      - target: { setting: password-store }
+        explanation: "Fine. Argon2id with a per-user salt is the recommended way to keep passwords."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Should the shops check badges by their signature alone, or ask the registry every time?"
+    options:
+      - label: "Signature check only (self-contained token)"
+        pros: ["No load on the registry per request, and works if it is briefly down", "Millions of API calls cost the registry nothing"]
+        cons: ["A cancelled badge works until it expires", "Keys must rotate carefully"]
+      - label: "Ask the registry (opaque token with introspection)"
+        pros: ["Cancel takes effect immediately", "Nothing sensitive travels in the token"]
+        cons: ["Every API call adds a registry lookup and a dependency", "The registry must handle the full request volume"]
+    bestOption: 0
+    explanation: "Most designs use short signed tokens, accepting a few minutes of staleness, and add a denylist or introspection only for high-risk actions such as payouts. The registry then sees logins and renewals, not every request."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Sign in once at the registry with a second proof, and let shops accept short signed badges they can check on their own."
+      - "Renew with a rotating card that is cancelled if reused, keep sessions on a shelf for instant cancel, and publish keys on a board you can rotate."
+      - "Throttle by account and device, give identical replies, and run the registry in many districts, because every shop depends on it."
+    interviewCard:
+      question: "Design an authentication and SSO service."
+      answer: "Clarify: workforce or customers, OIDC only or SAML too, MFA, social login, scale. Assume 50 million users, 5,000 logins per second at the morning peak, and token verification far higher. I use OIDC authorization code with PKCE and a client registry with exact-match redirect URIs. Passwords are Argon2id with per-user salts and breached-password screening; the hash costs tens of milliseconds of CPU, so login capacity is a CPU sizing problem. MFA offers TOTP and WebAuthn passkeys with single-use recovery codes. Login, reset and MFA endpoints are throttled per account, device and address, with generic, identically timed responses. Access tokens are signed JWTs of 5 to 15 minutes, verified locally by apps using public keys cached from a JWKS endpoint, rotated by key id with overlap, with the private keys in a KMS or HSM. Refresh tokens are opaque and rotated on each use with reuse detection that revokes the family. Sessions live in Redis with a TTL for instant revocation, and high-risk APIs also check a denylist. Availability: stateless token servers across AZs, a replicated user store, and cached keys so signed-in users carry on during an incident. Audit every sign-in and admin action, and plan single logout through back-channel logout and short lifetimes."
+    sayItLikeAPro: "OIDC code flow with PKCE, short signed tokens verified locally, rotating refresh tokens, Redis sessions for revocation, KMS-held rotating keys, throttled and enumeration-safe login."
+    cliffhanger: "One last build. A place where every citizen keeps coins in a pocket-book, and sends them to each other in a blink."

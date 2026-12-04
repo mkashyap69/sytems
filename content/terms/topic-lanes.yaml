@@ -1,0 +1,5 @@
+kind: term
+id: topic-lanes
+plain: "Topic lanes"
+real: "Partition by topic key"
+oneLiner: "Hash the topic so one worker owns each topic. Local top-k lists then merge into the exact global top-k."

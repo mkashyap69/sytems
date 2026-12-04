@@ -1,0 +1,5 @@
+kind: term
+id: the-taster
+plain: "The taster"
+real: "Ranking model"
+oneLiner: "A heavier model that scores each candidate with rich features to predict a click or watch."

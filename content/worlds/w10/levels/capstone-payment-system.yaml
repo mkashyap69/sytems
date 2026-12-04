@@ -1,0 +1,164 @@
+kind: level
+id: w10.capstone-payment-system
+order: 1
+world: w10
+chapter: payment-system
+title: "Capstone: the payment system"
+plainTitle: "Design a payment desk for the whole city"
+concepts: [payment-system-design]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Every shop in town wants to take payments. I want one payment desk that never double charges, never keeps card numbers, and always knows where every coin is."
+      - speaker: Wren
+        text: "This is the chapter's final exam. Intents, the provider, the ledger, call-backs, retries and the nightly tick-off. Think of what must be true, then how to make it so."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The customer types the card into the payment company's own window. The desk receives only a coat-check tag. That keeps the card rulebook mostly away from your buildings."
+      - plain: "The desk opens a payment file with a one-time number. Every tap and every retry carries that number, and the desk answers a repeat with the saved answer."
+      - plain: "Each coin movement is written as two lines in the two-pocket book, in the same stroke as the saved answer. Nothing is ever edited."
+      - plain: "The payment company later calls back with the real outcome. The desk checks the seal, saves the notice at once, answers 'got it' fast, and lets a line cook apply it."
+      - plain: "Notices can arrive twice, late, or out of order. The cook moves the payment file only forward, and ignores notices already seen."
+      - plain: "Every night the desk lays its book beside the company's report and the bank's deposits, and chases any line that does not match."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The payment company's own window for typing the card keeps card numbers away."
+        reveal:
+          term: payment-companys-window
+          definition: "Hosted fields or redirect: card data goes from the browser to the processor, which returns a token. Your servers qualify for the lightest PCI validation."
+      - plain: "The company's phone call that reports the real outcome of a payment is the payment call-back."
+        reveal:
+          term: payment-call-back
+          definition: "Payment webhook: the provider notifies you of the outcome. Verify the HMAC and timestamp, dedupe by event id, enqueue, acknowledge fast, and apply in a worker, because delivery is at least once and unordered."
+      - plain: "Checking the call-back's seal before trusting it is the call-back seal."
+        reveal:
+          term: callback-seal
+          definition: "Webhook signature: an HMAC of the raw body and a timestamp using a shared secret, so a forged or replayed notice is rejected."
+      - plain: "The permanent two-pocket book behind every payment is the two-pocket book."
+        reveal:
+          term: two-pocket-book
+          definition: "A double-entry ledger in integer minor units, written in the same ACID transaction as the idempotency record."
+      - plain: "Laying the books beside the bank's every night is the nightly tick-off."
+        reveal:
+          term: nightly-tick-off
+          definition: "Daily reconciliation of ledger, provider settlement and bank deposits, with aged breaks and compensating entries."
+  - beat: play
+    type: build
+    title: "Take notices without dropping any"
+    prompt: "On a normal day the payment company sends 300 call-back notices a second, and in a sale rush it doubles for a few seconds. Each must be saved in the ledger Storeroom, which can only write 400 a second. Right now no road leads from the street to the Kitchen. Connect the company to the Kitchen, and give the notices a Ticket Rail and a Line Cook, so the rush is absorbed, none are lost and nothing waits long."
+    starter:
+      nodes:
+        - { id: provider, kind: client, plainName: "Payment company", realName: "Provider webhooks" }
+        - { id: kitchen, kind: server, plainName: "Call-back desk", realName: "Webhook receiver", capacityRps: 1500 }
+        - { id: ledger, kind: database, plainName: "Ledger Storeroom", realName: "Ledger database", capacityRps: 400 }
+      edges:
+        - { from: provider, to: kitchen }
+        - { from: kitchen, to: ledger }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 8 }
+      - readPathIncludes: { kind: queue }
+    scenario: { readRps: 0, writeRps: 300, curve: spike, durationSec: 24, spike: { atSec: 6, durationSec: 6, multiplier: 2 } }
+    solution:
+      nodes:
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Queue" }
+        - { id: cook, kind: worker, plainName: "Line Cook", realName: "Worker", capacityRps: 400 }
+      edges:
+        - { from: kitchen, to: rail }
+        - { from: rail, to: cook }
+        - { from: cook, to: ledger }
+    hints:
+      - "The Call-back desk should only save the notice on the rail and say 'got it', not wait for the ledger."
+      - "The rail holds the extra notices of the rush, and the cook drains them at the ledger's pace once the rush passes."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's payment desk"
+    prompt: "Vex says: 'We charge synchronously, mark it paid when the bank replies, and keep card numbers so customers can pay in one click.' Tap what is wrong."
+    vexSays: "Simple, fast and one click for the customer."
+    settings:
+      - { id: card-storage, label: "Where card numbers live", value: "Encrypted in our own database" }
+      - { id: retry-key, label: "How a retried tap is handled", value: "A new charge is created every time" }
+      - { id: timeout, label: "When the provider call times out", value: "Marked failed, so the customer can try again" }
+      - { id: webhook-check, label: "How call-back notices are trusted", value: "Any POST to the call-back address is accepted" }
+      - { id: balance-store, label: "How money is recorded", value: "One balance cell per merchant, edited in place" }
+      - { id: checking, label: "How books are checked against the bank", value: "Never; the provider's dashboard is trusted" }
+      - { id: webhook-order, label: "How call-backs are applied", value: "Moved forward only, deduplicated by event id" }
+      - { id: provider-tokens, label: "What is kept for repeat customers", value: "The provider's token and the last four digits" }
+    flaws:
+      - id: own-cards
+        kind: other
+        target: { setting: card-storage }
+        plain: "Every system that sees a card number falls under the full card rulebook."
+        real: "Card data in our scope"
+        explanation: "Storing cards makes the whole estate, its keys and its staff a target and an audit subject."
+        fix: "Use hosted fields and keep only the provider token."
+      - id: charge-again
+        kind: other
+        target: { setting: retry-key }
+        plain: "A lost reply and a second tap means two charges."
+        real: "No idempotency key"
+        explanation: "Networks lose replies, so retries are normal, not rare."
+        fix: "Create a payment intent under an idempotency key and replay the saved result."
+      - id: timeout-failed
+        kind: other
+        target: { setting: timeout }
+        plain: "The bank may well have charged, and the customer is charged twice on retry."
+        real: "Timeout treated as failure"
+        explanation: "A timeout is unknown, not failed."
+        fix: "Query the provider by key or wait for the call-back before retrying, and reuse the same key."
+      - id: open-webhook
+        kind: other
+        target: { setting: webhook-check }
+        plain: "The Gremlin posts 'order 9001 paid' and the goods ship."
+        real: "Unauthenticated webhook"
+        explanation: "Anyone can reach a public address."
+        fix: "Verify an HMAC over timestamp and raw body, reject stale timestamps, and dedupe by event id."
+      - id: edited-balance
+        kind: other
+        target: { setting: balance-store }
+        plain: "Two payments at once can overwrite each other, and no history shows what happened."
+        real: "Mutable balance, no ledger"
+        explanation: "Lost updates and no audit trail."
+        fix: "Write immutable double-entry lines and update the running balance in the same transaction."
+      - id: no-checking
+        kind: other
+        target: { setting: checking }
+        plain: "Lost call-backs and mismatches go unseen until a merchant complains."
+        real: "No reconciliation"
+        explanation: "Messages get lost and records drift."
+        fix: "Run a daily reconciliation of ledger, provider report and bank, and age every break."
+    decoys:
+      - target: { setting: webhook-order }
+        explanation: "Fine. Forward-only state changes with event-id dedupe are exactly right for at-least-once, unordered call-backs."
+      - target: { setting: provider-tokens }
+        explanation: "Fine. A provider token and the last four digits allow one-click payment without holding card numbers."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "When is an order 'paid'? When the customer's own payment call returns, or when the provider's call-back confirms?"
+    options:
+      - label: "Trust the synchronous reply"
+        pros: ["Instant feedback to the customer", "Simpler flow"]
+        cons: ["Lost or ambiguous replies leave the truth unknown", "Cards needing extra proof, and delayed methods, do not fit"]
+      - label: "Treat the signed call-back as the truth, and show 'processing' until it arrives"
+        pros: ["Handles timeouts, extra proof and delayed methods uniformly", "One path to maintain, backed by reconciliation"]
+        cons: ["A short wait before confirmation, often under a second", "Needs a webhook receiver, a queue and dedupe"]
+    bestOption: 1
+    explanation: "Most providers advise this: take the immediate reply as a hint, and let the signed event drive the payment file. Poll the provider as a backup when a call-back is late."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Keep card numbers off your shelves with the provider's window, and key every attempt with a one-time number."
+      - "Record every coin as permanent double-entry lines, and apply signed, deduplicated call-backs forward only through a queue."
+      - "Reconcile nightly, treat timeouts as unknown, and say what fails open or closed."
+    interviewCard:
+      question: "Design a payment system."
+      answer: "Clarify scope: one provider or several, cards only or also wallets and bank transfers, refunds, payouts, currencies, and scale; say 100 payments per second average with 1,000 at peak. Contract: POST /payment-intents with an Idempotency-Key, POST /payment-intents/{id}/confirm, GET status, POST refunds, plus a signed webhook endpoint. Card data never touches us: hosted fields return a token, targeting SAQ A. Data: payment intents with a state machine (created, requires action, processing, succeeded, failed, canceled, refunded), an idempotency table keyed by key with request hash and result, and an immutable double-entry ledger in integer minor units, with the idempotency record and entries written in one transaction. Webhooks: verify the HMAC over timestamp plus raw body, dedupe by event id, enqueue and return 2xx within a second, then workers apply events forward only, since delivery is at least once and unordered. A webhook burst well above the ledger's write rate is absorbed by the queue and drained by workers at that rate. Failures: a provider timeout is unknown, so I query by key before retrying; a provider outage queues attempts or fails over to a second provider; fraud scoring fails open for small amounts. Reconciliation daily across ledger, provider settlement and bank, with aged breaks and compensating entries. Monitor authorization rate, webhook lag, unmatched value, and duplicate charges, which must be zero."
+    sayItLikeAPro: "Hosted fields, idempotent intents, an immutable double-entry ledger, signed deduplicated webhooks through a queue, and nightly reconciliation."
+    cliffhanger: "The payment desk can take coins. But to take them, the city must first know exactly who is walking up to the desk."

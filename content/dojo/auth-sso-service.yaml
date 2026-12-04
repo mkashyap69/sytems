@@ -1,0 +1,123 @@
+kind: dojoDrill
+id: dojo.auth-sso-service
+system: "Authentication and SSO service"
+plainSystem: "A town registry where citizens sign in once and every shop accepts their badge"
+concepts: [auth-sso-service-design, openid-connect-sso, token-lifecycle, mfa, password-hashing, broken-access-control]
+level: w10.capstone-auth-sso-service
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing an authentication and SSO service?"
+    plainPrompt: "Ask the Mayor who signs in, to what, and how strong the proof must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Who are the users: customers, employees, or both? One tenant or many companies, each with its own identity provider (federation)?"
+      - "Protocols: OIDC for modern apps, SAML for enterprise customers, OAuth 2.0 for API access. Social login? Machine-to-machine clients?"
+      - "Factors: password, TOTP, WebAuthn passkeys, SMS fallback, recovery. Step-up for sensitive actions."
+      - "Scale: 50 million users, 10 million daily active, about 5,000 logins a second at the morning peak, and token checks at 100,000 a second across the apps."
+      - "Non-functional: 99.99 percent availability for sign-in, login under 300 ms at p99 excluding hashing, revocation within a minute. Out of scope: fraud analytics products and a user profile CMS."
+    checklist:
+      - { id: users, text: "Asks who the users and relying apps are, and about tenants or federation", weight: 2, mustHave: true }
+      - { id: protocols, text: "Names the protocols (OIDC, SAML, OAuth) and factors", weight: 2 }
+      - { id: scale, text: "Asks for or assumes numbers for logins and token checks", weight: 2 }
+      - { id: nfr, text: "States availability, latency and revocation targets", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate login rate, CPU for hashing, session storage and key traffic."
+    plainPrompt: "How many sign-ins a second, how much computing for the slow fingerprints, and how many badges and sittings to store?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "10 million daily active users sign in about once a day: 10 million over 86,400 seconds is about 115 a second on average, with a morning peak of about 5,000 a second."
+      - "Argon2id costing about 50 ms of CPU per login means 250 CPU-seconds per second at peak, so about 250 cores plus headroom, say 400 cores across the token servers. Hashing is the real cost."
+      - "Sessions: 10 million active sessions at 500 bytes is about 5 GB, which fits in a Redis cluster of 3 shards with replicas."
+      - "Refresh traffic: 10 minute access tokens for 10 million active users is at most about 17,000 refreshes a second if everyone is active at once, typically a few thousand."
+      - "Token verification (100,000 a second across apps) is local with cached public keys, so it adds no load on the registry."
+    checklist:
+      - { id: login-qps, text: "Computes average and peak logins a second", weight: 2 }
+      - { id: hash-cpu, text: "Sizes CPU for password hashing from cost per login", weight: 3, mustHave: true }
+      - { id: sessions, text: "Estimates session store size", weight: 2 }
+      - { id: local-verify, text: "Notes that token verification is local and does not hit the service", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the endpoints and tokens."
+    plainPrompt: "What does a shop ask the registry, and what does a badge say?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "OIDC endpoints: /authorize, /token, /userinfo, /.well-known/openid-configuration, /jwks.json, /logout, plus /revoke and /introspect for high-risk callers."
+      - "Authorization code with PKCE: exact-match redirect URIs, state and nonce, one-use code valid for 60 seconds."
+      - "ID token claims: iss, sub, aud, exp, iat, nonce. The stable user key is (iss, sub), never the email. Access token: 10 minute signed JWT with scopes. Refresh token: opaque, rotated on each use."
+      - "Errors are generic for login (same message and timing for unknown account and wrong password), 429 with Retry-After on throttling."
+      - "Admin API: create or disable users, reset MFA, list sessions, force logout, all with audit entries."
+    checklist:
+      - { id: endpoints, text: "Lists the OIDC endpoints and the code flow with PKCE", weight: 3, mustHave: true }
+      - { id: claims, text: "Describes token claims and the stable user key", weight: 2 }
+      - { id: refresh, text: "Defines rotating refresh tokens", weight: 2 }
+      - { id: generic-errors, text: "Uses generic login errors and 429 throttling", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the stores for users, credentials, sessions and keys."
+    plainPrompt: "Where do citizens, their slow fingerprints, their sittings and the registry's stamps live?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "users(id, email, status, tenant_id, created_at), credentials(user_id, argon2id_hash, params, mfa_secrets encrypted), webauthn_credentials(user_id, credential_id, public_key, counter) in a relational database, replicated across zones."
+      - "Password hashes: Argon2id with a unique salt and tuned cost, upgraded on login when parameters change."
+      - "Sessions and refresh families in Redis with TTL, keyed by session id; a denylist of revoked session ids kept until token expiry."
+      - "Clients(client_id, redirect_uris, secret hash, scopes) and consent records. Signing keys live in a KMS or HSM; the public keys are published by key id and rotated with overlap."
+      - "Audit log: append-only to separate storage, with sign-ins, MFA changes, resets and admin actions."
+    checklist:
+      - { id: user-store, text: "Defines users and credentials stores and password hashing", weight: 2, mustHave: true }
+      - { id: session-store, text: "Keeps sessions and refresh families in a fast store with TTL", weight: 2 }
+      - { id: keys, text: "Keeps signing keys in a KMS and rotates them", weight: 2 }
+      - { id: audit, text: "Writes an append-only audit log", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the shops, the registry desks, the session shelf, the directory and the stamp board."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Apps (relying parties) redirect users to the login UI behind a CDN and WAF, which calls stateless auth servers behind a load balancer in three zones."
+      - "Auth servers use a Redis cluster for sessions, throttle counters and refresh families, and a replicated PostgreSQL for users and credentials."
+      - "A token service signs through a KMS or HSM, and publishes public keys at the JWKS endpoint, which apps cache for about 10 minutes."
+      - "An MFA service handles TOTP and WebAuthn; an email or SMS service sends reset and one-time codes through a queue; a risk engine scores sign-ins."
+      - "Apps verify access tokens locally, and call introspection only for high-risk actions. An audit pipeline streams events to append-only storage and the security monitoring system."
+    checklist:
+      - { id: boxes, text: "Shows login UI, auth servers, session store, user database, and token signing", weight: 2, mustHave: true }
+      - { id: local-verify, text: "Shows apps verifying tokens locally with cached keys", weight: 2 }
+      - { id: flow, text: "Walks through a sign-in and a token renewal", weight: 2 }
+      - { id: edge, text: "Puts a WAF, rate limits and bot checks in front of login", weight: 1 }
+      - { id: zones, text: "Runs stateless servers across zones with replicated stores", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on revocation, refresh-token theft and account takeover."
+    plainPrompt: "How do you cancel a stolen badge, spot a stolen renewal card, and stop thieves guessing passwords?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Revocation: access tokens are self-contained, so they stay valid until expiry, at most 10 minutes. Ending a session deletes it in Redis, blocks renewals and adds its id to a denylist that high-risk APIs check, so cutoff takes seconds for those and minutes for the rest."
+      - "Refresh rotation: each use returns a new refresh token and invalidates the old one. If an old token is presented again, someone has a copy, so revoke the whole family and force a new login."
+      - "Account takeover: throttle per account, device and address, with progressive delays instead of hard lockouts; screen passwords against breached lists; require MFA for risky sign-ins; send alerts on new devices."
+      - "Enumeration: login, signup and reset return the same message and timing whether or not the account exists. Reset tokens are 128-bit random, single use, and expire in 15 minutes."
+      - "Phishing: WebAuthn passkeys are bound to the site's origin, so a fake site gets nothing. Redirect URIs are matched exactly with PKCE, preventing code theft."
+    checklist:
+      - { id: revocation, text: "Explains revocation limits of self-contained tokens and the fix", weight: 3, mustHave: true }
+      - { id: rotation, text: "Explains refresh-token rotation and reuse detection", weight: 3 }
+      - { id: ato, text: "Covers throttling, breached-password checks and MFA against takeover", weight: 2 }
+      - { id: enumeration, text: "Prevents account enumeration and weak reset flows", weight: 2 }
+      - { id: phishing, text: "Mentions passkeys, PKCE and exact redirect matching", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, if the registry is down, or if a signing key leaks?"
+    plainPrompt: "What if ten times as many citizens arrive, the registry goes dark, or the registry's seal is stolen?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is 50,000 logins a second: hashing CPU dominates at about 2,500 cores, so add autoscaled auth servers, queue login attempts at the edge, and protect with rate limits so credential stuffing cannot consume the hash budget."
+      - "Registry outage: signed-in users continue, since apps verify tokens locally and keys are cached. New sign-ins fail, so run in three zones, with a read replica promoted in under a minute, and degrade to a status page."
+      - "Redis loss: sessions are rebuilt from refresh tokens, and throttle counters fail open with a local limit, except for login, which fails closed for suspicious traffic."
+      - "Signing key leak: rotate by key id immediately, remove the old key from the JWKS, accept the short outage for tokens signed by it, and revoke all refresh families if needed."
+      - "Monitor login success rate, p99 latency, hash CPU, failed-login spikes by account and device, token reuse detections, and key age. Revisit: multi-region active-active and device-bound tokens."
+    checklist:
+      - { id: scale10, text: "Scales for 10 times the logins, naming the hashing cost", weight: 2 }
+      - { id: outage, text: "Explains what continues to work during a registry outage", weight: 3, mustHave: true }
+      - { id: key-leak, text: "Describes responding to a signing key leak", weight: 2 }
+      - { id: monitoring, text: "Names metrics and alerts", weight: 1 }
+      - { id: honest, text: "Says what you would revisit", weight: 1 }

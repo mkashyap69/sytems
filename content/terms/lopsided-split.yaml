@@ -1,0 +1,5 @@
+kind: term
+id: lopsided-split
+plain: "Lopsided split"
+real: "Sample ratio mismatch"
+oneLiner: "Observed group sizes differ from the intended ratio more than chance allows, signalling a bug in assignment or logging."

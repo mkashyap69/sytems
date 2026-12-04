@@ -1,0 +1,123 @@
+kind: dojoDrill
+id: dojo.digital-wallet
+system: "Digital wallet"
+plainSystem: "A pocket-book for every citizen, with coins moved safely and exactly once"
+concepts: [digital-wallet-design, double-entry-ledger, payment-reconciliation, fraud-detection-basics, locking-strategies]
+level: w10.capstone-digital-wallet
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a digital wallet?"
+    plainPrompt: "Ask the Mayor what citizens can do with a pocket-book, and how strict the rules are."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: top-up from card or bank, peer-to-peer transfer, pay a merchant, withdraw to a bank, refunds, transaction history. Cards only or also bank transfers?"
+      - "One currency or many? Can balances go negative (overdraft)? Are there holds, such as card authorizations?"
+      - "Compliance: KYC tiers with limits by tier, sanctions screening, regional rules. Is the money held at a partner bank?"
+      - "Scale: 10 million wallets, 20 million transfers a day, which is about 230 a second on average and 1,200 at peak."
+      - "Non-functional: no lost or duplicated money, balance reads strongly consistent, transfer under 300 ms p99, 99.99 percent availability. Out of scope: lending and investments."
+    checklist:
+      - { id: functional, text: "Lists the wallet operations and asks about currencies and holds", weight: 2, mustHave: true }
+      - { id: compliance, text: "Raises KYC, limits and the backing bank account", weight: 2 }
+      - { id: scale, text: "Asks for or assumes scale in numbers, with peak", weight: 2 }
+      - { id: consistency, text: "States the money correctness requirements", weight: 2 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate transfer rate, ledger growth and hot-wallet load."
+    plainPrompt: "How many transfers a second, how big does the book get, and how busy can one page be?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "20 million transfers a day over 86,400 seconds is about 230 a second, and about 1,200 at a 5 times peak."
+      - "Each transfer writes 2 ledger entries and updates 2 balances, so about 2,400 entry inserts and 2,400 row updates a second at peak, which one tuned primary can handle."
+      - "Ledger size: 40 million entries a day at 120 bytes is about 5 GB a day, about 1.75 TB a year, partitioned by month."
+      - "Wallet table: 10 million rows at 200 bytes is about 2 GB, which fits in memory."
+      - "Hot wallet: if a big merchant receives 5 percent of transfers, that is about 60 a second at peak on one row, fine, but a promotion at 20 percent is 240 a second, which needs splitting."
+    checklist:
+      - { id: qps, text: "Computes average and peak transfers a second", weight: 2 }
+      - { id: write-load, text: "Counts entries and balance updates per transfer", weight: 2 }
+      - { id: storage, text: "Estimates ledger and wallet table sizes", weight: 2, mustHave: true }
+      - { id: hot, text: "Estimates load on a hot wallet", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for transfers and balances."
+    plainPrompt: "What does a citizen ask the wallet desk to do, and how is a repeated tap kept harmless?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /transfers with Idempotency-Key, from_wallet, to_wallet, amount (integer minor units), currency and reference; returns transfer id and status."
+      - "GET /wallets/{id} returns balance, available balance (after holds) and currency; GET /wallets/{id}/entries?cursor=... returns history paged with a cursor."
+      - "POST /topups and POST /withdrawals for money crossing into the bank, which go through the payment system and finish via webhooks."
+      - "Errors: 402 or 422 for insufficient funds with a code, 409 for a request in flight with the same key, 429 for limits, with Retry-After."
+      - "Same key and same body replays the stored result; the same key with a different body is rejected."
+    checklist:
+      - { id: transfer-api, text: "Defines the transfer call with an idempotency key and minor units", weight: 3, mustHave: true }
+      - { id: balance, text: "Distinguishes balance from available balance, and pages history by cursor", weight: 2 }
+      - { id: topup, text: "Routes top-ups and withdrawals through the payment system", weight: 1 }
+      - { id: errors, text: "Defines insufficient funds, conflict and limit errors", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model and the consistency model."
+    plainPrompt: "What does a pocket-book page hold, what does the two-pocket book hold, and how are they kept in step?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "wallets(id, owner_id, currency, status, balance, version, tier) with a CHECK balance >= 0 unless overdraft is allowed."
+      - "ledger_entries(id, transfer_id, wallet_id, amount, direction, created_at): immutable, two or more per transfer, summing to zero."
+      - "holds(id, wallet_id, amount, status, expires_at) to reserve funds; available = balance minus active holds."
+      - "transfers(id, idempotency_key unique, status, from, to, amount) and an outbox table for events."
+      - "Strong consistency for balances in a relational primary with synchronous replication, and eventual consistency for history search, notifications and analytics via the outbox."
+    checklist:
+      - { id: wallet-table, text: "Defines wallets with balance, version and a non-negative guarantee", weight: 2, mustHave: true }
+      - { id: ledger, text: "Defines immutable double-entry ledger entries", weight: 3 }
+      - { id: holds, text: "Includes holds and available balance", weight: 1 }
+      - { id: consistency, text: "Chooses strong consistency for balances and eventual for the rest", weight: 2 }
+      - { id: outbox, text: "Uses an outbox for events", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture."
+    plainPrompt: "Draw the wallet desks, the pocket-book storeroom, the two-pocket book and the helpers around them."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients go through an API gateway with authentication, rate limits and a WAF to stateless wallet services in three zones."
+      - "Wallet services write to one primary PostgreSQL with synchronous replicas for failover and asynchronous read replicas for history and balance reads that tolerate lag."
+      - "Each transfer runs one transaction: check idempotency key, lock both wallets in id order, check funds and limits, insert two entries, update balances, record the transfer and an outbox row."
+      - "A fraud service scores each transfer inline; a limits service enforces tier caps; a relay publishes the outbox to a queue for notifications, history search and analytics."
+      - "A payment-system integration handles top-ups and withdrawals, and a reconciliation job checks balances against ledger sums and against the partner bank."
+    checklist:
+      - { id: boxes, text: "Shows the gateway, wallet service, database with replicas, fraud and queue", weight: 2, mustHave: true }
+      - { id: txn, text: "Describes the transfer transaction step by step", weight: 3 }
+      - { id: outbox, text: "Publishes events through an outbox, not a dual write", weight: 1 }
+      - { id: recon, text: "Includes reconciliation against the ledger and the bank", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on concurrency, hot wallets and sharding."
+    plainPrompt: "What if two taps hit one page, one page is far busier than the others, or one storeroom is no longer enough?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Race: two transfers read balance 100 and both spend 80. Fix with row locks (SELECT FOR UPDATE) or optimistic version checks, so the second sees 20 and fails with insufficient funds."
+      - "Deadlock: transfer A to B and B to A each lock one wallet and wait. Lock in a fixed order (lowest wallet id first), and retry on deadlock errors with the same idempotency key."
+      - "Hot wallet: a popular merchant serializes on one row. Split into N sub-wallets (for example 16) and route credits randomly, summing them for balance; or batch credits through a queue and apply them every 100 ms."
+      - "Sharding: choose wallet id as the shard key. A cross-shard transfer uses a hold and a saga: reserve on the sender's shard, credit on the receiver's, then complete or release, with each step idempotent and a recovery job for stuck holds. Avoid two-phase commit under load."
+      - "Verification: a nightly job checks balance equals the sum of entries for every wallet, and that total wallet liabilities equal the partner bank balance."
+    checklist:
+      - { id: race, text: "Explains the double-spend race and fixes it with locks or versions", weight: 3, mustHave: true }
+      - { id: deadlock, text: "Prevents deadlocks with a consistent lock order", weight: 2 }
+      - { id: hot, text: "Handles a hot wallet by splitting or batching", weight: 2 }
+      - { id: shard, text: "Describes cross-shard transfers with holds and a saga", weight: 2 }
+      - { id: verify, text: "Verifies balances against ledger sums and the bank", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in fraud attacks, or in a database failure?"
+    plainPrompt: "What if ten times as many coins move, thieves flood the wallets, or the storeroom fails mid-transfer?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is about 12,000 transfers a second: shard by wallet id into 8 or more shards, use a saga for cross-shard transfers, and keep reads for history on replicas."
+      - "Database failover: synchronous replica promotes in under a minute with no lost commits; in-flight transfers are retried with the same idempotency key, and the unique key prevents doubles."
+      - "Fraud: account takeover and mule accounts. Add velocity limits, device checks, step-up on new payees or large amounts, delays on first withdrawals, and holds for review. Fail closed for large amounts if the scorer is down."
+      - "Insider and bug risk: nobody edits balances directly; corrections are reversing entries with approvals and audit logs. A nightly invariant check pages on any mismatch."
+      - "Monitor transfer success rate, p99 latency, lock waits, deadlocks, hold age, fraud decline rate, and ledger invariant failures, which must be zero. Revisit: multi-region and offline top-up channels."
+    checklist:
+      - { id: scale10, text: "Scales the write path for 10 times the load by sharding", weight: 2 }
+      - { id: failover, text: "Explains failover without double or lost transfers", weight: 3, mustHave: true }
+      - { id: fraud, text: "Covers fraud and mule accounts with limits and step-up", weight: 2 }
+      - { id: invariants, text: "Describes invariant checks and no direct balance edits", weight: 1 }
+      - { id: honest, text: "Names metrics and what you would revisit", weight: 1 }

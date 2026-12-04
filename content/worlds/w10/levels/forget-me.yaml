@@ -1,0 +1,131 @@
+kind: level
+id: w10.forget-me
+order: 2
+world: w10
+chapter: peoples-data
+title: "Forget me"
+plainTitle: "Retention, deletion everywhere, consent, residency and audit logs"
+concepts: [data-deletion-erasure, consent-residency-audit]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer wrote: please delete everything you know about me. I deleted her row from the main book. Is that it?"
+      - speaker: Wren
+        text: "That is one copy out of many. Her address is on the ready shelf, in the card catalog, in the day logbook, in the cellar archive and with a courier company."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First draw a map of everywhere personal details travel. A map you made before the request arrives is the difference between a day and a month."
+      - plain: "When a request arrives, a clerk sends a notice to every keeper of a copy and waits for each to sign off. A tracker shows which have not."
+      - plain: "The cellar archive is the hard one. Rewriting every old sealed box is costly. So old boxes are thrown out on a short cycle, and a list of forgotten people is checked whenever an old box is brought back."
+      - plain: "Another trick: lock each person's papers with their own key. To forget the person, burn the key, and every copy, including archived ones, becomes unreadable."
+      - plain: "Some things must stay: tax records, fraud cases. Write down which, why, and for how long."
+      - plain: "Before using a person's details for a job, check they agreed to that job, and can say no later. Keep papers about people from some countries on home soil. And keep a visitors' book nobody can rewrite, showing who opened which file."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A customer's right to have every copy removed is the forget-me right."
+        reveal:
+          term: forget-me-right
+          definition: "Right to erasure (GDPR Article 17): delete personal data within about a month across primary stores, replicas, caches, search indexes, warehouses, logs, backups and processors, with documented exceptions."
+      - plain: "Burning one person's key so all their copies become unreadable is key burning."
+        reveal:
+          term: key-burning
+          definition: "Crypto-shredding: encrypt each person's data under its own key and delete the key to erase every copy, including those in backups."
+      - plain: "A slip showing what the guest agreed to, and when, is a permission slip."
+        reveal:
+          term: permission-slip
+          definition: "Consent record: per user and purpose, with timestamp, wording version and source. It is revocable, and withdrawal propagates to downstream systems."
+      - plain: "Keeping some people's papers in their own country is home soil."
+        reveal:
+          term: home-soil
+          definition: "Data residency: laws or contracts that require data about residents of a region to stay in it, handled with regional stores, keys and routing."
+      - plain: "A visitors' book nobody can quietly edit is the visitors' book."
+        reveal:
+          term: visitors-book
+          definition: "Audit log: append-only, tamper-evident record of who did what to which record, when, from where and with what result, stored outside the app's control."
+  - beat: play
+    type: spotTheFlaw
+    title: "Vex's deletion job"
+    prompt: "Vex says: 'Deletion is done. We removed the user row and ran a nightly purge.' Tap what is still wrong."
+    vexSays: "The row is gone, so the person is gone."
+    settings:
+      - { id: main-row, label: "Main database", value: "The user row and her orders are deleted" }
+      - { id: cache, label: "Ready shelf (cache)", value: "Her profile stays cached for 7 days" }
+      - { id: search, label: "Card catalog (search index)", value: "Her name and address stay indexed until the next full rebuild in 3 months" }
+      - { id: logs, label: "Day logbook", value: "Access logs hold her email in web addresses for 2 years" }
+      - { id: backup, label: "Cellar archive (backups)", value: "Nightly backups kept for 7 years, and restored data is not rechecked" }
+      - { id: legal, label: "Tax invoices", value: "Kept 7 years, noted as a legal requirement with the reason recorded" }
+      - { id: audit, label: "Audit log of the deletion", value: "Records that request 8812 was completed, with no personal details" }
+    flaws:
+      - id: stale-cache
+        kind: staleReads
+        target: { setting: cache }
+        plain: "Her profile can still be served for a week after she was forgotten."
+        real: "Cache not invalidated"
+        explanation: "Deletion must reach every copy that can serve data."
+        fix: "Invalidate cache entries as part of the deletion workflow."
+      - id: stale-index
+        kind: other
+        target: { setting: search }
+        plain: "Search can still show her name for months."
+        real: "Search index not updated"
+        explanation: "Derived stores keep their own copy and rebuild on their own schedule."
+        fix: "Send a delete event to the index, and verify it."
+      - id: log-pii
+        kind: other
+        target: { setting: logs }
+        plain: "Her email sits in many copies of old logs for two years."
+        real: "Personal data in logs with long retention"
+        explanation: "Logs are copied to vendors and backups, and are very hard to clean."
+        fix: "Keep personal data out of logs and URLs, redact, and shorten log retention."
+      - id: forever-backups
+        kind: other
+        target: { setting: backup }
+        plain: "A restore would bring her back, and nobody would notice."
+        real: "Backups outlive deletion with no suppression list"
+        explanation: "Immutable backups are not rewritten, but they must not resurrect forgotten people."
+        fix: "Shorten backup retention, re-apply a deletion ledger after any restore, or use per-person keys and key burning."
+    decoys:
+      - target: { setting: legal }
+        explanation: "Fine. Legal retention duties are an allowed exception when documented, with a reason and an end date."
+      - target: { setting: audit }
+        explanation: "Fine. Proof that deletion happened is kept without personal details."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A disk fails, and the team restores last Tuesday's backup. Forty customers who were deleted last Wednesday reappear in the main book, and the marketing system emails them."
+    question: "What should have been in place?"
+    options:
+      - text: "A deletion ledger that is re-applied to any restored data before it goes live, or per-person keys that were burned, so restored copies stay unreadable."
+        correct: true
+      - text: "Never restore backups."
+        correct: false
+      - text: "Tell marketing to check the dates."
+        correct: false
+    explanation: "Backups are snapshots of the past, so they remember people who have since been forgotten. A suppression list applied on restore, or key burning, makes the forgetting stick. Restores need a runbook step that checks this."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How should the city forget people inside 7-year backups?"
+    options:
+      - label: "Burn per-person keys (crypto-shredding)"
+        pros: ["Every copy, including archives, becomes unreadable at once", "No need to touch immutable backups"]
+        cons: ["Needs a key per person, managed in a key service", "Design work up front, and key loss means permanent data loss"]
+      - label: "Keep backups short (about 30 days) and re-apply a deletion list on restore"
+        pros: ["Simple to run and explain", "No per-person key machinery"]
+        cons: ["Short backups limit how far back you can recover", "Relies on the restore runbook being followed"]
+    bestOption: 1
+    explanation: "For most systems, short backup retention with a suppression list is practical. Crypto-shredding is worth its cost where data is huge, retention is long, or the rules are strict, such as health records."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Map every copy of personal data. Deletion is a tracked workflow across caches, indexes, logs, warehouses, backups and vendors."
+      - "Make forgetting stick in backups with short retention and a deletion list on restore, or per-person keys you can burn."
+      - "Record consent per purpose, keep residency rules, and keep a tamper-evident audit log with no personal details in it."
+    interviewCard:
+      question: "How do you delete a user's data everywhere?"
+      answer: "I design deletion as a workflow. An erasure request becomes an event; a coordinator fans out to each data owner, which are the primary database (replicas follow), caches to invalidate, search and warehouse jobs, object storage, logs and partners via API, and tracks acknowledgments with retries. A data map keeps the list complete, and an audit record, without personal data, proves it. For backups I do not mutate immutable snapshots. Retention is short, for example 30 days, restores re-apply a deletion ledger before data goes live, and where scale or regulation demands it I use crypto-shredding with per-user data keys in a KMS, so deleting the key makes every copy unreadable. Logs avoid PII upfront and expire on a schedule. Legal holds and tax or fraud retention are explicit, documented exceptions. For residency I partition by home region, with regional stores and keys. Consent is a per-purpose event ledger checked at the point of use."
+    sayItLikeAPro: "A data map, a fan-out deletion workflow with acknowledgments, short backup retention plus a restore-time deletion list or key burning, and PII kept out of logs."
+    cliffhanger: "The city now knows what it holds and how to forget it. But rulebooks govern all of this, and one of them is all about card numbers."

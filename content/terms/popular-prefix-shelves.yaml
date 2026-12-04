@@ -1,0 +1,5 @@
+kind: term
+id: popular-prefix-shelves
+plain: "Popular-prefix shelves"
+real: "CDN and prefix cache"
+oneLiner: "Cached answers for the most common prefixes. Prefix traffic is heavily skewed, so hit rates above 90 percent are realistic."

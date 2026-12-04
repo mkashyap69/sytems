@@ -1,0 +1,109 @@
+kind: level
+id: w10.someone-elses-parcel
+order: 2
+world: w10
+chapter: common-break-ins
+title: "Someone else's parcel"
+plainTitle: "Broken access control, IDOR, authentication failures and enumeration"
+concepts: [broken-access-control]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I logged in as customer 17 and my order link ended in 1042. Out of curiosity I changed it to 1043. I saw somebody else's address and their whole order."
+      - speaker: Wren
+        text: "Congratulations, you found the most common flaw in the city. The Kitchen checked that you were a guest. It never checked the parcel was yours."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "At the cloakroom, your ticket proves you are a guest. It does not prove coat 1042 is yours. The clerk must look at the coat's owner every single time."
+      - plain: "If the clerk hands over any coat you name, anyone can walk the whole rack by counting upward, one number at a time."
+      - plain: "Hard-to-guess numbers make walking the rack slower. They do not make it forbidden. The owner check is the real lock."
+      - plain: "Staff-only rooms need the same care. A guest who types the address of the admin office must be turned away, even if the door has no sign."
+      - plain: "Thieves also try stolen name and password pairs from other cities' break-ins, because people reuse passwords. They try thousands of pairs, one after another."
+      - plain: "And they ask the front desk 'does an account for this email exist?'. If the answer differs, they learn who your customers are. Give the same plain reply every time."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Handing over any parcel whose number you name is a number-guessing hole."
+        reveal:
+          term: number-guessing-hole
+          definition: "IDOR (insecure direct object reference): the server returns a record by id without checking that the caller may see it. Fixed by a server-side ownership or permission check on every access."
+      - plain: "Checking the parcel's owner against the caller on every request is an owner check."
+        reveal:
+          term: owner-check
+          definition: "Object-level authorization: add the caller's identity to every data lookup, such as WHERE id = ? AND owner_id = current_user, and deny by default."
+      - plain: "Trying lists of stolen name and password pairs from other break-ins is a stolen-pairs run."
+        reveal:
+          term: stolen-pairs-run
+          definition: "Credential stuffing: automated login attempts with username and password pairs leaked elsewhere. Defenses are rate limits, MFA, breached-password checks and bot detection."
+      - plain: "Learning who has an account by how the desk answers is a guest-list peek."
+        reveal:
+          term: guest-list-peek
+          definition: "Account enumeration: login, sign-up or reset responses that differ for existing and missing accounts. Return identical messages and timing, and throttle."
+  - beat: play
+    type: followPip
+    title: "Follow a parcel request"
+    prompt: "Pip is customer 17 and asks for order 1043, which belongs to customer 18. Follow the request and notice where it must be stopped."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Customer 17", realName: "Client" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database" }
+      edges:
+        - { from: street, to: kitchen, latencyMs: 20 }
+        - { from: kitchen, to: storeroom, latencyMs: 2 }
+    request: { kind: read, plain: "Pip asks to see order 1043" }
+    path: [street, kitchen, storeroom]
+    hops:
+      - at: street
+        question: "Pip is logged in and sends GET /orders/1043. Where does the request go first?"
+        options: [kitchen, storeroom]
+        explanation: "Outside requests always reach the Kitchen. The Storeroom is never exposed to the street."
+        latencySoFarMs: 0
+      - at: kitchen
+        question: "The Kitchen knows the caller is customer 17. It must not trust the number in the address alone. Where does it send the lookup, and what must the lookup say?"
+        options: [storeroom, street]
+        explanation: "The Kitchen asks the Storeroom for 'order 1043 AND owner = 17', so a stranger's order simply is not found. The check lives on the server, in the query itself, on every request."
+        latencySoFarMs: 32
+      - at: storeroom
+        question: "The Storeroom finds no order 1043 owned by customer 17. What should Pip see?"
+        explanation: "A plain 404 (or 403) with no hint about whose order it is. The Kitchen should also log the denial, because a burst of denied ids is how a number-walking attack shows up."
+        latencySoFarMs: 50
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes a free account and runs a script that asks for orders 1, 2, 3 and so on up to 500,000. Each time the Kitchen returns the order, because it only checks that the caller is logged in."
+    question: "What is the right fix?"
+    options:
+      - text: "Check ownership or permission on the server for every object request. Also log denials and rate limit, so a burst of failed ids raises an alert."
+        correct: true
+      - text: "Switch to long random ids (UUIDs) and skip the check, since nobody can guess them."
+        correct: false
+      - text: "Hide the order number from the web address by putting it in the page body."
+        correct: false
+    explanation: "Random ids make walking harder and hide how many orders exist, so they are a useful extra. But ids leak through logs, emails and shared links, and the request body is as editable as the address. Only a server-side owner check closes the hole."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Stolen-pairs runs hit the login page with 20 attempts a second from many addresses. After 5 wrong tries on one account, what should happen?"
+    options:
+      - label: "Lock the account for an hour"
+        pros: ["Stops guessing on that account cold", "Easy to explain and test"]
+        cons: ["The Gremlin can lock out any customer on purpose", "Support gets flooded with locked-out users"]
+      - label: "Slow down and challenge: growing delays, a puzzle, and a second factor"
+        pros: ["Real owners can still get in, usually after a short wait", "Makes automated guessing costly without locking anyone out"]
+        cons: ["More moving parts to build and tune", "Challenges add friction for real users"]
+    bestOption: 1
+    explanation: "Hard lockouts hand attackers a weapon against your customers. Progressive delays, per-account and per-address limits, breached-password checks and MFA keep the door shut for thieves and open for owners. Keep login errors identical so attackers cannot tell which accounts exist."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Logging in proves who you are. It does not prove which parcels are yours, so check the owner on every request, on the server."
+      - "Hard-to-guess ids are a helpful extra, never the lock."
+      - "Slow down password guessing without handing attackers a lockout weapon, and give the same answer whether or not an account exists."
+    interviewCard:
+      question: "What is IDOR and how do you prevent broken access control?"
+      answer: "IDOR is when an endpoint such as GET /orders/1043 returns a record by id without checking that the caller may see it, so changing the id exposes other users' data. I make authorization a deliberate, centralized step: a policy layer or query scoping that adds the owner or tenant to every data access, such as WHERE id = ? AND tenant_id = ?, deny by default, and tests with two accounts that try each other's ids on every endpoint. Random ids reduce guessability but are not access control. I also check function-level access on admin routes and block mass assignment by whitelisting writable fields. For authentication failures I use Argon2id hashing, MFA, breached-password screening, per-account and per-address throttling with progressive delay rather than hard lockouts, identical responses and timing for account-exists and not-exists in login, signup and reset, and short-lived single-use reset tokens. I log authorization denials, because a burst of denied ids is the signature of enumeration."
+    sayItLikeAPro: "Authorize every object on the server, scope every query to the caller, treat random ids as a bonus, and make login and reset answers identical."
+    cliffhanger: "Pip's check works. But what about requests the Kitchen sends on its own, to addresses a visitor supplies?"

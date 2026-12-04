@@ -1,0 +1,5 @@
+kind: term
+id: steady-coin
+plain: "Steady coin"
+real: "Hash-based assignment"
+oneLiner: "hash(user id plus experiment id) into buckets, so a user always sees the same variant with no stored state."

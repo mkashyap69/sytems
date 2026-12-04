@@ -1,0 +1,124 @@
+kind: dojoDrill
+id: dojo.payment-system
+system: "Payment system"
+plainSystem: "A payment desk for the whole city that never double charges, never keeps card numbers and always knows where every coin is"
+concepts: [payment-system-design, payment-reconciliation, double-entry-ledger, tokenization-anonymization, signatures-hmac]
+level: w10.capstone-payment-system
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a payment system?"
+    plainPrompt: "Ask the Mayor which payments, which payment company, and what counts as success or failure."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: create and confirm a payment, refunds and partial refunds, payouts to merchants, saved cards for repeat customers. Cards only, or also bank transfers and wallets?"
+      - "One payment provider or several, which currencies, and do we hold merchant funds or pass them straight through?"
+      - "Scale: 10 million payments a day is about 115 a second on average and 1,000 a second at a 10 times peak, with sale-day bursts."
+      - "Non-functional: never charge twice, never lose a payment, ledger always balances, confirmation within a few seconds, 99.99 percent availability on creating payments."
+      - "Out of scope: building our own card network or fraud model. Compliance: reduce PCI scope to the lightest level (SAQ A)."
+    checklist:
+      - { id: functional, text: "Lists payments, refunds, payouts and saved cards, and asks about methods and providers", weight: 2, mustHave: true }
+      - { id: scale, text: "Asks for or assumes scale in numbers, with a peak factor", weight: 2 }
+      - { id: guarantees, text: "States the key guarantees: no double charge, no lost payment, balanced ledger", weight: 2 }
+      - { id: compliance, text: "Raises PCI scope and compliance up front", weight: 1 }
+      - { id: scope, text: "Says what is out of scope", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate request rates, webhook volume and the size of the ledger."
+    plainPrompt: "How many payments a second, how many call-backs, and how much room does the book take?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "10 million payments a day divided by 86,400 is about 115 a second; at a 10 times peak, about 1,150 payments a second."
+      - "Each payment produces several provider events (created, processing, succeeded and more), so about 3 webhooks each: roughly 350 a second on average and 3,500 at peak."
+      - "Each payment writes at least 2 ledger entries, plus fees, say 4 entries of 120 bytes: about 5 GB a day, or about 1.7 TB a year."
+      - "Idempotency records: 10 million a day at 500 bytes with a 24 to 48 hour retention is about 10 GB of hot data."
+      - "One well-tuned primary handles about 5,000 to 10,000 simple writes a second, so 4,600 ledger entries a second at peak needs partitioning by time or merchant, or batching, with room to shard."
+    checklist:
+      - { id: qps, text: "Computes average and peak payments per second", weight: 2 }
+      - { id: webhooks, text: "Accounts for webhook volume as a multiple of payments", weight: 2 }
+      - { id: storage, text: "Estimates ledger size from entries times bytes times days", weight: 2, mustHave: true }
+      - { id: capacity, text: "Compares peak writes against one database's capacity", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API, including idempotency and webhooks."
+    plainPrompt: "What does a shop ask the desk to do, and what does the payment company call back with?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /payment-intents with an Idempotency-Key header, amount in minor units, currency and merchant; returns an intent id and a client secret for the hosted card fields."
+      - "POST /payment-intents/{id}/confirm, GET /payment-intents/{id}, POST /refunds. Statuses: requires_action, processing, succeeded, failed, canceled."
+      - "The same key and body replays the saved response; the same key with a different body returns 422; a request in flight returns 409."
+      - "Inbound webhook POST /webhooks/provider with a signature header (HMAC-SHA256 over timestamp and raw body); respond 2xx within a second."
+      - "Outbound webhooks to merchants are signed the same way, retried with backoff for up to 3 days, and carry an event id."
+    checklist:
+      - { id: idempotent-create, text: "Creates payments with an idempotency key and explains replay behavior", weight: 3, mustHave: true }
+      - { id: states, text: "Defines payment states and the confirm and status calls", weight: 2 }
+      - { id: webhook-contract, text: "Defines signed webhooks, quick acknowledgment and retries", weight: 2 }
+      - { id: money, text: "Uses minor units and an explicit currency", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model: intents, ledger and idempotency records."
+    plainPrompt: "What goes in the payment file, the two-pocket book, and the one-time number table?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "payment_intents(id, merchant_id, amount, currency, status, provider_ref, version, created_at) in a relational database for ACID."
+      - "ledger_entries(id, transaction_id, account_id, amount, currency, direction, created_at): immutable, append-only, with the sum of entries per transaction equal to zero."
+      - "idempotency_keys(key, merchant_id, request_hash, response, status, expires_at) with a unique constraint, written in the same transaction as the ledger entries."
+      - "webhook_events(provider, event_id unique, payload, received_at, processed_at) to dedupe at-least-once delivery."
+      - "Card data is never stored: only the provider's token and the last four digits. Partition the ledger by month, and archive old partitions to cheaper storage."
+    checklist:
+      - { id: ledger, text: "Uses an immutable double-entry ledger in integer minor units", weight: 3, mustHave: true }
+      - { id: idem-table, text: "Stores idempotency keys with request hash and result in the same transaction", weight: 2 }
+      - { id: dedupe, text: "Stores webhook event ids to dedupe", weight: 2 }
+      - { id: no-cards, text: "Keeps no card numbers, only tokens", weight: 2 }
+      - { id: partition, text: "Mentions partitioning or archiving a growing ledger", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture: API, provider, ledger, queue and workers."
+    plainPrompt: "Draw the payment desk, the payment company, the two-pocket book, the ticket rail and the nightly check."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Browser sends the card to the provider's hosted fields and gets a token; the merchant's server calls our payment API through a gateway with authentication and rate limits."
+      - "A stateless payment service writes the intent, idempotency record and ledger entries to a primary PostgreSQL with synchronous replicas, then calls the provider with the same key."
+      - "The provider's webhooks reach a small receiver that verifies the HMAC, stores the event id, enqueues the event and returns 200; workers apply events forward only."
+      - "An outbox publishes our own events (payment succeeded) to merchants and downstream systems reliably."
+      - "A nightly reconciliation job compares our ledger with the provider settlement files and bank statements, and writes breaks to a review queue. Fraud scoring runs inline before confirm."
+    checklist:
+      - { id: boxes, text: "Shows API, database, provider, webhook receiver, queue and workers", weight: 2, mustHave: true }
+      - { id: scope, text: "Keeps card data on the provider side with hosted fields", weight: 2 }
+      - { id: flow, text: "Walks through a payment from create to confirmed", weight: 2 }
+      - { id: outbox, text: "Publishes events reliably, such as with an outbox", weight: 1 }
+      - { id: recon, text: "Includes reconciliation and fraud scoring", weight: 2 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on exactly-once charging, timeouts and reconciliation."
+    plainPrompt: "What if the reply is lost, the call-back is late or twice, or the books disagree with the bank?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Double charge: a timeout on the provider call means unknown. Retry with the same idempotency key to the provider, or query the provider by key, never create a new charge."
+      - "The idempotency record and the ledger entries commit in one database transaction, so a crash cannot leave a charge without a record, or a record without entries."
+      - "Webhooks are at least once and unordered: dedupe on event id, apply a state transition only if it moves forward, and poll the provider for intents stuck in processing for over a minute."
+      - "Reconciliation: daily, match ledger to provider settlement by provider reference and amount, then provider payouts to bank deposits. Classify breaks (missing, duplicate, amount, timing), age them, and fix with compensating entries, never edits."
+      - "Fraud: velocity rules plus an ML score inline in about 50 to 100 ms, with step-up (3-D Secure) for medium risk. If the scorer is down, fail open for small amounts and closed for large ones."
+    checklist:
+      - { id: timeout-unknown, text: "Treats a timeout as unknown and retries with the same key", weight: 3, mustHave: true }
+      - { id: atomic, text: "Commits idempotency record and ledger entries atomically", weight: 2 }
+      - { id: webhook-order, text: "Handles duplicate and out-of-order webhooks", weight: 2 }
+      - { id: reconciliation, text: "Explains reconciliation, break types and compensating entries", weight: 3, mustHave: true }
+      - { id: fraud, text: "Covers fraud scoring and its fail-open or closed choice", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, in a provider outage, or under attack?"
+    plainPrompt: "What if sales day brings ten times the payments, the payment company goes dark, or a thief floods the desk?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times the load is about 11,500 payments a second: scale stateless services, shard the ledger by merchant, batch ledger writes, and keep the webhook queue as a buffer with autoscaled workers."
+      - "Provider outage: accept the intent, mark it processing and retry with backoff, or route new payments to a second provider with its own idempotency keys. Never double charge across providers: one intent maps to one provider attempt at a time."
+      - "Database failover: replicas promote in tens of seconds; writes use the idempotency key so retries after failover are safe."
+      - "Attack: card testing floods small payments, so use velocity limits per card, device and address, CAPTCHAs on checkout, and per-merchant limits. Forged webhooks are rejected by the signature."
+      - "Monitor authorization rate, p99 confirm latency, webhook lag, unmatched reconciliation value and duplicate charges, which must be zero. Revisit: multi-region active-passive for the ledger."
+    checklist:
+      - { id: scale10, text: "Scales the write path for 10 times the load", weight: 2 }
+      - { id: provider-outage, text: "Handles a provider outage without double charging", weight: 3, mustHave: true }
+      - { id: abuse, text: "Covers card testing and forged webhooks", weight: 2 }
+      - { id: metrics, text: "Names metrics, including duplicate charges", weight: 1 }
+      - { id: honest, text: "Says what you would revisit", weight: 1 }

@@ -1,0 +1,91 @@
+kind: level
+id: w10.the-errand-runner
+order: 3
+world: w10
+chapter: common-break-ins
+title: "The errand runner"
+plainTitle: "Server-side request forgery (SSRF)"
+concepts: [ssrf]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The Kitchen has a handy feature: paste a link and it fetches a preview picture. Customers love it."
+      - speaker: Wren
+        text: "Think about who is making that trip. Not the customer. Your own runner, with the run of the back offices. What if the customer names a back office as the destination?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A runner fetches whatever address you hand over, and the runner is trusted. It can enter the back corridors that visitors cannot."
+      - plain: "A trickster hands over the address of the back-office window, and the runner returns with whatever is behind it. The trickster never had to get in."
+      - plain: "The most tempting window is the one every cloud building has: a hatch that hands out the building's own keys, to anyone inside who asks. It sits at a fixed, well-known address."
+      - plain: "Tricksters also disguise the address: a name that points to a private room, or a friendly address that redirects there after you check it."
+      - plain: "The safest runner has a short guest list of places it may visit. Where it must go anywhere, it works from an isolated hut with no door into the back corridors."
+      - plain: "And the runner never hands back the raw reply. If it did, the trickster could read the secrets straight off the page."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Making the runner fetch an address the visitor chose, to reach private places, is an errand trick."
+        reveal:
+          term: errand-trick
+          definition: "SSRF: the server makes an outbound request to a URL influenced by the user, so an attacker can reach internal services, localhost admin ports or cloud metadata from the server's trusted position."
+      - plain: "The hatch in every cloud building that hands out the building's keys is the key hatch."
+        reveal:
+          term: key-hatch
+          definition: "Cloud metadata endpoint (169.254.169.254): hands instance credentials to anything running on the machine. IMDSv2 requires a token and a hop limit of 1, which blocks most SSRF."
+      - plain: "A short list of places the runner may visit is the runner's guest list."
+        reveal:
+          term: runners-guest-list
+          definition: "Allowlist of destination hosts or IP ranges. Stronger than a denylist, which attackers bypass with alternative spellings, redirects and DNS tricks."
+      - plain: "A friendly name that points to a private room only after you checked it is a switcheroo address."
+        reveal:
+          term: switcheroo-address
+          definition: "DNS rebinding: a hostname resolves to a safe IP during validation and to an internal one when fetched. Resolve once, validate the IP, and connect to that IP."
+  - beat: play
+    type: sequenceIt
+    title: "A careful errand"
+    prompt: "Put the steps of a safe link-preview fetch in order."
+    steps:
+      - "Accept the link only if it uses http or https, and parse the host and port."
+      - "Look up the name once, and get its real IP address."
+      - "Check the IP is not private, loopback or link-local, including the IPv6 forms and the cloud key hatch address."
+      - "Connect to that exact IP from an isolated fetcher with no route to the back offices, with a short timeout and size cap."
+      - "If the reply is a redirect, repeat the whole check for the new address, or refuse redirects."
+      - "Return only the parsed preview (title and image), never the raw reply."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin pastes the link http://169.254.169.254/latest/meta-data/iam/security-credentials/ into the preview box. The preview text that comes back lists a role name and a long key string."
+    question: "What went wrong, and what limits the damage next time?"
+    options:
+      - text: "The runner fetched the cloud key hatch. Block internal and link-local ranges, isolate the fetcher, require IMDSv2 with a hop limit of 1, and give the machine's role only the permissions it needs."
+        correct: true
+      - text: "The Gremlin guessed the password. Make passwords longer."
+        correct: false
+      - text: "The preview feature must be removed forever."
+        correct: false
+    explanation: "SSRF turns a server's trusted position into the attacker's. Several layers work together: a destination check, a network with no route to internal services, a key hatch that needs a token, and a least-privilege role so even stolen keys open little. The feature can stay, with these guards."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How should the preview feature decide which addresses are allowed?"
+    options:
+      - label: "Denylist: block known bad addresses like 127.0.0.1 and 169.254.169.254"
+        pros: ["Allows any public site, so the feature works everywhere", "Quick to write"]
+        cons: ["Attackers use other spellings, such as decimal or IPv6 forms, redirects and DNS tricks", "Every new internal range must be remembered"]
+      - label: "Allowlist plus an isolated fetcher"
+        pros: ["Only expected destinations work, so unknown tricks fail by default", "Isolation limits damage even if a check is missed"]
+        cons: ["Harder for features that must reach arbitrary public sites", "The allowlist needs upkeep"]
+    bestOption: 1
+    explanation: "Allowlists fail closed. Where a feature truly must fetch arbitrary public pages, combine IP validation after one DNS lookup with a network that physically cannot reach internal services. Do not rely on a denylist alone."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A server that fetches visitor-chosen addresses can be sent to places the visitor could never reach."
+      - "Prefer a guest list of destinations. Otherwise validate the real IP once, connect to it, and run the fetcher where internal rooms cannot be reached."
+      - "Never return raw replies, and lock down the cloud key hatch so a successful trick yields little."
+    interviewCard:
+      question: "Explain SSRF and how you would defend against it."
+      answer: "SSRF is when the server makes an outbound request to a URL influenced by the user, such as an image fetch, a link preview, a webhook URL or an import, so an attacker can reach internal services, localhost admin ports or the cloud metadata endpoint at 169.254.169.254 to steal instance credentials. My primary control is an allowlist of destinations where the feature allows it. Where targets are arbitrary, I run the fetcher in an isolated network segment with egress-only rules and no route to internal services, resolve the hostname once, validate the resulting IP against private, loopback and link-local ranges including IPv6, connect to that IP to defeat DNS rebinding, re-validate or refuse redirects, restrict schemes and ports, and cap time and size. On cloud I require IMDSv2 with a hop limit of 1 and give instance roles least privilege. I never echo raw upstream responses, since that turns blind SSRF into data theft."
+    sayItLikeAPro: "Allowlist destinations, resolve once and validate the IP, isolate the fetcher, IMDSv2 with least-privilege roles, never echo raw replies."
+    cliffhanger: "Even with perfect code, a city can fall to a door left open or a part bought from the wrong supplier. Time to check the borrowed parts."

@@ -1,0 +1,5 @@
+kind: term
+id: rising-score
+plain: "Rising score"
+real: "Trending by growth"
+oneLiner: "The current count against a baseline, such as the usual level for that time, with a minimum volume."

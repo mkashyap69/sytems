@@ -1,0 +1,113 @@
+kind: level
+id: w10.capstone-digital-wallet
+order: 1
+world: w10
+chapter: digital-wallet
+title: "Capstone: the digital wallet"
+plainTitle: "Design a pocket-book for every citizen"
+concepts: [digital-wallet-design]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "I want every citizen to hold coins in a pocket-book, and to send them to a friend in a blink. If a coin ever goes missing, or shows up twice, trust in the whole city is gone."
+      - speaker: Wren
+        text: "Everything you learned about the Vault meets here. The ledger, the one-time number, locks, limits, and a teller watching for thieves."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Each citizen has a pocket-book page with a balance. Behind every number sits the two-pocket book with every line that ever moved a coin."
+      - plain: "Sending coins writes two lines and changes two balances in one stroke. Either both happen, or neither. A one-time number makes a repeated tap harmless."
+      - plain: "The clerk checks the sender can afford it while holding both pages. If two clerks each grab one page and wait for the other, they freeze. So every clerk grabs the lower-numbered page first."
+      - plain: "Some pages are touched by everyone: the big bakery, or the city's own fee page. Everyone queues at one page. So split such a page into several pages and add them up when asked."
+      - plain: "Some coins are promised but not yet spent, like a card hold at a hotel. A hold sets coins aside until the deal completes or is cancelled."
+      - plain: "Limits protect everyone: daily caps, extra proof for large sums, and a teller scoring each transfer. And every night each page's balance is checked against the sum of its lines."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "One citizen's balance page, backed by lines in the book, is a wallet page."
+        reveal:
+          term: wallet-page
+          definition: "A wallet: id, owner, currency, status and a balance derived from immutable ledger entries, with a version for optimistic checks."
+      - plain: "Setting coins aside until a deal completes is a hold on coins."
+        reveal:
+          term: hold-on-coins
+          definition: "A hold (reservation): funds are earmarked for a pending action, such as a card authorization, and later captured or released."
+      - plain: "Always grabbing the lower-numbered page first so clerks never freeze each other is the same-order grab."
+        reveal:
+          term: same-order-grab
+          definition: "Lock ordering: take row locks in a consistent order, such as lowest wallet id first, so concurrent transfers cannot deadlock."
+      - plain: "Splitting one very busy page into several is a split page."
+        reveal:
+          term: split-page
+          definition: "Sub-wallets (or batching through a queue) for hot accounts, so one row does not serialize every transfer. Balance is the sum of the pieces."
+      - plain: "The permanent book behind every page is the two-pocket book."
+        reveal:
+          term: two-pocket-book
+          definition: "Double-entry, immutable ledger in integer minor units, written with the transfer's idempotency key in one transaction."
+  - beat: play
+    type: build
+    title: "Spread the pocket-books across wings"
+    prompt: "At a holiday peak, citizens send 1,200 transfers a second. One Storeroom Wing can only write 500 a second. Right now no road leads from the Kitchen to any Storeroom. Add Storeroom Wings and connect the Kitchen, so the pocket-books are split by wallet and every transfer is saved quickly."
+    starter:
+      nodes:
+        - { id: citizens, kind: client, plainName: "Citizens", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Wallet desk", realName: "Wallet service", capacityRps: 3000 }
+      edges:
+        - { from: citizens, to: kitchen }
+    palette: [shard]
+    goals:
+      - errorRate: { max: 0.02 }
+      - p99LatencyMs: { max: 300 }
+      - readPathIncludes: { kind: shard }
+    scenario: { readRps: 0, writeRps: 1200, curve: steady, durationSec: 24 }
+    solution:
+      nodes:
+        - { id: wing-a, kind: shard, plainName: "Wing A (wallets 0 to 3)", realName: "Ledger shard A" }
+        - { id: wing-b, kind: shard, plainName: "Wing B (wallets 4 to 7)", realName: "Ledger shard B" }
+        - { id: wing-c, kind: shard, plainName: "Wing C (wallets 8 to 11)", realName: "Ledger shard C" }
+      edges:
+        - { from: kitchen, to: wing-a }
+        - { from: kitchen, to: wing-b }
+        - { from: kitchen, to: wing-c }
+    hints:
+      - "1,200 a second is more than two wings can write. Three wings give headroom."
+      - "In a real design, sharding by wallet id means a transfer between wallets in different wings needs holds and a saga. Many designs stay on one primary until they must shard."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The big bakery's wallet receives 40 percent of all transfers. Every transfer locks that one page, and the queue behind it grows. Meanwhile two clerks, each holding one page of a pair of friends, wait for each other's page and freeze. Transfers time out, and customers tap again."
+    question: "What are the right fixes?"
+    options:
+      - text: "Lock pages in a fixed order (lowest id first) to stop freezes, split the bakery's page into sub-wallets, and keep every retry on the same one-time number."
+        correct: true
+      - text: "Remove locking so transfers never wait."
+        correct: false
+      - text: "Double the number of Kitchens."
+        correct: false
+    explanation: "Without locks two transfers can both spend the same coins. A consistent lock order prevents deadlocks, and sub-wallets (or batched credits) remove the hot row. More Kitchens only add more clerks queueing at the same page. The one-time number makes the customers' retries safe."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A transfer between wallets on different Storeroom Wings must move coins. How should it work?"
+    options:
+      - label: "A distributed transaction across both wings"
+        pros: ["All-or-nothing, as if it were one database", "Simple to reason about"]
+        cons: ["Slow and fragile: a crash mid-way can lock both wings", "Hurts throughput under load"]
+      - label: "A saga with a hold: set coins aside on the sender's wing, credit the receiver, then complete or release the hold"
+        pros: ["No cross-wing locks, and each step is local and retryable", "Failures leave a visible hold that is released or completed"]
+        cons: ["More states to build and monitor", "Money shows as 'held' for a moment"]
+    bestOption: 1
+    explanation: "Sagas with holds are the usual answer when you must shard. Many wallets avoid it for a long time by keeping both pages on one primary database with read replicas, which handles over a thousand transfers a second."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Balances are strongly consistent: a transfer writes two immutable lines and both balances in one transaction, under a one-time number."
+      - "Lock pages in a fixed order, split hot pages, and use holds for promised coins and for sharded transfers."
+      - "Limits, a fraud teller and a nightly check of every page against its lines keep the pocket-books honest."
+    interviewCard:
+      question: "Design a digital wallet."
+      answer: "Clarify: top-up, peer-to-peer transfer, merchant payments, withdrawal, one currency or many, KYC tiers, scale. Assume 10 million wallets and 20 million transfers a day, about 230 a second on average and 1,200 at peak. Contract: POST /transfers with an Idempotency-Key, from, to, amount in minor units and currency; GET wallet and history. Data: wallets with id, owner, currency, status and version; immutable double-entry ledger entries; holds; and an idempotency table with a unique key. A transfer is one ACID transaction that inserts a debit and a credit entry, updates both balances and enforces balance >= 0, taking row locks lowest wallet id first to avoid deadlocks. At this scale one primary with replicas handles it, because 1,200 writes a second is modest; I shard by wallet id only when needed, and then use holds and a saga for cross-shard transfers rather than distributed transactions. Hot wallets, such as a big merchant or the platform fee account, would serialize, so I split them into N sub-wallets or batch credits through a queue. Top-ups and withdrawals go through the payment system with webhooks and reconciliation. Fraud scoring with step-up, daily caps and velocity limits run before money moves. A nightly job checks every balance against the sum of its entries and checks the bank balance backing the wallets equals total wallet liabilities. History and notifications are eventually consistent through an outbox."
+    sayItLikeAPro: "One atomic transaction per transfer with immutable entries, ordered locks, split hot wallets, holds and sagas when sharded, and nightly balance-versus-ledger checks."
+    cliffhanger: "The Vault is built: locks, walls, rulebooks and honest books. Next the city must keep all of it alive, day and night, through anything."

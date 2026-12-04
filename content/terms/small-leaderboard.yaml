@@ -1,0 +1,5 @@
+kind: term
+id: small-leaderboard
+plain: "Small leaderboard"
+real: "Local top-k min-heap"
+oneLiner: "A heap of size k per worker, updated as counts change and merged with the others every few seconds."

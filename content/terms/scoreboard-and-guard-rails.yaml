@@ -1,0 +1,5 @@
+kind: term
+id: scoreboard-and-guard-rails
+plain: "Scoreboard and guard rails"
+real: "Primary and guardrail metrics"
+oneLiner: "One primary metric, plus guardrails such as latency, errors and revenue, so a win on one number does not hide a loss elsewhere."

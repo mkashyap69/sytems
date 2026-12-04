@@ -1,0 +1,5 @@
+kind: term
+id: search-diary
+plain: "Search diary"
+real: "Query logs"
+oneLiner: "Each completed search with its time and locale, aggregated into counts with decay so recent days weigh more."

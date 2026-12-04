@@ -1,0 +1,91 @@
+kind: level
+id: w10.pay-once
+order: 2
+world: w10
+chapter: trust-in-money
+title: "Pay once"
+plainTitle: "Idempotent payments, reconciliation and fraud detection"
+concepts: [payment-reconciliation, fraud-detection-basics]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer tapped Pay, the screen froze, and they tapped again. Their bank statement shows two charges for one pie."
+      - speaker: Wren
+        text: "The Gremlin loves a lost reply. Money must move once, even when messages arrive twice, never arrive, or arrive late. And even then, we check the books against the bank."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every payment attempt carries a one-time number, printed before the customer taps. The shop remembers it, with the answer it gave."
+      - plain: "If the same number comes again, the shop does not charge again. It repeats the saved answer. If the same number comes with a different amount, the shop says no."
+      - plain: "A silence is not a no. If the bank does not answer in time, the shop does not know whether the charge happened. It asks the bank, or waits for the bank's call-back, before doing anything."
+      - plain: "A payment moves through stages: started, needs more proof, being handled, paid, failed. The bank's calls move it forward, and a stale call never moves it back."
+      - plain: "Every night, the shop and the bank lay their lists side by side and tick off matching lines. Odd ones out are chased: missing here, missing there, wrong amount, double."
+      - plain: "A watchful teller looks at each payment too: ten tiny charges in a minute, a card used in two countries, a new account buying gold. Allow, ask for more proof, hold for a look, or decline."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one-time number that makes a repeated tap harmless is the one-time number."
+        reveal:
+          term: one-time-number
+          definition: "Idempotency key: stored with a hash of the request and its result in the same transaction as the ledger write. A repeat returns the saved result; the same key with a different body is rejected."
+      - plain: "A payment in its stages, moved only forward by the bank's calls, is a payment's progress card."
+        reveal:
+          term: payments-progress-card
+          definition: "Payment intent state machine: created, requires action, processing, succeeded, failed, canceled, refunded. Webhooks and polling advance it idempotently by event id."
+      - plain: "Laying the shop's list beside the bank's every night is the nightly tick-off."
+        reveal:
+          term: nightly-tick-off
+          definition: "Reconciliation: compare the internal ledger with the provider's settlement report and the provider's payouts with bank deposits, match on reference and amount, and chase breaks."
+      - plain: "The teller's risk score for each payment is the watchful teller."
+        reveal:
+          term: watchful-teller
+          definition: "Fraud scoring: rules on velocity and mismatches plus an ML score, producing allow, step-up, manual review or decline."
+  - beat: play
+    type: sequenceIt
+    title: "A tap with a lost reply"
+    prompt: "Put these steps in order for a payment where the customer's phone loses signal and taps again."
+    steps:
+      - "The app creates a payment attempt with a fresh one-time number and sends it."
+      - "The shop saves the number, asks the bank to charge, and the charge succeeds."
+      - "The reply to the phone is lost, and the customer taps Pay again with the same one-time number."
+      - "The shop sees the number is already saved and returns the saved result, without charging again."
+      - "The bank's call-back arrives and moves the payment's progress card to paid, once, by its event id."
+      - "Overnight, the tick-off matches the shop's line to the bank's line, and both show exactly one charge."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Kitchen's call to the bank times out after 5 seconds. The code assumes 'no reply means failed', marks the order unpaid, and the customer's retry charges again. The bank had in fact charged the first time."
+    question: "What should the Kitchen do on a timeout?"
+    options:
+      - text: "Treat it as unknown. Use the same one-time number for any retry, and ask the bank for the status or wait for its call-back before deciding."
+        correct: true
+      - text: "Treat it as failed and retry with a new number."
+        correct: false
+      - text: "Treat it as succeeded and ship the goods."
+        correct: false
+    explanation: "A timeout means the Kitchen does not know. Sending the same key to the bank makes the retry safe at both ends, and the status check or call-back settles the truth. The nightly tick-off is the safety net for anything that still slips through."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The teller scores a 400-coin purchase from a new account as medium risk. What should happen?"
+    options:
+      - label: "Decline it"
+        pros: ["No fraud loss on this one", "Simple rule"]
+        cons: ["A real new customer loses their purchase and may never return", "Declines cost sales as well as fraud does"]
+      - label: "Ask for more proof (a bank code), and decline only if it fails"
+        pros: ["Real customers can still pay, and thieves usually cannot", "Fewer false declines"]
+        cons: ["Extra friction, and some customers abandon", "Needs a step-up flow to build and maintain"]
+    bestOption: 1
+    explanation: "Set thresholds on the cost of fraud against the cost of a lost customer. Low risk: allow. Medium: step up. High: hold for review or decline. Both fraud and false declines are lost money."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Give every payment attempt a one-time number, and repeat the saved answer instead of charging twice."
+      - "A timeout means unknown. Ask the bank before retrying, and move payment stages only forward."
+      - "Tick off your books against the bank every night, and let a watchful teller allow, step up, hold or decline."
+    interviewCard:
+      question: "How do payments avoid double charges, and how do you reconcile?"
+      answer: "I model each payment as a payment intent with a state machine, created by an idempotent POST with an Idempotency-Key header. The key is stored with a hash of the request body and the result, in the same database transaction that posts the ledger entries. The same key and body replays the stored response, while the same key with a different body gets a 422. I pass the key to the provider as well, so a retry after a timeout cannot double charge there either. A timeout is unknown, not failed: I resolve it by querying the provider or waiting for the webhook, never by blindly charging again. Webhooks update state by event id and only move forward. Reconciliation is the safety net: a daily job compares my ledger to the provider's settlement file and the provider's payouts to bank deposits, matching on provider reference and amount, bucketing breaks (missing, duplicate, amount mismatch, timing), and aging them. I track unmatched value and count as a metric, and fix breaks with compensating entries, never edits. For fraud I use rules plus a risk score inline in about 50 to 100 ms, with allow, step-up, review and decline outcomes."
+    sayItLikeAPro: "Idempotency key stored with the ledger write, timeout means unknown, forward-only state machine, daily reconciliation, and a risk-scored allow, step-up, review or decline."
+    cliffhanger: "Pip knows all the pieces. Now the Mayor wants the whole machine: a payment system for the entire city."

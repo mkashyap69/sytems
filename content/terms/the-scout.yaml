@@ -1,0 +1,5 @@
+kind: term
+id: the-scout
+plain: "The scout"
+real: "Candidate generation"
+oneLiner: "A cheap, recall-oriented step that pulls hundreds or thousands of candidates from several sources in tens of milliseconds."

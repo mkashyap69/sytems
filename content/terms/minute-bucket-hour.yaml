@@ -1,0 +1,5 @@
+kind: term
+id: minute-bucket-hour
+plain: "Rolling hour"
+real: "Sliding window of buckets"
+oneLiner: "A window made of per-minute buckets: add the newest, subtract the expired. Memory depends on buckets, not events."

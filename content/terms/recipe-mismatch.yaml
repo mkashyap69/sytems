@@ -1,0 +1,5 @@
+kind: term
+id: recipe-mismatch
+plain: "Recipe mismatch"
+real: "Training-serving skew"
+oneLiner: "Features computed differently offline and online, so the model sees different inputs in production than in training."

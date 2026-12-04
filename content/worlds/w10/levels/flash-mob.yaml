@@ -1,0 +1,108 @@
+kind: level
+id: w10.flash-mob
+order: 1
+world: w10
+chapter: walls-and-moats
+title: "The flash mob"
+plainTitle: "DDoS and how to absorb it"
+concepts: [ddos-mitigation]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "At noon a hundred thousand fake visitors lined up at the Kitchen door. Real customers could not get near."
+      - speaker: Wren
+        text: "You cannot out-shout a mob at the Kitchen. You stop it far down the road, where there is room, and let real visitors through."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A mob can fill the road itself with junk, so no cart gets through. Only a road wider than the mob helps."
+      - plain: "A mob can also knock at the gate and never finish saying hello, tying up the gatekeeper. The gatekeeper learns to ignore half-finished hellos."
+      - plain: "The sneakiest mob looks like real visitors, all asking for the most expensive dish again and again. It is hard to tell from a real lunch rush."
+      - plain: "So set up street kiosks far from the Kitchen. They hand out copies of the popular pages themselves, so most of the mob never reaches the Kitchen."
+      - plain: "Keep the Kitchen's real address secret, and let only the kiosks in. Add turnstiles and a puzzle for odd visitors, and turn away the rest cheaply."
+      - plain: "Do not let the Kitchen hire unlimited cooks to cope. The mob would simply run up your bill."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A mob that fills the road with junk is a road-filler mob."
+        reveal:
+          term: road-filler-mob
+          definition: "Volumetric DDoS: floods the network with traffic, often by amplification, measured in Gbps or Tbps. Only a much larger edge network can absorb it."
+      - plain: "A mob that never finishes saying hello is a half-hello mob."
+        reveal:
+          term: half-hello-mob
+          definition: "Protocol attack such as a SYN flood: exhausts connection tables with half-open connections. SYN cookies and edge termination help."
+      - plain: "A mob that looks like real visitors asking for dear dishes is a lookalike mob."
+        reveal:
+          term: lookalike-mob
+          definition: "Application-layer DDoS: HTTP floods on expensive endpoints such as search or login. Hardest to separate from real users, so it needs caching, rate limits, WAF rules and challenges."
+      - plain: "The web application firewall that filters odd requests is a rule filter."
+        reveal:
+          term: rule-filter
+          definition: "WAF: filters HTTP requests with managed and custom rules (known attack patterns, bad bots) before they reach the application."
+  - beat: play
+    type: build
+    title: "Stop the mob far from the Kitchen"
+    prompt: "Visitors normally send 400 requests a second to the menu. During the mob the rate jumps eight times. The Kitchen cooks 600 a second. Add a Street Kiosk to answer the popular pages, and a Turnstile to cap what is left, so the Kitchen stays fast. Right now no road leads from the street to the Kitchen."
+    starter:
+      nodes:
+        - { id: visitors, kind: client, plainName: "Visitors and mob", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 600 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+      edges:
+        - { from: kitchen, to: storeroom }
+    palette: [cdn, rateLimiter]
+    goals:
+      - p99LatencyMs: { max: 300 }
+      - errorRate: { max: 0.35 }
+      - readPathIncludes: { kind: cdn }
+    scenario: { readRps: 400, writeRps: 0, curve: spike, durationSec: 24, spike: { atSec: 6, durationSec: 12, multiplier: 8 } }
+    solution:
+      nodes:
+        - { id: kiosk, kind: cdn, plainName: "Street Kiosk", realName: "CDN / edge", config: { hitRatioTarget: 0.95, cacheableShare: 0.9 } }
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 450 } }
+      edges:
+        - { from: visitors, to: kiosk }
+        - { from: kiosk, to: turnstile }
+        - { from: turnstile, to: kitchen }
+    hints:
+      - "Put the kiosk first, so it answers what it can before the Kitchen is bothered."
+      - "The Turnstile goes after the kiosk and should let through a little less than the Kitchen can cook."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "After the kiosks go up, the mob switches to the search page. Each search is different, so kiosks cannot copy it, and each one costs the Storeroom real work. 3,000 searches a second arrive from 80,000 different addresses."
+    question: "What helps most?"
+    options:
+      - text: "Rate limit by token and visitor fingerprint (not only by address), add a puzzle for suspicious visitors, reject cheap before costly work, and shed low-priority features first."
+        correct: true
+      - text: "Block the one address that sent the most requests."
+        correct: false
+      - text: "Add servers until the Kitchen can cook 3,000 searches a second."
+        correct: false
+    explanation: "With 80,000 addresses, no single address stands out, and buying capacity just pays for the attack. Layer cheap early rejection, challenges and priorities, and cap autoscaling so the mob cannot run up an unlimited bill."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A suspicious visitor arrives at the login page during the mob. Block them, or give them a puzzle?"
+    options:
+      - label: "Block outright"
+        pros: ["Zero cost to the Kitchen", "Simple and fast"]
+        cons: ["Real customers behind the same shared address get blocked too", "Attackers learn quickly which signals trip the block"]
+      - label: "Challenge with a puzzle first"
+        pros: ["Real people can pass, bots mostly cannot", "Less damage from mistakes"]
+        cons: ["Adds friction and accessibility cost", "Solving services let determined bots through"]
+    bestOption: 1
+    explanation: "Use a risk ladder: allow, slow, challenge, block. Block only clear abuse, challenge the grey area, and measure false positives."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Stop the mob far from the Kitchen: kiosks and a large edge network soak up junk and answer popular pages."
+      - "Hide the Kitchen's address, add rule filters and turnstiles, and reject cheaply before costly work."
+      - "Cap autoscaling, or the attack becomes your bill."
+    interviewCard:
+      question: "How would you protect against DDoS?"
+      answer: "I defend by layer. Volumetric and protocol attacks exceed any single origin's bandwidth, so I use an anycast CDN or scrubbing provider with terabits of capacity, SYN cookies, and an origin that only accepts traffic from the edge, with its IP not exposed. Application-layer floods need L7 tools: caching and serving stale for read paths, a WAF with managed and custom rules, per-IP, per-token and fingerprint rate limits, and challenges for suspicious clients, rejecting cheaply before any database work. Behind that I protect scarce resources with load shedding by priority, circuit breakers and bounded autoscaling with a cost cap, so an attack does not become a bill. Operationally: baselines, a runbook, a contract with the provider, and a plan for false positives, such as allowlisting key partners."
+    sayItLikeAPro: "Absorb at the edge, hide the origin, rate limit and challenge by more than IP, shed by priority, and cap autoscaling."
+    cliffhanger: "Not every robot is a mob. Some are quiet, patient and everywhere, and the doors they love most are login and checkout."

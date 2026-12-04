@@ -1,0 +1,5 @@
+kind: term
+id: crowd-size
+plain: "Crowd size"
+real: "Sample size per arm"
+oneLiner: "Roughly 16 p(1-p) divided by the lift squared for 80 percent power. A 5 percent baseline and a 0.5 point lift needs about 30,000 per arm."

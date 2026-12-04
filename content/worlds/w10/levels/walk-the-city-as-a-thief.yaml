@@ -1,0 +1,95 @@
+kind: level
+id: w10.walk-the-city-as-a-thief
+order: 1
+world: w10
+chapter: thinking-like-a-thief
+title: "Walk the city as a thief"
+plainTitle: "Threat modeling and attack surface"
+concepts: [threat-modeling]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The city now holds money and people's addresses. Last night someone tried the back gate of the bank. Nothing was taken, but they were testing."
+      - speaker: Wren
+        text: "Locks come later, Pip. First we walk the city the way a thief would. What is worth stealing, who might try, and which doors could they use?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Start with a list of treasures. Customer addresses, the money in the till, the keys to the Kitchens. If it hurts to lose, it goes on the list."
+      - plain: "Next, who might try? A curious visitor, a stranger with a script, a dishonest cook, a partner with too many keys."
+      - plain: "Now walk the walls. Every door and window a stranger can reach is a place to try: the front desk, the upload slot, the admin office, a courier's back entrance."
+      - plain: "Draw the city on paper and mark where outside meets inside. Trouble clusters at those lines."
+      - plain: "At each line, ask six questions. Can someone pose as another? Change a slip? Deny what they did? Peek at a secret? Jam the door? Take powers they were never given?"
+      - plain: "You cannot guard everything equally. Rank the dangers by how likely and how costly, guard the top ones first, and write down what you chose to accept."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The list of things worth stealing is the valuables list."
+        reveal:
+          term: valuables-list
+          definition: "Assets: the data, money, accounts and uptime an attacker wants or you cannot afford to lose."
+      - plain: "Every door and window a stranger could try is the doors and windows."
+        reveal:
+          term: doors-and-windows
+          definition: "Attack surface: all the places an outsider can send input or reach the system, such as APIs, uploads, admin panels and webhooks. Fewer doors, less to defend."
+      - plain: "The paper walk-through of the city as a thief is the thief map."
+        reveal:
+          term: thief-map
+          definition: "Threat model: a structured list of assets, actors, entry points and threats, ranked by likelihood and impact, so defenses go where they matter."
+      - plain: "The six questions to ask at each door are the six kinds of trouble."
+        reveal:
+          term: six-kinds-of-trouble
+          definition: "STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege."
+  - beat: play
+    type: sortIt
+    title: "Which kind of trouble?"
+    prompt: "Wren reads out six incidents from the night watch log. Drop each into the kind of trouble it is."
+    buckets:
+      - "Posing as someone"
+      - "Changing a slip"
+      - "Denying it happened"
+      - "Peeking at secrets"
+      - "Jamming the door"
+      - "Taking extra powers"
+    items:
+      - { text: "A stranger logs in with a stolen password and acts as a customer", bucket: "Posing as someone" }
+      - { text: "Someone edits the amount on an order slip while it travels to the Kitchen", bucket: "Changing a slip" }
+      - { text: "A cook deletes the record of who opened the till, and later claims it was never opened", bucket: "Denying it happened" }
+      - { text: "An error page prints a customer's home address to anyone who triggers it", bucket: "Peeking at secrets" }
+      - { text: "A script sends so many search requests that real customers get timeouts", bucket: "Jamming the door" }
+      - { text: "A normal customer edits a web address and lands in the admin office", bucket: "Taking extra powers" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "While walking the walls, Pip finds an old reports page from last year's launch. It needs no login and lists every customer's name and order total. Nobody remembers it exists, and it is not on the thief map."
+    question: "What is the best first move?"
+    options:
+      - text: "Take the page down now, then make a full list of every page and endpoint, so nothing unlisted stays reachable."
+        correct: true
+      - text: "Leave it, since nobody knows the address."
+        correct: false
+      - text: "Add a note on the thief map that the page is risky, and fix it next quarter."
+        correct: false
+    explanation: "A hidden address is not a lock, because scanners find unlisted pages all the time. The cheapest defense is to remove what you do not need, which shrinks the attack surface. Then keep an inventory, so every door is known and either guarded or closed."
+  - beat: choose
+    type: quiz
+    question: "Your team has two weeks. The thief map lists three threats. A: guessing a customer's password, likely and costly. B: a rare timing trick against the token code, unlikely and costly. C: a typo in a footer link, likely and harmless. Which do you tackle first?"
+    choices:
+      - "B, because it is the most clever attack"
+      - "A, because it is both likely and costly"
+      - "C, because it is the easiest to fix"
+    answerIndex: 1
+    explanation: "Rank by likelihood times impact. A is the likeliest costly threat, so it comes first. B may be next, and C can wait. Threat modeling is about choosing, not fixing everything."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Walk the city as a thief: list assets, actors and every entry point, and mark where outside meets inside."
+      - "Ask six questions at each door: posing, changing, denying, peeking, jamming and taking extra powers."
+      - "Rank threats by likelihood and cost. Remove unneeded doors first, because a door that is gone cannot be forced."
+    interviewCard:
+      question: "How do you approach threat modeling a new system?"
+      answer: "I ask four questions: what are we building, what can go wrong, what will we do about it, and did we do enough. I list assets such as customer data and money, actors from anonymous users to insiders and partners, and entry points such as APIs, uploads, admin panels and webhooks. I draw a data-flow diagram with trust boundaries, then apply STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) to every flow that crosses a boundary. Each threat gets a likelihood and impact, so the output is a ranked list with a mitigation or an explicit acceptance. I shrink the attack surface first by deleting unused endpoints, then add controls, and I revisit the model whenever the architecture changes, for example when we add a webhook receiver."
+    sayItLikeAPro: "List assets, actors and entry points, run STRIDE at every trust boundary, rank by likelihood and impact, and shrink the attack surface first."
+    cliffhanger: "Now Pip knows where the thieves will try. But one lock on one door will not hold for long. What if the Gremlin picks it?"
