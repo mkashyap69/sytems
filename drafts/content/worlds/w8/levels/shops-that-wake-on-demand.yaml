@@ -1,0 +1,115 @@
+kind: level
+id: w8.shops-that-wake-on-demand
+order: 4
+world: w8
+chapter: many-small-houses
+title: "Shops that wake on demand"
+plainTitle: "Serverless functions: when they fit"
+concepts: [serverless-functions]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Aunt Lila
+        text: "Our photo-resize shop is busy for an hour after each festival and silent the rest of the week. We pay a full-time cook to stare at the wall."
+      - speaker: Wren
+        text: "What if the cook only appeared when a photo arrived, and you paid for the minutes they cooked?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A pop-up cook appears when an order slip arrives, cooks the one dish, and vanishes. You pay only for those minutes."
+      - plain: "If a thousand slips arrive at once, a thousand cooks appear. If none arrive, nobody is paid."
+      - plain: "The first cook of the morning needs a moment to arrive, find the apron and light the stove. Everyone after is quick while the cooks stay around."
+      - plain: "Pop-up cooks have rules: a dish must finish within minutes, and they remember nothing between orders. Notes go on the shared shelf."
+      - plain: "A thousand cooks all asking the storeroom clerk for the same book at once can swamp the clerk."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A short piece of code the platform runs per request is a pop-up cook."
+        reveal:
+          term: pop-up-cook
+          definition: "A serverless function (FaaS): code that the platform starts on demand, scales automatically, including to zero, and bills by use."
+      - plain: "The slow first run after quiet time is a sleepy start."
+        reveal:
+          term: sleepy-start
+          definition: "A cold start: extra delay, from tens of milliseconds to seconds, when the platform must create a new instance before running the code."
+      - plain: "The most a pop-up cook may work and the memory they may use are cook limits."
+        reveal:
+          term: cook-limits
+          definition: "Function limits: a maximum run time (for example 15 minutes on AWS Lambda), memory and payload caps, concurrency quotas, and no local state between runs."
+  - beat: play
+    type: estimationSprint
+    title: "Pop-up cook or full-time cook?"
+    scenario: "The photo shop might use pop-up cooks or two always-on kitchens. Pip wants to know where the money flips."
+    prompt: "Use rough public cloud prices. Estimate the function bill, then the break-even."
+    givens:
+      - { label: "Each photo", value: "0.5 GB of memory for 0.2 seconds" }
+      - { label: "Function price, roughly", value: "$0.0000167 per GB-second plus $0.20 per million runs" }
+      - { label: "Two always-on kitchens", value: "about $100 a month in total" }
+      - { label: "Seconds in a month", value: "about 2.6 million" }
+    quantities:
+      - id: cost-per-million
+        label: "Cost per million runs"
+        plainLabel: "What a million photos cost with pop-up cooks"
+        unit: "dollars"
+        answer: 1.9
+        accepted: { min: 1, max: 3.8 }
+        steps:
+          - "Compute time per run: 0.5 GB x 0.2 s = 0.1 GB-seconds."
+          - "Per run: 0.1 x $0.0000167 = about $0.0000017, plus $0.0000002 for the request itself."
+          - "A million runs: about $1.9."
+      - id: break-even
+        label: "Break-even volume"
+        plainLabel: "Photos a month where pop-up cooks cost as much as $100 of kitchens"
+        unit: "million runs a month"
+        answer: 53
+        accepted: { min: 27, max: 106 }
+        steps:
+          - "Always-on cost is about $100 a month."
+          - "$100 divided by $1.9 per million is about 53 million runs a month."
+      - id: break-even-rps
+        label: "Average rate at break-even"
+        plainLabel: "Photos a second, on average, at that volume"
+        unit: "per second"
+        answer: 20
+        accepted: { min: 10, max: 40 }
+        steps:
+          - "53 million runs divided by 2.6 million seconds in a month is about 20 per second."
+          - "Below roughly 20 a second all day, pop-up cooks are cheaper. Above it, steady kitchens win."
+    rememberThis: "Functions win when traffic is spiky or rare. At a steady, high rate, always-on servers are cheaper per request. Prices vary, so estimate rather than assume."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "After the festival, 800 photos arrive in a few seconds. 800 pop-up cooks appear. Each opens its own connection to the storeroom, which allows only 200 at a time. Most cooks fail, and the first cooks of the day were also slow to start."
+    question: "What is the sound way to handle this?"
+    options:
+      - text: "Cap the number of cooks at once (reserved concurrency), put a connection pooler in front of the storeroom, and keep a few cooks warm for latency-critical paths."
+        correct: true
+      - text: "Raise the cook limit to 10,000 so every photo gets its own cook immediately."
+        correct: false
+      - text: "Move everything to one big always-on kitchen so no cook ever has a sleepy start."
+        correct: false
+    explanation: "Infinite scale shifts the bottleneck to whatever the functions call. Cap concurrency to what the storeroom can bear, share connections through a pooler, and use provisioned (warm) capacity where a sleepy start would hurt."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A public API gets a steady 2,000 requests a second all day and must answer in under 50 ms at p99. Which fits better?"
+    options:
+      - label: "Pop-up cooks (functions)"
+        pros: ["No servers to patch or size", "Scales out automatically when traffic jumps"]
+        cons: ["At a steady high rate, cost per request is higher than reserved servers", "Cold starts can break a tight p99 target"]
+      - label: "Always-on containers behind a balancer"
+        pros: ["Cheaper per request at steady volume", "Warm instances give predictable latency"]
+        cons: ["You size, patch and scale them", "Idle capacity costs money in quiet hours"]
+    bestOption: 1
+    explanation: "Steady load and a tight p99 point to always-on capacity. Functions shine for spiky, rare or event-driven work, such as photo resizing, webhooks or nightly jobs."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Pop-up cooks (functions) run on demand, scale to zero and bill by use, so they suit spiky or rare work."
+      - "Costs: sleepy starts, short run limits, no memory between runs, and a swamped storeroom when too many wake at once."
+      - "At a steady high rate, always-on servers are usually cheaper and steadier. Estimate the break-even."
+    interviewCard:
+      question: "When would you use serverless functions, and what are the limits?"
+      answer: "I use functions for spiky or event-driven work such as image processing, webhooks and scheduled jobs, where scale-to-zero saves money and I want no server operations. Constraints: cold starts, from tens of milliseconds to seconds depending on runtime and package size, mitigated with small bundles and provisioned concurrency for latency-critical paths; execution limits such as 15 minutes; no local state, so state lives in external stores; and concurrency spikes overwhelming a database, which I handle with reserved concurrency limits and a connection proxy. At steady high volume, always-on containers are cheaper per request. Roughly, at about 20 requests per second sustained for a 0.5 GB, 200 ms function, cost passes a $100 pair of servers, so I estimate the break-even instead of assuming. Lock-in and local testing are further costs."
+    sayItLikeAPro: "Functions for spiky, short, stateless work; always-on containers for steady, latency-sensitive traffic."
+    cliffhanger: "Shops of every shape now fill the street. But they keep moving house. How does anyone find them?"

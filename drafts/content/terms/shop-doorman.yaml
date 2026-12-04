@@ -1,0 +1,5 @@
+kind: term
+id: shop-doorman
+plain: Doorman
+real: Server-side discovery
+oneLiner: 'Server-side discovery: the caller uses one stable address, such as a load balancer or a Kubernetes Service, and the infrastructure picks a healthy instance.'

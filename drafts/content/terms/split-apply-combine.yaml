@@ -1,0 +1,5 @@
+kind: term
+id: split-apply-combine
+plain: "Split, apply, combine"
+real: "MapReduce pattern"
+oneLiner: "Split the data, process the pieces in parallel, regroup by key, then combine each group. A failed task is simply rerun."

@@ -1,0 +1,5 @@
+kind: term
+id: one-door-bundle
+plain: Bundle with one door
+real: Aggregate
+oneLiner: 'An aggregate: a cluster of entities treated as one consistency unit with a single root. One transaction changes one aggregate, and outsiders refer to it by id.'

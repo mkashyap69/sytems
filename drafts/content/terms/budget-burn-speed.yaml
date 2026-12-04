@@ -1,0 +1,5 @@
+kind: term
+id: budget-burn-speed
+plain: How fast the budget burns
+real: Burn rate
+oneLiner: How quickly the error budget is being used, where 1 means the budget would last exactly the whole period.

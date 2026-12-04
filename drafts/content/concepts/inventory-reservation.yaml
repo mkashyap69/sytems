@@ -1,0 +1,13 @@
+kind: concept
+id: inventory-reservation
+title: Inventory reservation and holds
+plainTitle: Setting an item aside with a timer
+summary: To avoid selling the last item twice, checkout puts a temporary hold on stock before taking payment. If the customer does not pay in time, the hold is released.
+prerequisites:
+- saga-pattern
+- locking-strategies
+interviewNotes: 'Problem: overselling under concurrency. Options: decrement available stock atomically (UPDATE ... SET available = available - n WHERE available >= n, or a conditional write), or create a reservation row with an expiry that reduces availability while it lasts. Flow: reserve (with TTL, say 10 to 15 minutes) then pay, then commit (reservation becomes a sale) or release on failure, expiry or cancel. Needs idempotent reserve and release keyed by order id, an expiry sweeper, and hot-item handling (a flash sale on one SKU is a hot key: shard the counter, queue purchases for that SKU, or use a reservation service per SKU). Optimistic soft reservation at cart add is usually avoided, because it lets abandoned carts block stock. Trade-off: shorter holds free stock sooner but may expire mid-payment.'
+depth:
+  plain: Before taking payment, the shop sets the last blue scarf aside with a tag and a ten-minute timer. If the guest pays, it is theirs. If the timer runs out, the scarf goes back on the shelf.
+  builder: Two customers can both see one item left. To stop both buying it, checkout creates a reservation first, a record saying order 42 holds one scarf until 12:10. Available stock drops by one. If payment succeeds, the hold becomes a sale. If payment fails or time runs out, the hold is released. The reserve step uses one atomic update, so two people can never both win.
+  interview: 'I reserve before charging. Reservation is an atomic conditional decrement (available >= qty) or a row with a TTL, keyed by order id so a retry is idempotent. The saga then commits the hold on payment success or releases it on failure, cancel, or expiry via a sweeper. Typical TTL is 10 to 15 minutes. I do not hold stock at add-to-cart, since abandoned carts would block sales. For flash-sale SKUs a single row becomes a hot key, so I would shard the counter across rows, or put purchases for that SKU through a queue to serialize them. Trade-off: a long hold hurts availability, a short one risks expiring mid-payment.'

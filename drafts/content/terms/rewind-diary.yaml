@@ -1,0 +1,5 @@
+kind: term
+id: rewind-diary
+plain: A diary you can rewind
+real: Point-in-time recovery
+oneLiner: Restoring a base backup and replaying the write log up to a chosen moment, such as one minute before a mistake.

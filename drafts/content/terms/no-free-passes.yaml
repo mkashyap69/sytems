@@ -1,0 +1,5 @@
+kind: term
+id: no-free-passes
+plain: "Everyone is checked at every door, even inside the walls"
+real: "Zero trust"
+oneLiner: "No request is trusted because of its location; every call is authenticated and authorized."

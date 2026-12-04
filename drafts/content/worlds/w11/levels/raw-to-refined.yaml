@@ -1,0 +1,128 @@
+kind: level
+id: w11.raw-to-refined
+order: 1
+world: w11
+chapter: moving-data
+title: "Raw to refined"
+plainTitle: "Trucks, a yard and a foreman: how data gets from the shop to the survey room"
+concepts: [etl-elt, batch-pipelines-dags, oltp-olap]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Every shop in town writes down everything. Orders, refunds, deliveries, complaints. Yet when I ask how many lemons we sold per district last month, nobody can tell me."
+      - speaker: Wren
+        text: "The facts are all there, scattered across a hundred ledgers. Welcome to the Refinery. It turns raw crude into fuel the Mayor can actually use."
+      - speaker: Pip
+        text: "Can't I just ask the order ledger directly?"
+      - speaker: Wren
+        text: "You could, and the lunch rush would stall while it counted a year of orders. We learned that in the Warehouse. Let us build the proper route instead."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The shop counter writes small orders all day. The survey room needs huge totals. They must not share one desk."
+      - plain: "So trucks carry new entries from each ledger to a big yard. The yard is built for counting, not for serving customers."
+      - plain: "Option one: clean and reshape each load at the gate, and store only the tidy result."
+      - plain: "Option two: dump the raw load in the yard first, untouched, and tidy it inside where the big machines are."
+      - plain: "The dump keeps an untouched copy. If the tidy-up rules change, redo them without calling the shops again."
+      - plain: "The jobs depend on each other. You cannot tidy before the truck arrives. A task board with arrows lists what waits for what."
+      - plain: "A foreman watches the board. When a card's arrows are all done, they start it. If a card fails, they retry, then shout."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Cleaning each load at the gate, then storing only the tidy result, is sorting before the truck unloads."
+        reveal:
+          term: sort-before-unloading
+          definition: "ETL: extract, transform on a separate engine, then load the result. Useful when the target is weak, or when personal data must be masked before it lands."
+      - plain: "Dumping the raw load first and tidying inside the yard is sorting after the truck unloads."
+        reveal:
+          term: sort-after-unloading
+          definition: "ELT: load raw data into the warehouse or lake first, then transform it there with SQL. It keeps the raw copy, and uses the target's elastic compute."
+      - plain: "The board of cards with arrows that never loop back is the task board."
+        reveal:
+          term: task-board
+          definition: "A DAG, a directed acyclic graph. Tasks are nodes, dependencies are edges, and no cycles mean there is always a valid order, with independent tasks running in parallel."
+      - plain: "The foreman who starts ready cards, retries failures and shouts when late is the foreman of the board."
+        reveal:
+          term: board-foreman
+          definition: "An orchestrator such as Airflow, Dagster or Prefect. It schedules runs, retries, tracks state, runs backfills and alerts on missed deadlines."
+      - plain: "The change feed that tells the trucks which ledger lines are new is the entry feed."
+        reveal:
+          term: entry-feed
+          definition: "Change data capture reads the database's own log of changes, so the pipeline loads only new and changed rows without hammering the live tables."
+  - beat: play
+    type: sequenceIt
+    title: "Run the night shift"
+    prompt: "Put one night's ELT pipeline in the order the foreman would run it."
+    steps:
+      - "Trucks collect only the new and changed rows from the order ledger."
+      - "The rows are dumped, untouched, into the raw area of the yard."
+      - "Clean-up rules run inside the yard: fix dates, drop test orders, join in district names."
+      - "Tidy tables are published for the survey room's dashboards."
+      - "The foreman marks the day done, or alerts the team if any card failed or ran late."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's pipeline"
+    prompt: "Vex says: 'My pipeline is simple and clever.' Tap what is wrong."
+    vexSays: "No extra systems. Dashboards ask the real thing, and the job runs like clockwork."
+    settings:
+      - { id: analyst-reads, label: "Where dashboards get their numbers", value: "A heavy query on the live orders database, at 9 am" }
+      - { id: trigger, label: "When the nightly job starts", value: "Always 02:00, even if the shops' data has not arrived yet" }
+      - { id: raw-copy, label: "What happens to raw rows after cleaning", value: "Deleted straight away to save space" }
+      - { id: ordering, label: "How tasks depend on each other", value: "Publish waits for clean, clean waits for load" }
+      - { id: retry, label: "When a task fails", value: "Retry up to 3 times with a pause, then alert the team" }
+      - { id: parallel, label: "Loading orders and loading refunds", value: "Run side by side, since neither needs the other" }
+    flaws:
+      - id: live-db-reads
+        kind: other
+        target: { setting: analyst-reads }
+        plain: "The big survey stalls the lunch rush, because both use one desk."
+        real: "Analytics running on the OLTP database"
+        explanation: "Scans of millions of rows compete for I/O, memory and locks with checkout traffic."
+        fix: "Copy the data to a warehouse or lake and let dashboards query that copy."
+      - id: clock-trigger
+        kind: other
+        target: { setting: trigger }
+        plain: "If a truck is late, the foreman starts tidying an empty yard, and the numbers come out wrong."
+        real: "Time-based trigger instead of data-arrival dependency"
+        explanation: "A fixed clock time guesses when data is ready. Late upstream data silently produces partial results."
+        fix: "Start the task when the upstream data is confirmed, using a sensor or a dependency, and alert on lateness."
+      - id: no-raw-copy
+        kind: other
+        target: { setting: raw-copy }
+        plain: "When the tidy-up rules change, there is nothing left to redo them from."
+        real: "No immutable raw layer"
+        explanation: "Without raw data you cannot fix a transform bug or add a new column to history."
+        fix: "Keep raw data immutable and cheap in object storage, and transform from it."
+    decoys:
+      - target: { setting: ordering }
+        explanation: "Fine. Arrows that point one way make a valid task board. A loop would be the problem."
+      - target: { setting: retry }
+        explanation: "Fine. Bounded retries with a pause, then an alert, is the standard way to handle flaky tasks."
+      - target: { setting: parallel }
+        explanation: "Fine. Independent tasks should run in parallel. That is a main benefit of a task board."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A small company has a cloud warehouse with cheap elastic compute and analysts who write SQL. New data sources arrive every week. Which route?"
+    options:
+      - label: "ETL: clean each load on a separate engine before loading"
+        pros: ["Only tidy data reaches the warehouse", "Personal details can be masked before they land"]
+        cons: ["A second engine and codebase to run", "Changing the rules means re-extracting from the sources"]
+      - label: "ELT: load raw first, transform inside the warehouse"
+        pros: ["The raw copy lets you redo the rules any time", "New sources land fast, and analysts can write the SQL themselves"]
+        cons: ["Raw, possibly sensitive data lands first and needs strict access control", "Transform work shows up on the warehouse bill"]
+    bestOption: 1
+    explanation: "With cheap elastic compute and SQL-fluent analysts, ELT is the default: it is simpler and replayable. ETL still wins when personal data must be masked before landing, or when the target cannot do the transform work."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Keep analytics off the live shop database: copy the data to a yard built for big counting."
+      - "ELT loads raw data first and transforms inside the yard, so you can redo the rules without asking the shops again."
+      - "A task board of dependencies, run by a foreman, starts each job when its inputs are ready and alerts when one fails."
+    interviewCard:
+      question: "ETL versus ELT, and how do you orchestrate batch pipelines?"
+      answer: "I keep analytics off the OLTP database and move data with change data capture or incremental pulls into a warehouse or lake. I default to ELT: land the raw rows immutably, then transform with SQL into cleaned and business-ready layers, so a rule change is a rerun rather than a re-extract. I choose ETL when personal data must be masked before landing or the target is weak. The pipeline is a DAG in an orchestrator such as Airflow or Dagster: small tasks, each parameterized by the data interval, triggered by data arrival rather than a guessed clock time, independent branches in parallel, retries with backoff, and alerts on missed deadlines. Costs I name: raw sensitive data needs access control, and transform compute shows up on the warehouse bill."
+    sayItLikeAPro: "Land raw, transform in the warehouse, and run it as a DAG that starts on data arrival, not on the clock."
+    cliffhanger: "The night shift is running. Then, one morning, Tuesday's sales are exactly doubled. Somebody reran a job, and it added the day twice."

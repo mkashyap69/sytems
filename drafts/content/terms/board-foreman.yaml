@@ -1,0 +1,5 @@
+kind: term
+id: board-foreman
+plain: "Board foreman"
+real: "Orchestrator"
+oneLiner: "A tool such as Airflow or Dagster that starts ready tasks, retries failures, tracks state and alerts on missed deadlines."

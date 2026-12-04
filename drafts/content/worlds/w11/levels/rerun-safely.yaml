@@ -1,0 +1,97 @@
+kind: level
+id: w11.rerun-safely
+order: 2
+world: w11
+chapter: moving-data
+title: "Rerun safely"
+plainTitle: "Taste the fuel before shipping, and redo a day without doubling it"
+concepts: [data-quality-checks, idempotent-backfills]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The survey room says Tuesday's lemonade sales were exactly double. I nearly ordered twice the lemons. What happened?"
+      - speaker: Pip
+        text: "Someone pressed 'run again' on Tuesday's job, because the first run looked slow. The job added Tuesday's orders a second time."
+      - speaker: Wren
+        text: "Two lessons in one mess. The job should have been safe to repeat. And somebody should have tasted the fuel before it left the Refinery."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Before fuel ships, a tester takes a sample. Is it fresh? Is there about as much as yesterday? Are any barrels empty or negative?"
+      - plain: "If the tester says no, the truck waits. Customers keep yesterday's good numbers rather than today's bad ones."
+      - plain: "Better still: pour the new fuel into a holding tray first. Test it there. Only then swap the tray onto the shelf."
+      - plain: "Now the redo. A job that adds Tuesday's page every time it runs will write Tuesday twice."
+      - plain: "A safe job replaces Tuesday's page. Run it once or ten times, and the book looks the same."
+      - plain: "For that, the job must be told which day to work on. It must never peek at today's clock."
+      - plain: "Redoing many old days after fixing a mistake is a backfill. Test one day first, then run the rest a few at a time."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The tester who samples the fuel before shipping runs the taste test."
+        reveal:
+          term: taste-test
+          definition: "Data quality checks: freshness, row count versus expectation, schema, nulls, unique keys, valid ranges. Serious failures stop the pipeline, mild ones send an alert."
+      - plain: "Pouring into a tray, testing, then swapping it onto the shelf is the holding tray."
+        reveal:
+          term: holding-tray
+          definition: "Write-audit-publish: write to a staging table, audit it, then swap it in atomically, so bad data never reaches the published table."
+      - plain: "A job that replaces a day's page instead of adding to it is repeat-proof."
+        reveal:
+          term: replace-the-page
+          definition: "An idempotent job. Rerunning it for the same interval gives the same result, usually by partition overwrite or a MERGE on a business key, never a blind append."
+      - plain: "Telling the job which day to handle, instead of letting it read the clock, is a dated order."
+        reveal:
+          term: dated-order
+          definition: "A logical date passed as a parameter. A run for 2026-12-03 means the same thing whenever it executes, so reruns and backfills are deterministic."
+      - plain: "Redoing a range of old days is a catch-up run."
+        reveal:
+          term: catch-up-run
+          definition: "A backfill: rerun a pipeline over past dates after a fix or a late source, with bounded parallelism and checks per partition."
+  - beat: play
+    type: sequenceIt
+    title: "Fix a month safely"
+    prompt: "A bug in last month's cleaning rule is fixed. Put a safe backfill in order."
+    steps:
+      - "Run the fixed job for one single day into a holding tray, not the live table."
+      - "Compare that day's row count and total with the old version, and explain every difference."
+      - "Run the rest of the days a few at a time, each one replacing its own day's page."
+      - "Taste-test each day before its tray is swapped onto the shelf."
+      - "Rerun the jobs that depend on the fixed tables, and announce the change."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin presses 'rerun last week' on the sales job. The job appends rows instead of replacing them. Revenue on the boss's dashboard doubles for seven days."
+    question: "What is the best fix, now and for next time?"
+    options:
+      - text: "Roll back to the table snapshot from before the run. Make the job replace each day's partition, add a row-count check before publishing, and test backfills on one day first."
+        correct: true
+      - text: "Hide the dashboard until the weekend, then ask everyone never to rerun jobs."
+        correct: false
+      - text: "Write a second job that divides the revenue by two for those seven days."
+        correct: false
+    explanation: "Rollback restores trust first. Then the job itself must be safe to repeat, because retries and reruns will happen. A volume check against the usual count would have caught doubled rows before publishing. Fixes by hand, such as dividing by two, hide the cause and break the next rerun."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A taste test finds today's sales table has 40 percent fewer rows than usual. The revenue dashboard feeds a morning board meeting. What should the pipeline do?"
+    options:
+      - label: "Block the publish and alert the team"
+        pros: ["The board sees yesterday's correct numbers, labelled stale", "A wrong number never gets quoted"]
+        cons: ["The dashboard is a day behind", "Someone must investigate quickly"]
+      - label: "Publish anyway and add a warning banner"
+        pros: ["Always fresh, and no one is blocked", "Fine if the drop is genuine"]
+        cons: ["Wrong numbers can be quoted before anyone sees the banner", "People learn to ignore banners"]
+    bestOption: 0
+    explanation: "For money numbers, a stale-but-correct table beats a fresh-but-wrong one. Block on serious checks such as volume and key uniqueness, and warn on mild ones. Too many blocking checks cause alert fatigue, so keep them few and meaningful."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Taste the fuel before shipping: check freshness, volume, keys and values, in a holding tray, then swap it in."
+      - "A repeat-proof job replaces its day's page instead of adding to it, and takes the date as an input."
+      - "Backfill one day first, then the rest a few at a time, with checks on every day."
+    interviewCard:
+      question: "How do you make a batch pipeline safe to rerun, and how do you backfill?"
+      answer: "Every job is idempotent per partition: it is parameterized by the logical date, deterministic (no now(), no reading 'latest'), and writes with partition overwrite or MERGE on a business key into a staging table, then an atomic swap. Quality checks run on the staging data before publishing: freshness, row count against a rolling expectation, schema, null rates, unique keys and value ranges. Serious checks block publishing and mild ones alert, and bad rows go to a quarantine table. A backfill is a loop over dates with bounded concurrency so daily runs are not starved, tested first on one date by comparing counts and totals with the old output, then followed by reruns of downstream tasks. Table snapshots let me roll back if a bad run gets through."
+    sayItLikeAPro: "Idempotent per partition, audited in staging, then swapped in. A backfill is one day first, then the rest."
+    cliffhanger: "The night shift is safe now. But the survey room has ten terabytes to count, and one machine would need a month."

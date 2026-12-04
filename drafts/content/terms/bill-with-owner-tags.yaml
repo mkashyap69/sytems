@@ -1,0 +1,5 @@
+kind: term
+id: bill-with-owner-tags
+plain: A bill with owner tags
+real: FinOps
+oneLiner: The practice of making cloud cost visible, owned and managed by the teams that cause it.

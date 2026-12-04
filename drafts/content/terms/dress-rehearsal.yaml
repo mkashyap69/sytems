@@ -1,0 +1,5 @@
+kind: term
+id: dress-rehearsal
+plain: The dress rehearsal
+real: Load test
+oneLiner: Running the system at expected peak traffic to confirm it meets its goals.

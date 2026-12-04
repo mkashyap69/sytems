@@ -1,0 +1,116 @@
+kind: level
+id: w12.keywords-and-meaning
+order: 3
+world: w12
+chapter: giving-the-oracle-a-library
+title: "Keywords and meaning"
+plainTitle: "Hybrid search and re-ranking"
+concepts: [hybrid-search-reranking]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer typed 'error E-4412'. The meaning shelf returned pages about errors in general, and not the one page that mentions E-4412."
+      - speaker: Wren
+        text: "Meaning search is great with ideas and weak with exact codes. The old keyword search is the reverse. Why not use both?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Two librarians work side by side. One finds passages with the same words, the other finds passages with the same meaning."
+      - plain: "The word librarian never misses an exact code or a rare name. The meaning librarian understands 'money back' means 'refund'."
+      - plain: "Each hands over a ranked list. A clerk merges the two lists so a passage that both like rises to the top."
+      - plain: "The first pass is fast but rough. So it picks around fifty candidates, not the final five."
+      - plain: "Then a careful reader looks at each candidate next to the question and sorts them properly. This reader is slower, so it only reads the fifty."
+      - plain: "Only the best few go onto the Oracle's desk, because a crowded desk makes the Oracle lose its way."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Finding passages by matching words is word-matching."
+        reveal:
+          term: word-matching
+          definition: "Keyword search (BM25): scores documents by how often and how rarely the query's words appear. Great for exact terms such as codes, names and phrases."
+      - plain: "Running word-matching and meaning search together, then merging, is double-checking search."
+        reveal:
+          term: double-checking-search
+          definition: "Hybrid search: run keyword and vector search, then fuse the ranked lists, commonly with reciprocal rank fusion. It covers each method's blind spots."
+      - plain: "The careful reader who re-sorts a short list is the second reader."
+        reveal:
+          term: second-reader
+          definition: "Re-ranking: a more accurate, slower model (a cross-encoder) scores the query against each candidate, and the best few are kept. It trades a little latency for quality."
+      - plain: "How many passages come back from the first rough pass is the candidate count."
+        reveal:
+          term: candidate-count
+          definition: "Top-k: the number of results a stage returns. A common pattern is to retrieve about 20 to 100 candidates, re-rank, then keep about 3 to 8 for the prompt."
+  - beat: play
+    type: sortIt
+    title: "Which librarian wins?"
+    prompt: "For each customer question, decide which kind of search is the best at finding the page."
+    buckets: ["Word-matching wins", "Meaning search wins"]
+    items:
+      - { text: "error E-4412 on checkout", bucket: "Word-matching wins" }
+      - { text: "order number ZX-90417", bucket: "Word-matching wins" }
+      - { text: "the exact phrase 'no questions asked'", bucket: "Word-matching wins" }
+      - { text: "how do I get my money back for broken shoes", bucket: "Meaning search wins" }
+      - { text: "my package never showed up", bucket: "Meaning search wins" }
+      - { text: "can someone else collect my order for me", bucket: "Meaning search wins" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A customer asks about returning opened shoes. The top five passages are four near-copies of the general returns page. The page with the opened-shoes rule is ranked 17th and never reaches the Oracle."
+    question: "What are the two best fixes?"
+    options:
+      - text: "Retrieve more candidates, re-rank them with a stronger reader, and remove near-duplicates before filling the prompt."
+        correct: true
+      - text: "Send all 20 candidates to the Oracle and hope it picks the right one."
+        correct: false
+      - text: "Switch to a bigger Oracle model so it can guess the missing rule."
+        correct: false
+    explanation: "First-pass search is optimized for speed, so the right passage may sit lower. A re-ranker reads query and passage together and is much better at ordering, and de-duplication (or MMR-style diversity) stops copies from crowding out other facts. Stuffing the prompt wastes tokens and can dilute the answer. A bigger model cannot use a page it never sees."
+  - beat: choose
+    type: estimationSprint
+    title: "What does the second reader cost?"
+    scenario: "The vector search returns 50 candidates in about 30 ms. A re-ranker reads each candidate against the question. Rough numbers: it scores about 100 candidates per second on one small GPU worker, with batching. The bot handles 20 questions a second at peak."
+    prompt: "Work out the time added per question and the load on the re-ranker."
+    givens:
+      - { label: "Candidates per question", value: "50" }
+      - { label: "Re-ranker speed (rough)", value: "about 100 candidates per second per worker, one question at a time" }
+      - { label: "Peak questions per second", value: "20" }
+    quantities:
+      - id: rerank-ms
+        label: "Added latency per question"
+        plainLabel: "Milliseconds the second reader adds"
+        unit: "ms"
+        answer: 500
+        accepted: { min: 250, max: 1000 }
+        steps:
+          - "50 candidates at 100 per second is 0.5 seconds, or about 500 ms, if scored one worker at a time."
+          - "Splitting candidates across workers or using a smaller re-ranker shortens it. That is the cost of quality."
+      - id: scores-per-sec
+        label: "Candidates scored per second at peak"
+        plainLabel: "Candidates scored a second"
+        unit: "per second"
+        answer: 1000
+        accepted: { min: 700, max: 1500 }
+        steps:
+          - "20 questions a second x 50 candidates is 1,000 candidates a second."
+      - id: workers
+        label: "Workers needed"
+        plainLabel: "Re-ranker workers"
+        unit: "workers"
+        answer: 10
+        accepted: { min: 6, max: 20 }
+        steps:
+          - "1,000 candidates a second divided by 100 per worker is 10 workers, plus headroom."
+    rememberThis: "Re-ranking is worth it when quality matters, but it is not free. Keep the candidate list short, batch the scoring and watch the extra milliseconds."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Word-matching never misses an exact code, and meaning search finds ideas in different words, so use both."
+      - "Fetch around fifty candidates quickly, then let a careful second reader sort them and keep the best few."
+      - "Keep the Oracle's desk tidy: a few relevant, distinct passages beat a pile of near-copies."
+    interviewCard:
+      question: "Why hybrid search and re-ranking in a RAG system?"
+      answer: "Vector search captures meaning but can miss exact tokens such as error codes, SKUs and names, while BM25 does the opposite, so I run both and fuse the ranked lists with reciprocal rank fusion, which needs no score calibration. First-stage recall is the priority, so I retrieve around 50 to 100 candidates, then apply a cross-encoder re-ranker that scores query and passage together and keep the top 3 to 8 for the prompt. The re-ranker adds latency, roughly hundreds of milliseconds depending on model and batching as a rough anchor, so I bound candidates and measure the quality gain with recall at k and answer-quality evals. I also de-duplicate or diversify results and expand to the parent section when a chunk lacks context."
+    sayItLikeAPro: "Recall first with hybrid retrieval, precision second with a re-ranker, and a short, diverse list into the prompt."
+    cliffhanger: "The best passages now reach the Oracle. But what if one is out of date, or belongs to a customer who should not be seen by anyone else?"

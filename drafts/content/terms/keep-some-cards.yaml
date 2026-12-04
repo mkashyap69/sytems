@@ -1,0 +1,5 @@
+kind: term
+id: keep-some-cards
+plain: Keep only some cards
+real: Trace sampling
+oneLiner: Storing only a share of traces, chosen at the start (head) or after seeing the whole trip (tail), to control cost.

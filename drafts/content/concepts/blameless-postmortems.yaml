@@ -1,0 +1,12 @@
+kind: concept
+id: blameless-postmortems
+title: Blameless postmortems
+plainTitle: Looking back without pointing fingers
+summary: A postmortem explains what happened and what to change. Blameless means fixing the system, not blaming a person.
+prerequisites:
+- incident-response
+interviewNotes: 'Contents: summary and impact (users, duration, budget spent), timeline, detection and response, what went well, contributing factors (not a single root cause), action items with owner and date, and lessons. Blameless: assume good intent; ask how the system allowed the mistake. Use the five whys with care; real incidents usually have several contributing factors. Prefer guardrails over reminders: automation, confirmation, permissions, tests, canaries. Share widely and track actions to completion.'
+depth:
+  plain: After the fire, ask what let it happen, not who struck the match. Write down what happened, what helped, and what to change, with a named owner and a date.
+  builder: A postmortem is a written review of an incident. It has a timeline, the impact, what went well, what made it worse and the follow-up actions. Blameless means you do not blame a person. If one wrong command caused an outage, ask why the system allowed that command. Most incidents have several causes lining up, not one root cause. Each action gets one owner and a date, or it does not happen.
+  interview: 'I write postmortems within a few days with a timeline, impact in users and minutes, the error budget spent, and contributing factors rather than one root cause: the trigger, the missing safeguard, the slow detection, the unclear runbook. I keep it blameless, since people hide mistakes when they fear punishment. Action items favor guardrails over training: a deploy gate, a canary, a confirmation for destructive commands, a restore test. Each item has one owner and a due date, goes into the normal backlog, and I review the completion rate. I share the document widely, since the lessons travel.'

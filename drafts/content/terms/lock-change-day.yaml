@@ -1,0 +1,5 @@
+kind: term
+id: lock-change-day
+plain: "Changing the locks on a schedule"
+real: "Key rotation"
+oneLiner: "Issuing new key versions regularly while keeping old ones to decrypt older data."

@@ -1,0 +1,128 @@
+kind: level
+id: w7.shades-of-true
+order: 2
+world: w7
+chapter: choosing-what-to-give-up
+title: "Shades of true"
+plainTitle: "The consistency spectrum and session guarantees"
+concepts: [consistency-spectrum, session-guarantees]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer posted a review, pressed refresh, and it was gone. She posted again. Now there are two. Then someone replied to a review nobody could see yet."
+      - speaker: Wren
+        text: "'Is the data right?' is the wrong question. Ask how right, for whom, and how soon."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Strictest: there is one true ledger, and every question gets the latest answer, as if the branches were a single desk."
+      - plain: "A bit looser: every branch shows the same order of events, but a branch may run a little behind real time."
+      - plain: "Looser still: a reply never shows up before the question it answers. Unrelated posts may appear in any order."
+      - plain: "Loosest: if no new changes arrive, every branch will eventually show the same thing. Until then, anything goes."
+      - plain: "Stricter shades cost more: more trips to the other branches, more waiting, and more trouble when a bridge falls."
+      - plain: "Customers rarely need the strictest shade. They need small promises: you see what you just wrote, and time never runs backwards for you."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one-true-ledger shade is the strictest."
+        reveal:
+          term: one-true-ledger
+          definition: "Linearizability: operations appear to happen at one instant, in real-time order, on a single copy. A read after a completed write always sees it."
+      - plain: "Everyone agrees on one order, even if it lags real time."
+        reveal:
+          term: same-order-for-all
+          definition: "Sequential consistency: all nodes see operations in the same single order, which respects each client's own order, but need not match real time."
+      - plain: "A reply never shows before its question."
+        reveal:
+          term: question-before-reply
+          definition: "Causal consistency: if one operation could have influenced another, everyone sees them in that order. Unrelated operations may differ in order."
+      - plain: "Branches catch up by themselves, given quiet."
+        reveal:
+          term: gossip-catch-up
+          definition: "Eventual consistency: if writes stop, all replicas converge to the same value. It says nothing about what you read in the meantime."
+      - plain: "You always see your own note after writing it."
+        reveal:
+          term: see-your-own-note
+          definition: "Read-your-writes: after a client writes, its later reads show that write. One of the session guarantees."
+      - plain: "Once you have seen a newer page, you never see an older one."
+        reveal:
+          term: never-go-backwards
+          definition: "Monotonic reads: a client never reads older data than it already read."
+      - plain: "Your own notes are applied in the order you wrote them, and a reply is applied after the thing it answers."
+        reveal:
+          term: notes-in-order
+          definition: "Monotonic writes: a client's writes apply in order. Writes-follow-reads: a write made after reading a value is ordered after the write that produced it."
+  - beat: play
+    type: followPip
+    title: "Follow a refresh"
+    prompt: "Pip posts a review, then taps refresh. Follow the refresh and notice which copy of the ledger answers."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server" }
+        - { id: head, kind: database, plainName: "Head ledger", realName: "Database (leader)" }
+        - { id: branch, kind: readReplica, plainName: "Branch ledger", realName: "Read replica" }
+      edges:
+        - { from: street, to: kitchen, latencyMs: 20 }
+        - { from: kitchen, to: head, latencyMs: 2 }
+        - { from: head, to: branch, latencyMs: 2 }
+    request: { kind: read, plain: "Pip refreshes the review list a second after posting" }
+    path: [street, kitchen, head, branch]
+    hops:
+      - at: street
+        question: "Pip taps refresh. Where does the request go first?"
+        options: [kitchen, branch]
+        explanation: "Customers only ever talk to the Kitchen. They do not know which ledger copy holds what."
+        latencySoFarMs: 0
+      - at: kitchen
+        question: "The Kitchen needs the review list. Which ledger should it ask, if it wants to promise 'you see your own post'?"
+        options: [head, branch]
+        explanation: "Right after a write, the head ledger is the safe choice, because a branch may still be a few hundred milliseconds behind. Many systems read from the head for a short while after a user's own write."
+        latencySoFarMs: 32
+      - at: head
+        question: "The head has the new post. Other users' refreshes may be answered by a branch. What can a branch show?"
+        options: [branch, kitchen]
+        explanation: "A branch copy can trail the head, so other readers may not see the post for a moment. That is eventual consistency, and it is fine for them."
+        latencySoFarMs: 50
+      - at: branch
+        question: "How long did the refresh take, in total?"
+        explanation: "About the same as a normal read. Read-your-writes is a routing rule and costs little, unlike full one-true-ledger agreement."
+        latencySoFarMs: 68
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Pip refreshes and sees 12 reviews from branch A. Pip refreshes again; the host sends the request to branch B, which is behind. Pip now sees 10 reviews, and one Pip had already read has disappeared."
+    question: "Which promise broke, and what fixes it cheaply?"
+    options:
+      - text: "Monotonic reads. Keep a user on the same replica (sticky routing) or send a version token and only read from a copy at least that fresh."
+        correct: true
+      - text: "Read-your-writes. Only the leader can serve reads from now on."
+        correct: false
+      - text: "Linearizability. Every read must wait for all replicas to agree."
+        correct: false
+    explanation: "Time ran backwards for one user, which is monotonic reads breaking. Sticky routing, or passing the last version seen and refusing older copies, fixes it without the cost of full agreement."
+  - beat: choose
+    type: sortIt
+    title: "Pick the weakest shade that works"
+    prompt: "For each feature, pick the weakest consistency that is still safe."
+    buckets: ["One true ledger", "Question before reply", "Catch up eventually"]
+    items:
+      - { text: "Checking a balance before approving a withdrawal", bucket: "One true ledger" }
+      - { text: "Claiming a unique username", bucket: "One true ledger" }
+      - { text: "Comment threads where a reply must not appear before its parent", bucket: "Question before reply" }
+      - { text: "Chat messages that should not show an answer before the question", bucket: "Question before reply" }
+      - { text: "The view counter under a video", bucket: "Catch up eventually" }
+      - { text: "The 'who is online' list", bucket: "Catch up eventually" }
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Consistency is a ladder: one true ledger, same order for all, question before reply, then catch-up eventually."
+      - "Stricter shades cost round trips, waiting and availability. Use the weakest shade that is safe."
+      - "Session promises are cheap: see your own writes, never see time go backwards, keep your writes in order."
+    interviewCard:
+      question: "Explain the consistency spectrum and the session guarantees."
+      answer: "From strongest: linearizability makes every operation appear to take effect at one instant between its start and end, on one copy, so a read after a completed write always sees it; it costs a quorum round trip and gives up availability in a partition. Sequential consistency keeps a single global order that need not match real time. Causal consistency orders only operations that could influence each other, such as a reply after its question, and can stay available during a partition. Eventual consistency only promises convergence. Between them sit session guarantees, which are per client and cheap: read-your-writes (route to the leader or a replica at least as new as the write, using a version token), monotonic reads (sticky replicas), monotonic writes, and writes-follow-reads. I choose the weakest model that keeps the feature correct: linearizable for unique usernames, balances and leader locks; causal for threads and chat; eventual with session guarantees for feeds and counters."
+    sayItLikeAPro: "I use the weakest consistency that is still correct, and I buy the session guarantees users actually notice."
+    cliffhanger: "To order events, branches kept stamping them with the time. But whose clock were they reading?"

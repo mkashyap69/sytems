@@ -1,0 +1,12 @@
+kind: concept
+id: tail-at-scale-fan-out
+title: Tail latency at scale
+plainTitle: Many shops, one slow shop
+summary: When one request calls many backends, the slowest one decides the answer. A small tail per shop becomes a big tail overall.
+prerequisites:
+- percentiles-tail-latency
+interviewNotes: 'If a request fans out to N backends and waits for all, P(at least one slow) = 1 - (1-p)^N. With p = 1% and N = 100 about 63% of requests see a slow call. Mitigations: reduce fan-out; set deadlines and return partial results; hedged requests (send a duplicate to another replica after the p95 time, use the first answer; adds a few percent of load); tied requests with cancellation; replica selection avoiding slow nodes; separate queues for short and long work; cache; good capacity headroom. Tail-at-scale is from Dean and Barroso, 2013.'
+depth:
+  plain: If a page needs answers from 100 shops and each shop is slow one time in a hundred, most pages will wait on at least one slow shop.
+  builder: 'Fan-out means one request asks many backends and waits for them all. If each backend is slow 1 percent of the time, and the page needs 100 of them, about 63 percent of pages hit a slow one. The page is as slow as its slowest part. Fixes: ask fewer backends, put a deadline on each, show a partial page, or send a second request to another replica if the first is slow. That second request is called hedging.'
+  interview: 'I quantify fan-out risk first: at 100 parallel calls and a 1 percent per-call tail, 63 percent of requests wait on a slow call, so the backend''s p99 becomes my median. I reduce fan-out or use deadlines with partial results, I hedge after the backend''s p95 latency, which adds only about 5 percent of load while cutting the tail sharply, and I use tied requests with cancellation to avoid doubling work. I also reduce variance at the source: avoid GC pauses and queue buildup, keep utilization under about 70 percent, isolate short and long jobs, and cache. I watch p99 per dependency in traces to find the one slow component that dominates.'

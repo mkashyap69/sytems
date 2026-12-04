@@ -1,0 +1,12 @@
+kind: concept
+id: downsampling-retention
+title: Downsampling and retention
+plainTitle: Squashing old pages and throwing away older ones
+summary: Keep recent data at full detail, squash older data into coarser summaries, and delete it after its retention period.
+prerequisites:
+- time-series-databases
+interviewNotes: Raw resolution (10 to 15 s) for about 15 to 30 days, 1-minute rollups for 3 to 6 months, 1-hour rollups for 1 to 2 years. Store min, max, sum, count (or histogram sketches) in rollups, not just averages; averages lose peaks and can't be re-aggregated. Compute rollups at write time (recording rules) or in background compaction. Retention policy per tier cuts storage; compression of time series (delta-of-delta timestamps, XOR floats, as in Gorilla) gives about 1.3 to 2 bytes per sample. Queries over long ranges use the rollup tier so they stay fast.
+depth:
+  plain: Keep this week's readings in fine detail. Squash last month's to one reading per minute, and last year's to one per hour. Throw the rest away when it is no longer useful.
+  builder: A time-series store grows forever unless you manage it. Downsampling replaces old fine points with coarser summaries, like one value per minute. Retention is how long each level is kept. A common plan is 15 seconds for a month, 1 minute for six months and 1 hour for two years. Keep min, max and count, not just averages, so a spike is not smoothed away.
+  interview: 'I size the store from the sample rate: 10 million series at a 15 second interval is about 670,000 samples per second, or about 58 billion a day. At roughly 1.5 bytes per compressed sample that is under 100 GB a day raw, so 30 days of raw data is about 2.6 TB, before replication. I add rollups at 1 minute for 6 months and 1 hour for 2 years, storing min, max, sum and count, so long-range dashboards read a few hundred points and stay fast. Retention is configured per tier and per tenant, and I alert on ingest volume and series growth, since cardinality is what actually blows the budget.'

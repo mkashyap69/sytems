@@ -1,0 +1,12 @@
+kind: concept
+id: error-budget
+title: Error budget
+plainTitle: How much failure we are allowed to spend
+summary: The error budget is the failure an SLO permits. Teams spend it on releases and risk, and slow down when it runs out.
+prerequisites:
+- sli-slo-sla
+interviewNotes: 'Budget = 1 - SLO. A 99.9% SLO over 30 days allows about 43 minutes of full outage, or 0.1% of requests failing. Error budget policy: when the budget is spent, freeze risky releases and focus on reliability; when plenty remains, ship faster. It turns reliability into a shared number between product and engineering.'
+depth:
+  plain: If you promise 99.9 percent, you may miss one in a thousand. That allowance is a budget. Risky releases spend it. When it is gone, stop shipping new things and fix what is breaking.
+  builder: The error budget is one minus the SLO. At 99.9 percent over 30 days, you may fail 0.1 percent of requests, or about 43 minutes of total outage. Every bad deploy and incident spends some. If the budget is nearly gone, the team pauses risky changes and works on reliability. If plenty is left, the team can move faster. It replaces the old fight between wanting new features and wanting stability.
+  interview: 'I treat the error budget as the contract between product and engineering. With a 99.9 percent SLO over 30 days, I have about 43 minutes, or for a service at 1,000 requests per second, about 2.6 million failed requests a month. I agree a policy in advance: above 50 percent left we ship normally, below 25 percent we require extra review, at zero we freeze feature releases until the next window or a reliability fix lands. An SLO of 100 percent is a mistake because it makes any change unaffordable and users cannot tell the difference beyond their own network''s reliability.'

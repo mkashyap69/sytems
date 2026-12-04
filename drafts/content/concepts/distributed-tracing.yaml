@@ -1,0 +1,12 @@
+kind: concept
+id: distributed-tracing
+title: Distributed tracing
+plainTitle: The trip card for one request
+summary: A trace follows one request through many services as a tree of timed spans, joined by a trace id passed along each call.
+prerequisites:
+- three-pillars-observability
+interviewNotes: 'A trace is a tree of spans; each span has name, start, duration, attributes and a parent. Context propagation passes trace id and parent span id in headers (W3C traceparent) over HTTP, RPC and message queues. Instrument via OpenTelemetry. Sampling: head-based (decide at start, cheap but may drop the rare slow trace) versus tail-based (collector buffers whole traces and keeps errors and slow ones; costs memory). Traces show which hop is slow and which calls run serially when they could be parallel.'
+depth:
+  plain: A trip card is stamped at every shop an order visits, with the time in and time out. Lay the stamps in a row and you see which shop made the order slow.
+  builder: A trace is the story of one request. Each step it takes, such as a database call, is a span with a start time and a length. The spans form a tree. To join them, every service passes the trace id along in a header with each call. Then a chart shows which step took the longest. Storing every trace is costly, so most systems keep a sample.
+  interview: I instrument with OpenTelemetry and propagate W3C traceparent through HTTP, gRPC and message headers, including across queues, otherwise traces break at async hops. For volume, I use head sampling of 1 to 10 percent for baseline and tail-based sampling in the collector to keep 100 percent of errors and slow traces, accepting the memory cost of buffering spans for a decision window. I use traces to find serial calls that could run in parallel, N+1 queries and the one dependency that owns the tail. I link traces to logs by trace id, and exemplars from metrics lead to specific traces.

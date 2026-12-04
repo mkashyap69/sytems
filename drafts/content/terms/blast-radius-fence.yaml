@@ -1,0 +1,5 @@
+kind: term
+id: blast-radius-fence
+plain: A fence around the drill
+real: Blast radius
+oneLiner: How much of the system and how many users an experiment or failure can affect.

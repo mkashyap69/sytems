@@ -1,0 +1,5 @@
+kind: term
+id: alarm-desk
+plain: The alarm desk
+real: Alert manager
+oneLiner: The service that groups, deduplicates, silences and routes alerts to the right on-call person.

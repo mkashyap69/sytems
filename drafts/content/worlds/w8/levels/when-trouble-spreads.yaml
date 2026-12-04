@@ -1,0 +1,119 @@
+kind: level
+id: w8.when-trouble-spreads
+order: 2
+world: w8
+chapter: staying-alive
+title: "When trouble spreads"
+plainTitle: "Cascading failures, retry budgets and hedged requests"
+concepts: [cascading-failures, retry-budgets, hedged-requests]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Last night one small shop slowed down. By midnight the whole street was closed. Nothing had broken. Everyone just kept trying again."
+      - speaker: Wren
+        text: "That is how a street falls over. Let us see how a small stumble becomes a stampede, and how to leave the stumbling shop room to stand up."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "One shop on the street slows down. Customers queue outside, and cooks in the shops that call it get stuck waiting."
+      - plain: "Those stuck shops slow down too. The shops that call them start to wait, and the trouble climbs the street."
+      - plain: "Worse, everyone whose call failed tries again. Three shops each trying three times means nine calls at the bottom for one customer click."
+      - plain: "Even after the first stumble is over, the crowd of retries can keep the shop down. The street stays jammed on its own."
+      - plain: "A kinder rule gives the whole street a small allowance: second tries only up to one tenth of normal traffic. When it is used up, wait."
+      - plain: "For a slow reply with no failure, send a twin courier to another copy after a short pause. Whoever returns first wins."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Trouble climbing the street shop by shop is a domino street."
+        reveal:
+          term: domino-street
+          definition: "A cascading failure: one slow or failed dependency exhausts its callers' resources, which makes them fail, and the failure spreads upward."
+      - plain: "Everyone retrying at once and drowning the shop is a stampede of retries."
+        reveal:
+          term: retry-stampede
+          definition: "A retry storm: retries multiply load on a struggling service, often by layer (3 layers x 3 tries = 27 calls), and can keep it down after the trigger is gone."
+      - plain: "The street's fixed allowance of second tries is a try allowance."
+        reveal:
+          term: try-allowance
+          definition: "A retry budget: retries are capped at a share of normal traffic, for example 10 percent, so worst-case extra load is about 1.1 times."
+      - plain: "Sending a twin courier after a short wait is a twin courier."
+        reveal:
+          term: twin-courier
+          definition: "A hedged request: after waiting about the p95 latency, send the same idempotent request to another replica and use the first reply."
+  - beat: play
+    type: configPuzzle
+    title: "Set the retries"
+    prompt: "The Kitchen calls Recommendations, which has turned slow. Each failed call is retried. Choose how many retries so Recommendations is not drowned and errors stay under 12 percent."
+    graph:
+      nodes:
+        - { id: guests, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Checkout Kitchen", realName: "Checkout service", capacityRps: 800 }
+        - { id: storeroom, kind: database, plainName: "Orders storeroom", realName: "Orders database", capacityRps: 2000 }
+        - { id: recs, kind: searchIndex, plainName: "Recommendations shop", realName: "Recommendation service", capacityRps: 400 }
+      edges:
+        - { from: guests, to: kitchen }
+        - { from: kitchen, to: storeroom }
+        - { from: kitchen, to: recs, timeoutMs: 800, retries: 3 }
+    controls:
+      - id: retries
+        plainLabel: "How many times the Kitchen tries again after a failed call"
+        label: "Retries"
+        target: { edge: { from: kitchen, to: recs }, setting: retries }
+        values:
+          - { label: "No retries", value: 0 }
+          - { label: "1 retry", value: 1 }
+          - { label: "3 retries", value: 3 }
+          - { label: "5 retries", value: 5 }
+        start: 3
+    goals:
+      - errorRate: { max: 0.12 }
+    scenario:
+      readRps: 700
+      writeRps: 0
+      curve: steady
+      durationSec: 30
+      events:
+        - { atSec: 6, type: latency, target: recs, extraLatencyMs: 3000, durationSec: 14 }
+    reference:
+      - { control: retries, value: 1 }
+    hints:
+      - "Recommendations can serve 400 a second. Each retry sends more of the same calls its way."
+      - "With 3 retries a slow shop sees up to 4 times the normal calls, far above what it can serve."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes the Stock shop slow for one minute. The Basket shop, the Checkout shop and the app each retry 3 times. Ten minutes after Stock recovers, it is still drowning."
+    question: "What is happening, and what is the right first move?"
+    options:
+      - text: "A retry storm that keeps the system broken even after the trigger is gone. Cut load first: switch off retries or shed traffic, then ramp back slowly."
+        correct: true
+      - text: "Stock has a hardware fault. Adding more Stock kitchens is the first move."
+        correct: false
+      - text: "The timeouts are too short. Make every timeout much longer so calls stop failing."
+        correct: false
+    explanation: "Layers of retries can sustain overload on their own. Reduce demand first with a retry budget, a breaker or shedding, and only then add capacity. Longer timeouts would hold more cooks stuck and spread the trouble."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A search shop is mostly fast, but about 1 request in 20 is randomly slow, with no failure. How should callers cope?"
+    options:
+      - label: "Wait for the full timeout, then retry"
+        pros: ["Simple and predictable", "No extra load when things are healthy"]
+        cons: ["Slow cases wait the whole timeout, so p99 is poor", "Retrying after a long wait adds load at a bad time"]
+      - label: "Hedge: send a twin courier after about the p95 time"
+        pros: ["Cuts p99 a lot while adding only about 5 percent extra load", "First reply wins, so slow luck is hidden"]
+        cons: ["Only safe for requests that can run twice", "Must be switched off when the shop is saturated, or it adds to the trouble"]
+    bestOption: 1
+    explanation: "Hedging suits random slowness on read-style, idempotent calls to replicated backends, under a retry budget. It does nothing for a shop that is truly down, where a breaker and a fallback are the answer."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A small slowdown spreads when callers wait, tie up cooks and retry. Retries multiply by layer: 3 x 3 x 3 is 27."
+      - "A try allowance (retry budget), one retrying layer, backoff with jitter and a breaker keep retries from becoming a stampede."
+      - "A twin courier (hedged request) trims random slow replies for about 5 percent extra load, on safe-to-repeat calls only."
+    interviewCard:
+      question: "What causes cascading failures and retry storms, and how do you prevent them?"
+      answer: "Cascades are driven by resource exhaustion plus amplification. A slow dependency holds threads, connections and queue slots; callers time out and retry; retries multiply per layer, so 3 layers with 3 tries each put 27 attempts on the bottom service. Systems can become metastable: the retry load keeps them overloaded after the trigger is gone. Defenses: deadlines that shrink down the call chain, retry in one layer only, with exponential backoff, full jitter and a retry budget of about 10 percent of requests, circuit breakers and bulkheads to contain, load shedding to protect capacity, and headroom. For tail latency I hedge idempotent reads: send a second request after about the p95 latency and take the first reply, for about 5 percent extra load, under the same budget. In an incident I cut load first, then add capacity."
+    sayItLikeAPro: "Retry in one layer, with a budget and jitter, and cut the load before you add capacity."
+    cliffhanger: "Even with all the fuses, sometimes the street really is too busy. What should a shop do when it cannot serve everyone?"

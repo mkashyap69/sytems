@@ -1,0 +1,5 @@
+kind: term
+id: lost-for-good
+plain: Lost for good
+real: Durability
+oneLiner: The chance that data is never lost once stored, often quoted as eleven nines per year for object stores.

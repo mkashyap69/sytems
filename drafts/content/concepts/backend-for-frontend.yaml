@@ -1,0 +1,13 @@
+kind: concept
+id: backend-for-frontend
+title: API gateway and Backend-for-Frontend
+plainTitle: One front desk per kind of visitor
+summary: An API gateway is the shared front door to many services. A Backend-for-Frontend is a front desk tailored to one kind of client, such as the phone app, so each client gets the exact slip it needs.
+prerequisites:
+- api-gateway
+- microservices-tradeoffs
+interviewNotes: 'API gateway: single entry that does routing, authentication, rate limiting, TLS termination, request logging and sometimes aggregation. Risks: it becomes a bottleneck or a place where business logic piles up; keep it thin. BFF: a separate backend per client type (mobile, web, partner), owned by that client''s team, that aggregates and shapes calls to downstream services (fewer round trips on slow mobile networks, smaller payloads). Compared with GraphQL: GraphQL can play the BFF role with one flexible schema, at the cost of query complexity control and caching. Keep authentication and cross-cutting policy at the gateway, and shaping in the BFF. Do not let BFFs call each other.'
+depth:
+  plain: The town has one front desk for everyone. But a phone-app visitor wants a short slip, and a partner wants a full one. So each kind of visitor gets its own desk that gathers answers from the shops and writes the right slip.
+  builder: 'An API gateway sits in front of the services and handles shared jobs: routing, login checks, rate limits and logs. A BFF is a small service built for one client. The mobile BFF calls five services, merges the results and returns one small response, saving the phone five slow round trips. Each client team owns its BFF, so changes do not wait on others.'
+  interview: I put cross-cutting policy at the gateway (TLS, authentication, rate limiting, routing) and keep it free of business logic. For client-specific composition I add a BFF per client type, owned by the client team, which fans out to services in parallel with timeouts and partial-failure handling, and returns a payload sized for that client. That cuts mobile round trips from say 6 to 1. The risks are duplicated logic across BFFs and the gateway turning into a new monolith, so I keep domain rules in the services. GraphQL is an alternative to many BFFs when clients vary widely.

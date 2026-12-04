@@ -1,0 +1,124 @@
+kind: level
+id: w11.the-big-customer-problem
+order: 2
+world: w11
+chapter: big-batch
+title: "The big customer problem"
+plainTitle: "When one pile is far bigger than the rest, and how to share it out"
+concepts: [data-skew]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The nightly count has 100 clerks. Ninety-nine finished in three minutes. The last one is still working after two hours, and the whole job is waiting."
+      - speaker: Wren
+        text: "Look at that clerk's desk. Forty percent of all notes say 'customer: unknown', and they all went to one clerk. Same street name, same clerk, every time."
+      - speaker: Mayor Hale
+        text: "Then hire a hundred more clerks!"
+      - speaker: Wren
+        text: "More clerks would not help the unknown street. Its notes still land on one desk. Let us see why, and what does help."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every note is sent to the clerk for its street. That rule is what lets one clerk see a whole street."
+      - plain: "But if one street has most of the notes, its clerk has most of the work. The other clerks sit idle."
+      - plain: "The job is only finished when the last clerk is finished. One slow clerk sets the time for everyone."
+      - plain: "Trick one: split the hot street in pieces. Stamp its notes 'Unknown-0' to 'Unknown-9' at random. Ten clerks share it."
+      - plain: "Each of the ten adds up their piece. Then one more small step adds the ten partial totals together."
+      - plain: "Trick two, for matching two lists: give every clerk a copy of the small list, so the big list never has to move."
+      - plain: "And sometimes the answer is just to look at the hot street. Are those notes real, or an empty-label mistake?"
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "One street holding most of the notes is the mayor's street."
+        reveal:
+          term: mayors-street
+          definition: "Data skew. A few keys, such as a celebrity customer, null, or a default value, hold most of the rows, so one task gets a giant partition."
+      - plain: "The one clerk everybody waits for is the last clerk standing."
+        reveal:
+          term: last-clerk-standing
+          definition: "A straggler. A job finishes only when its slowest task does, so one oversized task can dominate total run time or run out of memory."
+      - plain: "Stamping the hot street's notes with random numbers to share it out is salting the street."
+        reveal:
+          term: salt-the-street
+          definition: "Salting. Add a random suffix 0 to N-1 to hot keys, aggregate in two steps, then combine the partials. The cost is an extra stage."
+      - plain: "Giving every clerk a copy of the small list is carrying the small book."
+        reveal:
+          term: carry-the-small-book
+          definition: "A broadcast join. The small table is sent to every worker, so the big table is joined in place without being shuffled."
+  - beat: play
+    type: configPuzzle
+    title: "Share out the hot street"
+    prompt: "Four street clerks share 800 notes a second, and each clerk can handle 500. But one street is hot, and its clerk gets about three quarters of everything. Choose how widely to salt the hot street so no clerk is swamped."
+    graph:
+      nodes:
+        - { id: sorters, kind: client, plainName: "Slice sorters", realName: "Map tasks" }
+        - { id: regroup, kind: server, plainName: "Regrouping desk", realName: "Shuffle", capacityRps: 5000 }
+        - { id: clerk-a, kind: shard, plainName: "Street clerk A", realName: "Reduce task A", config: { skew: 0.7 } }
+        - { id: clerk-b, kind: shard, plainName: "Street clerk B", realName: "Reduce task B" }
+        - { id: clerk-c, kind: shard, plainName: "Street clerk C", realName: "Reduce task C" }
+        - { id: clerk-d, kind: shard, plainName: "Street clerk D", realName: "Reduce task D" }
+      edges:
+        - { from: sorters, to: regroup }
+        - { from: regroup, to: clerk-a }
+        - { from: regroup, to: clerk-b }
+        - { from: regroup, to: clerk-c }
+        - { from: regroup, to: clerk-d }
+    controls:
+      - id: salt-width
+        plainLabel: "How many pieces the hot street is split into"
+        label: "Salt width for the hot key"
+        target: { node: clerk-a, setting: skew }
+        values:
+          - { label: "No salt: one pile", value: 0.7 }
+          - { label: "Split in 2", value: 0.4 }
+          - { label: "Split in 5", value: 0.15 }
+          - { label: "Split in 20", value: 0.02 }
+        start: 0.7
+    goals:
+      - errorRate: { max: 0.05 }
+      - p99LatencyMs: { max: 250 }
+    scenario: { readRps: 0, writeRps: 800, curve: steady, durationSec: 24 }
+    reference:
+      - { control: salt-width, value: 0.15 }
+    hints:
+      - "Each clerk can take 500 a second. The hot street must go below that."
+      - "Splitting a street in two helps, but it still leaves one clerk close to the limit. Try a wider split."
+      - "Buying a bigger desk for one clerk would also work here, but a hot key can always outgrow a desk. Spreading the key is the lasting fix."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin joins orders to customers. Forty percent of orders have an empty customer id, so they all land on one task. Ninety-nine tasks finish in three minutes, and the last runs for three hours, then runs out of memory. A manager says: 'Double the machines.'"
+    question: "What is the right response?"
+    options:
+      - text: "Look at the biggest keys. Filter or handle the empty id separately, and salt or broadcast the rest. More machines will not help, because that key still lands on one task."
+        correct: true
+      - text: "Double the machines, since more workers always make a job faster."
+        correct: false
+      - text: "Raise the memory limit and the time limit, and wait."
+        correct: false
+    explanation: "Hashing sends one key to one task, however many tasks exist. Spot skew by comparing the slowest task with the median. Then deal with the key: filter junk keys, pre-aggregate, broadcast the small side of a join, or salt hot keys. Modern engines can also split skewed partitions on their own, but you still need to know why the job stalls."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A 10 TB orders table must be joined with a 50 MB districts table. Shuffle both tables by district, or carry the small table to every worker?"
+    options:
+      - label: "Shuffle both tables by key, so matching rows meet"
+        pros: ["Works for any two big tables", "No extra memory needed on workers"]
+        cons: ["Moves 10 TB across the network", "A hot district creates a stalled task"]
+      - label: "Carry the small book: copy the districts table to every worker"
+        pros: ["The 10 TB table never moves, so no shuffle and no skew", "Fast and simple"]
+        cons: ["The small table must really be small enough for each worker's memory", "Does not work if both tables are huge"]
+    bestOption: 1
+    explanation: "When one side fits in memory, a broadcast join avoids both the shuffle and the skew. When both sides are huge, shuffle with salting on hot keys, or let adaptive execution split the skewed partitions."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Skew means one key holds most of the rows, so one task gets a giant pile and the whole job waits for it."
+      - "Spot it by comparing the slowest task with the median. More machines do not help, because the hot key still lands on one task."
+      - "Filter junk keys, pre-count, carry the small book, or salt the hot street in pieces and add the partial results."
+    interviewCard:
+      question: "A batch job has one task that runs 40 times longer than the rest. What is happening and how do you fix it?"
+      answer: "That is data skew. Hashing sends all rows of a key to one task, so a hot key, often null, a default value or a celebrity customer, creates one giant partition and the job finishes only when the slowest task does. I confirm it from task-time distributions and the biggest keys. Remedies in order: filter junk keys such as nulls and handle them separately; pre-aggregate with combiners so fewer rows reach the shuffle; for a join with a small table, broadcast the small side so the big table is not shuffled; otherwise salt hot keys with a random suffix, aggregate in two stages, and combine the partials. Where the engine supports adaptive execution, it can split skewed partitions automatically. Adding machines does not help, since the hot key still lands on one task. The cost of salting is an extra stage and, for joins, replicating the small side N times."
+    sayItLikeAPro: "One slow task means one hot key. Filter it, broadcast the small side, or salt it in two stages. More machines will not help."
+    cliffhanger: "The count now finishes on time. But the files are enormous text, and every question reads every word of every file."

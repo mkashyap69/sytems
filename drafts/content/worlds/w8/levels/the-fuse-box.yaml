@@ -1,0 +1,130 @@
+kind: level
+id: w8.the-fuse-box
+order: 1
+world: w8
+chapter: staying-alive
+title: "The fuse box"
+plainTitle: "Circuit breakers and bulkheads"
+concepts: [circuit-breaker, bulkheads]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The recommendations shop is slow. The checkout kitchen keeps waiting on it, so its cooks are all stuck and nobody can buy anything."
+      - speaker: Wren
+        text: "One slow neighbor should not stop the whole street. A fuse box protects a house from one bad wire. Our shops need the same."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A fuse box cuts power when a wire overheats, so the house does not burn."
+      - plain: "Our fuse watches calls to a neighbor. If too many fail, it flips off, and calls to that neighbor stop right away."
+      - plain: "Stopping is kind to both sides. The kitchen does not waste cooks waiting, and the sick neighbor gets quiet time to recover."
+      - plain: "After a short rest the fuse lets one or two test calls through. If they work, power returns. If not, it flips off again."
+      - plain: "A ship adds another trick. Watertight compartments mean a leak floods one room, not the whole ship."
+      - plain: "Give each neighbor its own compartment of cooks. A stuck call can only use up its own compartment."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The switch that cuts off calls to a failing neighbor is a fuse."
+        reveal:
+          term: call-fuse
+          definition: "A circuit breaker: a client-side guard that counts failures to a dependency, stops calling when they pass a threshold, and tests recovery carefully."
+      - plain: "The fuse's three positions are on, off and testing."
+        reveal:
+          term: fuse-positions
+          definition: "Closed (calls flow, failures counted), open (calls fail fast for a cool-down, such as 30 seconds) and half-open (a few probe calls decide whether to close or reopen)."
+      - plain: "A separate pool of cooks for each neighbor is a compartment."
+        reveal:
+          term: compartment
+          definition: "A bulkhead: separate thread pools, connection pools or queues per dependency, so one slow dependency cannot consume every resource."
+  - beat: play
+    type: build
+    title: "Add the fuse"
+    prompt: "Checkout should also show recommendations. Connect the Kitchen to the Recommendations shop, with a timeout and a fuse, so that when Recommendations turns slow the errors stay under 12 percent."
+    starter:
+      nodes:
+        - { id: guests, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Checkout Kitchen", realName: "Checkout service", capacityRps: 800 }
+        - { id: storeroom, kind: database, plainName: "Orders storeroom", realName: "Orders database", capacityRps: 2000 }
+        - { id: recs, kind: searchIndex, plainName: "Recommendations shop", realName: "Recommendation service", capacityRps: 400 }
+      edges:
+        - { from: guests, to: kitchen }
+        - { from: kitchen, to: storeroom }
+    palette: [searchIndex]
+    goals:
+      - readPathIncludes: { kind: searchIndex }
+      - errorRate: { max: 0.12 }
+    scenario:
+      readRps: 700
+      writeRps: 0
+      curve: steady
+      durationSec: 30
+      events:
+        - { atSec: 6, type: latency, target: recs, extraLatencyMs: 3000, durationSec: 14 }
+    solution:
+      nodes: []
+      edges:
+        - { from: kitchen, to: recs, timeoutMs: 800, retries: 0, circuitBreaker: { errorThreshold: 0.5, openSec: 5 } }
+    hints:
+      - "Draw a wire from the Kitchen to the Recommendations shop, then give the wire a timeout and the fuse."
+      - "The timeout caps how long one call may wait. The fuse stops the next hundred calls once failures pile up."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's fuse"
+    prompt: "Vex says: 'I added a fuse and retries. Done!' Tap what is still wrong."
+    vexSays: "The wire to Recommendations has 3 retries, and no timeout, but it has a fuse. We are safe."
+    graph:
+      nodes:
+        - { id: guests, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Checkout Kitchen", realName: "Checkout service", capacityRps: 800 }
+        - { id: storeroom, kind: database, plainName: "Orders storeroom", realName: "Orders database", capacityRps: 2000 }
+        - { id: recs, kind: searchIndex, plainName: "Recommendations shop", realName: "Recommendation service", capacityRps: 400 }
+      edges:
+        - { from: guests, to: kitchen }
+        - { from: kitchen, to: storeroom, timeoutMs: 500 }
+        - { from: kitchen, to: recs, retries: 3, circuitBreaker: true }
+    settings:
+      - { id: recs-timeout, label: "Timeout on the wire to Recommendations", value: "None, calls may wait as long as they like" }
+    flaws:
+      - id: no-timeout
+        kind: other
+        target: { setting: recs-timeout }
+        plain: "A call to Recommendations can wait forever. A fuse only counts failures, and a call that never ends is never counted."
+        real: "No timeout on the call"
+        explanation: "The breaker needs timeouts to see slowness as failure. Without one, cooks sit waiting and the fuse never trips."
+        fix: "Set a timeout shorter than the caller's own deadline, for example 800 ms."
+      - id: retry-pile
+        kind: retryStorm
+        target: { edge: { from: kitchen, to: recs } }
+        plain: "Three retries turn each slow call into four. A shop that is struggling gets even more work."
+        real: "Retries multiply load on a failing dependency"
+        explanation: "Retries help with short glitches but add load when a dependency is overloaded. The fuse only helps after it trips."
+        fix: "Use at most one retry, with backoff and a retry budget, and let the fuse stop the rest."
+    decoys:
+      - target: { edge: { from: kitchen, to: storeroom } }
+        explanation: "Fine. The Storeroom is critical and has a timeout. A fuse here would only turn a slow storeroom into an instant failure, with no fallback to offer."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Checkout calls Payments (critical) and Recommendations (optional) with one shared pool of 50 cooks. Recommendations hangs. What is the better design?"
+    options:
+      - label: "Keep one shared pool of 50 and add more cooks to it"
+        pros: ["Full use of every cook when things are healthy", "No sizing decisions"]
+        cons: ["A hung neighbor can hold all 50 cooks and starve Payments", "Adding cooks only delays the same failure"]
+      - label: "Separate compartments: 40 cooks for Payments, 10 for Recommendations"
+        pros: ["Recommendations can only ever hold its own 10 cooks", "Payments keeps working through the trouble"]
+        cons: ["Spare cooks in one compartment cannot help the other", "Pool sizes need thought (rate times latency) and regular review"]
+    bestOption: 1
+    explanation: "Bulkheads trade a little efficiency for containment. Size each pool by arrival rate times latency, plus headroom. Timeouts free slots, the fuse stops sending, and compartments cap the damage."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A fuse (circuit breaker) counts failures, then stops calls for a rest period, then tests with a few calls: closed, open, half-open."
+      - "It needs timeouts, so slowness counts as failure, and a plan for what to show while the fuse is open."
+      - "Compartments (bulkheads) give each neighbor its own pool, so one stuck call cannot use up every cook."
+    interviewCard:
+      question: "What is a circuit breaker, and how does it differ from a bulkhead?"
+      answer: "A circuit breaker sits on the client side per dependency. Closed: calls flow and failures are counted over a rolling window. When the error or slow-call rate passes a threshold, for example 50 percent over at least 20 calls, it opens: calls fail fast for a cool-down such as 30 seconds. Then it goes half-open, letting a few probes through; success closes it and failure reopens it. It protects the dependency from a retry storm and frees my threads, and it needs a fallback or clear error for the open state. A bulkhead is different: it bounds how much of my own resources one dependency can use, with separate thread or connection pools per downstream, sized by rate times latency. Timeouts free slots, the breaker stops traffic, the bulkhead caps the blast radius. I use all three."
+    sayItLikeAPro: "Timeout to bound one call, breaker to stop the next thousand, bulkhead to cap the damage."
+    cliffhanger: "The fuse flips and helps one neighbor. But what if the trouble climbs the street, shop by shop, and every retry feeds it?"

@@ -1,0 +1,89 @@
+kind: level
+id: w8.bend-dont-break
+order: 3
+world: w8
+chapter: staying-alive
+title: "Bend, do not break"
+plainTitle: "Fallbacks, graceful degradation and load shedding"
+concepts: [graceful-degradation, load-shedding]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The festival crowd is double what we planned. The recommendations shop is down, search is crawling, and the Checkout Kitchen is the only thing that matters today."
+      - speaker: Wren
+        text: "A kitchen that tries to please everyone ends up serving no one. Decide now what to keep, what to simplify and who to ask to come back later."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "If the fancy dessert kitchen is closed, the cafe does not shut. It serves the plain menu and says so kindly."
+      - plain: "To do that, list in advance what a visitor must have, such as paying and the stock check, and what is only nice, such as suggestions."
+      - plain: "For each nice-to-have, decide the plan B. A shelf copy of yesterday's popular items. A blank spot. A simpler list."
+      - plain: "Then there is the crowd itself. When more people arrive than can be served, a doorman turns some away right at the door."
+      - plain: "Turning away is kinder than letting everyone in. Inside, cooks would drown, orders would take an hour, and guests would leave before the food came."
+      - plain: "The doorman lets in the important guests first and asks the rest to come back in a few minutes."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Doing something smaller but useful when a helper is missing is a plain menu."
+        reveal:
+          term: plain-menu
+          definition: "Graceful degradation with fallbacks: serve cached data, defaults or a simpler version of a feature when an optional dependency fails, instead of failing the whole request."
+      - plain: "Turning some guests away at the door to keep the rest well served is a doorman's no."
+        reveal:
+          term: doormans-no
+          definition: "Load shedding: deliberately rejecting excess or low-priority requests early and cheaply, such as with a fast 503 and Retry-After, so admitted work stays fast."
+      - plain: "Asking senders to slow down when the rail is full is a please-wait sign."
+        reveal:
+          term: please-wait-sign
+          definition: "Backpressure: a signal such as a bounded queue or a 429 that makes upstream callers slow down instead of buffering without limit."
+  - beat: play
+    type: sortIt
+    title: "Must work, or plan B?"
+    prompt: "For the checkout page, sort each helper. Must it work, or is there a safe plan B when it fails?"
+    buckets: ["Must work (fail clearly)", "Plan B (degrade)"]
+    items:
+      - { text: "Charging the customer's card", bucket: "Must work (fail clearly)" }
+      - { text: "Reserving the last scarf in stock", bucket: "Must work (fail clearly)" }
+      - { text: "Showing 'you may also like' suggestions", bucket: "Plan B (degrade)" }
+      - { text: "Showing star ratings and reviews", bucket: "Plan B (degrade)" }
+      - { text: "Showing a live delivery estimate", bucket: "Plan B (degrade)" }
+      - { text: "Recording the order itself", bucket: "Must work (fail clearly)" }
+      - { text: "Loading the personalised banner", bucket: "Plan B (degrade)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Traffic reaches 1,500 requests a second against a kitchen that can do 1,000. There is no doorman. Queues grow, replies take 20 seconds, and customers give up after 5 while the kitchen is still cooking their orders."
+    question: "What is the kitchen's real problem, and the fix?"
+    options:
+      - text: "It is doing work nobody waits for, so useful output collapses. Shed the excess early with a fast 503, so the admitted 1,000 are served quickly."
+        correct: true
+      - text: "The queue is too short. Making the queue larger gives everyone a turn eventually."
+        correct: false
+      - text: "The customers are impatient. Raising the client timeout to 60 seconds fixes it."
+        correct: false
+    explanation: "Past capacity, a queue only turns overload into delay, and delayed replies are wasted work. Shedding early protects goodput. Raise capacity if the demand is real, but decide who gets served first."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Capacity is 1,000 requests a second and 1,500 arrive. Which policy is better for the business?"
+    options:
+      - label: "Accept everything, queue the rest"
+        pros: ["No visible refusals", "Simple to build"]
+        cons: ["Latency explodes and clients time out, so most work is wasted", "Checkout and background batch jobs wait in the same line"]
+      - label: "Shed the excess, lowest priority first"
+        pros: ["Admitted requests stay fast, and checkout is served first", "A clear 503 with Retry-After lets clients back off politely"]
+        cons: ["Some users are turned away on purpose", "You must decide and maintain the priority order"]
+    bestOption: 1
+    explanation: "Knowingly failing some low-priority requests protects everyone else. Rank traffic, shed background and optional work first, and make checkout the last thing to go. Trigger on queue delay or concurrency, not just a fixed rate."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Sort each helper as must-work or plan B, and write down the plan B: cache copy, default, blank spot or simpler list."
+      - "Past capacity, accepting everything makes things worse. A doorman's no (load shedding) keeps admitted work fast."
+      - "Rank the traffic, shed the least important first, and tell callers kindly when to return."
+    interviewCard:
+      question: "What are graceful degradation and load shedding, and how do you decide what to shed?"
+      answer: "Graceful degradation means classifying dependencies as critical or optional and defining fallbacks for each optional one: stale cache for the catalog, popularity-based defaults for recommendations, hiding reviews, or a queued write with an honest message for non-urgent actions. Fallbacks must not depend on the thing that failed, must be exercised in game days, and must never silently serve wrong data on fields like price or stock. Load shedding handles overload: without it, queues grow, latency passes client timeouts, and goodput collapses because the server works on requests nobody is waiting for. I reject early and cheaply with a fast 503 and Retry-After, triggered by concurrency or queue delay rather than a fixed rate, ideally with adaptive concurrency limits. Priority decides who goes first: batch before interactive, optional before checkout. Bounded queues and 429 or 503 provide backpressure to callers."
+    sayItLikeAPro: "Protect the critical path, degrade the optional parts on purpose, and shed load early rather than fail slowly."
+    cliffhanger: "You now have every tool for a shop that survives its neighbors. Time to build a real checkout that uses them all."

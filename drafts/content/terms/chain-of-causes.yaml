@@ -1,0 +1,5 @@
+kind: term
+id: chain-of-causes
+plain: A chain of causes
+real: Root cause vs contributing factors
+oneLiner: Most incidents need several things to line up; naming a single root cause hides the others.

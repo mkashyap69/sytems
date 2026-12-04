@@ -1,0 +1,93 @@
+kind: level
+id: w8.drawing-the-lines
+order: 2
+world: w8
+chapter: many-small-houses
+title: "Drawing the lines"
+plainTitle: "Bounded contexts, aggregates and Conway's law"
+concepts: [bounded-contexts, conways-law]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I asked the shoe floor, the billing office and the delivery yard about 'a customer'. I got a foot size, a card number and a doorstep."
+      - speaker: Wren
+        text: "Same word, three meanings. Where the meaning changes, a wall belongs."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Each district of town has its own dictionary. In the shoe district, 'customer' means a foot size and a style. In billing, it means an account."
+      - plain: "Inside one district everyone uses the same words the same way. People in the business and the builders speak one language."
+      - plain: "Draw the walls where the words change meaning, not around nouns like 'customer' or 'product'."
+      - plain: "Within a district, some things must always change together: an order and its lines. Treat that bundle as one unit, with one door."
+      - plain: "Walls also follow people. If the shoe team, the card team and the yard team never talk, the shops will end up shaped like those teams."
+      - plain: "So give each team a whole district, from the front window to the books, and let the walls and the teams line up."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A district with its own dictionary is a district."
+        reveal:
+          term: district
+          definition: "A bounded context: an explicit boundary where one model and one set of words apply consistently. It is the best guide for service boundaries."
+      - plain: "The shared vocabulary inside a district is the district language."
+        reveal:
+          term: district-language
+          definition: "Ubiquitous language: the single vocabulary developers and domain experts use inside a bounded context, reflected directly in the code."
+      - plain: "The bundle that always changes together, with one door, is a bundle with one door."
+        reveal:
+          term: one-door-bundle
+          definition: "An aggregate: a cluster of entities treated as one consistency unit with a single root. One transaction changes one aggregate, and outsiders refer to it by id."
+      - plain: "Shops taking the shape of the teams that run them is the shop-copies-team rule."
+        reveal:
+          term: shop-copies-team
+          definition: "Conway's law: organizations design systems that mirror their communication structure. The inverse Conway maneuver shapes teams to get the architecture you want."
+  - beat: play
+    type: sortIt
+    title: "Which district?"
+    prompt: "Pip is drawing the town map. Sort each responsibility into the district whose dictionary it belongs to."
+    buckets: ["Catalog", "Ordering", "Shipping", "Billing"]
+    items:
+      - { text: "Product photos, descriptions and search terms", bucket: "Catalog" }
+      - { text: "The cart, the basket total and the order status", bucket: "Ordering" }
+      - { text: "Doorstep address, parcel weight and courier tracking", bucket: "Shipping" }
+      - { text: "Invoices, refunds and card tokens", bucket: "Billing" }
+      - { text: "Which products are on sale this week", bucket: "Catalog" }
+      - { text: "A promise to deliver by Thursday", bucket: "Shipping" }
+      - { text: "Placing an order and confirming it", bucket: "Ordering" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The company splits its teams by skill: a web team, a services team and a database team. A small change, a gift note on orders, now needs all three teams to coordinate, and it takes three weeks."
+    question: "What is the Gremlin showing, and what would help?"
+    options:
+      - text: "Conway's law at work: the boundaries follow the teams. Reshape teams around business districts, each owning the slice end to end."
+        correct: true
+      - text: "The teams are too slow. Hiring more people on each team will fix it."
+        correct: false
+      - text: "The services should be split into even smaller pieces so each change touches less."
+        correct: false
+    explanation: "When teams are cut by layer, every feature crosses every team, and the system gets cut by layer too. A district team owns code, data, release and pager for its slice, so most changes stay inside one team."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Where should the first service walls go?"
+    options:
+      - label: "One service per noun: Customer, Product, Order, Address"
+        pros: ["Easy to name and list", "Looks neat on a diagram"]
+        cons: ["A single purchase must call all four, so services chat constantly", "Meanings still blur: 'customer' means different things to different teams"]
+      - label: "One service per district: Catalog, Ordering, Shipping, Billing"
+        pros: ["Most changes stay inside one service", "Each service has a consistent vocabulary and a team that owns it"]
+        cons: ["Finding the right boundaries takes conversation with the business", "Some data is copied between districts on purpose"]
+    bestOption: 1
+    explanation: "Splitting by noun or by table creates chatty services and a distributed monolith. Districts follow how the business talks and changes, so most work stays on one side of a wall."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A district (bounded context) is where one set of words has one meaning. Walls belong where meanings change."
+      - "An aggregate is a bundle that changes together through one door, in one transaction."
+      - "Conway's law: shops copy the teams. Give each team a whole district so walls and teams line up."
+    interviewCard:
+      question: "How do you draw service boundaries?"
+      answer: "I follow the business language, using DDD. Where the same word changes meaning, such as Customer in Sales versus Billing versus Shipping, there is a bounded context, and that is the natural service boundary. I find them with event storming and conversations with domain experts. Inside a context I define aggregates as consistency boundaries: an Order and its lines change in one transaction, and other contexts reference it by id and react through events. I avoid splitting by noun or by table, which yields chatty services. I also design teams and services together, per Conway's law: a service has one owning team that carries the pager, and a team owns a few services at most. A good test is whether most feature changes stay inside one service."
+    sayItLikeAPro: "Boundaries follow the language of the business and the shape of the teams, never the nouns in the database."
+    cliffhanger: "Each district now wants its own ledger. But what happens to a basket that touches four of them?"

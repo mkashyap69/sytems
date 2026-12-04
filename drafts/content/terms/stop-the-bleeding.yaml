@@ -1,0 +1,5 @@
+kind: term
+id: stop-the-bleeding
+plain: Stop the bleeding first
+real: Mitigation
+oneLiner: Reduce the harm quickly, for example by rolling back, before hunting for the root cause.

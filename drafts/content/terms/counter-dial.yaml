@@ -1,0 +1,5 @@
+kind: term
+id: counter-dial
+plain: A counter that only goes up
+real: Counter metric
+oneLiner: A number that only increases, such as total requests served; rate is found by comparing over time.

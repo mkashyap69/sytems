@@ -1,0 +1,5 @@
+kind: term
+id: drill-proof-safe
+plain: "A safe that destroys its contents if drilled"
+real: "HSM"
+oneLiner: "Tamper-resistant hardware that performs key operations without exposing the key."

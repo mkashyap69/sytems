@@ -1,0 +1,5 @@
+kind: term
+id: normal-day-baseline
+plain: What a normal day looks like
+real: Steady state
+oneLiner: The healthy pattern of key metrics that an experiment is expected to leave unchanged.

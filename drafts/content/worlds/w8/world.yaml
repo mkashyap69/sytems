@@ -1,0 +1,23 @@
+kind: world
+id: w8
+title: "The Kingdom Splits"
+order: 8
+chapters:
+  - id: one-big-castle
+    title: "One big castle"
+  - id: many-small-houses
+    title: "Many small houses"
+  - id: finding-and-talking
+    title: "Finding and talking"
+  - id: staying-alive
+    title: "Staying alive when neighbors fail"
+  - id: ecommerce-checkout
+    title: "Capstone: the e-commerce checkout"
+  - id: moving-out
+    title: "Moving out"
+  - id: shipping-it
+    title: "Shipping it"
+  - id: many-tenants
+    title: "Many tenants"
+  - id: break-the-monolith
+    title: "Capstone: break the monolith"

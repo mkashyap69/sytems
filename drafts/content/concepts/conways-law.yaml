@@ -1,0 +1,12 @@
+kind: concept
+id: conways-law
+title: Conway's law and team structure
+plainTitle: Shops end up looking like the teams that run them
+summary: Systems tend to copy the communication shape of the teams that build them. Draw service boundaries and team boundaries together, so each team owns a whole slice end to end.
+prerequisites:
+- bounded-contexts
+interviewNotes: 'Conway''s law: organizations design systems that mirror their communication structure. Implications: three teams building a compiler produce a three-pass compiler. Inverse Conway maneuver: shape teams to get the architecture you want. Team Topologies: stream-aligned teams own a business slice end to end, supported by platform and enabling teams; limit cognitive load. Aim: one team owns several services at most, and a service has one owning team that carries the pager. Anti-patterns: a service per layer owned by separate front-end, back-end and DBA teams; shared ownership where no one is on call.'
+depth:
+  plain: If the kitchen staff and the front-of-house staff never talk, the menu and the dining room will not match. Shops copy the teams. So plan the teams and the shops together, and give each team a whole shop to run.
+  builder: Conway's law says the system will mirror how the people talk. If a front-end team, a back-end team and a database team each own a layer, every feature needs all three, and boundaries follow the layers. Give each team a business slice instead, like Checkout or Catalog, with its own code, data and on-call. The team and the service line up.
+  interview: 'I treat team design and service design as one decision. The inverse Conway maneuver says to shape teams to the architecture you want: stream-aligned teams that own a business capability end to end, including code, data, deploy and pager, with a platform team providing paved roads such as CI/CD and observability. A rough sizing rule is a service has exactly one owning team, and a team handles a few services at most, to keep cognitive load bounded. If every feature needs three teams to coordinate, the boundaries are wrong, regardless of the diagram.'

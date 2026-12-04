@@ -1,0 +1,5 @@
+kind: term
+id: task-board
+plain: "Task board"
+real: "DAG (directed acyclic graph)"
+oneLiner: "Tasks with one-way dependencies and no loops, so there is always a valid order and independent tasks run in parallel."

@@ -1,0 +1,13 @@
+kind: concept
+id: symptom-alerting-burn-rate
+title: Symptom-based alerting and burn rate
+plainTitle: Ring for what citizens feel
+summary: Alert on user-visible symptoms using SLO burn rate, not on every internal cause, so pages mean real harm.
+prerequisites:
+- error-budget
+- red-use-golden-signals
+interviewNotes: 'Page on symptoms (errors, latency beyond SLO), ticket on causes (disk 80% full, one pod restarting). Burn rate = error rate / (1 - SLO); 1 means the budget lasts exactly the window. Multi-window, multi-burn-rate alerts (Google SRE workbook): page at 14.4x over 1 h and 5 min (2% of a 30-day budget gone), 6x over 6 h (5%), ticket at 1x over 3 days. Use a short window to confirm that the burn is ongoing, which makes alerts reset fast. Add a ''for'' duration to avoid flapping. Every page needs a runbook and should be actionable. Alert fatigue kills reliability.'
+depth:
+  plain: 'Ring the alarm when citizens are hurt: orders are failing. Do not ring for every warm oven. Ring louder the faster the promise is being used up.'
+  builder: A symptom alert fires when users are affected, like checkout failing. A cause alert fires on something internal, like high CPU, which may not hurt anyone. Page people for symptoms and leave causes as tickets. Burn rate tells you how fast the error budget is being used. If it burns 14 times too fast, the month's budget is gone in about two days, so wake someone. A slow burn gets a ticket instead.
+  interview: 'I page on SLO burn rate with two windows: a fast alert at 14.4x over 1 hour confirmed over 5 minutes, which spends 2 percent of a 30-day budget, and a slower one at 6x over 6 hours. A 1x burn over 3 days creates a ticket. I keep cause alerts, like disk space or certificate expiry, as tickets unless they predict an imminent outage. Each page links a runbook and a dashboard, is actionable, and has an owner. I review pages monthly and delete or demote any that did not need a human, and I measure pages per on-call shift as a health metric. I also add a heartbeat alert so a dead monitoring system is noticed.'

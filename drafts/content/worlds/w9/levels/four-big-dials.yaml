@@ -1,0 +1,128 @@
+kind: level
+id: w9.four-big-dials
+order: 3
+world: w9
+chapter: seeing-inside
+title: "Four big dials"
+plainTitle: "Which dials to watch first, and how to arrange the wall"
+concepts: [red-use-golden-signals]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The Watchtower wall has 200 charts. At 3 a.m., I stared at all of them and could not tell if the stand was healthy."
+      - speaker: Wren
+        text: "More dials do not mean more sight. Choose a few that always tell the truth, and arrange them to answer one question first."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "For a shop that answers orders, three numbers tell most of the story. How many orders a minute, how many fail, and how long they take."
+      - plain: "For a thing that gets used up, like a Kitchen, a road or a pantry, ask different questions. How busy is it, how many are waiting, and is anything breaking?"
+      - plain: "Put them together and you get four big dials for any service. How long it takes, how much comes in, how much fails, and how full it is."
+      - plain: "The fullness dial matters most for warnings, because waits grow sharply as things fill. It tells you about trouble before guests feel it."
+      - plain: "A good wall starts at the top with the promise to citizens. Below it, each shop shows its four dials, laid out the same way every time."
+      - plain: "When the top shows trouble, you walk down: which shop, then which Kitchen, road or pantry is struggling."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Orders a minute, failures and wait time is orders, errors, wait."
+        reveal:
+          term: orders-errors-wait
+          definition: "RED method for services: Rate of requests, Errors, and Duration. Start here to see what users feel."
+      - plain: "How busy, how many waiting, and whether anything breaks is busy, waiting, broken."
+        reveal:
+          term: busy-queue-broken
+          definition: "USE method for resources such as CPU, disk, network and connection pools: Utilization, Saturation and Errors. Use it to find the constrained resource."
+      - plain: "The four dials to put on every service are the four big dials."
+        reveal:
+          term: four-big-dials
+          definition: "The four golden signals: latency, traffic, errors and saturation. Measure latency for successes and failures separately."
+      - plain: "The screen laid out so one glance answers a question is the one-page wall."
+        reveal:
+          term: one-page-wall
+          definition: "A dashboard: charts arranged to answer a question fast, with the SLO and golden signals on top and drill-downs below, in the same layout for every service."
+  - beat: play
+    type: speedRound
+    title: "Dial quick-fire"
+    prompt: "Answer fast. Which dial, or which method?"
+    timeLimitSec: 60
+    items:
+      - { kind: trueFalse, id: red-is-services, statement: "RED (rate, errors, duration) is meant for request-driven services.", answer: true, explanation: "RED describes what users of a service feel.", concept: red-use-golden-signals }
+      - { kind: trueFalse, id: use-is-resources, statement: "USE (utilization, saturation, errors) is meant for resources such as CPU or a connection pool.", answer: true, explanation: "USE looks at the thing that gets used up.", concept: red-use-golden-signals }
+      - { kind: pickOne, id: saturation-def, question: "A database pool has 50 connections, all in use, and 30 requests waiting. Which dial is the waiting count?", choices: ["Utilization", "Saturation", "Errors"], answerIndex: 1, explanation: "Saturation is the work that is queued because the resource is full.", concept: red-use-golden-signals }
+      - { kind: trueFalse, id: cpu-first, statement: "When users complain, start by staring at every server's CPU.", answer: false, explanation: "Start from the symptom at the edge, then drill into resources with USE.", concept: red-use-golden-signals }
+      - { kind: pickOne, id: golden-four, question: "Which one is NOT one of the four golden signals?", choices: ["Latency", "Traffic", "Disk brand", "Saturation"], answerIndex: 2, explanation: "The four are latency, traffic, errors and saturation.", concept: red-use-golden-signals }
+      - { kind: trueFalse, id: split-latency, statement: "Failed requests that return instantly should be mixed into the latency chart with the successes.", answer: false, explanation: "Fast errors pull latency down and hide slowness. Chart successes and failures separately.", concept: red-use-golden-signals }
+      - { kind: pickOne, id: top-of-wall, question: "What belongs at the very top of a service dashboard?", choices: ["Every host's memory", "The SLO and its error budget", "Last week's deploy list"], answerIndex: 1, explanation: "Lead with the promise to citizens, then drill down.", concept: red-use-golden-signals }
+      - { kind: trueFalse, id: sat-early-warning, statement: "Saturation often warns of trouble before latency rises much.", answer: true, explanation: "Queues grow before users feel the delay, so it is a leading signal.", concept: red-use-golden-signals }
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's wall"
+    prompt: "Vex says: 'My wall shows everything!' Tap what would mislead you at 3 a.m."
+    vexSays: "Eighty charts, all green. What more do you want?"
+    settings:
+      - { id: top-row, label: "What sits on the top row", value: "CPU of each of the 40 servers" }
+      - { id: latency-chart, label: "What the wait-time chart shows", value: "One line: the average, with failed requests mixed in" }
+      - { id: error-chart, label: "What the error chart shows", value: "A raw count of errors per minute" }
+      - { id: queue-chart, label: "Charts for queues and pools", value: "None" }
+      - { id: layout, label: "Layout of each service's section", value: "Same four dials in the same place" }
+      - { id: slo-link, label: "Link from the top to the promise", value: "SLO and error budget in the first row" }
+    flaws:
+      - id: wrong-top-row
+        kind: other
+        target: { setting: top-row }
+        plain: "Forty server charts hide whether citizens are happy. A busy server is not a broken stand."
+        real: "Dashboard leads with causes, not symptoms"
+        explanation: "At 3 a.m. the first question is: are users hurt? Per-host resource charts cannot answer it."
+        fix: "Start with the SLO, the error budget and the golden signals at the edge, then drill into resources."
+      - id: average-hides
+        kind: other
+        target: { setting: latency-chart }
+        plain: "The average is calm while the slowest guests wait a long time. Fast errors also pull it down."
+        real: "Average latency with errors mixed in"
+        explanation: "Averages hide the slow few, and instant failures make latency look better exactly when things are worse."
+        fix: "Chart percentiles such as p50, p95 and p99, and split successes from failures."
+      - id: count-not-rate
+        kind: other
+        target: { setting: error-chart }
+        plain: "100 errors is small at a million orders and a disaster at a hundred."
+        real: "Error count instead of error rate"
+        explanation: "A raw count changes with traffic, so the same chart means different things at noon and at 3 a.m."
+        fix: "Show errors as a share of requests, and compare it with the SLO."
+      - id: no-saturation
+        kind: other
+        target: { setting: queue-chart }
+        plain: "Nothing shows the lines forming, so the first warning is angry citizens."
+        real: "No saturation signals"
+        explanation: "Queue depth, pool use and thread waits rise before latency and errors do."
+        fix: "Add queue depth, connection pool saturation and utilization for each constrained resource."
+    decoys:
+      - target: { setting: layout }
+        explanation: "Fine. The same layout for every service is exactly what makes a wall quick to read."
+      - target: { setting: slo-link }
+        explanation: "Fine. The promise to citizens belongs at the top."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Checkout is slow. Where do you start looking?"
+    options:
+      - label: "Start from the symptoms: rate, errors and wait at the service edge"
+        pros: ["Tells you quickly what users feel and how bad it is", "Narrows down to one service before you look at machines"]
+        cons: ["Shows what is wrong, not always why", "Needs a second step into resources to find the cause"]
+      - label: "Start from resources: CPU, memory and disk on every host"
+        pros: ["Finds a pegged machine quickly when there is one", "Good for capacity planning"]
+        cons: ["Can show nothing wrong while users are hurt", "Hundreds of charts and no way to tell which matters"]
+    bestOption: 0
+    explanation: "Start with the symptom, then use the busy, waiting, broken method on the part that is struggling. Resource charts answer why, but only after the symptoms say where to look."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "For services watch rate, errors and duration. For resources watch busy, waiting and broken."
+      - "The four golden signals are latency, traffic, errors and saturation. Saturation warns you first."
+      - "Lead the wall with the promise to citizens, and use the same layout for every service."
+    interviewCard:
+      question: "What do you put on a service dashboard? What are RED, USE and the golden signals?"
+      answer: "I use the same dashboard for every service. The top row is the SLO and error budget. Then the four golden signals at the service edge: request rate, error rate as a share of requests, latency percentiles p50, p95 and p99 with successes and failures split, and saturation. Then dependencies, then resource panels such as CPU, memory, connection-pool saturation and queue depth. RED is rate, errors and duration, for request-driven services. USE is utilization, saturation and errors, for resources like CPU, disks and pools. I debug from RED to find the failing layer, then apply USE to its resources. Saturation is the most predictive signal, since latency rises sharply as utilization nears 100 percent. I avoid dashboards with dozens of per-host charts because they hide the signal."
+    sayItLikeAPro: "Symptoms first with RED, then resources with USE, and saturation as the early warning."
+    cliffhanger: "The wall is clear. But nobody stares at it all night. If something breaks at 3 a.m., what should wake a person up?"

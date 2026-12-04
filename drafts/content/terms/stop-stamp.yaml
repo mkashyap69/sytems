@@ -1,0 +1,5 @@
+kind: term
+id: stop-stamp
+plain: A stamp at each stop
+real: Span
+oneLiner: One timed step in a trace, such as a database call, with a start, a duration and a parent.

@@ -1,0 +1,117 @@
+kind: level
+id: w7.slow-or-dead
+order: 2
+world: w7
+chapter: why-its-hard
+title: "Slow or dead?"
+plainTitle: "The Two Generals problem and why slow looks like dead"
+concepts: [two-generals, slow-vs-dead]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I carried a message to the north branch: 'We open at nine. Confirm?' The reply never came. Are they opening, or did my note get lost?"
+      - speaker: Wren
+        text: "Send a second note and you meet the same problem. Two branches can never be completely sure the other one knows."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Two generals on opposite hills must attack together. Their only messenger crosses enemy land, and may be caught."
+      - plain: "General A sends 'attack at dawn'. A cannot attack alone, so A waits for a reply. B sends 'agreed'. But B now wonders if it arrived."
+      - plain: "Each reply needs its own confirmation, and so on forever. No number of messages ever makes both sure."
+      - plain: "So with a lossy road, two parties cannot be perfectly certain they agree. We do not fix this. We design around it."
+      - plain: "A friend who does not answer might be asleep, in a tunnel, or gone. From where you stand, all three look the same."
+      - plain: "So we guess with a timer: no word in 3 seconds, treat them as gone. Too short and we cut off a friend who was just slow. Too long and we wait on someone who is gone."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The two hills and the lost messenger are the two generals puzzle."
+        reveal:
+          term: two-generals-hills
+          definition: "The Two Generals problem: over an unreliable channel, two parties cannot guarantee they have agreed on a plan. Acknowledgements need their own acknowledgements, so certainty never arrives."
+      - plain: "A guess that someone is gone after a quiet spell is a patience limit."
+        reveal:
+          term: patience-timer
+          definition: "A timeout: the longest we wait for a reply before treating the peer as failed. It is a guess, not a fact."
+      - plain: "Wrongly writing off a slow friend is a false alarm."
+        reveal:
+          term: false-alarm
+          definition: "A false positive in failure detection: a node that is only slow, overloaded or briefly cut off is declared dead. It can trigger needless failover or duplicate work."
+      - plain: "Short quiet checks that say 'I'm still here' are the town's pulse."
+        reveal:
+          term: town-pulse
+          definition: "A heartbeat: a small message sent on a fixed interval to show a node is alive. Missing several in a row triggers suspicion."
+  - beat: play
+    type: configPuzzle
+    title: "Set the patience limit"
+    prompt: "At second 6 the Storeroom gets slow, adding 300 ms to each answer for 8 seconds. It is slow, not dead. The Kitchen waits only so long before giving up on a request. Set how long it waits so the slow spell does not turn into a wave of errors (keep errors under 5 percent)."
+    graph:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 1500 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+      edges:
+        - { from: customers, to: kitchen }
+        - { from: kitchen, to: storeroom, timeoutMs: 40 }
+    controls:
+      - id: patience
+        plainLabel: "How long the Kitchen waits for the Storeroom before giving up"
+        label: "Timeout"
+        target: { edge: { from: kitchen, to: storeroom }, setting: timeoutMs }
+        values:
+          - { label: "40 ms", value: 40 }
+          - { label: "150 ms", value: 150 }
+          - { label: "600 ms", value: 600 }
+          - { label: "5 seconds", value: 5000 }
+        start: 40
+    goals:
+      - errorRate: { max: 0.05 }
+    scenario:
+      readRps: 300
+      writeRps: 50
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 6, type: latency, target: storeroom, extraLatencyMs: 300, durationSec: 8 }
+    reference:
+      - { control: patience, value: 600 }
+    hints:
+      - "A healthy answer takes about 20 ms. A slow spell stretches it to about 320 ms."
+      - "A limit between those two values gives up on a Storeroom that is only slow."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin makes the Storeroom truly crash. The Kitchen's patience limit is 5 seconds, and every request waits the full 5 seconds before failing."
+    question: "What goes wrong, and what is the usual fix?"
+    options:
+      - text: "Callers pile up waiting, and the Kitchen runs out of free workers. Use a shorter timeout, plus a circuit breaker that stops calling a dead dependency."
+        correct: true
+      - text: "Nothing. A long timeout is always safest because it never wrongly gives up."
+        correct: false
+      - text: "The Storeroom's crash will be detected instantly, since a crashed node always replies with an error."
+        correct: false
+    explanation: "A dead node often replies with nothing at all. Long timeouts tie up threads and connections, and the failure spreads. A limit set from real latency (for example, a bit above the p99) plus a circuit breaker keeps the Kitchen alive. The cost is a few false alarms."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pick the patience limit for a call whose healthy p99 is 80 ms, and which sometimes slows to 400 ms for a few seconds."
+    options:
+      - label: "About 500 ms, with a retry"
+        pros: ["Survives short slow spells without false alarms", "Still frees workers quickly if the peer is truly gone"]
+        cons: ["A retry on a slow peer adds more load to it", "Real failures are noticed about half a second late"]
+      - label: "About 100 ms"
+        pros: ["Failures are noticed fast", "Callers never wait long"]
+        cons: ["Slow spells look like deaths, so healthy peers are cut off", "Retries on top can start a storm"]
+    bestOption: 0
+    explanation: "Set the timeout from measured latency, a little above the slow tail, then add jittered retries and a circuit breaker. A timeout is never a fact about the other side. It is a trade between false alarms and slow detection."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Two branches on a lossy road can never be perfectly certain they agree. We design for that."
+      - "Slow and dead look the same from outside. A timeout is a guess."
+      - "Short timeouts cause false alarms. Long ones tie up workers. Pick from measured latency and add a circuit breaker."
+    interviewCard:
+      question: "What is the Two Generals problem, and why can't you tell a slow node from a dead one?"
+      answer: "Two Generals shows that over a channel that can lose messages, two parties cannot reach certain agreement: every acknowledgement needs its own acknowledgement, so there is always a last message that might be lost. It is why TCP gives reliability only on a best-effort basis and why protocols make progress by quorums and retries rather than by certainty. Related is the impossibility of telling slow from dead: in an asynchronous network, a node that does not reply may be crashed, overloaded, paused by a garbage-collection stop-the-world of several seconds, or cut off. Every failure detector is therefore a timeout-based guess that trades false positives (a healthy node declared dead, which triggers needless failover) against detection time. In practice I set timeouts from measured latency, for example a little above p99, use heartbeats every 1 to 2 seconds with several misses before suspicion, retry with exponential backoff and jitter, and add circuit breakers so a dead dependency cannot exhaust my threads."
+    sayItLikeAPro: "A timeout is a guess, not a fact. I set it from measured latency and I design for being wrong."
+    cliffhanger: "If towns can be cut off and certainty is out of reach, what should a branch promise its customers when the bridge falls?"

@@ -1,0 +1,5 @@
+kind: term
+id: shared-till-street
+plain: Shared-till street
+real: Distributed monolith
+oneLiner: 'A distributed monolith: services that must be changed and deployed together, usually through a shared database, with the costs of microservices and none of the freedom.'

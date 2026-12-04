@@ -1,0 +1,5 @@
+kind: term
+id: read-it-yourself
+plain: Read it yourself
+real: Client-side discovery
+oneLiner: 'Client-side discovery: the caller queries the registry and picks an instance, giving fewer hops but putting logic in every client.'

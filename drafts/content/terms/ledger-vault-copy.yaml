@@ -1,0 +1,5 @@
+kind: term
+id: ledger-vault-copy
+plain: A ledger copy in the vault
+real: Backup
+oneLiner: A separate copy of data, kept apart from the original, used to rebuild after loss or damage.

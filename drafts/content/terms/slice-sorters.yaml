@@ -1,0 +1,5 @@
+kind: term
+id: slice-sorters
+plain: "Slice sorters"
+real: "Map tasks"
+oneLiner: "Workers that each process one slice of the input on their own and emit key-value pairs."

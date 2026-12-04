@@ -1,0 +1,5 @@
+kind: term
+id: shift-handover
+plain: The shift handover
+real: Failover
+oneLiner: Moving work from a failed copy to a healthy one, ideally automatically and fast.

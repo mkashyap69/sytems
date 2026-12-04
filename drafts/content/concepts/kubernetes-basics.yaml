@@ -1,0 +1,14 @@
+kind: concept
+id: kubernetes-basics
+title: Kubernetes basics
+plainTitle: The harbor master
+summary: Kubernetes decides which machine runs which container, restarts the ones that die, and keeps the number you asked for. You describe the goal and it keeps reality matching.
+prerequisites:
+- containers-vs-vms
+- autoscaling
+- service-discovery
+interviewNotes: 'Control plane (API server, etcd, scheduler, controllers) plus worker nodes (kubelet). Objects: Pod (smallest unit, one or more containers sharing network and storage), Deployment (declares N replicas of a pod template, handles rolling updates and rollback via ReplicaSets), Service (stable virtual IP and DNS name that load balances across matching pods, ClusterIP/NodePort/LoadBalancer), Ingress (HTTP routing from outside into Services, TLS), HorizontalPodAutoscaler (scales replicas on CPU, memory or custom metrics), ConfigMap (non-secret config), Secret (sensitive config; base64 is not encryption, enable encryption at rest and tight RBAC), Namespace. Probes: liveness (restart if stuck) and readiness (only send traffic when ready). Resource requests and limits drive scheduling. Reconciliation loop: desired state versus actual state. Cost: operational complexity; consider managed offerings.'
+depth:
+  plain: The harbor master decides which ship carries which container and where it docks. If a container falls overboard, the harbor master loads a new one. You say 'three bakers please', and it keeps three bakers working.
+  builder: 'You write a Deployment saying: run 3 copies of this container image. Each copy is a Pod. Kubernetes puts pods on machines with spare room and replaces any that die. A Service gives the group one stable address, and an Ingress lets outside traffic in. An autoscaler changes the count when the load changes. ConfigMaps and Secrets hold settings and passwords outside the image.'
+  interview: 'Kubernetes is a declarative reconciler: I declare a Deployment with replicas, resource requests and limits, and readiness and liveness probes; controllers keep the actual state matching, replacing failed pods and doing rolling updates with automatic rollback on failed readiness. A Service provides stable discovery and load balancing, an Ingress routes external HTTP and terminates TLS, and the Horizontal Pod Autoscaler scales on CPU or custom metrics. ConfigMaps and Secrets externalize configuration, and I enable encryption at rest and RBAC for Secrets, because base64 is not security. Costs are operational complexity and a learning curve, so for a few services I would use a managed platform or a managed Kubernetes.'

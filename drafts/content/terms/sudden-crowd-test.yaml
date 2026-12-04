@@ -1,0 +1,5 @@
+kind: term
+id: sudden-crowd-test
+plain: The sudden crowd
+real: Spike test
+oneLiner: Jumping load up quickly to see whether the system and its autoscaling cope.

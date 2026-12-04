@@ -1,0 +1,111 @@
+kind: level
+id: w12.nearest-on-the-shelf
+order: 2
+world: w12
+chapter: giving-the-oracle-a-library
+title: "Nearest on the shelf"
+plainTitle: "Vector indexes and approximate nearest-neighbor search"
+concepts: [ann-indexes]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "We shelved ten million passages. Comparing a question with every single one takes four seconds. Customers will not wait that long."
+      - speaker: Wren
+        text: "You already met the nearest-neighbours shelf. Now we make it fast, by giving up a little exactness. Follow a question down the road and see where the time goes."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Checking every passage is like walking every aisle of a huge library for each question. It is exact and far too slow."
+      - plain: "A smarter librarian builds shortcuts. Instead of every aisle, they hop between friendly neighbors, getting closer with each hop."
+      - plain: "Another trick is to sort passages into rough neighborhoods first. For a question, only search the few closest neighborhoods."
+      - plain: "Both tricks may skip the true best passage once in a while. That is fine: the top ten usually still holds what we need."
+      - plain: "More care means better answers but slower search and more memory. You turn a dial between speed and accuracy."
+      - plain: "Searching with a rule such as 'only passages the customer may see' is harder, because shortcuts do not know the rule."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Finding close neighbors quickly and nearly exactly is close-enough search."
+        reveal:
+          term: close-enough-search
+          definition: "Approximate nearest neighbor (ANN) search: finds vectors very close to the query, not always the exact closest, in milliseconds instead of scanning everything."
+      - plain: "The hopping-between-friends shortcut map is a neighbor web."
+        reveal:
+          term: neighbor-web
+          definition: "HNSW (hierarchical navigable small world): a layered graph of vectors; search hops from coarse layers down to fine ones. Fast and accurate, but it keeps the graph in memory."
+      - plain: "Sorting passages into rough neighborhoods is neighborhood sorting."
+        reveal:
+          term: neighborhood-sorting
+          definition: "IVF (inverted file index): cluster the vectors, then search only the nearest clusters. Smaller and cheaper to build than HNSW, with a tuning knob for how many clusters to probe."
+      - plain: "The share of the true best passages the shortcut finds is the catch rate."
+        reveal:
+          term: catch-rate
+          definition: "Recall@k: the fraction of the true top-k neighbors that the approximate index returns. It is the standard way to measure what ANN gives up."
+  - beat: play
+    type: followPip
+    title: "Follow a question to the shelf"
+    prompt: "Pip carries one customer question through the help bot to the meaning shelf. Tell where each step happens and how long it takes."
+    graph:
+      nodes:
+        - { id: customer, kind: client, plainName: "Customer", realName: "Client" }
+        - { id: bot, kind: server, plainName: "Help bot", realName: "RAG app server", baseLatencyMs: 40 }
+        - { id: shelf, kind: searchIndex, plainName: "Meaning shelf", realName: "Vector index (ANN)", baseLatencyMs: 25 }
+      edges:
+        - { from: customer, to: bot, latencyMs: 20 }
+        - { from: bot, to: shelf, latencyMs: 2 }
+    request: { kind: read, plain: "A customer asks how long they have to return opened shoes." }
+    path: [customer, bot, shelf]
+    hops:
+      - at: customer
+        question: "Where does the question go first?"
+        options: [bot, shelf]
+        explanation: "The customer talks to the help bot. It never talks to the shelf directly, because the bot adds the checks, the filters and the Oracle step."
+        latencySoFarMs: 0
+      - at: bot
+        question: "The bot needs a meaning address for the question. What does it do before searching?"
+        options: [shelf, customer]
+        explanation: "It asks the mapmaker for the question's embedding, then asks the shelf for the nearest passages. Embedding one short question takes a few tens of milliseconds."
+        latencySoFarMs: 62
+        latencyChoices: [20, 62, 260]
+      - at: shelf
+        question: "How does the shelf find the closest passages out of ten million so fast?"
+        explanation: "It follows the neighbor web or searches only the nearest neighborhoods, which touches a tiny fraction of the vectors. It returns the top passages in a few milliseconds to tens of milliseconds."
+        latencySoFarMs: 89
+        latencyChoices: [30, 89, 4000]
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The team adds 'only show passages this customer is allowed to see' to every search. Searches that were fast now return only two results, or the wrong ones, though the shelf has thousands of allowed passages."
+    question: "Why does filtering hurt, and what helps?"
+    options:
+      - text: "The index finds nearest neighbors first and then filters, so most are thrown away. Use filtered or partitioned search, so the filter applies while searching."
+        correct: true
+      - text: "Filtering has no effect on the index. The data must be corrupt."
+        correct: false
+      - text: "Turn off approximate search and always scan everything."
+        correct: false
+    explanation: "Post-filtering an ANN result can leave too few matches, especially when the filter is strict. Better options are indexes that filter during traversal, separate indexes per tenant or group, or retrieving more candidates and filtering after. Always test recall with real filters, since recall measured without a filter can look much better than the real thing."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "You have 100 million passages and a tight memory budget. Which index style fits?"
+    options:
+      - label: "HNSW graph in memory"
+        pros: ["High recall at low latency", "Handles inserts without retraining"]
+        cons: ["Memory hungry: it holds the vectors and the graph links in RAM", "Slow, costly to rebuild at very large size"]
+      - label: "IVF with compressed vectors (product quantization)"
+        pros: ["Much smaller memory: compression can shrink vectors many times over", "Cheaper to host at a very large scale"]
+        cons: ["Lower recall, so more tuning of probes and re-checks", "Clusters need retraining when the data drifts"]
+    bestOption: 1
+    explanation: "Up to a few million vectors, HNSW is the usual default. With tens or hundreds of millions of vectors, memory dominates cost, and IVF with compression, or disk-based indexes, can be the practical choice. Many systems re-score the top results with the full-precision vectors to win back accuracy."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Checking every passage is exact but slow, so indexes use shortcuts that are close enough."
+      - "Two main shortcuts: a neighbor web (HNSW) and neighborhood sorting (IVF), each trading speed, memory and accuracy."
+      - "Filters make shortcuts harder, so test catch rate with real filters."
+    interviewCard:
+      question: "Explain HNSW and IVF and when you would choose each."
+      answer: "Exact search compares the query with every vector, O(N x d), too slow beyond a few hundred thousand vectors for interactive latency. ANN indexes trade a bit of recall for speed. HNSW is a layered proximity graph: search enters at a coarse layer and greedily hops to closer neighbors, giving high recall at low latency with tunable parameters such as M and efSearch, but it keeps vectors and links in memory. IVF clusters vectors and searches only the nearest nprobe clusters, and combined with product quantization it shrinks memory a lot at some recall cost. I default to HNSW up to a few million vectors, and consider IVF-PQ or disk-based indexes at hundreds of millions. I measure recall@k against exact search, including with real metadata filters, and watch memory and rebuild time."
+    sayItLikeAPro: "ANN gives up a little recall for a lot of speed, so I measure recall@k with the real filters on."
+    cliffhanger: "The shelf is quick. But the library keeps changing, and customers are not all allowed to see everything. What if the Oracle quotes an old page, or a secret one?"

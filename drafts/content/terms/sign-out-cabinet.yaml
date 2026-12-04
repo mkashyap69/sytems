@@ -1,0 +1,5 @@
+kind: term
+id: sign-out-cabinet
+plain: "A cabinet of passwords with a sign-out sheet"
+real: "Secrets manager"
+oneLiner: "A service that stores secrets encrypted, hands them to services at start-up and logs each read."

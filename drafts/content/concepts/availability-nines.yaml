@@ -1,0 +1,12 @@
+kind: concept
+id: availability-nines
+title: Availability and the nines
+plainTitle: How many days a year the doors are open
+summary: Availability is the share of time a system works. Each extra nine cuts the allowed downtime by ten.
+prerequisites:
+- single-server-limits
+interviewNotes: 'Availability = uptime / (uptime + downtime). Per year: 99% is 3.65 days, 99.9% is 8.76 hours, 99.95% is 4.4 hours, 99.99% is 52.6 minutes, 99.999% is 5.3 minutes. Per month: 99.9% is about 43 minutes, 99.99% about 4.3 minutes. Each nine costs roughly 10x more effort. Measure from the user''s side, not from the server''s.'
+depth:
+  plain: Count the days a shop is closed in a year. Closed 3 days, and you are open 99 percent of the time. Each extra nine means ten times fewer closed days. Four nines is under an hour a year.
+  builder: 'Availability is the share of time a service works. Three nines, 99.9 percent, allows about 8.8 hours of downtime a year, or 43 minutes a month. Four nines allows 52 minutes a year. A person cannot even get out of bed in 4 minutes, so past three nines the recovery must be automatic. Always say how you measure it: successful requests divided by all requests is the usual way.'
+  interview: 'I express availability as successful requests over total requests, measured at the edge or load balancer, since an up server can still fail users. I memorize 99.9 percent as 8.8 hours a year and 43 minutes a month, and 99.99 percent as 53 minutes a year. Each nine costs about 10x more: three nines is a single region with redundancy and good deploys, four nines needs automated failover and multi-AZ everywhere, five nines needs multi-region and is rarely worth it. A target should come from what an hour of downtime costs the business.'

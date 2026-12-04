@@ -1,0 +1,5 @@
+kind: term
+id: slow-tail
+plain: The slow tail
+real: Tail latency
+oneLiner: The few slowest requests, which often matter far more to users than the average.

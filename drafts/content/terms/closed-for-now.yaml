@@ -1,0 +1,5 @@
+kind: term
+id: closed-for-now
+plain: Closed for now
+real: Availability vs durability
+oneLiner: Availability is whether you can reach the data now. Durability is whether it still exists.

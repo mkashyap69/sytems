@@ -1,0 +1,92 @@
+kind: level
+id: w12.planner-and-workers
+order: 2
+world: w12
+chapter: oracles-that-act
+title: "Planner and workers"
+plainTitle: "Single agent vs multi-agent, and agent memory"
+concepts: [multi-agent-memory]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "I asked one Oracle to plan a festival: stalls, music, permits and food. It forgot the permits halfway through, and its desk is full of notes."
+      - speaker: Pip
+        text: "Maybe it needs help. Could we hire a few Oracles and let them split the work?"
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "One Oracle doing a huge job fills its desk with notes, and the early ones get lost or ignored."
+      - plain: "A planner Oracle can break the job into small tasks and give each to a worker Oracle with its own clean desk."
+      - plain: "Each worker sees only what it needs, does its part and reports back a short summary. The planner stitches the results together."
+      - plain: "Workers who do not depend on each other can work at the same time, so big jobs finish sooner."
+      - plain: "But a team costs more: more calls, more tokens, and more places for a misunderstanding to creep in."
+      - plain: "Whatever the team learns must be written in a notebook outside the desks, or it is forgotten when a desk is cleared."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "One Oracle with tools doing everything is a lone helper."
+        reveal:
+          term: lone-helper
+          definition: "Single-agent design: one model loop with all the tools and context. Simpler, cheaper, and enough for most tasks."
+      - plain: "A planner who splits the job and workers who each do a piece are a planner and crew."
+        reveal:
+          term: planner-and-crew
+          definition: "Multi-agent (planner and workers, or orchestrator and sub-agents): one agent decomposes the task, and sub-agents run in their own context, returning summaries."
+      - plain: "What sits on the desk right now is desk memory."
+        reveal:
+          term: desk-memory
+          definition: "Short-term memory: the current context window. It is fast and exact, but limited in size and gone when the call or session ends."
+      - plain: "The notebook kept outside the desk, for later days, is the long notebook."
+        reveal:
+          term: long-notebook
+          definition: "Long-term memory: facts, preferences and past results saved in a database or vector store and retrieved when relevant. It needs rules for what to save, update and forget."
+  - beat: play
+    type: sortIt
+    title: "Where does it belong?"
+    prompt: "Sort each piece of information by where the agent should keep it."
+    buckets: ["On the desk (this task's context)", "In the long notebook (stored and fetched later)", "Throw away"]
+    items:
+      - { text: "The step-by-step plan for the task in progress", bucket: "On the desk (this task's context)" }
+      - { text: "The result of the file search it just ran", bucket: "On the desk (this task's context)" }
+      - { text: "The customer's preferred delivery window, learned last month", bucket: "In the long notebook (stored and fetched later)" }
+      - { text: "The team's rule: always run tests before committing", bucket: "In the long notebook (stored and fetched later)" }
+      - { text: "A 5,000-line log it already read and summarized", bucket: "Throw away" }
+      - { text: "A dead end it tried and abandoned an hour ago", bucket: "Throw away" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Two worker Oracles are asked to edit the same file at the same time, one to rename a function and one to fix its logic. The final file contains half of each change and does not compile."
+    question: "What should the design do?"
+    options:
+      - text: "Give each worker separate files or branches, make the planner merge their results, and use locks or version checks where they must share."
+        correct: true
+      - text: "Tell the workers in the prompt to be careful not to overlap."
+        correct: false
+      - text: "Run all workers on the same machine so they notice each other."
+        correct: false
+    explanation: "Workers share no desk, so they cannot see each other. Prompts are not locks. Split work into independent pieces, isolate each worker's files, and let one step merge and test the combined result. Shared state needs the same discipline as any concurrent program: ownership, locks or optimistic version checks."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A task: fix one failing test in one file. Single agent or a planner with three workers?"
+    options:
+      - label: "A single agent"
+        pros: ["Cheaper and faster for a small job", "One context, so little can be lost in handoffs"]
+        cons: ["A very large task would crowd its desk", "No parallelism"]
+      - label: "A planner with three workers"
+        pros: ["Parallel work on big, separable tasks", "Each worker has a small, focused desk"]
+        cons: ["Several times the tokens, and extra coordination overhead", "More failure points: lost context between agents, conflicting changes"]
+    bestOption: 0
+    explanation: "Start with one agent. Move to many only when tasks are large, can be split cleanly and gain from parallel work or separate expertise. Each extra agent adds cost and a new way to fail, and measuring the gain on real tasks keeps you honest."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "One agent is the default. Use a planner and workers only for big, cleanly splittable jobs."
+      - "Workers get their own clean desk and return short summaries, and they must not share files carelessly."
+      - "Desk memory is short and exact, the long notebook is lasting but needs rules for what to save and forget."
+    interviewCard:
+      question: "Single-agent or multi-agent, and how do you handle memory?"
+      answer: "I start with one agent and one tool loop, because it is cheaper, faster and easier to debug. I move to an orchestrator with sub-agents when the task is large and splits into independent pieces, since each sub-agent gets a clean context and returns a summary, and independent pieces can run in parallel. The cost is several times more tokens as a rough anchor, handoff errors and conflict risk, so sub-agents get isolated resources, such as separate branches, and the orchestrator merges and tests. For memory, short-term is the context window, which I manage by summarizing and trimming tool output. Long-term memory sits in a database or vector store with explicit write rules, retrieval by relevance, and expiry, and I treat it as untrusted input because it can be poisoned."
+    sayItLikeAPro: "One agent first. I add sub-agents only when the work splits cleanly, and I give each its own sandboxed slice."
+    cliffhanger: "A team of Oracles with hands is powerful and a little frightening. Where do they work, and what stops them from doing damage?"

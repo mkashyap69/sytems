@@ -1,0 +1,12 @@
+kind: concept
+id: metrics-types-cardinality
+title: 'Metrics: counters, gauges, histograms and cardinality'
+plainTitle: Dials and how many dials you can afford
+summary: Counters count events, gauges show a current value, histograms show a spread. Too many label combinations (cardinality) overwhelm the store.
+prerequisites:
+- three-pillars-observability
+interviewNotes: 'Counter: monotonic, use rate(). Gauge: current value, can go up and down. Histogram: values in buckets, lets you compute percentiles across instances (summaries cannot be aggregated). Labels create series: series count = product of distinct label values. Keep unbounded values (user id, request id, full URL) out of labels. A million series is manageable; tens of millions overwhelm a single Prometheus. Use logs or traces for high-cardinality detail.'
+depth:
+  plain: A counter only goes up, like a turnstile count. A thermometer goes up and down, like a queue length. A set of wait-time buckets shows how many waited under 100 ms, under 200 ms and so on. Giving every visitor their own dial would need millions of dials.
+  builder: A counter only increases, such as total requests, and you read its rate. A gauge moves both ways, such as queue depth. A histogram counts values in ranges, so you can find the median or the slowest 1 percent, and you can add histograms from many servers. Each unique combination of labels makes a new series. A label like route has maybe 50 values, fine. A label like user id has millions, and will overload the store.
+  interview: 'I pick the type by the question: counters for events and errors, gauges for saturation like queue depth and connection pool use, histograms for latency, because histogram buckets can be merged across instances while pre-computed quantiles cannot. I control cardinality: series = metric times the product of label values, so 20 routes x 5 status classes x 200 pods x 12 buckets is 240,000 series, fine, while adding user id would multiply it by millions. I enforce label allow-lists and per-team series limits at the collector, and move high-cardinality detail into logs and traces.'

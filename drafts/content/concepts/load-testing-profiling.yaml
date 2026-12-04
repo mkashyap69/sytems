@@ -1,0 +1,12 @@
+kind: concept
+id: load-testing-profiling
+title: Load testing and profiling
+plainTitle: Rehearsals before the rush
+summary: Load, stress, soak and spike tests rehearse traffic. Profiling finds the slowest step. Together they feed capacity planning.
+prerequisites:
+- littles-law-queueing
+interviewNotes: 'Load test: expected peak, confirm SLOs. Stress: beyond peak, find the breaking point and the failure mode. Soak: hours to days at normal load, finds leaks, disk fill, connection exhaustion. Spike: sudden jump, tests autoscaling and queues. Do it right: realistic traffic mix and data volume, open-loop load generators (fixed arrival rate, not fixed users, to avoid coordinated omission), distributed generators, measure percentiles and saturation, test dependencies, and run on production-like environments. Profiling: CPU flame graphs, heap profiles, query plans, tracing; fix the largest bottleneck first (Amdahl). Capacity planning: peak x growth / safe utilization per unit + N+1.'
+depth:
+  plain: Before the big night, rehearse. Fill the shop to the expected crowd, then keep adding until it breaks, then run a quiet day for hours to find slow leaks, then try a sudden rush. Put a stopwatch on each step to find the slow one.
+  builder: A load test checks that the system handles expected peak. A stress test goes further to find where it breaks. A soak test runs normal load for hours to find slow leaks. A spike test jumps the load suddenly. Test with real-looking data and mixed requests. Use profiling to find which step takes the time, then fix the biggest one first. Results feed your capacity plan.
+  interview: 'I run four tests: load at expected peak, stress to find the knee and how it fails, a 12 to 24 hour soak for leaks, and a spike at 5 to 10 times to test autoscaling and shedding. I use an open-loop generator with a fixed arrival rate to avoid coordinated omission, spread across several generator machines, production-sized data and a realistic mix of endpoints. I watch p99, error rate and saturation, not averages. Profiling with flame graphs and query plans finds the dominant cost. Then capacity: if the knee is 800 requests per second per instance, I plan at 60 percent, so 480, and divide peak with growth by that, plus one spare.'

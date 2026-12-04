@@ -1,0 +1,122 @@
+kind: level
+id: w9.spare-parts
+order: 1
+world: w9
+chapter: no-single-point-of-failure
+title: "Spare parts"
+plainTitle: "Keeping a spare kitchen, and who takes over"
+concepts: [redundancy-n-plus-one, failover-modes]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A Kitchen caught fire at the dinner rush. We had two Kitchens, so one was left. It could not keep up, and half the orders failed."
+      - speaker: Wren
+        text: "Two Kitchens is not a spare. A spare means the ones left can still carry the whole crowd."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The dinner rush needs two Kitchens' worth of work. Run three Kitchens, and any one can burn down while two still carry the load."
+      - plain: "That is one extra. If a Kitchen is also being cleaned that night, a fire could leave only one. Two extras cover that."
+      - plain: "But spare Kitchens must not run flat out. Each should be about two-thirds busy, or the others cannot absorb the share of a lost one."
+      - plain: "Now think about how the spare works. One way is a cook who sits and waits until a Kitchen goes down."
+      - plain: "The other way is everyone cooking all the time. When one leaves, the rest take a few more tables."
+      - plain: "Either way, someone must notice the failure and shift the work. That quick handover is what keeps guests from noticing."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Enough Kitchens for the load, plus one more, is one spare kitchen."
+        reveal:
+          term: one-spare-kitchen
+          definition: "N+1 redundancy: capacity for the load N plus one extra unit, so a single failure does not cause overload."
+      - plain: "Enough for the load plus two more is two spare kitchens."
+        reveal:
+          term: two-spare-kitchens
+          definition: "N+2 redundancy: two extra units, for when one is out for maintenance and another fails, or when units tend to fail together."
+      - plain: "A cook who waits for a failure is a spare that waits."
+        reveal:
+          term: spare-waits
+          definition: "Active-passive: one copy serves while a standby sits ready. Simple for databases, but the standby is idle and takeover takes seconds to minutes."
+      - plain: "Everyone cooking at once is everyone works."
+        reveal:
+          term: everyone-works
+          definition: "Active-active: every copy serves live traffic. A failure only shifts its share to the others. It suits stateless servers."
+      - plain: "The moment the work moves to a healthy copy is the shift handover."
+        reveal:
+          term: shift-handover
+          definition: "Failover: moving work from a failed copy to a healthy one. It needs detection, a decision and redirection, and it should be rehearsed."
+  - beat: play
+    type: build
+    title: "Add the spare Kitchen"
+    prompt: "The stand serves 900 orders a second. Two Kitchens cook it fine, but at second 8 Kitchen A burns down for 10 seconds, and the survivor cannot cope. Add one more Kitchen so a single loss does not hurt."
+    starter:
+      nodes:
+        - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: gate, kind: loadBalancer, plainName: "Host gate", realName: "Load balancer" }
+        - { id: kitchen-a, kind: server, plainName: "Kitchen A", realName: "App server", capacityRps: 600 }
+        - { id: kitchen-b, kind: server, plainName: "Kitchen B", realName: "App server", capacityRps: 600 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1500 }
+      edges:
+        - { from: customers, to: gate }
+        - { from: gate, to: kitchen-a }
+        - { from: gate, to: kitchen-b }
+        - { from: kitchen-a, to: storeroom }
+        - { from: kitchen-b, to: storeroom }
+    palette: [server]
+    goals:
+      - survives: { eventType: crash }
+      - errorRate: { max: 0.05 }
+      - p99LatencyMs: { max: 400 }
+    scenario:
+      readRps: 900
+      writeRps: 0
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 8, type: crash, target: kitchen-a, durationSec: 10 }
+    solution:
+      nodes:
+        - { id: kitchen-c, kind: server, plainName: "Kitchen C", realName: "App server", capacityRps: 600 }
+      edges:
+        - { from: gate, to: kitchen-c }
+        - { from: kitchen-c, to: storeroom }
+    hints:
+      - "Two Kitchens at 600 each cannot carry 900 once one is gone. How many must remain?"
+      - "Connect the new Kitchen from the Host gate, and on to the Storeroom."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Three Kitchens carry the stand, and Kitchen C is being cleaned for the night. At the busiest hour the Gremlin also trips Kitchen A. Only Kitchen B is left, and it is overwhelmed."
+    question: "What would have kept the stand open?"
+    options:
+      - text: "Two spare Kitchens, so a cleaning and a fire together still leave enough. Also take units out one at a time."
+        correct: true
+      - text: "Making Kitchen B twice as fast, so it never needs help."
+        correct: false
+      - text: "Buying a fire extinguisher for Kitchen A."
+        correct: false
+    explanation: "N+1 covers one failure at a time. Maintenance counts as a planned failure, so a rolling deploy plus a real failure needs two extras. Faster single units do not remove the single point, and prevention does not replace spare capacity."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The web Kitchens hold no memory of past guests. How should the spare work?"
+    options:
+      - label: "A spare that waits"
+        pros: ["Easy to reason about: one serves, one stands by", "The spare can sit in another building"]
+        cons: ["The spare is idle and paid for, and may be broken without anyone knowing", "Takeover takes seconds to minutes while guests wait"]
+      - label: "Everyone works"
+        pros: ["No cutover: a failure only shifts a share of guests", "Every copy is proven by real traffic all the time"]
+        cons: ["Needs headroom on every copy so the survivors can absorb a lost one", "Harder for data, where two writers can disagree"]
+    bestOption: 1
+    explanation: "For stateless web servers, active-active is the usual choice, because failure is a non-event. For a database that takes writes, a waiting standby with automatic takeover is common, since it avoids two writers. Whichever you pick, rehearse the handover."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A spare only counts if the Kitchens left can carry the full crowd. Plan N+1, or N+2 when maintenance overlaps."
+      - "Active-active spreads the load over every copy. Active-passive keeps one waiting."
+      - "Spares cost money and idle space, and a spare you never test may not work."
+    interviewCard:
+      question: "How do you remove single points of failure in a web tier?"
+      answer: "I size by failure domain. If peak needs 8 instances at 70 percent utilization, I run 10 across 3 zones. That survives a zone loss at about 80 percent busy on the others, with another for rolling deploys, which is N+2. I run the stateless tier active-active behind a load balancer with health checks, so failover is a non-event. For a relational primary I use active-passive: a synchronous standby in another zone, promotion through a consensus-backed coordinator, and fencing so the old primary cannot write. Automated database failover typically takes 30 to 120 seconds, which I include in the downtime budget. Autoscaling is not redundancy, since new capacity takes minutes. I rehearse failover regularly, because an untested standby often fails when needed."
+    sayItLikeAPro: "N+1 at least, spread across zones, active-active where the tier is stateless, and a rehearsed handover where it is not."
+    cliffhanger: "Spare Kitchens are in different buildings now. But what if the whole district loses power? One building is no longer enough."

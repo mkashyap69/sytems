@@ -1,0 +1,117 @@
+kind: level
+id: w8.finding-the-shop
+order: 1
+world: w8
+chapter: finding-and-talking
+title: "Finding the shop"
+plainTitle: "Service discovery, API gateways and Backends-for-Frontends"
+concepts: [service-discovery, backend-for-frontend]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I tried to deliver to the Orders kitchen, but it moved to a new street an hour ago. And the phone app makes six separate calls just to show one screen."
+      - speaker: Wren
+        text: "Two problems. Shops come and go, so we need a live board of who is where. And different visitors need different front desks."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Shops open, close and move all day. A printed phone book is wrong by lunchtime."
+      - plain: "So the town keeps a live board. Each shop registers when it opens and keeps ticking to show it is alive. If the ticks stop, it is crossed off."
+      - plain: "A visitor can read the board and choose a shop themself. Or they can ask a doorman who reads the board and sends them."
+      - plain: "Before shops, the front desk was one desk for all. A phone visitor wants a small slip, a partner wants the full record."
+      - plain: "So each kind of visitor gets its own desk. That desk gathers answers from the shops and writes the slip that visitor needs."
+      - plain: "Keep rules like passes and limits at the one main gate. Keep slip-shaping at each audience's desk."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The live board of who is open and where is the live board."
+        reveal:
+          term: live-board
+          definition: "A service registry: a store such as Consul, etcd or the Kubernetes API holding the addresses and health of running service instances."
+      - plain: "A visitor reading the board and choosing a shop themself is read-it-yourself."
+        reveal:
+          term: read-it-yourself
+          definition: "Client-side discovery: the caller queries the registry and picks an instance, giving fewer hops but putting logic in every client."
+      - plain: "A doorman who reads the board and sends visitors is the doorman."
+        reveal:
+          term: shop-doorman
+          definition: "Server-side discovery: the caller uses one stable address, such as a load balancer or a Kubernetes Service, and the infrastructure picks a healthy instance."
+      - plain: "A front desk built for one kind of visitor is a desk per audience."
+        reveal:
+          term: desk-per-audience
+          definition: "Backend-for-Frontend (BFF): a backend tailored to one client type, such as mobile, that aggregates service calls and shapes the response."
+  - beat: play
+    type: build
+    title: "Seat guests only at open kitchens"
+    prompt: "Three kitchens serve 1,000 orders a second, but they are not connected to anyone yet. One kitchen will fall over mid-rush. Add the doorman, so guests go only to open kitchens, and keep errors under 5 percent."
+    starter:
+      nodes:
+        - { id: guests, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: kitchen-a, kind: server, plainName: "Kitchen A", realName: "Orders service instance A", capacityRps: 600, zone: a }
+        - { id: kitchen-b, kind: server, plainName: "Kitchen B", realName: "Orders service instance B", capacityRps: 600, zone: a }
+        - { id: kitchen-c, kind: server, plainName: "Kitchen C", realName: "Orders service instance C", capacityRps: 600, zone: a }
+        - { id: storeroom, kind: database, plainName: "Orders storeroom", realName: "Orders database", capacityRps: 5000 }
+      edges:
+        - { from: kitchen-a, to: storeroom }
+        - { from: kitchen-b, to: storeroom }
+        - { from: kitchen-c, to: storeroom }
+    palette: [loadBalancer, server]
+    goals:
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: loadBalancer }
+    scenario:
+      readRps: 1000
+      writeRps: 0
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 8, type: crash, target: kitchen-b, durationSec: 10 }
+    solution:
+      nodes:
+        - { id: doorman, kind: loadBalancer, plainName: "Doorman", realName: "Load balancer with a live board", capacityRps: 5000 }
+      edges:
+        - { from: guests, to: doorman }
+        - { from: doorman, to: kitchen-a }
+        - { from: doorman, to: kitchen-b }
+        - { from: doorman, to: kitchen-c }
+    hints:
+      - "Put the doorman between the customers and the three kitchens. Connect him to every kitchen."
+      - "When Kitchen B closes, the doorman sees it is off the board and sends everyone to A and C. Two kitchens still cover 1,000 a second."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Kitchen B crashes, but its entry stays on the live board for 60 seconds because the board only crosses off shops after a long silence. Visitors keep being sent to a closed door."
+    question: "How should the board and its visitors handle this?"
+    options:
+      - text: "Use short registration timeouts and real readiness checks, remove instances as they shut down, and let callers use timeouts and retry another instance."
+        correct: true
+      - text: "Make the board's entries last forever so the shop does not have to keep ticking."
+        correct: false
+      - text: "Give every visitor a printed list of shops once a day."
+        correct: false
+    explanation: "Registry data is always slightly stale. Fast health checks and graceful deregistration shrink the window, and callers still need timeouts and a retry to another instance for the gap that remains."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The shop app (phone) and a partner company both call the same services. How should the front desk be arranged?"
+    options:
+      - label: "One general desk for everyone"
+        pros: ["One thing to build and run", "Consistent for all callers"]
+        cons: ["The phone makes many round trips and gets data it never shows", "Every client's needs pull the one desk in different directions"]
+      - label: "A desk per audience (BFF)"
+        pros: ["The phone desk does six calls in parallel and returns one small slip", "Each client team owns and changes its own desk"]
+        cons: ["More desks to build and run, and some logic repeated", "Desks can drift into holding business rules that belong in shops"]
+    bestOption: 1
+    explanation: "A phone on a slow network pays heavily for each round trip, so a desk that merges six answers into one slip is worth its cost. Keep passes, limits and routing at the shared gate and keep business rules inside the shops."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A live board (registry) tracks which shop instances are alive and where. Callers read it themself or ask a doorman."
+      - "Boards are always a little stale, so callers need timeouts, health checks and retries to another instance."
+      - "A shared gate does passes and limits. A desk per audience (BFF) shapes the slip, cutting round trips for slow clients."
+    interviewCard:
+      question: "Explain service discovery, and the roles of an API gateway and a BFF."
+      answer: "Instances come and go, so addresses are dynamic. A registry such as Consul, etcd or the Kubernetes API holds instance addresses and health. Client-side discovery has the caller query the registry and balance itself, with fewer hops but logic in every client. Server-side discovery uses a stable address, such as a load balancer or a Kubernetes Service with DNS, and infrastructure picks a healthy instance. I prefer server-side on Kubernetes for simplicity, and I use readiness probes and fast deregistration to keep the registry honest. An API gateway is the shared entry that handles TLS, authentication, rate limiting and routing, and I keep business logic out of it. A BFF is a backend per client type, owned by that client's team, that fans out to services in parallel and returns a payload shaped for the client, cutting a mobile screen from six round trips to one."
+    sayItLikeAPro: "Discovery tells callers who is alive. The gateway holds shared policy. A BFF shapes the response for each client."
+    cliffhanger: "Shops can find each other. But each hop between them carries its own locks, retries and secrets. Who looks after the roads?"

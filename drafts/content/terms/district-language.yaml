@@ -1,0 +1,5 @@
+kind: term
+id: district-language
+plain: District language
+real: Ubiquitous language
+oneLiner: 'Ubiquitous language: the single vocabulary developers and domain experts use inside a bounded context, reflected directly in the code.'

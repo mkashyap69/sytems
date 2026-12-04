@@ -1,0 +1,21 @@
+kind: world
+id: w12
+title: "The Oracle"
+order: 12
+chapters:
+  - id: how-the-oracle-thinks
+    title: "How the Oracle thinks"
+  - id: serving-the-oracle
+    title: "Serving the Oracle"
+  - id: giving-the-oracle-a-library
+    title: "Giving the Oracle a library"
+  - id: capstone-rag-support-bot
+    title: "Capstone: the support chatbot"
+  - id: oracles-that-act
+    title: "Oracles that act"
+  - id: capstone-coding-agent-platform
+    title: "Capstone: the coding-agent platform"
+  - id: is-it-any-good
+    title: "Is it any good?"
+  - id: capstone-llm-gateway
+    title: "Capstone: the Oracle gateway"

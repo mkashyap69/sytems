@@ -1,0 +1,5 @@
+kind: term
+id: promise-measurement
+plain: The thing you measure
+real: SLI (service level indicator)
+oneLiner: A measured number about the service, such as the share of requests that succeed within 2 seconds.

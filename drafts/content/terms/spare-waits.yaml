@@ -1,0 +1,5 @@
+kind: term
+id: spare-waits
+plain: The spare waits
+real: Active-passive
+oneLiner: One copy serves while a standby sits ready and takes over if the first fails.

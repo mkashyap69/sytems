@@ -1,0 +1,5 @@
+kind: term
+id: slip-that-gives-orders
+plain: "Visitor text that is mistaken for orders"
+real: "Injection"
+oneLiner: "Untrusted input mixed into a command so it runs as code. The cure is keeping data and commands apart."

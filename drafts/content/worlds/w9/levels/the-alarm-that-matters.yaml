@@ -1,0 +1,96 @@
+kind: level
+id: w9.the-alarm-that-matters
+order: 4
+world: w9
+chapter: seeing-inside
+title: "The alarm that matters"
+plainTitle: "Alerts, pages and the person on call"
+concepts: [symptom-alerting-burn-rate, on-call-rotation]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Last night checkout failed for three hours. Not one phone rang. We heard about it from a citizen's angry letter."
+      - speaker: Wren
+        text: "That is the quietest kind of failure. Tonight we decide what is worth waking a person for, and who that person is."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "An alarm that rings for every warm oven teaches people to ignore alarms. An alarm that never rings is worse."
+      - plain: "So ring the alarm for what citizens feel: orders failing, or taking too long. That is a symptom."
+      - plain: "Causes, like one Kitchen running warm, are written on a note for the morning. They are not worth waking someone for, unless disaster is near."
+      - plain: "How loud should the alarm be? Watch how fast the month's allowance of misses is being used up."
+      - plain: "If misses are burning 14 times faster than allowed, the month's budget is gone in about two days. Wake someone now."
+      - plain: "If they burn at a gentle pace, leave a note. The person on duty is chosen from a fair roster, with a backup if they do not answer."
+      - plain: "And when a root problem breaks 50 shops at once, send one grouped alarm, not 50, or the real signal drowns."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Ringing for trouble citizens feel, not every internal wobble, is ring for what citizens feel."
+        reveal:
+          term: alarm-on-what-citizens-feel
+          definition: "Symptom-based alerting: alert on user-visible trouble such as errors or slow responses, and treat internal causes like high CPU as tickets unless they predict an outage."
+      - plain: "How quickly the allowance of misses is being used up is how fast the budget burns."
+        reveal:
+          term: budget-burn-speed
+          definition: "Burn rate: error rate divided by the allowed error rate (1 minus the SLO). A burn rate of 1 would use the budget exactly over the whole window. 14.4 over an hour uses 2 percent of a 30-day budget."
+      - plain: "Choosing between a night call and a morning note is wake someone or leave a note."
+        reveal:
+          term: page-or-note
+          definition: "Page versus ticket: a page interrupts a person now for urgent, user-visible harm. A ticket waits for working hours. Every page should be actionable."
+      - plain: "The list of who answers on which night is the duty roster."
+        reveal:
+          term: duty-roster
+          definition: "On-call rotation: a primary and a backup engineer per shift, with escalation if a page is not acknowledged in about 5 minutes. The team that builds the service carries the pager."
+      - plain: "Fifty alarms ringing for one root problem is the alarm flood."
+        reveal:
+          term: alarm-flood
+          definition: "Alert storm: a flood of alerts from one cause that hides the real signal. Group related alerts, and suppress child alerts when the parent fires."
+  - beat: play
+    type: sequenceIt
+    title: "From failing checkout to a calm morning"
+    prompt: "A bad release makes checkout fail at 3 a.m. Put what happens next in the best order."
+    steps:
+      - "Failed orders climb, and the budget starts burning 15 times too fast"
+      - "A fast-burn alert fires after it holds for 5 minutes, and pages the person on call"
+      - "The on-call person acknowledges, and opens the linked laminated card and wall"
+      - "They roll back the last release, and the failures stop"
+      - "A ticket is filed for the morning to find the real cause and fix the missing safeguard"
+      - "The alert clears by itself once the error rate is back under the line"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "For three hours, every checkout failed. The team only had alerts for high CPU and low disk, and both stayed fine. Nobody was paged."
+    question: "What went wrong, and what is the fix?"
+    options:
+      - text: "A silent failure: no alert watched what citizens feel. Add burn-rate alerts on the checkout success rate, with a runbook link."
+        correct: true
+      - text: "The CPU threshold was too high. Lower it to 40 percent."
+        correct: false
+      - text: "Add alerts for every metric, so something is sure to fire."
+        correct: false
+    explanation: "Healthy machines can still serve failing orders. Alerting on causes misses new kinds of failure, while alerting on the symptom catches any of them. Use the error budget: page on fast burn, ticket on slow burn, and include a heartbeat to catch a dead monitoring system. Alerting on everything creates a flood nobody reads."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How should the checkout page its on-call person?"
+    options:
+      - label: "Page if CPU is over 80 percent on any host"
+        pros: ["Easy to set up and easy to understand", "Sometimes catches trouble before it spreads"]
+        cons: ["Fires on harmless busy moments, and can send an alarm flood when many hosts fire", "Silent if checkout breaks while CPU looks fine"]
+      - label: "Page when the error budget burns fast, on two time windows"
+        pros: ["Rings only when citizens are hurt, and louder the worse it is", "A short window makes the alert clear quickly once it is fixed"]
+        cons: ["Needs a clear goal and good measurement first", "Does not name the cause, so a good runbook and wall are needed"]
+    bestOption: 1
+    explanation: "A common recipe: page at 14.4 times the allowed burn rate over 1 hour, confirmed over 5 minutes, and at 6 times over 6 hours. Open a ticket at 1 times over 3 days. Keep cause alerts, like disk filling, as tickets. Review pages every month and delete the ones that needed no human."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Page for what citizens feel, leave notes for causes, and make sure every page can be acted on."
+      - "Burn rate says how loud: fast burn wakes someone, slow burn waits for morning."
+      - "Run a fair roster with a backup, group related alerts, and watch the watchers with a heartbeat."
+    interviewCard:
+      question: "How do you decide what pages a human? What is a burn-rate alert?"
+      answer: "I page on symptoms tied to the SLO and ticket the causes. Burn rate is the observed error rate divided by the budgeted rate, 1 minus the SLO, where 1 means the budget would last exactly the window. I use multi-window alerts: page at 14.4x over 1 hour confirmed by a 5 minute window, which spends 2 percent of a 30-day budget, and at 6x over 6 hours for 5 percent. A 1x burn over 3 days creates a ticket. The short window makes alerts reset quickly after a fix. Cause alerts such as disk space or certificate expiry stay as tickets unless they predict imminent outage. Every page links a runbook and dashboard and has an owner. On-call has a primary and secondary, escalation after 5 minutes unacknowledged, and I keep pages under about two per 12-hour shift, treating noisy alerts as bugs and reviewing them monthly. I add a heartbeat alert so a dead monitoring system is noticed."
+    sayItLikeAPro: "Page on burn rate for the symptom, ticket the causes, and keep the pager rare enough to trust."
+    cliffhanger: "The Watchtower can see and can shout. Now it is time to build it for real: a system that watches the whole city, and never goes blind itself."

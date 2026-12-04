@@ -1,0 +1,5 @@
+kind: term
+id: two-spare-kitchens
+plain: Two spare kitchens
+real: N+2 redundancy
+oneLiner: Enough capacity for the load plus two extra units, so a failure during maintenance is still safe.

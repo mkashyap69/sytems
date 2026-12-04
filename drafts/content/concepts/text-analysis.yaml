@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "text-analysis",
+  "title": "Text analysis: tokenizing and stemming",
+  "plainTitle": "Cutting sentences into index words",
+  "summary": "Before indexing, text is cut into words, lowercased and trimmed to root forms, so 'Running' and 'runs' can match 'run'.",
+  "prerequisites": [
+    "search-engines"
+  ],
+  "interviewNotes": "An analyzer is a chain: character filters, a tokenizer (split on whitespace and punctuation; CJK languages use dictionary or n-gram tokenization), then token filters: lowercase, stop-word removal, stemming (Porter or Snowball: running to run) or lemmatization (better to good, dictionary based), synonyms, accent folding, and edge n-grams for prefix matching. The same analysis must run at index time and query time, otherwise terms never match. Trade-off: aggressive stemming raises recall but over-matches (university and universe); removing stop words saves space but breaks phrases such as 'to be or not to be'. Language-specific settings matter. Keep original text for display.",
+  "depth": {
+    "plain": "Before filing a page in the word index, a clerk cuts the sentences into single words. Each word is made lowercase and trimmed, so 'lemons' and 'Lemon' share a drawer.",
+    "builder": "Tokenizing splits text into words. Lowercasing makes 'Lemon' and 'lemon' equal. Stemming chops endings so 'running' becomes 'run'. Common words like 'the' may be dropped. The same steps must be applied to the words people type, or the search will look in the wrong drawer.",
+    "interview": "I define one analyzer per language: tokenizer, lowercase, accent folding, stop words where phrases do not matter, and a light stemmer. I apply the same chain at index time and at query time, and test by checking how sample strings become tokens. I name the trade-off: aggressive stemming finds more but matches unrelated words, so I prefer a light stemmer plus synonyms. For prefix search I add edge n-grams in a separate field, which grows the index."
+  }
+}

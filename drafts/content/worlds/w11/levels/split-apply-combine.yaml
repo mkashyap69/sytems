@@ -1,0 +1,131 @@
+kind: level
+id: w11.split-apply-combine
+order: 1
+world: w11
+chapter: big-batch
+title: "Split, apply, combine"
+plainTitle: "A hundred sorters, regrouped by street, one clerk per street"
+concepts: [mapreduce-shuffle]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Ten terabytes of order records, and I want the total per district, per dish. One clerk with a finger on a ledger would need a day. I do not have a day."
+      - speaker: Wren
+        text: "No single clerk can do it, so we hire a crowd. The trick is how to share the work so the crowd's answers add up to the right one."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Cut the giant pile of records into slices of about 128 megabytes each. Hand one slice to each sorter."
+      - plain: "Each sorter reads only their slice, and writes little notes: 'Rivertown, lemons, 3'. They never talk to each other."
+      - plain: "Now the notes for Rivertown are scattered across a hundred tables. One clerk per street must see all of them."
+      - plain: "So every note is sent to the clerk for its street. Which clerk? Run the street name through a scrambler and use the number."
+      - plain: "This regrouping is the slow part. Notes travel the roads, and pile up on the clerks' desks."
+      - plain: "To send fewer notes, each sorter first adds up their own table: 'Rivertown, lemons, 41'. One note, not forty-one."
+      - plain: "Each street clerk then adds up their street. If a sorter faints, only their slice is redone. Same slice, same notes."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The sorters who each handle one slice alone are the slice sorters."
+        reveal:
+          term: slice-sorters
+          definition: "The map phase. Each worker processes one input split, often on the machine that holds it, and emits key-value pairs. Workers do not communicate."
+      - plain: "Sending every note to the clerk for its street is regrouping by street."
+        reveal:
+          term: regroup-by-street
+          definition: "The shuffle. Pairs are partitioned by hash(key) mod number of reducers, sent over the network, and sorted and grouped by key. It is the expensive step."
+      - plain: "The clerk who adds up all notes for one street is the street clerk."
+        reveal:
+          term: street-clerk
+          definition: "The reduce phase. Each reducer receives all values for its keys and aggregates them, for example by summing."
+      - plain: "Adding up your own table before sending is a pre-count at the table."
+        reveal:
+          term: pre-count-at-the-table
+          definition: "A combiner. It aggregates on the map side so the shuffle moves far less data. It only works for operations such as sum, count and max."
+      - plain: "The whole routine, slice then regroup then add up, is split, apply, combine."
+        reveal:
+          term: split-apply-combine
+          definition: "The MapReduce pattern, used by Hadoop, Spark and warehouse engines. Tasks are deterministic, so a failed task is simply rerun."
+  - beat: play
+    type: sortIt
+    title: "Which stage does the work?"
+    prompt: "Sort each job into the stage that does it."
+    buckets: ["Slice sorters (map)", "Regrouping (shuffle)", "Street clerks (reduce)"]
+    items:
+      - text: "Read one slice of orders and write 'Rivertown, lemons, 3' for each line"
+        bucket: "Slice sorters (map)"
+      - text: "Throw away test orders while reading a slice"
+        bucket: "Slice sorters (map)"
+      - text: "Send every Rivertown note to the same clerk by scrambling the street name"
+        bucket: "Regrouping (shuffle)"
+      - text: "Sort the arriving notes so each street's notes sit together"
+        bucket: "Regrouping (shuffle)"
+      - text: "Add up all of Rivertown's lemon counts"
+        bucket: "Street clerks (reduce)"
+      - text: "Find the biggest single basket for each district"
+        bucket: "Street clerks (reduce)"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin pulls the plug on one machine. Sorter 37 had finished 90 percent of its slice, and the job has been running for two hours."
+    question: "What should the system do?"
+    options:
+      - text: "Rerun only sorter 37's slice on another machine. Its input is stored and its steps are repeatable, so the other 99 results stay valid."
+        correct: true
+      - text: "Throw everything away and restart the whole job, to be safe."
+        correct: false
+      - text: "Skip that slice and report the total without it."
+        correct: false
+    explanation: "Map and reduce tasks are deterministic and read stored input, so any task can be redone alone. That is why big batch jobs survive machine failures that happen daily at large scale. Skipping a slice would silently give a wrong total, and a whole restart wastes hours."
+  - beat: choose
+    type: estimationSprint
+    title: "How long does the crowd take?"
+    scenario: "The Refinery must scan 10 terabytes of order records. A single worker can read about 100 megabytes per second from its disks. The job will use 1,000 workers."
+    prompt: "Estimate how the work is divided, and how long scanning takes."
+    givens:
+      - { label: "Data", value: "10 TB, about 10,000,000 MB" }
+      - { label: "One worker reads", value: "about 100 MB per second" }
+      - { label: "Workers", value: "1,000" }
+      - { label: "Slice size", value: "about 128 MB" }
+    quantities:
+      - id: one-machine-hours
+        label: "Scan time on one worker"
+        plainLabel: "Hours for a single clerk to read everything"
+        unit: "hours"
+        answer: 28
+        accepted: { min: 14, max: 56 }
+        steps:
+          - "10,000,000 MB divided by 100 MB per second is 100,000 seconds."
+          - "100,000 seconds divided by 3,600 is about 28 hours, more than a day."
+      - id: crowd-seconds
+        label: "Scan time on 1,000 workers"
+        plainLabel: "Seconds for the crowd to read everything"
+        unit: "seconds"
+        answer: 100
+        accepted: { min: 50, max: 200 }
+        steps:
+          - "1,000 workers read 100,000 MB per second together."
+          - "10,000,000 MB divided by 100,000 is about 100 seconds, if the slices are even."
+          - "The shuffle and the slowest worker add to this in real life."
+      - id: slice-count
+        label: "Number of input slices"
+        plainLabel: "How many slices the pile is cut into"
+        unit: "slices"
+        answer: 78000
+        accepted: { min: 40000, max: 160000 }
+        steps:
+          - "10,000,000 MB divided by 128 MB is about 78,000 slices."
+          - "Far more slices than workers keeps everyone busy, and a failed slice is small to redo."
+    rememberThis: "Reading is the easy part. A thousand workers turn a day into minutes, but the regrouping step and the slowest worker decide how long the job really takes."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Slice the data, let each sorter work alone, regroup notes by key, then add up each key."
+      - "Regrouping is the costly step, so pre-count at the table and send fewer notes."
+      - "Every step can be repeated, so a lost machine costs one slice, not the whole job."
+    interviewCard:
+      question: "Explain MapReduce and where the cost is."
+      answer: "It is split-apply-combine. Map: each worker processes one input split, ideally on the machine that stores it, and emits key-value pairs. Shuffle: pairs are partitioned by hash of the key modulo the number of reducers, sent across the network, and sorted and grouped by key. Reduce: each reducer aggregates the values for its keys. The shuffle is the cost centre because it moves data over the network and spills to disk, so I shrink it with combiners for sums and counts, by filtering and dropping unused columns early, and by sizing partitions at about 100 to 200 MB. Tasks are deterministic and read stored input, so a failed task is simply rerun on another machine. As a rough anchor, 10 TB at 100 MB per second per worker is about 28 hours on one machine and about 100 seconds across 1,000, before shuffle and stragglers. Spark and warehouse engines apply the same idea with in-memory stages and a query planner."
+    sayItLikeAPro: "Map in parallel, shuffle by key, reduce per key. The shuffle is the cost, so combine early and keep partitions near 128 MB."
+    cliffhanger: "The crowd works fast, until one street clerk has a hundred times more notes than the rest. Then everyone waits for that one clerk."

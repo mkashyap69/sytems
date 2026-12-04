@@ -1,0 +1,126 @@
+kind: level
+id: w9.the-trip-card
+order: 2
+world: w9
+chapter: seeing-inside
+title: "The trip card"
+plainTitle: "Tracing one request through many shops"
+concepts: [distributed-tracing]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Checkout takes 220 milliseconds more than last week. The dial is red. But an order touches six shops. Which one slowed down?"
+      - speaker: Wren
+        text: "A dial cannot say. You need something that rides along with one order and writes down every stop."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Give each order a trip card with a number on it. At every shop it visits, a clerk stamps the time in and the time out."
+      - plain: "Each stamp is one step of the trip. A step can contain smaller steps, like the Kitchen asking the shelf, and the shelf asking the Storeroom."
+      - plain: "Lay the stamps on a timeline and the slow step jumps out. A long bar is where the time went."
+      - plain: "But it only works if the card travels. Every shop must pass the number on to the next one, or the trip is cut in two."
+      - plain: "Storing every card for every order costs a fortune. So the Watchtower keeps some cards, and picks which ones with care."
+      - plain: "The cheapest way is to decide at the start, keeping 1 in 100. But then the one slow order in ten thousand is almost always thrown away."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The record of one order's whole journey is the trip card."
+        reveal:
+          term: trip-card
+          definition: "Trace: the record of one request's whole journey through many services, shown as a tree of timed steps, all sharing one trace id."
+      - plain: "One timed step on that trip is a stamp at each stop."
+        reveal:
+          term: stop-stamp
+          definition: "Span: one timed step in a trace, such as a database call, with a start, a duration and a parent span."
+      - plain: "Passing the card's number to the next shop is the card travels with the slip."
+        reveal:
+          term: card-travels-with-slip
+          definition: "Context propagation: passing the trace id and parent span id with every call, in a header such as W3C traceparent, including through queues, so the steps join up."
+      - plain: "Choosing which trip cards to keep is keep only some cards."
+        reveal:
+          term: keep-some-cards
+          definition: "Trace sampling: storing a share of traces. Head sampling decides at the start. Tail sampling decides after the trip ends and can keep every slow or failed one, at the cost of buffering."
+  - beat: play
+    type: followPip
+    title: "Read a trip card"
+    prompt: "Pip's order has a trip card. Follow it from the street to the Storeroom and find the stop that holds the time."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: front-desk, kind: loadBalancer, plainName: "Front desk", realName: "API gateway", baseLatencyMs: 2 }
+        - { id: kitchen, kind: server, plainName: "Orders Kitchen", realName: "Orders service", baseLatencyMs: 12 }
+        - { id: shelf, kind: cache, plainName: "Ready shelf", realName: "Cache", baseLatencyMs: 1 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Orders database", baseLatencyMs: 180 }
+      edges:
+        - { from: street, to: front-desk, latencyMs: 20 }
+        - { from: front-desk, to: kitchen, latencyMs: 1 }
+        - { from: kitchen, to: shelf, latencyMs: 1 }
+        - { from: shelf, to: storeroom, latencyMs: 2 }
+    request: { kind: read, plain: "Pip asks to see order 42, which is not on the shelf" }
+    path: [street, front-desk, kitchen, shelf, storeroom]
+    hops:
+      - at: street
+        question: "The trip card is created when Pip's order enters the stand. Which building stamps it first?"
+        options: [front-desk, kitchen, storeroom]
+        explanation: "The trace starts at the first service that sees the request, here the front desk. It makes the trace id and passes it on."
+        latencySoFarMs: 0
+      - at: front-desk
+        question: "The desk stamps the card, then forwards the slip with the card's number. Where does the slip go?"
+        options: [kitchen, storeroom]
+        explanation: "The desk sends the slip and the number to the Orders Kitchen. If it forgot the number, the Kitchen would start a new card, and the trip would be cut in two."
+        latencySoFarMs: 22
+        latencyChoices: [2, 22, 220]
+      - at: kitchen
+        question: "The Kitchen needs order 42. Where does it look first?"
+        options: [shelf, storeroom]
+        explanation: "The Kitchen checks the ready shelf before the Storeroom. The stamp for the shelf is a short child step inside the Kitchen's step."
+        latencySoFarMs: 35
+        latencyChoices: [12, 35, 135]
+      - at: shelf
+        question: "Order 42 is not on the shelf. Where does the slip go next?"
+        options: [storeroom, front-desk]
+        explanation: "A miss means a trip to the Storeroom. The shelf stamp was quick, but it did not help here."
+        latencySoFarMs: 37
+        latencyChoices: [37, 57, 370]
+      - at: storeroom
+        question: "The Storeroom answers. Looking at all the stamps, which stop owns most of the time?"
+        explanation: "The Storeroom took 180 of the 219 milliseconds. The trace points straight at it, where the dial alone only said the trip was slow. Now someone can look at its queries."
+        latencySoFarMs: 219
+  - beat: breakIt
+    type: gremlinAttack
+    event: "After a release, trip cards for checkout stop at the Payments shop. Everything after it shows as a separate, unconnected trip. The Gremlin has changed the Payments shop so it makes a new card number, instead of passing along the one it received."
+    question: "What is the fix?"
+    options:
+      - text: "Make Payments read the incoming trace context, and forward it on every outgoing call, including messages put on queues."
+        correct: true
+      - text: "Keep a bigger share of cards, so some of them are complete."
+        correct: false
+      - text: "Turn tracing off for Payments, since it breaks the picture."
+        correct: false
+    explanation: "A trace is only as good as its weakest hop. Context propagation must happen on every call, including async hops through queues. Standard headers such as W3C traceparent, plus a shared tracing library, make this the default instead of an afterthought."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The stand handles 5,000 orders a second. Storing every trace is too costly. Which way to keep some?"
+    options:
+      - label: "Decide at the start: keep 1 in 100 at random"
+        pros: ["Simple, cheap, and no waiting to decide", "Good for seeing the typical trip"]
+        cons: ["The rare slow or failed order is dropped 99 times out of 100", "The traces you most want to see are mostly gone"]
+      - label: "Decide at the end: keep every slow or failed trip, and a few ordinary ones"
+        pros: ["Keeps the interesting cards, such as errors and slow orders", "Better for finding the cause of a tail problem"]
+        cons: ["A collector must hold every card in memory until the trip is finished", "More machines, more cost and complexity"]
+    bestOption: 1
+    explanation: "Start with head sampling at 1 to 10 percent for a baseline. Add tail-based sampling in the collector to keep 100 percent of errors and slow traces, and accept the memory cost of buffering spans for a decision window of a few seconds."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A trace follows one request through many services. Each timed step is a span, all sharing one trace id."
+      - "The trace id must be passed on every call, even through queues, or the trip breaks in two."
+      - "Keeping every trace is too costly, so sample. Tail sampling keeps the slow and failed ones."
+    interviewCard:
+      question: "How does distributed tracing work, and how do you deal with its cost?"
+      answer: "A trace is a tree of spans: each span has a name, a start, a duration, attributes and a parent. The first service creates a trace id, and every call carries the trace id and parent span id in headers, as with W3C traceparent, over HTTP, gRPC and message headers, otherwise traces break at async hops. I instrument with OpenTelemetry. For cost I use head sampling at 1 to 10 percent for a baseline, plus tail-based sampling in the collector that keeps all errors and slow traces, accepting the memory cost of buffering spans for a few seconds. Traces show which hop is slow, serial calls that could be parallel, and N+1 query patterns. I link traces to logs by trace id and use exemplars to jump from a metric spike to a specific trace."
+    sayItLikeAPro: "Propagate the trace id on every hop, and sample at the tail so the slow ones survive."
+    cliffhanger: "Now there are logs, dials and trip cards. Pip stares at a wall of 200 charts, and none of them helps. Which dials matter first?"

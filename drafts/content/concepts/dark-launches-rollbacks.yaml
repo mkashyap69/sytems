@@ -1,0 +1,13 @@
+kind: concept
+id: dark-launches-rollbacks
+title: Dark launches and rollbacks
+plainTitle: Build it in the back room, switch on later
+summary: Ship new code switched off, test it quietly with real data, then turn it on for a few people. If trouble shows, switch it off first, ask questions later.
+prerequisites:
+- feature-flags-experiments
+- deployment-strategies
+interviewNotes: 'Decouple deploy from release: deploy code with the feature behind a flag (off by default), dark launch (run the new path invisibly, for example compute but do not show, or shadow), then progressive exposure: internal staff, 1 percent, 10 percent, everyone. Rollback options: turn the flag off (seconds, no deploy), redeploy the previous artifact (minutes), roll forward with a fix. Prefer flag-off or revert first to restore service, then investigate. Rollbacks must be rehearsed, and code and data must be compatible with the previous version (expand and contract, no irreversible migrations in the same release as the feature). Flag hygiene: owners, expiry, remove after rollout; test both paths; flag service outages must default to safe values. Watch guardrail metrics during exposure.'
+depth:
+  plain: The new dessert is cooked and ready in the back room but not on the menu. First, staff taste it. Then ten guests. If someone gets a stomach ache, flip the switch and take it off at once.
+  builder: Deploying is moving code to production. Releasing is letting users see it. A flag separates the two. You deploy with the flag off, test with your own team, then turn it on for 1 percent of users and watch errors. Trouble? Flip the flag off in seconds, with no new deploy. If the problem is not in flagged code, redeploy the previous version.
+  interview: 'I separate deploy from release with feature flags: code ships dark, is exercised by staff and shadow traffic, then exposed progressively with guardrail metrics watching error rates and latency. The first response to a regression is to restore service, by flipping the flag off or rolling back to the previous artifact, and only then to diagnose. That requires backward-compatible data changes, so a rollback never meets a schema it cannot read, and a flag system that defaults to safe values if it is down. I rehearse rollbacks, and I put owners and expiry dates on flags to avoid a pile of stale toggles.'

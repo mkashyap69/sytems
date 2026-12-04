@@ -1,0 +1,5 @@
+kind: term
+id: owner-check
+plain: "Looking at the parcel's owner on every request"
+real: "Object-level authorization"
+oneLiner: "Every data lookup includes the caller's identity, and access is denied by default."

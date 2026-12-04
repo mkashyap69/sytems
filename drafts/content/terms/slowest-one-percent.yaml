@@ -1,0 +1,5 @@
+kind: term
+id: slowest-one-percent
+plain: The slowest one in a hundred
+real: p99 latency
+oneLiner: The time that 99 percent of requests beat; 1 in 100 requests is slower.

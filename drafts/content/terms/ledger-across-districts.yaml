@@ -1,0 +1,5 @@
+kind: term
+id: ledger-across-districts
+plain: The ledger across districts
+real: Cross-region replication
+oneLiner: Copying data between regions, usually asynchronously, so a failover may lose the last moments of writes.

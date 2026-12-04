@@ -1,0 +1,5 @@
+kind: term
+id: street-clerk
+plain: "Street clerk"
+real: "Reduce task"
+oneLiner: "A worker that receives every value for its keys and combines them, for example by adding them up."

@@ -1,0 +1,13 @@
+kind: concept
+id: graceful-degradation
+title: Fallbacks and graceful degradation
+plainTitle: Serve the plain menu when the fancy kitchen is closed
+summary: 'When a helper fails, do something useful but smaller: show a default, a cached copy or leave out an extra. The shop stays open with fewer features instead of closing.'
+prerequisites:
+- circuit-breaker
+- cache-patterns
+interviewNotes: 'Classify dependencies as critical (checkout cannot proceed without payments) or non-critical (recommendations, reviews, personalization). For non-critical ones define a fallback: cached or stale data, static defaults, empty section, a simpler algorithm, or hide the feature. Degrade on purpose with feature toggles or kill switches. Make the degraded mode visible in metrics and tested in game days, because untested fallbacks fail. Pitfalls: fallbacks that call the same failing dependency, fallbacks that cost more than the primary, silently serving wrong data (stale prices). The UI should be honest (''showing popular items'')'
+depth:
+  plain: If the fancy dessert kitchen is closed, the cafe does not shut. It serves the plain menu and says so kindly. Guests still get dinner. You decide in advance which dishes are optional.
+  builder: List what your page needs and sort it into must-have and nice-to-have. If recommendations fail, show popular items from a cache, or nothing. If search is slow, show a basic list. If payments fail, you cannot fake it, so fail clearly. Test these fallback paths on purpose, because a fallback you never run will probably be broken.
+  interview: 'I classify every dependency as critical or optional and write down the fallback for each: stale cache for catalog, popularity-based defaults for recommendations, hiding reviews, a queued write with an honest ''we will confirm shortly'' for non-urgent actions. Kill switches let operators degrade deliberately under load. Fallbacks must not depend on the thing that failed or cost more than the primary, they must be exercised in game days, and I never serve silently wrong data on correctness-critical fields like price or stock. The target is that checkout survives with any optional dependency down.'

@@ -1,0 +1,119 @@
+kind: level
+id: w7.the-minutes-book
+order: 2
+world: w7
+chapter: agreeing
+title: "The minutes book"
+plainTitle: "Raft in plain words, and a glance at Paxos"
+concepts: [raft-leader-election, raft-log-replication, paxos-overview]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The council has five members and a minutes book. If the chair faints mid-meeting, who runs the vote, and what if half the minutes were not written down?"
+      - speaker: Wren
+        text: "Raft is the council's rulebook, written so a human can follow it. One chair at a time, and every decision goes in the minutes in order."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Time is cut into numbered terms, like council sessions. Each term has at most one chair."
+      - plain: "Every member waits for the chair's regular 'still here' signal. If it stops, a member waits a random short time, then stands for election."
+      - plain: "The random wait matters. If everyone stood at once the votes would split, so each picks a different delay."
+      - plain: "A candidate asks for votes. Each member gives one vote per term, and only to a candidate whose minutes are at least as up to date as theirs. A majority wins."
+      - plain: "Only the chair writes new entries in the minutes. The chair sends each entry to the others, and it counts as official only once a majority has copied it."
+      - plain: "An older recipe for the same job, from the 1990s, is Paxos. It reaches the same kind of agreement, but is famously harder to follow and build."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Each numbered council session, with at most one chair, is a session number."
+        reveal:
+          term: session-number
+          definition: "A Raft term: a number that increases with each election. A node that sees a higher term steps down, so stale leaders are ignored."
+      - plain: "A member waits a random time before standing, so votes rarely split. That is the shuffled wait."
+        reveal:
+          term: shuffled-wait
+          definition: "Randomized election timeout (for example 150 to 300 ms): followers that miss the leader's heartbeat start an election after a random delay, which makes split votes rare."
+      - plain: "The written record that only the chair appends to is the minutes book."
+        reveal:
+          term: minutes-book
+          definition: "The replicated log: an ordered list of commands that every node applies in the same order. If all nodes run the same log on the same code, they reach the same state."
+      - plain: "An entry becomes official once a majority has copied it. That point is the stamp of record."
+        reveal:
+          term: stamp-of-record
+          definition: "Commit: a log entry is committed once stored on a majority of nodes. The commit index advances, and committed entries are never lost or changed."
+      - plain: "The older recipe for agreement is the old rulebook."
+        reveal:
+          term: old-rulebook
+          definition: "Paxos: a family of consensus protocols with proposers, acceptors and two phases (prepare/promise, then accept/accepted). Multi-Paxos repeats it for a log. Same safety as Raft, harder to explain."
+  - beat: play
+    type: followPip
+    title: "Follow a write through the minutes"
+    prompt: "Pip's update must be recorded by the council. Follow it from the street, to the chair, into the minutes book, and out to a member's copy."
+    graph:
+      nodes:
+        - { id: street, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: chair, kind: server, plainName: "Chair", realName: "Raft leader" }
+        - { id: minutes, kind: database, plainName: "Chair's minutes", realName: "Leader log" }
+        - { id: member, kind: readReplica, plainName: "Member's copy", realName: "Follower log" }
+      edges:
+        - { from: street, to: chair, latencyMs: 20 }
+        - { from: chair, to: minutes, latencyMs: 1 }
+        - { from: minutes, to: member, latencyMs: 2 }
+    request: { kind: write, plain: "Pip asks the council to record a change" }
+    path: [street, chair, minutes, member]
+    hops:
+      - at: street
+        question: "Pip may talk to any member, but only one can write. Where does a write go?"
+        options: [chair, member]
+        explanation: "Writes go to the chair (leader). A member that is not chair passes them along, or tells Pip who the chair is."
+        latencySoFarMs: 0
+      - at: chair
+        question: "The chair receives the change. What does it do before telling anyone it is official?"
+        options: [minutes, street]
+        explanation: "First it appends the change to its own minutes. It must not say 'done' yet, since nothing has reached a majority."
+        latencySoFarMs: 32
+      - at: minutes
+        question: "The entry is written. What happens next?"
+        options: [member, street]
+        explanation: "The chair sends the entry to the other members. Once a majority (3 of 5, counting the chair) has it, the entry is committed, and only then does Pip get an answer."
+        latencySoFarMs: 49
+      - at: member
+        question: "A member stores the entry and replies. Why did the chair wait for members before answering Pip?"
+        explanation: "The wait for a majority is the cost of safety. In one region it is about 1 to 5 ms. Across regions it can be 50 to 150 ms."
+        latencySoFarMs: 67
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The chair writes entry 7 in its own minutes, then faints before sending it to anyone. Entry 6 had already reached a majority. A new chair is elected."
+    question: "What happens to entry 6 and entry 7?"
+    options:
+      - text: "Entry 6 survives, because it was on a majority and the new chair must have it. Entry 7 was never committed and is simply overwritten. Pip's client got no 'done', so it retries."
+        correct: true
+      - text: "Both are lost, because a new chair starts with a blank book."
+        correct: false
+      - text: "Both survive, because the old chair's book is always right."
+        correct: false
+    explanation: "Raft's election rule means only a member with all committed entries can win. Committed entries are never lost, and uncommitted ones may vanish, which is why a client that never saw 'done' must retry safely."
+  - beat: choose
+    type: sequenceIt
+    title: "A Raft election"
+    prompt: "The chair has stopped sending its 'still here' signal. Put the election in order."
+    steps:
+      - "A member's random wait runs out with no signal from a chair."
+      - "It raises the session number by one and votes for itself."
+      - "It asks every other member for a vote."
+      - "Members who have not voted this session, and whose minutes are no newer, grant it."
+      - "With a majority of votes, it becomes chair and starts sending its 'still here' signal."
+      - "Members who see the higher session number accept it and any old chair steps down."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Raft: one chair per numbered session, chosen by majority vote after a random wait."
+      - "Only the chair writes the minutes. An entry is official once a majority has it."
+      - "Paxos solves the same problem with the same safety. Raft is simply easier to follow."
+    interviewCard:
+      question: "How does Raft elect a leader and replicate a log?"
+      answer: "Raft splits time into terms; each term has at most one leader. A follower that gets no heartbeat within a randomized election timeout (about 150 to 300 ms, against heartbeats every 50 ms or so) becomes a candidate, increments its term, votes for itself and requests votes. Each node votes once per term, and only for a candidate whose log is at least as up to date, which guarantees the winner holds every committed entry. A majority wins, so a cluster of 5 tolerates 2 failures and 3 tolerates 1. The leader appends client commands to its log and sends AppendEntries to followers; an entry is committed once stored on a majority, then the commit index advances and the entry is applied to the state machine and acknowledged. Followers with diverging logs are overwritten to match the leader. A leader that sees a higher term steps down. Paxos is the older protocol with prepare/promise and accept/accepted phases, and Multi-Paxos for a log; it has the same safety guarantees but Raft is easier to implement and explain. Writes cost one majority round trip, about 1 to 5 ms in a region."
+    sayItLikeAPro: "One leader per term, elected by majority, and an entry is committed once a majority has it."
+    cliffhanger: "Majorities keep the council honest. But what if the road splits the town and two groups each think the other is gone?"

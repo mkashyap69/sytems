@@ -1,0 +1,14 @@
+kind: concept
+id: region-failover-design
+title: Surviving a region outage
+plainTitle: Keeping the city open when a district goes dark
+summary: Surviving a region loss needs a second region with the data, enough spare capacity, health-checked traffic steering, and a tested plan.
+prerequisites:
+- multi-az-region-strategies
+- backups-rpo-rto
+- global-load-balancing
+interviewNotes: 'Ingredients: (1) a second region with the full stack deployed by the same infrastructure code; (2) capacity: each of two regions needs room for 100% of the load (or a plan to scale up fast and a quota reserved); (3) steering: global load balancer or DNS with health checks, low TTL (30 to 60 s) and awareness that some clients and resolvers ignore TTL; (4) data: asynchronous cross-region replication with a stated RPO, a single-writer region with promotion, or multi-writer with conflict resolution; (5) dependencies: control planes, identity, secrets, container registries, CI and DNS must not live only in the failed region; (6) people: runbook, rehearsal, communication; (7) failback done slowly and deliberately. Avoid failover that depends on the failing region''s control plane.'
+depth:
+  plain: If a whole district loses power, the other district must already have kitchens, a copy of the ledger and enough room for everyone. The guide at the entrance must notice and send guests across, and everyone must have practiced.
+  builder: To survive a region outage, you need a second region that is ready. It needs the same software, a recent copy of the data, and room for all the traffic, not half. A traffic steering layer with health checks must stop sending users to the dead region and send them to the live one. Data copied across regions is usually a few seconds behind, so you may lose the last moments of writes. Practice it, and plan how to return when the first region recovers.
+  interview: 'I design for an explicit RTO and RPO. Two regions, each sized to carry 100 percent of peak, or 60 percent with pre-approved capacity quotas and autoscaling if cost matters and RTO allows minutes. Traffic steering through health-checked global load balancing or DNS with 30 to 60 second TTLs, noting that some resolvers cache longer. Data: a primary region with asynchronous replication, an RPO of a few seconds and promotion of the other region''s replica; or active-active with per-key home regions and conflict resolution. I remove hidden single-region dependencies, such as identity, secrets, deploy tooling and DNS control, and I keep the failover path independent of the failing region''s control plane. I rehearse in game days, practice failback in steps with data reconciliation, and report the measured RTO.'

@@ -1,0 +1,5 @@
+kind: term
+id: entrance-steering
+plain: Steering guests at the entrance
+real: Health-checked traffic steering
+oneLiner: DNS or a global load balancer that stops sending users to an unhealthy region.

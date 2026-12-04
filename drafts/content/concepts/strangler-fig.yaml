@@ -1,0 +1,14 @@
+kind: concept
+id: strangler-fig
+title: The strangler fig migration
+plainTitle: Grow the new town around the old one
+summary: Instead of rewriting everything at once, put a router in front, and move one feature at a time to a new service. The old system shrinks until it can be switched off.
+prerequisites:
+- microservices-tradeoffs
+- api-gateway
+- load-balancing-algorithms
+interviewNotes: 'Martin Fowler''s strangler fig: introduce a facade (reverse proxy, gateway, routing layer) in front of the monolith; build a new service for one slice; route that slice''s traffic to the new service; repeat until the monolith is empty. Benefits: incremental value, reversible per slice (flip the route back), no big-bang cutover, no feature freeze. Pick slices by value and low coupling: edges first (notifications, search, catalog reads), core transactional paths later. Risks: the facade becomes a single point of failure (run it redundantly); long coexistence; data ownership still has to move (see data migration). Contrast with big-bang rewrite, which delays value and risk until the end.'
+depth:
+  plain: A strangler fig grows around an old tree and slowly replaces it. Likewise, build the new street of shops around the old department store. Send one department's visitors to a new shop, then another. One day the old store is empty.
+  builder: Put a router in front of the monolith. At first everything goes to the old system. Build one new service, for example Reviews, and tell the router to send Reviews traffic there. If it breaks, flip the route back. Repeat for each feature. No downtime and no big switch-over day. Choose small, loosely linked pieces first.
+  interview: 'I migrate incrementally with the strangler fig: put a routing facade in front, extract one capability at a time, and shift traffic per route, with the old path as an instant rollback. I start with slices that have few dependencies and clear value, like notifications, search or catalog reads, and leave the entangled transactional core for last. Each step ships to production, so risk is small and reversible, with no code freeze. I keep the facade redundant, track what percent of routes is migrated, and plan data ownership for each slice, because moving code without moving data leaves a distributed monolith. A big-bang rewrite defers all value and all risk to one cutover.'

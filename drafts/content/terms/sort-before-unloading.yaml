@@ -1,0 +1,5 @@
+kind: term
+id: sort-before-unloading
+plain: "Sort before unloading"
+real: "ETL"
+oneLiner: "Extract, transform on a separate engine, then load only the tidy result."

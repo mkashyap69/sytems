@@ -1,0 +1,5 @@
+kind: term
+id: homecoming-plan
+plain: The homecoming plan
+real: Failback
+oneLiner: Carefully returning traffic and data to the recovered region, in steps, after verifying it is healthy.

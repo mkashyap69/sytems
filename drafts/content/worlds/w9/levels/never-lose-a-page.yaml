@@ -1,0 +1,119 @@
+kind: level
+id: w9.never-lose-a-page
+order: 4
+world: w9
+chapter: no-single-point-of-failure
+title: "Never lose a page"
+plainTitle: "Keeping stored things safe: copies and recovery pieces"
+concepts: [durability-erasure-coding]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A locker burned. The photo inside was the only one. The shop was open again the next morning, but that photo was gone for good."
+      - speaker: Wren
+        text: "Open and safe are different promises. A shop can be closed and nothing lost. Or open, and one drawer forever empty."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Being shut for an hour is a problem of being open. Losing a letter for good is a problem of keeping things safe."
+      - plain: "The simple cure is copies. Keep three full copies of every letter in three different buildings. A fire in one still leaves two."
+      - plain: "That works, but it takes three times the room. For a huge warehouse of old photos, that is a lot of lockers."
+      - plain: "A cleverer cure: cut each letter into 10 numbered pieces, then add 4 extra recovery pieces made from them."
+      - plain: "Spread the 14 pieces over 14 shelves. Any 10 of them can rebuild the letter. Up to 4 shelves can burn."
+      - plain: "That takes only 1.4 times the room, not 3. But rebuilding a lost piece means collecting 10 others, which takes work."
+      - plain: "Whatever you pick, keep copies apart. Three copies on one shelf burn together."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Whole copies kept in separate buildings are copies in three buildings."
+        reveal:
+          term: copies-in-three-buildings
+          definition: "Replication factor: the number of complete copies of each item, commonly 3. It costs 3 times the storage and survives 2 losses."
+      - plain: "Pieces plus extra rebuild pieces are recovery pieces."
+        reveal:
+          term: recovery-pieces
+          definition: "Erasure coding: data is cut into k pieces plus m recovery pieces, and any k rebuild the whole. A 10+4 code costs 1.4 times the space and survives 4 losses."
+      - plain: "How sure we are that a stored letter is never lost for good is how safe it is kept."
+        reveal:
+          term: lost-for-good
+          definition: "Durability: the chance data survives once stored. Object stores quote eleven nines a year, which is roughly one object in 100 billion lost per year."
+      - plain: "A shop that is shut but loses nothing is closed for now."
+        reveal:
+          term: closed-for-now
+          definition: "Availability is whether you can reach the data now. Durability is whether it still exists. A system can be unavailable yet durable, and the reverse is the worst."
+  - beat: play
+    type: estimationSprint
+    title: "How many lockers?"
+    scenario: "The city archive keeps 1 petabyte of old photos, which is 1,000 terabytes. The archive must survive losing a whole building, and several lockers at once."
+    prompt: "Compare the two ways to keep things safe."
+    givens:
+      - { label: "Data to protect", value: "1,000 TB" }
+      - { label: "Plan A", value: "3 full copies" }
+      - { label: "Plan B", value: "10 data pieces plus 4 recovery pieces" }
+    quantities:
+      - id: replication-tb
+        label: "Raw storage for 3 full copies"
+        plainLabel: "Terabytes of lockers for three full copies"
+        unit: "TB"
+        answer: 3000
+        accepted: { min: 2500, max: 3600 }
+        steps:
+          - "Three copies of 1,000 TB is 3,000 TB."
+          - "It survives the loss of any two copies, and repairs are simple: copy one whole piece."
+      - id: erasure-tb
+        label: "Raw storage for 10+4 erasure coding"
+        plainLabel: "Terabytes of lockers with recovery pieces"
+        unit: "TB"
+        answer: 1400
+        accepted: { min: 1100, max: 1800 }
+        steps:
+          - "14 pieces are stored for every 10 pieces of data, so the overhead is 14 divided by 10, which is 1.4."
+          - "1,000 TB becomes 1,400 TB, and it survives the loss of any 4 pieces, so it is safer and less than half the space."
+      - id: rebuild-reads
+        label: "Pieces read to rebuild one lost piece"
+        plainLabel: "How many pieces must be gathered to remake one lost piece"
+        unit: "pieces"
+        answer: 10
+        accepted: { min: 7, max: 14 }
+        steps:
+          - "Any 10 pieces can rebuild the whole. So to remake one, the archive reads 10 others."
+          - "That is the price of savings: more network and CPU work on repair, and slower small reads."
+    rememberThis: "Copies are simple and fast to repair. Recovery pieces save about half the space for big, cold data, at the cost of rebuild work."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The archive keeps three copies of every photo, and is proud of it. A fire burns one rack room. All three copies of thousands of photos were on shelves in that same room."
+    question: "What went wrong, and what is the fix?"
+    options:
+      - text: "The copies shared one failure. Spread copies or pieces across different racks, buildings and districts, and check them with checksums."
+        correct: true
+      - text: "Three copies were too few. Keep thirty copies in the same room."
+        correct: false
+      - text: "Nothing could have been done. Fires are rare."
+        correct: false
+    explanation: "Copies only protect you if they fail independently. Place them in separate failure domains: disks, racks, zones and regions. Also read data back regularly and compare checksums, so quiet corruption on a shelf is repaired before the other copies go too."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The archive's 1 PB of old photos is rarely read, and mostly grows. How should it be kept safe?"
+    options:
+      - label: "Three full copies"
+        pros: ["Fast reads from any copy", "Repair is a simple copy of one piece"]
+        cons: ["Uses 3,000 TB for 1,000 TB of data", "Cost grows at three times the speed of the data"]
+      - label: "Erasure coding, 10+4"
+        pros: ["Uses 1,400 TB for 1,000 TB of data and survives 4 losses", "Saves about half the cost of three copies at this scale"]
+        cons: ["Rebuilding a piece reads 10 others, which burns network and CPU", "Slower for small, hot objects"]
+    bestOption: 1
+    explanation: "For huge, cold data, erasure coding is the usual choice, and it is how large object stores reach eleven nines. For small, hot data that is read constantly, three copies are simpler and faster. Many systems use copies for new data and recode it as pieces once it cools."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Durability is not losing data. Availability is being reachable. They are different promises."
+      - "Copies are simple and fast but cost 3 times the space. Recovery pieces, such as 10 plus 4, cost 1.4 times."
+      - "Spread pieces across racks, buildings and districts, and check them with checksums."
+    interviewCard:
+      question: "How does a system like S3 achieve eleven nines of durability?"
+      answer: "Durability is the probability that stored data is never lost, distinct from availability. The ingredients are redundancy across independent failure domains, fast repair and integrity checks. For hot, small data I use 3x replication across zones: simple, fast reads, quick repair. For large, cold data I use erasure coding such as 10+4 (1.4x, survives any 4 losses) or 6+3 (1.5x), which saves about half the storage of 3x replication: 1 PB costs 1.4 PB instead of 3 PB. The costs are CPU and network on repair, since rebuilding one lost chunk reads 10 chunks, and slower small reads. I place chunks across racks and zones so one failure costs at most a few chunks, add end-to-end checksums and background scrubbing to catch bit rot, and repair quickly because durability depends on repairing faster than failures accumulate. Eleven nines means about one object in 100 billion lost per year."
+    sayItLikeAPro: "Durability comes from independent failure domains, fast repair, and checksums, with erasure coding for cold data."
+    cliffhanger: "The city is now sturdy. But nobody can see inside it. The citizens complain about slow orders, and the Kitchens say nothing is wrong. How do you look inside?"

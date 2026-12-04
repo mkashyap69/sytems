@@ -1,0 +1,5 @@
+kind: term
+id: guild-hall
+plain: Guild hall
+real: SOA and the enterprise service bus
+oneLiner: 'SOA (service-oriented architecture) with an enterprise service bus: coarse services, a central bus that routes and transforms, and often shared data and central governance.'

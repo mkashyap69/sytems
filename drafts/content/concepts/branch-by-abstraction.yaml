@@ -1,0 +1,13 @@
+kind: concept
+id: branch-by-abstraction
+title: Branch by abstraction
+plainTitle: Swap the tap while the water still runs
+summary: Put an interface in front of the part you want to replace, move callers behind it, build the new version beside the old, then switch the interface over. All of this happens on the main trunk without a long branch.
+prerequisites:
+- layered-hexagonal
+- feature-flags-experiments
+interviewNotes: 'Technique for replacing a component inside a codebase, in small safe steps on trunk: (1) introduce an abstraction (interface) over the old implementation, (2) move all callers to use the abstraction, (3) build the new implementation behind the same interface, perhaps incomplete, (4) switch callers over (via a flag, per tenant or percentage), (5) delete the old implementation and, if unneeded, the abstraction. Avoids long-lived feature branches and merge pain, allows shipping continuously. When the new implementation is a remote service, the abstraction''s new implementation is a client for it. Works well with hexagonal ports.'
+depth:
+  plain: You want to replace the old tap with a new one, but the kitchen cannot stop. First fit a standard connector. Then attach the new tap beside the old. Turn the switch. Remove the old one later.
+  builder: 'Say the monolith has an in-process PaymentModule used in 40 places. Step one: define a PaymentService interface and make all 40 places call it. The old module sits behind it. Step two: write a new implementation that calls the new Payments service. Step three: use a flag to send some traffic to the new one. When all is well, delete the old module. Everything ships every day.'
+  interview: Branch by abstraction lets me replace a deeply embedded component without a long-lived branch. I introduce an interface over the existing behavior, migrate callers to it, then build the new implementation, which for an extraction is a client of the new service, behind the same interface. A feature flag selects the implementation per request, tenant or percentage, so rollback is a config change. When traffic is fully moved and stable I remove the old code. It pairs naturally with ports and adapters and with parallel runs for verification. The cost is a temporary extra layer, and the discipline to actually delete the old path.

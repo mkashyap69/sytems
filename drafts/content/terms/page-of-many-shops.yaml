@@ -1,0 +1,5 @@
+kind: term
+id: page-of-many-shops
+plain: A page built from many shops
+real: Fan-out
+oneLiner: One request that calls many backends and must wait for them all, so it is as slow as the slowest.

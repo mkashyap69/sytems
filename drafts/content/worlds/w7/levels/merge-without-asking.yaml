@@ -1,0 +1,110 @@
+kind: level
+id: w7.merge-without-asking
+order: 4
+world: w7
+chapter: keeping-copies-in-sync
+title: "Merge without asking"
+plainTitle: "CRDTs and operational transformation"
+concepts: [crdts, operational-transformation]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Two branches both count today's visitors. During the cut-off they each counted separately. When the bridge returns, how do we get the right total without double counting?"
+      - speaker: Wren
+        text: "If we design the tally so that any order of combining gives the same answer, no one has to decide anything. The numbers merge themselves."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A tally that only goes up can keep one column per branch. Each branch adds only to its own column."
+      - plain: "To merge two tallies, take the larger number in each column. The total is the sum of the columns."
+      - plain: "Merge in any order, or twice, or three branches at once, and the answer is always the same. Nothing can be double counted."
+      - plain: "A tally that can go down uses two such tables, one for additions and one for removals, and subtracts them."
+      - plain: "Sets work too: a list of items can merge if each add is tagged, and removing means removing the tags you have seen."
+      - plain: "A shared text document is trickier. Two people typing at the same spot both mean something. Either each keystroke gets a permanent address, or a referee adjusts each edit to fit the others."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Data designed to merge itself, in any order, is self-merging data."
+        reveal:
+          term: self-merging-data
+          definition: "A CRDT (conflict-free replicated data type): a data type whose merge is commutative, associative and idempotent, so replicas that receive the same updates in any order converge without coordination."
+      - plain: "The tally with one column per branch is a column tally."
+        reveal:
+          term: column-tally
+          definition: "A G-counter: each node increments its own slot; merge takes the per-slot max; the value is the sum. A PN-counter pairs two G-counters to allow decrements."
+      - plain: "A list where each add is tagged and a remove cancels seen tags is a tagged list."
+        reveal:
+          term: tagged-list
+          definition: "An observed-remove set (OR-set): each add gets a unique tag; remove deletes only the tags it has seen, so a concurrent add survives. Registers (last-write-wins or multi-value) are other common CRDTs."
+      - plain: "A referee who adjusts each edit to fit the edits that happened first is the text referee."
+        reveal:
+          term: text-referee
+          definition: "Operational transformation (OT): a server orders operations and transforms each one against concurrent ones so intentions are kept. Used by Google Docs. It needs a central ordering."
+  - beat: play
+    type: estimationSprint
+    title: "Merge two tallies"
+    scenario: "Three branches (A, B, C) count visitors with a column tally. Branch X's view is A=4, B=2, C=0. Branch Y's view is A=3, B=5, C=1."
+    prompt: "Merge the two views by taking the larger number in each column, and find the totals."
+    givens:
+      - { label: "View X", value: "A=4, B=2, C=0" }
+      - { label: "View Y", value: "A=3, B=5, C=1" }
+    quantities:
+      - id: merged-total
+        label: "Merged total"
+        plainLabel: "The visitor total after merging both views"
+        unit: "visitors"
+        answer: 10
+        accepted: { min: 10, max: 10 }
+        scale: { min: 1, max: 30 }
+        steps:
+          - "Per column, take the larger: A = 4, B = 5, C = 1."
+          - "Add the columns: 4 + 5 + 1 = 10."
+      - id: wrong-sum
+        label: "Total if you simply added both views"
+        plainLabel: "The total you would get by adding both totals together, which double counts"
+        unit: "visitors"
+        answer: 15
+        accepted: { min: 15, max: 15 }
+        scale: { min: 1, max: 30 }
+        steps:
+          - "View X totals 6 and view Y totals 9, so 6 + 9 = 15."
+          - "That counts the same visits twice. Taking the maximum per column avoids it."
+    rememberThis: "A CRDT merge must give the same result in any order and when repeated. 'Take the max per column' does; 'add the totals' does not."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A team builds a like counter as a single number. During a cut-off, both branches read 100, add one, and write 101. When the branches sync, the store keeps the later write."
+    question: "How many likes does the page show, and what is the fix?"
+    options:
+      - text: "101, though there were 102 likes. Use a column tally (G-counter), where each branch counts its own and merging cannot lose or double count."
+        correct: true
+      - text: "102, since the store adds both writes automatically."
+        correct: false
+      - text: "100, since conflicting writes cancel out."
+        correct: false
+    explanation: "A single number turns concurrent increments into overwrites. A counter CRDT keeps a slot for each replica, so no increment is lost and merges can be repeated safely."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A collaborative text editor needs to merge edits from people working offline on phones as well as online. OT or a CRDT?"
+    options:
+      - label: "A CRDT (such as a sequence CRDT)"
+        pros: ["Works peer to peer and offline, with no central server needed for ordering", "Merging is automatic and repeatable"]
+        cons: ["Per-character metadata can grow large, so it needs garbage collection or compaction", "Harder to fit rich rules such as intent-preserving formatting"]
+      - label: "Operational transformation"
+        pros: ["Compact documents and proven in products like Google Docs", "Server ordering keeps intent clear for edits"]
+        cons: ["Needs a central server to order operations", "Transformation functions are notoriously hard to get right"]
+    bestOption: 0
+    explanation: "Both work, and the best answer depends on the architecture. An always-online, server-centered editor can use OT. Offline-first or peer-to-peer apps lean to CRDTs, and libraries such as Yjs and Automerge make them practical."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A CRDT merges the same way in any order, or twice, so replicas converge without anyone deciding."
+      - "A column tally (G-counter) keeps one slot per branch. Merge by taking the maximum in each slot."
+      - "Text editors use either OT, with a central referee, or sequence CRDTs, which work offline and peer to peer."
+    interviewCard:
+      question: "What is a CRDT? How does it differ from operational transformation?"
+      answer: "A CRDT is a replicated data type whose merge function is commutative, associative and idempotent, so any replicas that have seen the same set of updates hold the same state, giving strong eventual consistency without coordination. State-based CRDTs ship full state and merge with a join; operation-based CRDTs ship operations over reliable causal delivery. Examples: a G-counter (a slot per replica, merge by max, value is the sum), a PN-counter (two G-counters), an LWW register, an observed-remove set where removes only cancel adds seen, and sequence CRDTs for text (Logoot, RGA, Yjs). The cost is metadata, such as tombstones and vector slots, that needs compaction. Operational transformation instead sends operations to a server that transforms each against concurrent ones to preserve intent. It is used by Google Docs, needs central ordering, and is hard to verify. I use CRDTs for offline-first, peer-to-peer and multi-region data like counters, presence and sets; OT or a CRDT with a central relay for text editing."
+    sayItLikeAPro: "CRDTs make merge a property of the data type, so replicas converge without coordination."
+    cliffhanger: "Time to build one for real. A key-value store with copies, quorums, gossip and conflicts, all at once."

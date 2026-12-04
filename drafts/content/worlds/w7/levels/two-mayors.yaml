@@ -1,0 +1,147 @@
+kind: level
+id: w7.two-mayors
+order: 3
+world: w7
+chapter: agreeing
+title: "Two mayors"
+plainTitle: "Quorums, split brain and fencing tokens"
+concepts: [quorums, split-brain-fencing]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The mayor froze for 20 seconds, and the council chose a new mayor. Then the old mayor woke up, did not know, and signed the vault ledger. Two mayors, one ledger."
+      - speaker: Wren
+        text: "A frozen mayor does not know it was replaced. The vault has to know who the current mayor is, and refuse anyone older."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A quorum is the smallest group whose word counts. For a council of 5, any 3 members make a majority."
+      - plain: "Any two majorities of the same council must share at least one member. That one member makes sure two decisions cannot silently disagree."
+      - plain: "For keeping copies, a related rule: if you write to W copies and read from R copies out of N, and R plus W is more than N, every read meets at least one fresh copy."
+      - plain: "A split-brain happens when a cut road leaves two groups, and both think they are in charge. Majorities prevent it because only one side can have one."
+      - plain: "But a mayor can fall asleep for a while (a long pause) and wake up thinking it is still mayor. Majorities cannot help, since the sleeper did not even notice the vote."
+      - plain: "The cure is a number on each term of office. The vault accepts a signature only if its number is at least the highest it has seen. The old mayor's number is out of date, and is turned away."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The smallest group whose word counts is the quorum."
+        reveal:
+          term: quorum-of-members
+          definition: "A quorum: a group large enough that any two quorums overlap. A majority is (N / 2) + 1 nodes, so a cluster of N = 2f + 1 tolerates f failures."
+      - plain: "Reading from R copies and writing to W copies, with R plus W above the total, is the overlap rule."
+        reveal:
+          term: overlap-rule
+          definition: "R + W > N: with N replicas, a read quorum of R and a write quorum of W always share at least one replica, so a read sees the latest acknowledged write (given no sloppy quorum or clock tricks)."
+      - plain: "Two groups that each believe they are in charge is two mayors."
+        reveal:
+          term: two-bosses
+          definition: "Split brain: after a partition or a pause, two nodes both act as leader and accept writes, so data diverges or is corrupted."
+      - plain: "A number that goes up with each new mayor is a term-of-office number."
+        reveal:
+          term: term-of-office-number
+          definition: "A fencing token: a monotonically increasing number issued with each lock or leadership grant. The resource rejects any request carrying a lower number than one it has already seen."
+  - beat: play
+    type: spotTheFlaw
+    title: "Vex's cluster"
+    prompt: "Vex says: 'Two data centers, each with one vote, so the cluster survives losing one. And the leader's lock lasts ten seconds, which is plenty.' Tap what is wrong."
+    vexSays: "Simple, cheap, resilient. What could go wrong?"
+    settings:
+      - { id: voters, label: "Voting members", value: "2: one in each data center" }
+      - { id: lock-lease, label: "How the leader proves it is still leader", value: "It checked its 10-second lease once, then writes freely" }
+      - { id: write-guard, label: "What the storage service checks on a write", value: "Nothing, any caller may write" }
+      - { id: quorum-size, label: "Quorum for commits", value: "Majority" }
+      - { id: cluster-size, label: "Cluster size in the main data center", value: "5 nodes, spread over 3 racks" }
+      - { id: election-timeout, label: "Election timeout", value: "Random, 150 to 300 ms" }
+    flaws:
+      - id: even-voters
+        kind: other
+        target: { setting: voters }
+        plain: "If the road between the two data centers breaks, neither side has a majority, or both think they do."
+        real: "Even number of voters"
+        explanation: "With 2 voters, a majority is 2, so losing either one stops the cluster. It tolerates no more failures than a single node, and a partition freezes it."
+        fix: "Use 3 or 5 voters, with a third site or a small tie-breaker node, so exactly one side always has a majority."
+      - id: unchecked-lease
+        kind: other
+        target: { setting: lock-lease }
+        plain: "The leader checks once and then writes later. If it freezes for 20 seconds, its lease is gone but it does not know."
+        real: "Lease check not tied to the write"
+        explanation: "A long pause (GC, VM stall, slow disk) can outlast the lease. The old leader then writes, while a new leader is also writing."
+        fix: "Attach a fencing token to every write, not only to the lock."
+      - id: unfenced-storage
+        kind: other
+        target: { setting: write-guard }
+        plain: "The vault accepts any signature, so an old mayor can still write."
+        real: "No fencing at the resource"
+        explanation: "Only the resource being protected can reliably reject stale writers, since the stale writer cannot be trusted to know it is stale."
+        fix: "Have the storage service remember the highest token and reject any lower one."
+    decoys:
+      - target: { setting: quorum-size }
+        explanation: "Fine. A majority quorum is the standard, and any two majorities overlap."
+      - target: { setting: cluster-size }
+        explanation: "Fine. Five nodes tolerate two failures and spread across three racks."
+      - target: { setting: election-timeout }
+        explanation: "Fine. A randomized timeout makes split votes rare."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "Mayor A holds the lock with token 33. A long pause freezes A for 20 seconds. The lock expires, Mayor B gets token 34 and writes to the vault. A wakes up and sends its write with token 33."
+    question: "What stops A's write from corrupting the vault?"
+    options:
+      - text: "The vault remembers it has seen token 34, and rejects the write carrying 33."
+        correct: true
+      - text: "A notices its own lease has expired before sending, since clocks are reliable."
+        correct: false
+      - text: "Nothing is needed, because the lock service guarantees only one holder exists at any time."
+        correct: false
+    explanation: "A paused process cannot know it paused. The lock service gives at most one holder at a time by its own clock, but delays can still make an old holder act late. Fencing checks at the resource close that gap."
+  - beat: choose
+    type: estimationSprint
+    title: "Majorities and overlap"
+    scenario: "A replicated store keeps N = 5 copies of every item. It reads and writes by quorum."
+    prompt: "Work out the numbers a designer needs to know by heart."
+    givens:
+      - { label: "Copies (N)", value: "5" }
+    quantities:
+      - id: majority
+        label: "Majority size"
+        plainLabel: "How many of the 5 members make a majority"
+        unit: "members"
+        answer: 3
+        accepted: { min: 3, max: 3 }
+        scale: { min: 1, max: 5 }
+        steps:
+          - "A majority is N divided by 2, rounded down, plus 1."
+          - "5 divided by 2 is 2, so 2 plus 1 gives 3."
+      - id: tolerate
+        label: "Failures tolerated by a majority quorum"
+        plainLabel: "How many members can be down while the council still works"
+        unit: "members"
+        answer: 2
+        accepted: { min: 2, max: 2 }
+        scale: { min: 1, max: 5 }
+        steps:
+          - "A quorum of 3 must stay up. So 5 minus 3 gives 2 members may fail."
+      - id: write-with-r2
+        label: "Smallest W when R = 2"
+        plainLabel: "If reads ask 2 copies, how many copies must a write reach to guarantee overlap?"
+        unit: "copies"
+        answer: 4
+        accepted: { min: 4, max: 4 }
+        scale: { min: 1, max: 5 }
+        steps:
+          - "Overlap needs R + W above N, so 2 + W must be more than 5."
+          - "W must be at least 4."
+    rememberThis: "Majority is N/2 + 1. A cluster of 2f + 1 nodes survives f failures. For leaderless stores, R + W > N gives overlap."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A quorum is a group so large that any two overlap, usually a majority. Use odd cluster sizes."
+      - "Split brain means two leaders. Majorities stop it in the vote, and fencing tokens stop it at the vault."
+      - "A paused mayor does not know it was replaced, so the resource itself must check the term-of-office number."
+    interviewCard:
+      question: "What is split brain, and how do fencing tokens help?"
+      answer: "Split brain is two nodes both acting as leader, which happens after a network partition or after a long pause such as a garbage-collection stall or VM freeze. Majority quorums prevent it at election time: with N = 2f + 1 nodes (3 or 5), only one side of a partition can hold N/2 + 1 votes, and the minority side stops accepting writes. Quorums alone are not enough, because a paused leader can wake up believing its lease is valid. A fencing token fixes this: each lease or lock grant carries a monotonically increasing number (in ZooKeeper, the zxid or a node version; in etcd, the key revision), and every write to the protected resource includes it. The resource remembers the highest token seen and rejects anything lower, so a stale leader's write fails. For quorum replication the overlap rule R + W > N ensures reads meet a copy holding the latest acknowledged write; with N = 3, W = 2 and R = 2 survives one failure."
+    sayItLikeAPro: "Majorities decide who leads. Fencing tokens make sure a stale leader cannot write."
+    cliffhanger: "The council can now agree. Next, a quieter question: how do we hand out a number to every order, in every branch, without ever repeating one?"

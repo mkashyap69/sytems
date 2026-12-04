@@ -1,0 +1,23 @@
+kind: world
+id: w11
+title: "The Refinery"
+order: 11
+chapters:
+  - id: moving-data
+    title: "Moving data"
+  - id: big-batch
+    title: "Big batch"
+  - id: warehouses-and-lakes
+    title: "Warehouses and lakes"
+  - id: streams-in-depth
+    title: "Streams in depth"
+  - id: capstone-ad-click-aggregator
+    title: "Capstone: the ad click aggregator"
+  - id: search
+    title: "Search"
+  - id: capstone-search-autocomplete
+    title: "Capstone: search autocomplete"
+  - id: recommendations-and-experiments
+    title: "Recommendations and experiments"
+  - id: capstone-top-k-trending
+    title: "Capstone: top-k and trending"

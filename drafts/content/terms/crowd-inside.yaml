@@ -1,0 +1,5 @@
+kind: term
+id: crowd-inside
+plain: The crowd inside
+real: Little's Law
+oneLiner: The average number of items in a system equals the arrival rate times the average time each spends there.

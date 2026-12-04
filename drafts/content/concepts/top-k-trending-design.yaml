@@ -1,0 +1,19 @@
+{
+  "kind": "concept",
+  "id": "top-k-trending-design",
+  "title": "Design a top-k and trending topics system",
+  "plainTitle": "The what's-hot board",
+  "summary": "A trending system counts mentions in sliding windows, keeps the biggest few, and highlights topics rising faster than normal.",
+  "prerequisites": [
+    "count-min-sketch",
+    "real-time-analytics",
+    "hot-partitions",
+    "batch-vs-stream"
+  ],
+  "interviewNotes": "Scale: 1 billion mentions a day is about 12,000 per second on average, 60,000 at peak; tens of millions of distinct topics a day. Partition the stream by topic hash so each topic is counted on exactly one worker; each worker keeps per-minute counts and a local top-k heap; merging local top-ks gives the exact global top-k, because partitions are disjoint. Sliding window: sum of the last N minute buckets, subtracting the expiring bucket. If memory is tight use a count-min sketch plus heap, or Space-Saving. Trending versus top: rank by growth against a baseline, not raw count. Hot topic: pre-aggregate in a short local window or salt the key. Serve: write top-k lists per region and window to Redis every few seconds; reads are cacheable for 10 seconds. Spam and bots filtered. Exact nightly recount for analytics.",
+  "depth": {
+    "plain": "A board in the square listing what the town is talking about right now. Counters tally mentions, each keeps their own top list, and one clerk merges the lists every few seconds.",
+    "builder": "Each topic's mentions go to one counter, chosen by hashing the topic. Every counter keeps minute-by-minute tallies and a short list of its biggest topics. A merger combines those short lists into the town's top ten. A topic is trending when it is rising fast compared with its usual level, not just big.",
+    "interview": "I clarify: top-k by count or by growth, which windows (last hour, last day), per region. Estimate 12,000 mentions per second, 60,000 at peak, and tens of millions of distinct topics. Partition by topic so each worker owns whole topics, keep per-minute buckets and a local heap, and merge local top-ks into the exact global top-k. If memory is tight, I swap exact maps for a count-min sketch plus a heap. I rank trending by growth against a baseline, protect against hot topics with local pre-aggregation, publish the result to Redis, and cache reads for 10 seconds."
+  }
+}

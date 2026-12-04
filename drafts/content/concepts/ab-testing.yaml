@@ -1,0 +1,16 @@
+{
+  "kind": "concept",
+  "id": "ab-testing",
+  "title": "A/B testing and experimentation platforms",
+  "plainTitle": "A fair coin-flip test of two shop windows",
+  "summary": "An A/B test shows two versions to random halves of visitors and compares results, so you learn what really works instead of guessing.",
+  "prerequisites": [
+    "feature-flags-experiments"
+  ],
+  "interviewNotes": "Assignment: hash(user id plus experiment id) into buckets so a user always sees the same variant with no stored state. Log an exposure event when the user actually sees it. Metrics: one primary metric plus guardrails (latency, errors, revenue). Sample size: for a conversion metric, roughly 16 times p(1-p) divided by delta squared per arm at 5 percent significance and 80 percent power; a 5 percent baseline and a 0.5 point absolute lift needs about 30,000 users per arm. Decide duration up front, run full weeks, and do not stop early when the result looks good (peeking inflates false positives) unless using sequential methods. Checks: sample ratio mismatch, multiple comparisons, novelty effects, interference between users. Platform: assignment service, event pipeline, metric computation, stats engine, ramp-up controls.",
+  "depth": {
+    "plain": "Two shop windows, A and B. A coin flip decides which window each visitor sees. After enough visitors, compare who bought more. The coin keeps it fair.",
+    "builder": "Pick a number to measure, such as purchases. Assign each visitor to A or B by hashing their id, so the same person always sees the same one. Work out in advance how many visitors you need, and wait until you have them. Stopping the moment B looks ahead is a trap, because early numbers bounce around by chance.",
+    "interview": "I assign users by hashing user id with the experiment id, log exposures, and pick one primary metric with guardrails. I size the test before launch: with a 5 percent baseline conversion and a 0.5 point lift to detect, roughly 16 p(1-p) over delta squared gives about 30,000 users per arm. I fix the duration, usually in full weeks, avoid peeking or use sequential testing, check for sample ratio mismatch, and ramp from 1 percent upward while watching guardrails. The platform separates assignment, event collection, metric jobs and a stats engine."
+  }
+}
