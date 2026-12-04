@@ -25,7 +25,7 @@ export interface CommunityDeps {
   mailer?: InviteMailer;
   /** The caller's email, to check an invite was meant for them. Optional. */
   userEmail?(userId: string): Promise<string | null>;
-  /** Account deletion removes the auth user last (Supabase: auth.admin.deleteUser). Without it deletion answers 501. */
+  /** Account deletion removes the auth user last (Firebase: deleteUser). Without it deletion answers 501. */
   deleteAuthUser?(userId: string): Promise<void>;
   hooks?: ModerationHooks;
   /** Distinct reporters needed to hide a post. Default 3. */

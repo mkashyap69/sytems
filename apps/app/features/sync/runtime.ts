@@ -7,7 +7,7 @@ import { getItem, removeItem, setItem } from '../../platform/storage';
 import { randomUuid } from '../../platform/uuid';
 import { createAccountController, OFF, type AccountController, type AccountState } from '../account/controller';
 import { FakeAuth } from '../account/fake';
-import { createSupabaseAuth } from '../account/supabase';
+import { createFirebaseAuth } from '../account/firebase';
 import type { AuthService } from '../account/types';
 import { config, syncSetup } from '../config/env';
 import { appNow } from '../progress/clock';
@@ -105,7 +105,7 @@ const service: AuthService | null = !setup
   ? null
   : setup.auth === 'fake'
     ? new FakeAuth(storage, randomUuid)
-    : createSupabaseAuth(config.supabaseUrl!, config.supabaseAnonKey!);
+    : createFirebaseAuth(config.firebase!);
 
 const SIGNED_OUT_KEY = 'stackopolis.account.signedOut.v1';
 

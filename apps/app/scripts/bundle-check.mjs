@@ -3,7 +3,7 @@
 import { analyze, exportWeb, kb, routeChunks } from './bundle-lib.mjs';
 
 const LIMIT = 300 * 1024;
-const LAZY = ['three', '@react-three/fiber', 'posthog-react-native', '@sentry/react-native', '@supabase/supabase-js'];
+const LAZY = ['three', '@react-three/fiber', 'posthog-react-native', '@sentry/react-native', 'firebase', '@firebase/auth', '@firebase/app'];
 if (!process.argv.includes('--skip-export')) exportWeb();
 
 const chunks = analyze();

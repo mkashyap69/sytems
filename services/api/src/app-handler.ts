@@ -20,8 +20,8 @@ const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /**
- * One authenticated router for every edge function (Supabase routes by function name, so the same handler is
- * mounted as sync, league and daily-incident). Matching is on the path suffix:
+ * One authenticated router for the whole API (served at the root path by services/api/src/server.ts; the
+ * match is on the path suffix):
  *   POST sync                       upload events
  *   GET  sync/events                download events
  *   GET  league                     my cohort standings

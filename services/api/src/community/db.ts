@@ -1,5 +1,3 @@
-import type { SupabaseLike } from '../supabase-repo';
-
 /** A table row. Columns are snake_case, exactly as in the migrations. */
 export type Row = Record<string, any>;
 export type Scalar = string | number | boolean | null;
@@ -128,56 +126,5 @@ export class InMemoryDb implements Db {
     const n = t.length - keep.length;
     this.tables.set(table, keep);
     return n;
-  }
-}
-
-interface PgError {
-  code?: string;
-  message: string;
-}
-
-function fail(table: string, err: PgError): never {
-  if (err.code === '23505') throw new UniqueViolation(table);
-  if (err.code === '23514') throw new RuleViolation(err.message);
-  throw new Error(`${table}: ${err.message}`);
-}
-
-/** Service-role adapter over supabase-js. The same operations are exercised against PGlite in the SQL tests. */
-export class SupabaseDb implements Db {
-  constructor(private readonly db: SupabaseLike) {}
-
-  private filter(q: any, where: Where): any {
-    for (const [k, v] of Object.entries(where)) {
-      q = v === null ? q.is(k, null) : typeof v === 'object' ? ('in' in v ? q.in(k, [...v.in]) : q.gte(k, v.gte)) : q.eq(k, v);
-    }
-    return q;
-  }
-  async select(table: string, where: Where = {}, opts: SelectOptions = {}): Promise<Row[]> {
-    let q = this.filter(this.db.from(table).select('*'), where);
-    for (const o of opts.order ?? []) q = q.order(o.col, { ascending: o.asc !== false });
-    if (opts.limit !== undefined) q = q.limit(opts.limit);
-    const { data, error } = await q;
-    if (error) fail(table, error);
-    return (data ?? []) as Row[];
-  }
-  async insert(table: string, row: Row): Promise<Row> {
-    const { data, error } = await this.db.from(table).insert(row).select('*').single();
-    if (error) fail(table, error);
-    return data as Row;
-  }
-  async upsert(table: string, row: Row, onConflict: readonly string[]): Promise<Row> {
-    const { data, error } = await this.db.from(table).upsert(row, { onConflict: onConflict.join(',') }).select('*').single();
-    if (error) fail(table, error);
-    return data as Row;
-  }
-  async update(table: string, where: Where, patch: Row): Promise<Row[]> {
-    const { data, error } = await this.filter(this.db.from(table).update(patch), where).select('*');
-    if (error) fail(table, error);
-    return (data ?? []) as Row[];
-  }
-  async delete(table: string, where: Where): Promise<number> {
-    const { data, error } = await this.filter(this.db.from(table).delete(), where).select('*');
-    if (error) fail(table, error);
-    return ((data ?? []) as Row[]).length;
   }
 }

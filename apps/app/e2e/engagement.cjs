@@ -81,7 +81,7 @@ async function main() {
     execSync('npx expo export --platform web --output-dir dist-engagement --clear', {
       cwd: APP,
       stdio: 'inherit',
-      env: { ...process.env, EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_SYNC_URL: `http://127.0.0.1:${PORT}` },
+      env: { ...process.env, EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_API_URL: `http://127.0.0.1:${PORT}` },
     });
   }
   assert.ok(fs.existsSync(path.join(SYNC, 'index.html')), 'dist-engagement is missing');

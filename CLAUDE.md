@@ -16,6 +16,10 @@ Request color code everywhere (roads, map lines, marker pens): reads red `#E8473
 - `packages/content-schema`: Zod schemas for all content.
 - `tools/content-cli`: validate and compile content.
 - `content/`: authored YAML levels.
+- `services/api`: the API server (Node 22 on Cloud Run): sync, leagues, community, AI routes. Postgres adapters in `src/pg/`, Firebase token checks in `src/runtime/auth.ts`.
+- `db/migrations/`: plain SQL migrations for Cloud SQL Postgres, applied by `services/api` `dist/migrate.js`.
+- `infra/`: Terraform for Google Cloud, Firebase Hosting config. Setup guide: `docs/08-gcp-setup.md`.
+- Backend (decided Dec 2026): Google Cloud. Cloud SQL Postgres, Firebase Auth (guest plus email link), Cloud Run, Cloud Scheduler. Supabase is gone. Local demos and e2e use fake auth plus `apps/app/mock/server.ts`.
 - `prototypes/`: throwaway HTML prototypes.
 
 ## Commands

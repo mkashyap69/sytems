@@ -1,10 +1,17 @@
 // Build-time configuration from Expo public env vars. With none set, sync is off and the app is an offline guest.
 // Expo inlines `process.env.EXPO_PUBLIC_*` only when written out literally, so each one is read by name below.
+export interface FirebaseConfig {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+}
+
 export interface AppConfig {
-  supabaseUrl: string | null;
-  supabaseAnonKey: string | null;
-  /** Base URL of the sync API; the client posts to `${syncUrl}/sync`. */
-  syncUrl: string | null;
+  /** Base URL of the API (Cloud Run), used as-is: the client calls `${apiUrl}/sync`, `${apiUrl}/league`, and so on. */
+  apiUrl: string | null;
+  /** Firebase web config; null unless all four values are set. */
+  firebase: FirebaseConfig | null;
   /** Use the in-memory fake auth (tests and e2e only). */
   authFake: boolean;
   posthogKey: string | null;
@@ -20,10 +27,13 @@ const clean = (v: string | undefined): string | null => {
 };
 
 export function parseConfig(env: RawEnv): AppConfig {
+  const apiKey = clean(env.EXPO_PUBLIC_FIREBASE_API_KEY);
+  const authDomain = clean(env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN);
+  const projectId = clean(env.EXPO_PUBLIC_FIREBASE_PROJECT_ID);
+  const appId = clean(env.EXPO_PUBLIC_FIREBASE_APP_ID);
   return {
-    supabaseUrl: clean(env.EXPO_PUBLIC_SUPABASE_URL)?.replace(/\/+$/, '') ?? null,
-    supabaseAnonKey: clean(env.EXPO_PUBLIC_SUPABASE_ANON_KEY),
-    syncUrl: clean(env.EXPO_PUBLIC_SYNC_URL)?.replace(/\/+$/, '') ?? null,
+    apiUrl: clean(env.EXPO_PUBLIC_API_URL)?.replace(/\/+$/, '') ?? null,
+    firebase: apiKey && authDomain && projectId && appId ? { apiKey, authDomain, projectId, appId } : null,
     authFake: clean(env.EXPO_PUBLIC_AUTH_FAKE) === '1',
     posthogKey: clean(env.EXPO_PUBLIC_POSTHOG_KEY),
     posthogHost: clean(env.EXPO_PUBLIC_POSTHOG_HOST),
@@ -32,9 +42,11 @@ export function parseConfig(env: RawEnv): AppConfig {
 }
 
 export const config: AppConfig = parseConfig({
-  EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
-  EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-  EXPO_PUBLIC_SYNC_URL: process.env.EXPO_PUBLIC_SYNC_URL,
+  EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+  EXPO_PUBLIC_FIREBASE_API_KEY: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+  EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  EXPO_PUBLIC_FIREBASE_PROJECT_ID: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+  EXPO_PUBLIC_FIREBASE_APP_ID: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
   EXPO_PUBLIC_AUTH_FAKE: process.env.EXPO_PUBLIC_AUTH_FAKE,
   EXPO_PUBLIC_POSTHOG_KEY: process.env.EXPO_PUBLIC_POSTHOG_KEY,
   EXPO_PUBLIC_POSTHOG_HOST: process.env.EXPO_PUBLIC_POSTHOG_HOST,
@@ -43,14 +55,11 @@ export const config: AppConfig = parseConfig({
 
 export interface SyncSetup {
   baseUrl: string;
-  auth: 'supabase' | 'fake';
+  auth: 'firebase' | 'fake';
 }
 
-/** What sync needs: an auth provider and a sync URL. Anything missing means sync stays off. */
+/** What sync needs: an auth provider (Firebase, or the fake one) and the API URL. Anything missing means sync stays off. */
 export function syncSetup(c: AppConfig): SyncSetup | null {
-  const auth = c.authFake ? 'fake' : c.supabaseUrl && c.supabaseAnonKey ? 'supabase' : null;
-  if (!auth) return null;
-  // Supabase edge functions live under /functions/v1, so that is the default when only Supabase is configured.
-  const baseUrl = c.syncUrl ?? (c.supabaseUrl ? `${c.supabaseUrl}/functions/v1` : null);
-  return baseUrl ? { baseUrl, auth } : null;
+  const auth = c.authFake ? 'fake' : c.firebase ? 'firebase' : null;
+  return auth && c.apiUrl ? { baseUrl: c.apiUrl, auth } : null;
 }

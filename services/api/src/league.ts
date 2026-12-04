@@ -217,7 +217,7 @@ export interface WeeklyJobResult {
 }
 
 /**
- * The weekly job (run it from a Supabase scheduled function every Monday at or after 12:00 UTC):
+ * The weekly job (POST /jobs/league-weekly from Cloud Scheduler every Monday at or after 12:00 UTC):
  * refresh last week's XP from events, settle it, then place everyone for the new week.
  * Running it again in the same week changes nothing.
  */

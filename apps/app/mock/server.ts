@@ -1,4 +1,4 @@
-// One local mock backend for the whole product, so every online feature can be tried without Supabase.
+// One local mock backend for the whole product, so every online feature can be tried without a cloud backend.
 // It mounts services/api's real request handlers (sync, pull, league, Daily Incident, community, AI) over in-memory
 // repositories, seeded with believable data, and answers AI calls with an automatic canned model (no network, no secrets).
 // Run it with tsx (the workspace packages are TypeScript sources):  pnpm --filter @stackopolis/app mock

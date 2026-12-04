@@ -109,14 +109,14 @@ const json = (r: Reply): Response => new Response(JSON.stringify(r.body), { stat
 
 /**
  * Handles every community route (see README). Returns null when the path is not one of ours, so the caller can try
- * its own routes. Supabase mounts each prefix as its own function, so a leading /functions/v1 is ignored.
+ * its own routes. A leading /functions/v1 is ignored (legacy prefix).
  *
  *   blueprints      POST /blueprints, GET /blueprints, GET|DELETE /blueprints/:id, POST /blueprints/:id/share|unshare
  *   shared          GET /shared/:token (public), POST /shared/:token/remix
  *   events          GET /events/active, POST /events/:id/join|submit, GET /events/:id/leaderboard
  *   me              GET /me/entitlements
  *   webhooks        POST /webhooks/stripe, POST /webhooks/revenuecat (signed, no JWT)
- *   friends, blocks, guilds, reviews, reports, moderation, teams, account: see supabase/README.md
+ *   friends, blocks, guilds, reviews, reports, moderation, teams, account: see services/api/README.md
  */
 export function createCommunityHandler(deps: CommunityDeps): CommunityHandler {
   return async (req) => {

@@ -1,4 +1,4 @@
-# 06. Local demo (no Supabase)
+# 06. Local demo (no Google Cloud)
 
 You can run the whole product on your own machine against one mock backend. Nothing leaves your computer and no keys are needed.
 
@@ -16,7 +16,7 @@ This builds the web app into `apps/app/dist-demo` (with fake sign-in switched on
 
 Stop it with Ctrl+C. Set `DEMO_SKIP_BUILD=1` to reuse the last build. Ports can be changed with `DEMO_WEB_PORT` and `MOCK_PORT`. If you change `MOCK_PORT`, rebuild so the app points at the new address.
 
-To run only the backend (for example with `expo start --web`): `pnpm --filter @stackopolis/app mock`, then start the app with `EXPO_PUBLIC_AUTH_FAKE=1 EXPO_PUBLIC_SYNC_URL=http://localhost:8787`.
+To run only the backend (for example with `expo start --web`): `pnpm --filter @stackopolis/app mock`, then start the app with `EXPO_PUBLIC_AUTH_FAKE=1 EXPO_PUBLIC_API_URL=http://localhost:8787`.
 
 ## On a phone
 
@@ -26,7 +26,7 @@ The phone and the laptop must be on the same Wi-Fi.
 pnpm --filter @stackopolis/app demo:native
 ```
 
-This finds the laptop's address on the network (say 192.168.1.20), starts the mock on all network interfaces at port 8787, and runs `expo start` with `EXPO_PUBLIC_SYNC_URL=http://192.168.1.20:8787`. Scan the QR code with Expo Go. If the wrong address is picked (VPNs, several network cards), set it yourself: `DEMO_API_URL=http://<your-ip>:8787 pnpm --filter @stackopolis/app demo:native`. If the phone cannot connect, check that the laptop firewall allows port 8787 and port 8081 (Expo uses 8081 too, so the web demo and `demo:native` cannot run at the same time).
+This finds the laptop's address on the network (say 192.168.1.20), starts the mock on all network interfaces at port 8787, and runs `expo start` with `EXPO_PUBLIC_API_URL=http://192.168.1.20:8787`. Scan the QR code with Expo Go. If the wrong address is picked (VPNs, several network cards), set it yourself: `DEMO_API_URL=http://<your-ip>:8787 pnpm --filter @stackopolis/app demo:native`. If the phone cannot connect, check that the laptop firewall allows port 8787 and port 8081 (Expo uses 8081 too, so the web demo and `demo:native` cannot run at the same time).
 
 The mock listens on all interfaces only in this mode, and it has no real security. Use it on a network you trust.
 
@@ -74,3 +74,19 @@ Mocked:
 ## The end-to-end journey
 
 `pnpm --filter @stackopolis/app e2e:journey` walks one new player through the whole product on a phone-sized browser, then a few screens on a desktop-sized one, against the same mock. It saves a numbered screenshot per step and a pass or fail report in `apps/app/e2e-screenshots/journey/` (`report.json`). It keeps going after a failed step and exits with an error at the end if any step failed. It builds its own export (`dist-journey`) and picks a free port for the mock.
+
+## App environment variables
+
+The app reads these at build time (see `apps/app/features/config/env.ts`):
+
+| Variable | Meaning |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Base URL of the API, used as-is (Cloud Run URL, or the mock at `http://localhost:8787`). The app calls `${EXPO_PUBLIC_API_URL}/sync`, `/league`, and so on. |
+| `EXPO_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | Firebase web app config (all four needed). Real sign-in. |
+| `EXPO_PUBLIC_AUTH_FAKE=1` | Fake in-memory sign-in; wins over Firebase. Used by the demo and the e2e tests. |
+
+Sync turns on only with the API URL plus either Firebase or the fake sign-in.
+
+## Email-link sign-in on a phone (real Firebase only)
+
+Firebase needs an https "continue URL" for the email link, so the app uses `https://<authDomain>/profile` on native. To make that link open the app: enable Email/Password with "Email link" in the Firebase console, add the auth domain under Authorized domains, then add it as an associated domain (iOS) and an https intent filter (Android) for the app, and serve `apple-app-site-association` and `assetlinks.json` from Firebase Hosting. The link must be opened on the device that asked for it (the email is remembered there).

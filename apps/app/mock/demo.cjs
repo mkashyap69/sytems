@@ -1,4 +1,4 @@
-// Local demo: the web app plus the mock backend, no Supabase needed. See docs/06-local-demo.md.
+// Local demo: the web app plus the mock backend, no cloud account needed. See docs/06-local-demo.md.
 //   node mock/demo.cjs                web build in dist-demo, mock backend, static server (default http://localhost:8081)
 //   node mock/demo.cjs --mock-only    only the mock backend
 //   node mock/demo.cjs --native       the mock on all network interfaces, then `expo start` pointed at it (for a phone)
@@ -26,8 +26,8 @@ function lanAddress() {
 
 const native = args.has('--native');
 const lan = lanAddress();
-const API_URL = (process.env.DEMO_API_URL ?? process.env.EXPO_PUBLIC_SYNC_URL ?? `http://${native ? (lan ?? 'localhost') : 'localhost'}:${MOCK_PORT}`).replace(/\/+$/, '');
-const appEnv = { ...process.env, EXPO_NO_TELEMETRY: '1', EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_SYNC_URL: API_URL };
+const API_URL = (process.env.DEMO_API_URL ?? process.env.EXPO_PUBLIC_API_URL ?? `http://${native ? (lan ?? 'localhost') : 'localhost'}:${MOCK_PORT}`).replace(/\/+$/, '');
+const appEnv = { ...process.env, EXPO_NO_TELEMETRY: '1', EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_API_URL: API_URL };
 
 const children = [];
 function stopAll() {

@@ -212,7 +212,7 @@ export async function verifyRevenueCat(raw: string, headers: { authorization: st
   return false;
 }
 
-/** POST /webhooks/revenuecat. Needs REVENUECAT_WEBHOOK_SECRET. app_user_id must be the Supabase user id. */
+/** POST /webhooks/revenuecat. Needs REVENUECAT_WEBHOOK_SECRET. app_user_id must be the Firebase uid. */
 export async function revenueCatWebhook(deps: CommunityDeps, raw: string, headers: { authorization: string | null; signature: string | null }): Promise<Reply> {
   if (!deps.revenueCatWebhookSecret) return fail(503, 'not_configured', 'RevenueCat webhooks are not configured.');
   if (!(await verifyRevenueCat(raw, headers, deps.revenueCatWebhookSecret))) return fail(400, 'bad_signature', 'Signature check failed.');

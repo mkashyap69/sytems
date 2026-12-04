@@ -1,4 +1,4 @@
-// Second e2e pass: the web app built WITH sync configured (fake auth, no Supabase) against a tiny local server that
+// Second e2e pass: the web app built WITH sync configured (fake auth, no cloud backend) against a tiny local server that
 // implements the sync contract using services/api's handler and its in-memory repository.
 // Proves: events reach the server, every id is a UUID, nothing is sent twice, a guest upgrade keeps the user id.
 // Run with: pnpm --filter @stackopolis/app e2e:sync   (builds its own export into dist-sync)
@@ -117,7 +117,7 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
       execSync('npx expo export --platform web --output-dir dist-sync --clear', {
         cwd: APP,
         stdio: 'inherit',
-        env: { ...process.env, EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_SYNC_URL: `http://127.0.0.1:${SYNC_PORT}` },
+        env: { ...process.env, EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_API_URL: `http://127.0.0.1:${SYNC_PORT}` },
       });
     }
     const sync = startSyncServer();

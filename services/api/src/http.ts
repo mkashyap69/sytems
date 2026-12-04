@@ -13,7 +13,7 @@ const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 /**
- * Web-standard Request -> Response, usable from a Supabase Edge Function (Deno) or Node 18+.
+ * Web-standard Request -> Response, usable from any fetch-style runtime (Node 18+, Cloud Run).
  * POST .../sync uploads events; GET .../sync/events?after=&limit= downloads them.
  */
 export function createSyncRequestHandler(deps: HttpDeps): (req: Request) => Promise<Response> {

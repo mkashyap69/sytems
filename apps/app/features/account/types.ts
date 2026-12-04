@@ -1,4 +1,4 @@
-// Everything the app needs from an auth provider. Real: supabase.ts. Fake: fake.ts (tests and e2e).
+// Everything the app needs from an auth provider. Real: firebase.ts. Fake: fake.ts (tests and e2e).
 export interface AuthSession {
   userId: string;
   email: string | null;

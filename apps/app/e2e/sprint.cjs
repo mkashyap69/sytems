@@ -70,7 +70,7 @@ async function main() {
     execSync('npx expo export --platform web --output-dir dist-sprint --clear', {
       cwd: APP,
       stdio: 'inherit',
-      env: { ...process.env, EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_SYNC_URL: API, EXPO_PUBLIC_CHECKOUT_URL: 'https://checkout.example/pro' },
+      env: { ...process.env, EXPO_PUBLIC_AUTH_FAKE: '1', EXPO_PUBLIC_API_URL: API, EXPO_PUBLIC_CHECKOUT_URL: 'https://checkout.example/pro' },
     });
   }
   const SPRINT_DIST = path.join(APP, 'dist-sprint');

@@ -1,0 +1,21 @@
+# Keep the build context small: the API image needs the workspace manifests, services/api, packages/* and db/.
+**/node_modules
+**/.turbo
+**/dist
+**/dist-*
+**/.expo
+**/web-build
+.git
+.github
+.claude
+infra
+docs
+prototypes
+content
+**/*.log
+.env
+.env.*
+**/.DS_Store
+# The app is only needed for its package.json (the lockfile lists it).
+apps/app/*
+!apps/app/package.json

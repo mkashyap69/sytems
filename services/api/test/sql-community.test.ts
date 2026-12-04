@@ -1,49 +1,25 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SupabaseDb, UniqueViolation, RuleViolation, createCommunityHandler, InMemoryRepository } from '../src';
+import { PgDb, UniqueViolation, RuleViolation, createCommunityHandler, InMemoryRepository } from '../src';
 import { graphSchema } from '../src';
-import { NOW, USERS } from './community-helpers';
+import { NOW } from './community-helpers';
 import { design } from './helpers';
+import { migratedDb, uid } from './pg-helpers';
 
-const root = join(__dirname, '../../../supabase');
-const A = USERS.ada;
-const B = USERS.bo;
-const C = USERS.cy;
-const D = USERS.di;
+const A = uid(31);
+const B = uid(32);
+const C = uid(33);
+const D = uid(34);
 const graph = design(2);
 
-const STUB = `
-create schema auth;
-create table auth.users (id uuid primary key, email text);
-create function auth.uid() returns uuid language sql stable as
-  $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-grant usage on schema public, auth to anon, authenticated, service_role;
-grant execute on function auth.uid() to anon, authenticated;
-alter default privileges in schema public grant all on tables to service_role;
-`;
-
 let db: PGlite;
-async function as<T>(role: 'anon' | 'authenticated' | 'service_role', user: string | null, fn: () => Promise<T>): Promise<T> {
-  await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${user ?? ''}', false);`);
-  try {
-    return await fn();
-  } finally {
-    await db.exec('reset role');
-  }
-}
-const svc = <T>(fn: () => Promise<T>) => as('service_role', null, fn);
+const svc = <T>(fn: () => Promise<T>) => fn();
 const q = (sql: string, params: unknown[] = []) => db.query<any>(sql, params);
 
 beforeAll(async () => {
-  db = new PGlite();
-  await db.exec(STUB);
-  const dir = join(root, 'migrations');
-  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(join(dir, f), 'utf8'));
+  db = await migratedDb();
   for (const [i, u] of [A, B, C, D].entries()) {
-    await db.exec(`insert into auth.users (id) values ('${u}')`);
+    await db.query('insert into users (id) values ($1)', [u]);
     await db.query('update profiles set display_name = $2 where user_id = $1', [u, ['Ada', 'Bo', 'Cy', 'Di'][i]]);
   }
 });
@@ -72,59 +48,46 @@ describe('blueprints table', () => {
     await bp(ID(3), B, { origin: 'level', level_id: 'w1-l1' });
   });
 
-  it('players read only their own blueprints and cannot write them', async () => {
-    const rows = await as('authenticated', A, async () => (await q('select user_id from blueprints')).rows);
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r: { user_id: string }) => r.user_id === A)).toBe(true);
-    await as('authenticated', A, async () => {
-      await expect(q(`update blueprints set title = 'x' where user_id = $1`, [A])).rejects.toThrow(/permission denied/);
-      await expect(q(`insert into blueprints (user_id, title, origin, graph) values ($1,'x','sandbox','{}')`, [A])).rejects.toThrow(/permission denied/);
-      await expect(q(`delete from blueprints`)).rejects.toThrow(/permission denied/);
-    });
-    await as('anon', null, async () => {
-      await expect(q('select * from blueprints')).rejects.toThrow(/permission denied/);
-    });
+  it('blueprints cascade with their owner and the remix link is cleared when the original goes', async () => {
+    await bp(ID(10), A, { share_token: 'tokentokentokentokentoken0010' });
+    await svc(() => q(`insert into blueprints (id, user_id, title, origin, graph, remix_of) values ($1, $2, 'R', 'sandbox', '{}', $3)`, [ID(11), B, ID(10)]));
+    await svc(() => q('delete from blueprints where id = $1', [ID(10)]));
+    expect((await q('select remix_of from blueprints where id = $1', [ID(11)])).rows).toEqual([{ remix_of: null }]);
+    await svc(() => q('delete from blueprints where id = $1', [ID(11)]));
   });
 
   it('the public share function returns the design and author name only, not ids, and respects hidden and unshared', async () => {
-    const r = await as('anon', null, async () => (await q('select * from get_shared_blueprint($1)', [TOKEN_A])).rows);
+    const r = (await q('select * from get_shared_blueprint($1)', [TOKEN_A])).rows;
     expect(r).toHaveLength(1);
     expect(r[0].author_name).toBe('Ada');
     expect(Object.keys(r[0]).sort()).toEqual(['author_name', 'graph', 'level_id', 'origin', 'shared_at', 'sim_summary', 'title']);
     expect(JSON.stringify(r)).not.toContain(A);
-    expect(await as('anon', null, async () => (await q(`select * from get_shared_blueprint('nope')`)).rows)).toHaveLength(0);
-    expect(await as('anon', null, async () => (await q(`select * from get_shared_blueprint(null)`)).rows)).toHaveLength(0);
+    expect((await q(`select * from get_shared_blueprint('nope')`)).rows).toHaveLength(0);
+    expect((await q(`select * from get_shared_blueprint(null)`)).rows).toHaveLength(0);
     await svc(() => q('update blueprints set hidden = true where id = $1', [ID(1)]));
-    expect(await as('anon', null, async () => (await q('select * from get_shared_blueprint($1)', [TOKEN_A])).rows)).toHaveLength(0);
+    expect((await q('select * from get_shared_blueprint($1)', [TOKEN_A])).rows).toHaveLength(0);
     await svc(() => q('update blueprints set hidden = false where id = $1', [ID(1)]));
   });
 });
 
 describe('events and billing tables', () => {
-  it('events are readable by players, entries are private, and ends must follow starts', async () => {
+  it('event ids, ends, entries and star bounds are enforced', async () => {
     await svc(() => q(`insert into seasonal_events (id, name, starts_at, ends_at, rules) values ('bf', 'Black Friday', now(), now() + interval '1 day', '{}')`));
     await expect(svc(() => q(`insert into seasonal_events (id, name, starts_at, ends_at, rules) values ('bad', 'x', now(), now(), '{}')`))).rejects.toThrow(/check/);
     await expect(svc(() => q(`insert into seasonal_events (id, name, starts_at, ends_at, rules) values ('Bad Id', 'x', now(), now() + interval '1 day', '{}')`))).rejects.toThrow(/check/);
     await svc(() => q(`insert into seasonal_event_entries (event_id, user_id, stars, cost_per_month, p99_ms) values ('bf', $1, 2, 10, 5), ('bf', $2, 3, 10, 5)`, [A, B]));
     await expect(svc(() => q(`insert into seasonal_event_entries (event_id, user_id) values ('bf', $1)`, [A]))).rejects.toThrow(/unique|duplicate/);
     await expect(svc(() => q(`insert into seasonal_event_entries (event_id, user_id, stars) values ('bf', $1, 4)`, [C]))).rejects.toThrow(/check/);
-    expect(await as('authenticated', A, async () => (await q('select * from seasonal_events')).rows)).toHaveLength(1);
-    const mine = await as('authenticated', A, async () => (await q('select user_id from seasonal_event_entries')).rows);
-    expect(mine).toEqual([{ user_id: A }]);
-    await as('authenticated', A, async () => {
-      await expect(q(`update seasonal_event_entries set stars = 3`)).rejects.toThrow(/permission denied/);
-    });
+    expect((await q('select * from seasonal_events')).rows).toHaveLength(1);
+    expect((await q('select user_id from seasonal_event_entries order by user_id')).rows).toEqual([{ user_id: A }, { user_id: B }]);
   });
 
-  it('entitlements are read-only for players; billing events are invisible and unique', async () => {
+  it('entitlement plan and source are bounded; billing events are unique per provider', async () => {
     await svc(() => q(`insert into entitlements (user_id, plan, source) values ($1, 'pro', 'stripe')`, [A]));
     await expect(svc(() => q(`insert into entitlements (user_id, plan, source) values ($1, 'gold', 'stripe')`, [B]))).rejects.toThrow(/check/);
     await expect(svc(() => q(`insert into entitlements (user_id, plan, source) values ($1, 'pro', 'paypal')`, [B]))).rejects.toThrow(/check/);
-    await as('authenticated', B, async () => {
-      expect((await q('select * from entitlements')).rows).toHaveLength(0);
-      await expect(q(`insert into entitlements (user_id, plan) values ($1, 'pro')`, [B])).rejects.toThrow(/permission denied/);
-      await expect(q('select * from billing_events')).rejects.toThrow(/permission denied/);
-    });
+    await expect(svc(() => q(`insert into entitlements (user_id, plan, source) values ($1, 'pro', 'stripe')`, [A]))).rejects.toThrow(/unique|duplicate/);
+    await expect(svc(() => q(`insert into billing_events (provider, event_id) values ('paypal', 'x')`))).rejects.toThrow(/check/);
     await svc(() => q(`insert into billing_events (provider, event_id) values ('stripe', 'evt_1')`));
     await svc(() => q(`insert into billing_events (provider, event_id) values ('revenuecat', 'evt_1')`));
     await expect(svc(() => q(`insert into billing_events (provider, event_id) values ('stripe', 'evt_1')`))).rejects.toThrow(/unique|duplicate/);
@@ -142,21 +105,19 @@ describe('social tables', () => {
     await expect(svc(() => q(`insert into social_profiles (user_id, friend_code) values ($1, 'ABCDEFG0')`, [B]))).rejects.toThrow(/check/); // 0 is not in the alphabet
   });
 
-  it('player can see their friendships but not the other player id (column grants), and cannot write', async () => {
-    await as('authenticated', B, async () => {
-      const rows = (await q('select id, status from friendships')).rows;
-      expect(rows).toHaveLength(1);
-      await expect(q('select requester_id from friendships')).rejects.toThrow(/permission denied/);
-      await expect(q(`update friendships set status = 'accepted'`)).rejects.toThrow(/permission denied/);
-    });
-    await as('authenticated', C, async () => expect((await q('select id from friendships')).rows).toHaveLength(0));
+  it('friendship status is bounded and either side can be looked up through its own index', async () => {
+    await expect(svc(() => q(`update friendships set status = 'enemies'`))).rejects.toThrow(/check/);
+    expect((await q('select id from friendships where addressee_id = $1', [B])).rows).toHaveLength(1);
+    expect((await q('select id from friendships where addressee_id = $1', [C])).rows).toHaveLength(0);
   });
 
-  it('blocks are private to the blocker', async () => {
+  it('a block is one row per direction, and a player cannot block themselves', async () => {
     await svc(() => q(`insert into blocks (blocker_id, blocked_id) values ($1, $2)`, [A, B]));
     await expect(svc(() => q(`insert into blocks (blocker_id, blocked_id) values ($1, $2)`, [A, B]))).rejects.toThrow(/unique|duplicate/);
-    expect(await as('authenticated', B, async () => (await q('select * from blocks')).rows)).toHaveLength(0);
-    expect(await as('authenticated', A, async () => (await q('select * from blocks')).rows)).toHaveLength(1);
+    await expect(svc(() => q(`insert into blocks (blocker_id, blocked_id) values ($1, $1)`, [A]))).rejects.toThrow(/check/);
+    await svc(() => q(`insert into blocks (blocker_id, blocked_id) values ($1, $2)`, [B, A]));
+    expect((await q('select * from blocks where blocker_id = $1', [A])).rows).toHaveLength(1);
+    await svc(() => q(`delete from blocks where blocker_id = $1`, [B]));
   });
 });
 
@@ -175,17 +136,14 @@ describe('guilds', () => {
     expect((await q('select count(*)::int as n from guild_members where guild_id = $1', [G])).rows[0].n).toBe(2);
   });
 
-  it('members see their guild and fellows (without user ids), outsiders see nothing', async () => {
-    await as('authenticated', A, async () => {
-      expect((await q('select * from guilds')).rows).toHaveLength(1);
-      expect((await q('select role from guild_members')).rows).toHaveLength(2);
-      await expect(q('select user_id from guild_members')).rejects.toThrow(/permission denied/);
-    });
-    const outsider = [C, D].find(async () => true)!;
-    await as('authenticated', outsider, async () => {
-      expect((await q('select * from guilds')).rows).toHaveLength(0);
-      expect((await q('select id from guild_members')).rows.length).toBe(0);
-    });
+  it('a guild member row is removed with its guild, and the guild limit holds when a seat frees up', async () => {
+    const members = (await q('select user_id from guild_members where guild_id = $1', [G])).rows.map((r: any) => r.user_id);
+    expect(members).toHaveLength(2);
+    await svc(() => q(`delete from guild_members where guild_id = $1 and role = 'member'`, [G]));
+    await svc(() => q(`insert into guild_members (guild_id, user_id) values ($1, $2)`, [G, D]));
+    await expect(svc(() => q(`insert into guild_members (guild_id, user_id) values ($1, $2)`, [G, C]))).rejects.toThrow(/guild_full/);
+    await svc(() => q('delete from guilds where id = $1', [G]));
+    expect((await q('select * from guild_members where guild_id = $1', [G])).rows).toHaveLength(0);
   });
 });
 
@@ -208,13 +166,11 @@ describe('reviews, reports, cascade and anonymise', () => {
     await ins(ID(302), C, good);
   });
 
-  it('owners read reviews on their requests via their own request row; reviewers read their own', async () => {
-    expect(await as('authenticated', B, async () => (await q('select id from design_reviews')).rows)).toEqual([{ id: RV }]);
-    expect(await as('authenticated', D, async () => (await q('select id from design_reviews')).rows)).toEqual([]);
-    expect(await as('authenticated', A, async () => (await q('select id from review_requests')).rows)).toEqual([{ id: R }]);
-    await as('authenticated', B, async () => {
-      await expect(q(`update design_reviews set body = 'edited review text'`)).rejects.toThrow(/permission denied/);
-    });
+  it('reviews hang off their request and reviewers keep their own row', async () => {
+    expect((await q('select id from design_reviews where reviewer_id = $1', [B])).rows).toEqual([{ id: RV }]);
+    expect((await q('select id from design_reviews where reviewer_id = $1', [D])).rows).toEqual([]);
+    expect((await q('select id from review_requests where owner_id = $1', [A])).rows).toEqual([{ id: R }]);
+    expect((await q('select id from design_reviews where request_id = $1', [R])).rows).toHaveLength(2);
   });
 
   it('reports are unique per reporter and target', async () => {
@@ -226,14 +182,14 @@ describe('reviews, reports, cascade and anonymise', () => {
   });
 
   it('deleting a user cascades their rows and anonymises their reviews and reports', async () => {
-    await q('delete from auth.users where id = $1', [B]);
+    await q('delete from users where id = $1', [B]);
     const review = (await q('select reviewer_id, body from design_reviews where id = $1', [RV])).rows[0];
     expect(review).toMatchObject({ reviewer_id: null, body: 'a reasonable review text' });
     expect((await q('select * from blueprints where user_id = $1', [B])).rows).toHaveLength(0);
     expect((await q('select * from friendships')).rows).toHaveLength(0);
     expect((await q('select * from blocks')).rows).toHaveLength(0);
     expect((await q('select * from profiles where user_id = $1', [B])).rows).toHaveLength(0);
-    await q('delete from auth.users where id = $1', [C]);
+    await q('delete from users where id = $1', [C]);
     expect((await q('select reporter_id from reports where target_id = $1 order by created_at', [RV])).rows.map((r: any) => r.reporter_id)).toContain(null);
     // deleting a blueprint takes its requests and their reviews with it
     await svc(() => q('delete from blueprints where id = $1', [ID(1)]));
@@ -244,7 +200,7 @@ describe('reviews, reports, cascade and anonymise', () => {
 
 describe('teams tables', () => {
   const O = ID(400);
-  it('hashes only, roles, and admin-only visibility of members and invites', async () => {
+  it('hashes only, bounded names and seats, unique members and tokens', async () => {
     await svc(() => q(`insert into orgs (id, name, created_by) values ($1, 'Acme', $2)`, [O, A]));
     await expect(svc(() => q(`insert into orgs (name) values ('x')`))).rejects.toThrow(/check/);
     await expect(svc(() => q(`insert into orgs (name, seats) values ('Acme2', -1)`))).rejects.toThrow(/check/);
@@ -255,84 +211,28 @@ describe('teams tables', () => {
     await expect(svc(() => q(`insert into org_invites (org_id, email_hash, token_hash, expires_at) values ($1,'plain@example.com','b', now())`, [O]))).rejects.toThrow(/check/);
     await expect(svc(() => q(`insert into org_invites (org_id, email_hash, token_hash, expires_at) values ($1,$2,$2, now())`, [O, h]))).rejects.toThrow(/unique|duplicate/);
 
-    expect(await as('authenticated', A, async () => (await q('select role from org_members')).rows)).toHaveLength(2);
-    expect(await as('authenticated', D, async () => (await q('select role from org_members')).rows)).toEqual([{ role: 'member' }]);
-    expect(await as('authenticated', D, async () => (await q('select id from org_invites')).rows)).toHaveLength(0);
-    expect(await as('authenticated', A, async () => (await q('select id from org_invites')).rows)).toHaveLength(1);
-    expect(await as('authenticated', D, async () => (await q('select name from orgs')).rows)).toEqual([{ name: 'Acme' }]);
-    await as('authenticated', A, async () => {
-      await expect(q('select user_id from org_members')).rejects.toThrow(/permission denied/);
-      await expect(q(`update orgs set seats = 100`)).rejects.toThrow(/permission denied/);
-    });
+    expect((await q('select role from org_members where org_id = $1 order by role', [O])).rows).toEqual([{ role: 'admin' }, { role: 'member' }]);
+    expect((await q('select id from org_invites where org_id = $1', [O])).rows).toHaveLength(1);
+    await expect(svc(() => q(`update orgs set seats = -3`))).rejects.toThrow(/check/);
+    await expect(svc(() => q(`update org_members set role = 'owner'`))).rejects.toThrow(/check/);
   });
 });
 
 describe('moderators table', () => {
-  it('is readable only by the moderator themself and written only by the service role', async () => {
+  it('has one row per moderator and cascades with the user', async () => {
     await svc(() => q('insert into moderators (user_id) values ($1)', [D]));
-    expect(await as('authenticated', D, async () => (await q('select * from moderators')).rows)).toHaveLength(1);
-    expect(await as('authenticated', A, async () => (await q('select * from moderators')).rows)).toHaveLength(0);
-    await as('authenticated', A, async () => {
-      await expect(q('insert into moderators (user_id) values ($1)', [A])).rejects.toThrow(/permission denied/);
-    });
+    await expect(svc(() => q('insert into moderators (user_id) values ($1)', [D]))).rejects.toThrow(/unique|duplicate/);
+    await expect(svc(() => q('insert into moderators (user_id) values ($1)', ['ghost']))).rejects.toThrow(/foreign key/);
+    expect((await q('select * from moderators')).rows).toHaveLength(1);
+    await svc(() => q('delete from moderators'));
   });
 });
 
-/** A supabase-js-shaped query builder over PGlite, to run the real SupabaseDb adapter and handlers against the real SQL. */
-function shim() {
-  const run = async (st: any) => {
-    const cols = (o: Record<string, unknown>) => Object.keys(o);
-    const params: unknown[] = [];
-    const p = (v: unknown) => (params.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v), `$${params.length}`);
-    const where = () =>
-      st.filters.length
-        ? ' where ' + st.filters.map((f: any) => (f.op === 'is' ? `${f.k} is null` : f.op === 'in' ? `${f.k} = any(${p('{' + f.v.join(',') + '}')}::${f.cast ?? 'text'}[])` : `${f.k} ${f.op === 'gte' ? '>=' : '='} ${p(f.v)}`)).join(' and ')
-        : '';
-    let sql: string;
-    if (st.op === 'insert') sql = `insert into ${st.table} (${cols(st.payload).join(',')}) values (${cols(st.payload).map((c) => p(st.payload[c])).join(',')}) returning *`;
-    else if (st.op === 'upsert') sql = `insert into ${st.table} (${cols(st.payload).join(',')}) values (${cols(st.payload).map((c) => p(st.payload[c])).join(',')}) on conflict (${st.onConflict}) do update set ${cols(st.payload).map((c) => `${c} = excluded.${c}`).join(',')} returning *`;
-    else if (st.op === 'update') sql = `update ${st.table} set ${cols(st.payload).map((c) => `${c} = ${p(st.payload[c])}`).join(',')}${where()} returning *`;
-    else if (st.op === 'delete') sql = `delete from ${st.table}${where()} returning *`;
-    else sql = `select * from ${st.table}${where()}${st.order.length ? ' order by ' + st.order.map((o: any) => `${o.col} ${o.asc ? 'asc' : 'desc'} nulls last`).join(',') : ''}${st.limit !== undefined ? ` limit ${st.limit}` : ''}`;
-    try {
-      await db.exec(`set role service_role`);
-      const r = await db.query<any>(sql, params);
-      const rows = r.rows.map((row: any) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v])));
-      return { data: st.single ? rows[0] ?? null : rows, error: rows.length || !st.single ? null : { code: 'PGRST116', message: 'no rows' } };
-    } catch (e: any) {
-      return { data: null, error: { code: e.code, message: e.message } };
-    } finally {
-      await db.exec('reset role');
-    }
-  };
-  return {
-    from(table: string) {
-      const st: any = { table, op: 'select', filters: [], order: [], single: false };
-      const q: any = {
-        select: () => q,
-        insert: (row: any) => ((st.op = 'insert'), (st.payload = row), q),
-        upsert: (row: any, o: { onConflict: string }) => ((st.op = 'upsert'), (st.payload = row), (st.onConflict = o.onConflict), q),
-        update: (row: any) => ((st.op = 'update'), (st.payload = row), q),
-        delete: () => ((st.op = 'delete'), q),
-        eq: (k: string, v: unknown) => (st.filters.push({ op: 'eq', k, v }), q),
-        is: (k: string) => (st.filters.push({ op: 'is', k }), q),
-        in: (k: string, v: unknown[]) => (st.filters.push({ op: 'in', k, v, cast: /(^|_)id$/.test(k) ? 'uuid' : 'text' }), q),
-        gte: (k: string, v: unknown) => (st.filters.push({ op: 'gte', k, v }), q),
-        order: (col: string, o: { ascending: boolean }) => (st.order.push({ col, asc: o.ascending }), q),
-        limit: (n: number) => ((st.limit = n), q),
-        single: () => ((st.single = true), q),
-        then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => run(st).then(res, rej),
-      };
-      return q;
-    },
-  };
-}
-
-describe('SupabaseDb and the handlers against the real SQL', () => {
+describe('PgDb and the handlers against the real SQL', () => {
   it('maps unique and rule violations to typed errors and round-trips rows', async () => {
     const [X1, X2, X3] = [ID(951), ID(952), ID(953)];
-    for (const x of [X1, X2, X3]) await q('insert into auth.users (id) values ($1)', [x]);
-    const sdb = new SupabaseDb(shim());
+    for (const x of [X1, X2, X3]) await q('insert into users (id) values ($1)', [x]);
+    const sdb = new PgDb(db);
     const G2 = ID(900);
     await sdb.insert('guilds', { id: G2, name: 'Rule Guild', join_code: 'RULEGLD2', owner_id: X1, max_size: 2, created_at: new Date(NOW).toISOString() });
     await expect(sdb.insert('guilds', { id: ID(901), name: 'Dup', join_code: 'RULEGLD2', owner_id: X1 })).rejects.toBeInstanceOf(UniqueViolation);
@@ -353,7 +253,7 @@ describe('SupabaseDb and the handlers against the real SQL', () => {
 
   it('gallery share, public read, remix and account deletion work end to end on Postgres', async () => {
     await db.exec(`delete from blueprints; delete from review_requests;`);
-    const sdb = new SupabaseDb(shim());
+    const sdb = new PgDb(db);
     const deleted: string[] = [];
     const handler = createCommunityHandler({
       db: sdb,
@@ -362,7 +262,7 @@ describe('SupabaseDb and the handlers against the real SQL', () => {
       authenticate: async (a) => a?.replace('Bearer ', '') ?? null,
       deleteAuthUser: async (id) => {
         deleted.push(id);
-        await q('delete from auth.users where id = $1', [id]);
+        await q('delete from users where id = $1', [id]);
       },
     });
     const call = async (user: string | null, method: string, path: string, body?: unknown) => {

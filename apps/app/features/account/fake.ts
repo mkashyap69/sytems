@@ -17,7 +17,7 @@ export const userIdFromFakeToken = (token: string | null): string | null => {
   return m ? m[1]! : null;
 };
 
-/** In-memory auth that behaves like Supabase for a guest upgrade. Never talks to the network. */
+/** In-memory auth that behaves like Firebase for a guest upgrade. Never talks to the network. */
 export class FakeAuth implements AuthService {
   private session: AuthSession | null = null;
   private loaded = false;
