@@ -51,12 +51,12 @@ beats:
   - beat: play
     type: build
     title: "Put the ready shelf in front"
-    prompt: "Printed flyers bring 3,000 redirects a second, and the Storeroom can only answer 1,000. Almost every visit asks for one of a few hot links. Put a Ready Shelf (cache) between the Kitchen and the Storeroom so the redirect stays fast."
+    prompt: "Printed flyers bring 3,000 redirects a second, and the Storeroom can only answer 2,000. Almost every visit asks for one of a few hot links. Put a Ready Shelf (cache) between the Kitchen and the Storeroom so the redirect stays fast."
     starter:
       nodes:
         - { id: visitors, kind: client, plainName: "Visitors", realName: "Clients" }
         - { id: kitchen, kind: server, plainName: "Redirect Kitchen", realName: "App server", capacityRps: 5000 }
-        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Link database", capacityRps: 1000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Link database", capacityRps: 2000 }
       edges:
         - { from: visitors, to: kitchen }
         - { from: kitchen, to: storeroom }
@@ -68,7 +68,7 @@ beats:
     scenario: { readRps: 3000, writeRps: 40, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: hot-links, kind: cache, plainName: "Ready shelf", realName: "Cache", config: { hitRatioTarget: 0.9, warmupTauSec: 0.5 } }
+        - { id: hot-links, kind: cache, plainName: "Ready shelf", realName: "Cache" }
       edges:
         - { from: kitchen, to: hot-links }
         - { from: hot-links, to: storeroom }

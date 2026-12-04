@@ -50,7 +50,7 @@ beats:
   - beat: play
     type: build
     title: "Land the raw events in the yard"
-    prompt: "Sensors send 1,500 raw readings a second. The Storeroom can only take 500 writes a second, and it is also the shop's ledger, so it must not be flooded. Put a Ticket Rail and back-room staff in front of the Open Yard, so readings land there instead."
+    prompt: "Sensors send 700 raw readings a second. The Storeroom can only take 500 writes a second, and it is also the shop's ledger, so it must not be flooded. Put a Ticket Rail and back-room staff in front of the Open Yard, so readings land there instead."
     starter:
       nodes:
         - { id: sensors, kind: client, plainName: "Sensors", realName: "Event producers" }
@@ -63,16 +63,19 @@ beats:
     goals:
       - errorRate: { max: 0.05 }
       - queueLagSec: { max: 5 }
-    scenario: { readRps: 0, writeRps: 1500, curve: steady, durationSec: 24 }
+    scenario: { readRps: 0, writeRps: 700, curve: steady, durationSec: 24 }
     solution:
       nodes:
         - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Ingest queue" }
-        - { id: carriers, kind: worker, plainName: "Yard carriers", realName: "Loader workers", capacityRps: 2000 }
+        - { id: carriers, kind: worker, plainName: "Yard carriers", realName: "Loader workers" }
+        - { id: carriers-2, kind: worker, plainName: "Yard carriers 2", realName: "Loader workers" }
         - { id: yard, kind: objectStore, plainName: "Open Yard", realName: "Data lake (object storage)" }
       edges:
         - { from: intake, to: rail }
         - { from: rail, to: carriers }
+        - { from: rail, to: carriers-2 }
         - { from: carriers, to: yard }
+        - { from: carriers-2, to: yard }
     hints:
       - "The Intake desk hangs each reading on the rail. Carriers take them off at their own pace."
       - "The carriers need a road to the Open Yard. The shop ledger is left alone."

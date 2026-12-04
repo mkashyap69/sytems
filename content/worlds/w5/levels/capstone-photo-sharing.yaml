@@ -64,8 +64,8 @@
     "starter":
       "nodes":
         - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
-        - { "id": "kitchen-a", "kind": "server", "plainName": "Kitchen A", "realName": "App server", "capacityRps": 800 }
-        - { "id": "kitchen-b", "kind": "server", "plainName": "Kitchen B", "realName": "App server", "capacityRps": 800 }
+        - { "id": "kitchen-a", "kind": "server", "plainName": "Kitchen A", "realName": "App server", "capacityRps": 1200 }
+        - { "id": "kitchen-b", "kind": "server", "plainName": "Kitchen B", "realName": "App server", "capacityRps": 1200 }
         - { "id": "warehouse", "kind": "objectStore", "plainName": "Photo warehouse", "realName": "Object storage", "config": { "share": 0.3 } }
         - { "id": "storeroom", "kind": "database", "plainName": "Storeroom (photo cards)", "realName": "Metadata database", "capacityRps": 500 }
       "edges":
@@ -91,11 +91,11 @@
       "durationSec": 24
     "solution":
       "nodes":
-        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN", "config": { "hitRatioTarget": 0.9, "cacheableShare": 0.8, "warmupTauSec": 1 } }
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN" }
         - { "id": "gate", "kind": "loadBalancer", "plainName": "Host gate", "realName": "Load balancer" }
-        - { "id": "shelf", "kind": "cache", "plainName": "Ready shelf", "realName": "Cache", "config": { "hitRatioTarget": 0.9, "warmupTauSec": 0.5 } }
-        - { "id": "branch-1", "kind": "readReplica", "plainName": "Branch ledger 1", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
-        - { "id": "branch-2", "kind": "readReplica", "plainName": "Branch ledger 2", "realName": "Read replica", "config": { "replicationLagMs": 150 } }
+        - { "id": "shelf", "kind": "cache", "plainName": "Ready shelf", "realName": "Cache" }
+        - { "id": "branch-1", "kind": "readReplica", "plainName": "Branch ledger 1", "realName": "Read replica" }
+        - { "id": "branch-2", "kind": "readReplica", "plainName": "Branch ledger 2", "realName": "Read replica" }
       "edges":
         - { "from": "customers", "to": "kiosk" }
         - { "from": "kiosk", "to": "gate" }

@@ -46,7 +46,7 @@ beats:
   - beat: play
     type: build
     title: "Add the card catalog"
-    prompt: "Customers type words into the search box, and about half of all lookups are searches. The Storeroom can only answer 500 requests a second and is drowning at 720. Add a Card Catalog (a search index) that answers the searches, so the Storeroom keeps up."
+    prompt: "Customers type words into the search box, and about half of all lookups are searches. The Storeroom can only answer 500 requests a second and is drowning at 520. Add two Card Catalogs (search indexes) that answer the searches, so the Storeroom keeps up."
     starter:
       nodes:
         - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
@@ -60,15 +60,17 @@ beats:
       - p99LatencyMs: { max: 250 }
       - errorRate: { max: 0.05 }
       - readPathIncludes: { kind: searchIndex }
-    scenario: { readRps: 700, writeRps: 20, curve: steady, durationSec: 24 }
+    scenario: { readRps: 500, writeRps: 20, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: card-catalog, kind: searchIndex, plainName: "Card Catalog", realName: "Search index", config: { share: 0.5 } }
+        - { id: card-catalog, kind: searchIndex, plainName: "Card Catalog", realName: "Search index" }
+        - { id: card-catalog-2, kind: searchIndex, plainName: "Card Catalog 2", realName: "Search index" }
       edges:
         - { from: kitchen, to: card-catalog }
+        - { from: kitchen, to: card-catalog-2 }
     hints:
       - "The Kitchen asks the Card Catalog about word searches, and the Storeroom about everything else."
-      - "Connect the Kitchen to the Card Catalog. The catalog does not need to reach the Storeroom."
+      - "Connect the Kitchen to each Card Catalog. The catalogs do not need to reach the Storeroom."
   - beat: breakIt
     type: gremlinAttack
     event: "The baker adds a new dish, 'Mint Lemonade', to the Storeroom. Customers search 'mint' for an hour and do not find it. The Gremlin has also been busy: an intern suggests deleting the Storeroom since the Card Catalog holds everything."

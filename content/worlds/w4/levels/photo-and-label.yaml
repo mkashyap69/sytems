@@ -42,7 +42,7 @@ beats:
   - beat: play
     type: build
     title: "Move the photos to the lockers"
-    prompt: "Customers fetch 600 photos and pages a second. Every byte comes out of the Storeroom, which can only do 500 a second. Add a Locker Hall (object storage) beside the Storeroom, and send the photos there."
+    prompt: "Customers fetch 500 photos and pages a second. Every byte comes out of the Storeroom, which can only do 500 a second. Add a Locker Hall (object storage) beside the Storeroom, and send the photos there."
     starter:
       nodes:
         - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
@@ -55,10 +55,10 @@ beats:
     goals:
       - p99LatencyMs: { max: 250 }
       - errorRate: { max: 0.05 }
-    scenario: { readRps: 560, writeRps: 40, curve: steady, durationSec: 24 }
+    scenario: { readRps: 460, writeRps: 40, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: locker-hall, kind: objectStore, plainName: "Locker Hall", realName: "Object storage", config: { share: 0.7 } }
+        - { id: locker-hall, kind: objectStore, plainName: "Locker Hall", realName: "Object storage" }
       edges:
         - { from: kitchen, to: locker-hall }
     hints:

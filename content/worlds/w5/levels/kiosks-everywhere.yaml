@@ -53,11 +53,11 @@
   - "beat": "play"
     "type": "build"
     "title": "Open a kiosk"
-    "prompt": "Customers send 1,900 requests a second for menus and photos. Most of it looks the same for everyone. One Kitchen cooks only 1,000 a second. Put a Street kiosk in front, so only the leftovers reach the Kitchen."
+    "prompt": "Customers send 1,900 requests a second for menus and photos. Most of it looks the same for everyone. One Kitchen cooks only 1,500 a second. Put a Street kiosk in front, so only the leftovers reach the Kitchen."
     "starter":
       "nodes":
         - { "id": "customers", "kind": "client", "plainName": "Customers", "realName": "Clients" }
-        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 1000 }
+        - { "id": "kitchen", "kind": "server", "plainName": "Kitchen", "realName": "App server", "capacityRps": 1500 }
         - { "id": "storeroom", "kind": "database", "plainName": "Storeroom", "realName": "Database", "capacityRps": 1500 }
       "edges":
         - { "from": "kitchen", "to": "storeroom" }
@@ -74,7 +74,7 @@
       "durationSec": 24
     "solution":
       "nodes":
-        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN", "config": { "hitRatioTarget": 0.9, "cacheableShare": 0.85, "warmupTauSec": 1 } }
+        - { "id": "kiosk", "kind": "cdn", "plainName": "Street kiosk", "realName": "CDN" }
       "edges":
         - { "from": "customers", "to": "kiosk" }
         - { "from": "kiosk", "to": "kitchen" }

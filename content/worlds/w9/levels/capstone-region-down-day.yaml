@@ -74,8 +74,8 @@ beats:
       - availability: { min: 0.95 }
       - noSinglePointOfFailure: true
     scenario:
-      readRps: 900
-      writeRps: 100
+      readRps: 400
+      writeRps: 50
       curve: steady
       durationSec: 24
       events:
@@ -83,9 +83,9 @@ beats:
     solution:
       nodes:
         - { id: gate-west, kind: loadBalancer, plainName: "West Host gate", realName: "Load balancer", zone: us-west-a }
-        - { id: kitchen-west-a, kind: server, plainName: "West Kitchen A", realName: "App server", zone: us-west-a, capacityRps: 600 }
-        - { id: kitchen-west-b, kind: server, plainName: "West Kitchen B", realName: "App server", zone: us-west-b, capacityRps: 600 }
-        - { id: storeroom-west, kind: database, plainName: "West Storeroom", realName: "Database", zone: us-west-a, capacityRps: 1200 }
+        - { id: kitchen-west-a, kind: server, plainName: "West Kitchen A", realName: "App server", zone: us-west-a }
+        - { id: kitchen-west-b, kind: server, plainName: "West Kitchen B", realName: "App server", zone: us-west-b }
+        - { id: storeroom-west, kind: database, plainName: "West Storeroom", realName: "Database", zone: us-west-a }
       edges:
         - { from: customers, to: gate-west }
         - { from: gate-west, to: kitchen-west-a }

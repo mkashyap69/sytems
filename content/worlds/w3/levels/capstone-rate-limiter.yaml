@@ -51,12 +51,12 @@ beats:
   - beat: play
     type: build
     title: "Wire the turnstile"
-    prompt: "Customers send 900 requests a second, but the Kitchen can only cook 800. Right now no road leads from the street to the Kitchen. Put a Turnstile on the road, and set it to let through about 500 a second, so the Kitchen stays fast. Turned-away requests count as errors here."
+    prompt: "Customers send 3,500 requests a second, but the Kitchen can only cook 3,000. Right now no road leads from the street to the Kitchen. Put a Turnstile on the road. It lets through 2,000 a second, so the Kitchen stays fast. Turned-away requests count as errors here."
     starter:
       nodes:
         - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
-        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 800 }
-        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 3000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 3000 }
       edges:
         - { from: kitchen, to: storeroom }
     palette: [rateLimiter]
@@ -64,10 +64,10 @@ beats:
       - p99LatencyMs: { max: 250 }
       - errorRate: { max: 0.5 }
       - readPathIncludes: { kind: rateLimiter }
-    scenario: { readRps: 900, writeRps: 0, curve: steady, durationSec: 24 }
+    scenario: { readRps: 3500, writeRps: 0, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 500 } }
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter" }
       edges:
         - { from: customers, to: turnstile }
         - { from: turnstile, to: kitchen }

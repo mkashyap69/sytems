@@ -41,6 +41,9 @@ function walk(dir: string, out: string[] = [], skip: readonly string[] = []): st
   return out;
 }
 
+/** The seed the app's build beat simulates with (apps/app/features/level/beats/Build.tsx SEED). Keep in step. */
+const APP_BUILD_SEED = 7;
+
 /**
  * Scenario sanity (docs/04 section 5.2): the starter graph must fail at least one goal,
  * and starter plus reference solution must pass every goal in the engine.
@@ -75,12 +78,15 @@ export function checkBuildBeat(beat: BuildBeat): string[] {
   const scenario = buildScenario(beat.scenario);
   const run = (spec: { nodes: BuildBeat["starter"]["nodes"]; edges: BuildBeat["starter"]["edges"] }) => {
     const graph = buildGraph(spec);
-    return evaluate(graph, simulate(graph, scenario, { seed: 1 }), goals);
+    return evaluate(graph, simulate(graph, scenario, { seed: APP_BUILD_SEED }), goals);
   };
   const starter = run(beat.starter);
   if (starter.passed) errors.push("starter graph already passes every goal; the level is trivially solved");
+  // The player cannot tune a building: the app adds each solution kind with its defaults (id and names only), so any
+  // config or capacity written on a solution node is not what the player gets. Validate what the player can build.
+  const asBuilt = beat.solution.nodes.map((n) => ({ id: n.id, kind: n.kind, plainName: n.plainName, realName: n.realName }));
   const solved = run({
-    nodes: [...beat.starter.nodes, ...beat.solution.nodes],
+    nodes: [...beat.starter.nodes, ...asBuilt],
     edges: [...beat.starter.edges, ...beat.solution.edges],
   });
   if (!solved.passed) {

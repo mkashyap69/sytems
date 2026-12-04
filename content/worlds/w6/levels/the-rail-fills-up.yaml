@@ -64,14 +64,17 @@ beats:
     solution:
       nodes:
         - { id: ticket-rail, kind: queue, plainName: "Ticket Rail", realName: "Queue" }
-        - { id: back-room, kind: worker, plainName: "Back-room staff", realName: "Consumer", capacityRps: 600 }
+        - { id: back-room, kind: worker, plainName: "Back-room staff", realName: "Consumer" }
+        - { id: back-room-2, kind: worker, plainName: "Back-room staff 2", realName: "Consumer" }
       edges:
         - { from: kitchen, to: ticket-rail }
         - { from: ticket-rail, to: back-room }
+        - { from: ticket-rail, to: back-room-2 }
         - { from: back-room, to: storeroom }
+        - { from: back-room-2, to: storeroom }
     hints:
       - "The Kitchen hangs each order on the rail and moves on. Staff write the orders to the Storeroom."
-      - "Staff should not be faster than the Storeroom: about 600 a second is the most it can take."
+      - "One member of staff is not fast enough for the lunch rush. Add a second, and send both to the Storeroom."
   - beat: breakIt
     type: spotTheFlaw
     title: "Vex's shiny rail"

@@ -48,12 +48,12 @@ beats:
   - beat: play
     type: build
     title: "Put a shelf in front of the signs"
-    prompt: "Customers ask for 3,000 suggestions a second, and the best-guess store can answer only 800. Most requests are for the same few popular prefixes. Put a Popular-prefix Shelf between the Suggestion desk and the store."
+    prompt: "Customers ask for 3,000 suggestions a second, and the best-guess store can answer only 1,400. Most requests are for the same few popular prefixes. Put a Popular-prefix Shelf between the Suggestion desk and the store."
     starter:
       nodes:
         - { id: typists, kind: client, plainName: "Search boxes", realName: "Browsers and apps" }
         - { id: suggest-desk, kind: server, plainName: "Suggestion desk", realName: "Suggest service", capacityRps: 9000 }
-        - { id: sign-store, kind: database, plainName: "Best-guess store", realName: "Prefix to top-k store", capacityRps: 800 }
+        - { id: sign-store, kind: database, plainName: "Best-guess store", realName: "Prefix to top-k store", capacityRps: 1400 }
       edges:
         - { from: typists, to: suggest-desk }
         - { from: suggest-desk, to: sign-store }
@@ -65,7 +65,7 @@ beats:
     scenario: { readRps: 3000, writeRps: 0, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: prefix-shelf, kind: cache, plainName: "Popular-prefix Shelf", realName: "Prefix cache", config: { hitRatioTarget: 0.93, warmupTauSec: 0.5 } }
+        - { id: prefix-shelf, kind: cache, plainName: "Popular-prefix Shelf", realName: "Prefix cache" }
       edges:
         - { from: suggest-desk, to: prefix-shelf }
         - { from: prefix-shelf, to: sign-store }

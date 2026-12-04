@@ -20,8 +20,13 @@ describe("phase 2 content", () => {
     const kinds = new Set(real.files.map((f) => f.data.kind));
     for (const k of ["dojoDrill", "estimationDrill", "gate"]) expect(kinds.has(k as never)).toBe(true);
     const c = compile(real.files);
-    expect(Object.keys(c.gate)).toEqual(["gate.w0"]);
-    expect(Object.keys(c.dojoDrill)).toEqual(["dojo.url-shortener"]);
+    // One world-wide gate per world, W0 to W12.
+    expect(Object.keys(c.gate).sort()).toEqual(Array.from({ length: 13 }, (_, i) => `gate.w${i}`).sort());
+    // Every drill is a capstone drill (linked to its level) or a Grand Expedition, never both.
+    const drills = Object.values(c.dojoDrill) as { id: string; level?: string; expedition?: unknown }[];
+    expect(drills.map((d) => d.id)).toContain("dojo.url-shortener");
+    for (const d of drills) expect(Boolean(d.level) !== Boolean(d.expedition)).toBe(true);
+    expect(drills.filter((d) => d.expedition).length).toBe(21);
   });
   it("the example level does not move existing levels", () => {
     expect(level().order).toBe(90);

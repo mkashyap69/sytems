@@ -46,12 +46,12 @@ beats:
   - beat: play
     type: build
     title: "Stop the mob far from the Kitchen"
-    prompt: "Visitors normally send 400 requests a second to the menu. During the mob the rate jumps eight times. The Kitchen cooks 600 a second. Add a Street Kiosk to answer the popular pages, and a Turnstile to cap what is left, so the Kitchen stays fast. Right now no road leads from the street to the Kitchen."
+    prompt: "Visitors normally send 400 requests a second to the menu. During the mob the rate jumps eight times. The Kitchen cooks 2,000 a second. Add a Street Kiosk to answer the popular pages, and a Turnstile to cap what is left, so the Kitchen stays fast. Right now no road leads from the street to the Kitchen."
     starter:
       nodes:
         - { id: visitors, kind: client, plainName: "Visitors and mob", realName: "Clients" }
-        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 600 }
-        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 1000 }
+        - { id: kitchen, kind: server, plainName: "Kitchen", realName: "App server", capacityRps: 2000 }
+        - { id: storeroom, kind: database, plainName: "Storeroom", realName: "Database", capacityRps: 2000 }
       edges:
         - { from: kitchen, to: storeroom }
     palette: [cdn, rateLimiter]
@@ -62,15 +62,15 @@ beats:
     scenario: { readRps: 400, writeRps: 0, curve: spike, durationSec: 24, spike: { atSec: 6, durationSec: 12, multiplier: 8 } }
     solution:
       nodes:
-        - { id: kiosk, kind: cdn, plainName: "Street Kiosk", realName: "CDN / edge", config: { hitRatioTarget: 0.95, cacheableShare: 0.9 } }
-        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 450 } }
+        - { id: kiosk, kind: cdn, plainName: "Street Kiosk", realName: "CDN / edge" }
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter" }
       edges:
         - { from: visitors, to: kiosk }
         - { from: kiosk, to: turnstile }
         - { from: turnstile, to: kitchen }
     hints:
       - "Put the kiosk first, so it answers what it can before the Kitchen is bothered."
-      - "The Turnstile goes after the kiosk and should let through a little less than the Kitchen can cook."
+      - "The Turnstile goes after the kiosk and guards the Kitchen from whatever the kiosk could not answer."
   - beat: breakIt
     type: gremlinAttack
     event: "After the kiosks go up, the mob switches to the search page. Each search is different, so kiosks cannot copy it, and each one costs the Storeroom real work. 3,000 searches a second arrive from 80,000 different addresses."

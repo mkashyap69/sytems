@@ -47,12 +47,12 @@ beats:
   - beat: play
     type: build
     title: "Put up the totals board"
-    prompt: "Forty managers cause 600 dashboard questions a second, and the Survey Room can answer only 200 a second. Most questions repeat. Put a Totals Board between the Dashboard server and the Survey Room, so repeat questions are answered from the board."
+    prompt: "Forty managers cause 600 dashboard questions a second, and the Survey Room can answer only 300 a second. Most questions repeat. Put a Totals Board between the Dashboard server and the Survey Room, so repeat questions are answered from the board."
     starter:
       nodes:
         - { id: managers, kind: client, plainName: "Managers", realName: "Dashboard users" }
         - { id: dashboard, kind: server, plainName: "Dashboard server", realName: "BI server", capacityRps: 2000 }
-        - { id: survey-room, kind: database, plainName: "Survey Room", realName: "Warehouse", capacityRps: 200 }
+        - { id: survey-room, kind: database, plainName: "Survey Room", realName: "Warehouse", capacityRps: 300 }
       edges:
         - { from: managers, to: dashboard }
         - { from: dashboard, to: survey-room }
@@ -64,7 +64,7 @@ beats:
     scenario: { readRps: 600, writeRps: 0, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: totals-board, kind: cache, plainName: "Totals Board", realName: "Materialized view", config: { hitRatioTarget: 0.95 } }
+        - { id: totals-board, kind: cache, plainName: "Totals Board", realName: "Materialized view" }
       edges:
         - { from: dashboard, to: totals-board }
         - { from: totals-board, to: survey-room }

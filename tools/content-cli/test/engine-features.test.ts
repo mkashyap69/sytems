@@ -44,8 +44,8 @@ describe("checkBuildBeat with engine v1 kinds", () => {
         edges: [{ from: "client", to: "s" }, { from: "s", to: "db" }],
       },
       solution: {
-        nodes: [n("q", "queue"), n("w", "worker", { capacityRps: 800 })],
-        edges: [{ from: "s", to: "q" }, { from: "q", to: "w" }, { from: "w", to: "db" }],
+        nodes: [n("q", "queue"), n("w", "worker"), n("w2", "worker")],
+        edges: [{ from: "s", to: "q" }, { from: "q", to: "w" }, { from: "q", to: "w2" }, { from: "w", to: "db" }, { from: "w2", to: "db" }],
       },
       palette: ["queue", "worker"],
       goals: [{ errorRate: { max: 0.05 } }, { queueLagSec: { max: 5 } }],
@@ -54,16 +54,33 @@ describe("checkBuildBeat with engine v1 kinds", () => {
     expect(checkBuildBeat(queueBeat)).toEqual([]);
     const limiterBeat = beat({
       starter: {
-        nodes: [n("client", "client"), n("lb", "loadBalancer"), n("s", "server", { capacityRps: 5000 }), n("db", "database")],
+        nodes: [n("client", "client"), n("lb", "loadBalancer"), n("s", "server", { capacityRps: 5000 }), n("db", "database", { capacityRps: 5000 })],
         edges: [{ from: "client", to: "lb" }, { from: "s", to: "db" }],
       },
-      solution: { nodes: [n("rl", "rateLimiter", { config: { limitRps: 250 } })], edges: [{ from: "lb", to: "rl" }, { from: "rl", to: "s" }] },
+      solution: { nodes: [n("rl", "rateLimiter")], edges: [{ from: "lb", to: "rl" }, { from: "rl", to: "s" }] },
       palette: ["rateLimiter"],
       goals: [{ errorRate: { max: 0.8 } }, { p99LatencyMs: { max: 150 } }],
-      scenario: { readRps: 900, writeRps: 0, curve: "steady" },
+      scenario: { readRps: 3000, writeRps: 0, curve: "steady" },
     } as never);
-    // the starter leaves the gate unconnected; the turnstile caps what reaches the database
+    // the starter leaves the gate unconnected; the default turnstile (2,000 a second) caps what reaches the database
     expect(checkBuildBeat(limiterBeat)).toEqual([]);
+  });
+
+  it("judges the solution as the player can build it: config and capacity on solution nodes are ignored", () => {
+    const b = beat({
+      starter: {
+        nodes: [n("client", "client"), n("s", "server", { capacityRps: 5000 }), n("db", "database")],
+        edges: [{ from: "client", to: "s" }, { from: "s", to: "db" }],
+      },
+      solution: {
+        nodes: [n("q", "queue"), n("w", "worker", { capacityRps: 800 })],
+        edges: [{ from: "s", to: "q" }, { from: "q", to: "w" }, { from: "w", to: "db" }],
+      },
+      palette: ["queue", "worker"],
+      goals: [{ errorRate: { max: 0.05 } }, { queueLagSec: { max: 5 } }],
+      scenario: { readRps: 0, writeRps: 100, curve: "spike", spike: { atSec: 5, durationSec: 8, multiplier: 9 } },
+    } as never);
+    expect(checkBuildBeat(b).some((m) => m.includes("reference solution fails goals"))).toBe(true);
   });
 
   it("reports an edge the engine would ignore, in plain words", () => {

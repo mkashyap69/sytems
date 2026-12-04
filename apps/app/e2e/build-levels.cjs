@@ -73,8 +73,10 @@ async function main() {
   };
 
   const results = [];
+  const failures = [];
   try {
     for (const { id, build } of levels) {
+     try {
       const withShots = SHOT_LEVELS.has(id);
       const starterIds = new Set(build.starter.nodes.map((n) => n.id));
       await reachBuild(id);
@@ -149,6 +151,16 @@ async function main() {
       assert.ok(solved.stars >= 1, `${id}: expected at least 1 star, got ${solved.stars}`);
       results.push({ id, stars: solved.stars });
       console.log(`  ok  ${id}: starter fails, solution (${build.solution.nodes.length} buildings, ${build.solution.edges.length} roads) passes with ${solved.stars} star(s)`);
+     } catch (e) {
+      // Keep going: collect every failing level, then fail the run at the end.
+      failures.push({ id, message: String(e.message ?? e).split('\n')[0] });
+      console.error(`  FAIL ${id}: ${failures[failures.length - 1].message}`);
+     }
+    }
+
+    if (failures.length) {
+      console.error(`\n${failures.length} of ${levels.length} build levels FAILED:\n` + failures.map((f) => `- ${f.id}: ${f.message}`).join('\n'));
+      process.exitCode = 1;
     }
 
     // Tap flow on the Map (the same taps as the City, which needs real WebGL): pick a block, tap its free lot twice to
@@ -195,6 +207,7 @@ async function main() {
     console.log('  ok  Hard Mode hides hints and the missing helper');
 
     assert.deepEqual(problems, [], 'console errors:\n' + problems.join('\n'));
+    assert.equal(failures.length, 0, `${failures.length} build levels failed`);
     console.log(`BUILD LEVELS PASSED (${results.length} levels): ${results.map((r) => `${r.id} ${r.stars}*`).join(', ')}`);
   } catch (e) {
     await shot('failure').catch(() => {});

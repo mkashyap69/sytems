@@ -66,14 +66,14 @@ beats:
       - errorRate: { max: 0.05 }
     scenario:
       readRps: 0
-      writeRps: 600
+      writeRps: 400
       curve: steady
       durationSec: 24
       events:
         - { atSec: 6, type: crash, target: booth-a, durationSec: 10 }
     solution:
       nodes:
-        - { id: booth-b, kind: database, plainName: "Ticket booth B", realName: "ID service node (even numbers)", capacityRps: 800 }
+        - { id: booth-b, kind: database, plainName: "Ticket booth B", realName: "ID service node (even numbers)" }
       edges:
         - { from: kitchen, to: booth-b }
     hints:

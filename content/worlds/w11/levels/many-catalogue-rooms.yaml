@@ -47,7 +47,7 @@ beats:
   - beat: play
     type: build
     title: "Add catalogue copies"
-    prompt: "Customers send 2,000 searches a second. The one Card Catalog we have takes a third of them, and the Storeroom is left with the other two thirds and cannot cope. Add two more catalogue copies, each taking a third, so the Storeroom only sees the leftovers."
+    prompt: "Customers send 2,000 searches a second. The one Card Catalog we have takes only 30 percent of them, and the Storeroom is left with the rest and cannot cope. Add three more catalogue copies, each taking a share, so the Storeroom only sees the leftovers."
     starter:
       nodes:
         - { id: customers, kind: client, plainName: "Customers", realName: "Clients" }
@@ -66,13 +66,15 @@ beats:
     scenario: { readRps: 2000, writeRps: 0, curve: steady, durationSec: 24 }
     solution:
       nodes:
-        - { id: catalog-2, kind: searchIndex, plainName: "Catalogue copy 2", realName: "Search replica 2", capacityRps: 1200, config: { share: 0.3 } }
-        - { id: catalog-3, kind: searchIndex, plainName: "Catalogue copy 3", realName: "Search replica 3", capacityRps: 1200, config: { share: 0.3 } }
+        - { id: catalog-2, kind: searchIndex, plainName: "Catalogue copy 2", realName: "Search replica 2" }
+        - { id: catalog-3, kind: searchIndex, plainName: "Catalogue copy 3", realName: "Search replica 3" }
+        - { id: catalog-4, kind: searchIndex, plainName: "Catalogue copy 4", realName: "Search replica 4" }
       edges:
         - { from: kitchen, to: catalog-2 }
         - { from: kitchen, to: catalog-3 }
+        - { from: kitchen, to: catalog-4 }
     hints:
-      - "Each catalogue copy answers about 600 searches a second. The Storeroom should see only about a tenth."
+      - "Each catalogue copy answers about 400 searches a second. The Storeroom should see only about a tenth."
       - "Connect the Search desk to each new copy."
   - beat: breakIt
     type: gremlinAttack

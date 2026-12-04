@@ -68,11 +68,14 @@ beats:
     solution:
       nodes:
         - { id: ticket-rail, kind: queue, plainName: "Ticket Rail", realName: "Queue" }
-        - { id: line-cook, kind: worker, plainName: "Back-room staff", realName: "Background worker", capacityRps: 800 }
+        - { id: line-cook, kind: worker, plainName: "Back-room staff", realName: "Background worker" }
+        - { id: line-cook-2, kind: worker, plainName: "Back-room staff 2", realName: "Background worker" }
       edges:
         - { from: kitchen, to: ticket-rail }
         - { from: ticket-rail, to: line-cook }
+        - { from: ticket-rail, to: line-cook-2 }
         - { from: line-cook, to: storeroom }
+        - { from: line-cook-2, to: storeroom }
     hints:
       - "The Kitchen accepts each order onto the rail at once. The staff empty the rail at their own pace."
       - "The rail needs staff on the other end, and the staff need to reach the Storeroom."

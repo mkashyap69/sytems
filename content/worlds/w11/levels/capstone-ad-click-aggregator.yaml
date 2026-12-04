@@ -70,11 +70,14 @@ beats:
     solution:
       nodes:
         - { id: click-river, kind: queue, plainName: "Click River", realName: "Partitioned stream" }
-        - { id: counting-clerks, kind: worker, plainName: "Counting Clerks", realName: "Stream processor", capacityRps: 800 }
+        - { id: counting-clerks, kind: worker, plainName: "Counting Clerks", realName: "Stream processor" }
+        - { id: counting-clerks-2, kind: worker, plainName: "Counting Clerks 2", realName: "Stream processor" }
       edges:
         - { from: bounce-desk, to: click-river }
         - { from: click-river, to: counting-clerks }
+        - { from: click-river, to: counting-clerks-2 }
         - { from: counting-clerks, to: totals-store }
+        - { from: counting-clerks-2, to: totals-store }
     hints:
       - "The bounce desk hangs each click on the river and replies at once. The clerks take clicks off at their own pace."
       - "In the real design the clerks also add clicks into minute slots, so the store sees far fewer writes than clicks. Here we practise the shock absorber."

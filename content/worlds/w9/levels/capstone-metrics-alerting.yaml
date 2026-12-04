@@ -61,12 +61,12 @@ beats:
   - beat: play
     type: build
     title: "Buffer the readings"
-    prompt: "Shops send about 2,000 batches of readings a second, and during a deploy storm that jumps to 8,000 for a few seconds. The Reading Logbook can only file 3,000 a second, so it drops readings. Put a Ticket Rail and Line Cooks between the Ingest Kitchen and the Logbook, so bursts wait their turn."
+    prompt: "Shops send about 300 batches of readings a second, and during a deploy storm that jumps to 1,200 for a few seconds. The Reading Logbook can only file 1,200 a second, so it drops readings. Put a Ticket Rail and Line Cooks between the Ingest Kitchen and the Logbook, so bursts wait their turn."
     starter:
       nodes:
         - { id: shops, kind: client, plainName: "Shops' dials", realName: "Metric sources" }
         - { id: ingest, kind: server, plainName: "Ingest Kitchen", realName: "Collector", capacityRps: 12000 }
-        - { id: logbook, kind: database, plainName: "Reading Logbook", realName: "Time-series database", capacityRps: 3000 }
+        - { id: logbook, kind: database, plainName: "Reading Logbook", realName: "Time-series database", capacityRps: 1200 }
       edges:
         - { from: shops, to: ingest }
         - { from: ingest, to: logbook }
@@ -76,15 +76,15 @@ beats:
       - queueLagSec: { max: 15 }
     scenario:
       readRps: 100
-      writeRps: 2000
+      writeRps: 300
       curve: spike
       durationSec: 24
       spike: { atSec: 6, durationSec: 8, multiplier: 4 }
     solution:
       nodes:
-        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Durable buffer (Kafka)", config: { maxDepth: 100000 } }
-        - { id: cook-a, kind: worker, plainName: "Line Cook A", realName: "Ingester", capacityRps: 2000 }
-        - { id: cook-b, kind: worker, plainName: "Line Cook B", realName: "Ingester", capacityRps: 2000 }
+        - { id: rail, kind: queue, plainName: "Ticket Rail", realName: "Durable buffer (Kafka)" }
+        - { id: cook-a, kind: worker, plainName: "Line Cook A", realName: "Ingester" }
+        - { id: cook-b, kind: worker, plainName: "Line Cook B", realName: "Ingester" }
       edges:
         - { from: ingest, to: rail }
         - { from: rail, to: cook-a }
