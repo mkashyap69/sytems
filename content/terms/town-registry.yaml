@@ -1,0 +1,5 @@
+kind: term
+id: town-registry
+plain: "The one building that checks papers and issues badges"
+real: "Identity provider"
+oneLiner: "Authenticates users, issues tokens through OIDC and manages sessions and MFA."

@@ -1,0 +1,122 @@
+kind: level
+id: w8.safe-rollouts
+order: 3
+world: w8
+chapter: shipping-it
+title: "Opening the doors gently"
+plainTitle: "Rolling, blue-green, canary and shadow releases, flags and rollbacks"
+concepts: [deployment-strategies, dark-launches-rollbacks]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Friday 5 pm: we sent the new Checkout to every shopper at once. Within a minute, one in three payments failed."
+      - speaker: Wren
+        text: "The belt worked perfectly. It delivered a bad box to everyone. Now we learn four ways to open the doors gently, and how to close them fast."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Rolling: change the cooks one at a time while the shop stays open. For a while, old and new cooks work side by side."
+      - plain: "Twin shop: build an identical new shop next door and test it. Then move the sign to point at it. To undo, move the sign back."
+      - plain: "Brave guests: let 5 guests in 100 try the new dish. Watch for complaints. If calm, let 25 in, then everyone."
+      - plain: "Back-room tasting: cook the new dish from real orders but serve it to nobody. Only the chefs taste it."
+      - plain: "A wall switch decides whether a feature is on. Ship the feature switched off, then turn it on for staff, then a few guests."
+      - plain: "When trouble shows, first flip the switch off or go back to the last box. Ask questions after the shop is safe again."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Changing cooks one at a time is a cook-by-cook change."
+        reveal:
+          term: cook-by-cook
+          definition: "A rolling update: replace instances gradually, with limits such as maxSurge and maxUnavailable. Cheap, but old and new versions coexist, so changes must be backward compatible."
+      - plain: "The twin shop with a movable sign is a twin shop."
+        reveal:
+          term: twin-shop
+          definition: "Blue-green deployment: two full environments; deploy and test on the idle one, then switch the router. Rollback is switching back, at the price of double capacity."
+      - plain: "Letting a few brave guests try first is a brave few."
+        reveal:
+          term: brave-few
+          definition: "A canary release: send a small share of traffic, such as 1, 5, 25 then 100 percent, to the new version, compare errors and latency with the baseline, and promote or roll back."
+      - plain: "Cooking from real orders but serving nobody is a back-room tasting."
+        reveal:
+          term: back-room-tasting
+          definition: "Shadow traffic: mirror live requests to the new version and discard its responses. It carries no user risk, but the shadow must have no side effects."
+      - plain: "Shipping a feature switched off, then turning it on slowly, is a quiet launch."
+        reveal:
+          term: quiet-launch
+          definition: "A dark launch behind a feature flag: deploy and release are separate. Exposure widens in steps, and flipping the flag off or redeploying the last artifact is the rollback."
+  - beat: play
+    type: sortIt
+    title: "Which way to open?"
+    prompt: "Match each description with the release style it describes."
+    buckets: ["Rolling", "Blue-green", "Canary", "Shadow"]
+    items:
+      - { text: "Replace 25 percent of the instances at a time until all are new", bucket: "Rolling" }
+      - { text: "Run a full second copy, test it, then switch the router in one move", bucket: "Blue-green" }
+      - { text: "Send 5 percent of real users to the new version and watch error rates", bucket: "Canary" }
+      - { text: "Copy live requests to the new version and throw away its replies", bucket: "Shadow" }
+      - { text: "Needs roughly double capacity during the release, but rollback is instant", bucket: "Blue-green" }
+      - { text: "Old and new versions serve users side by side, so changes must be backward compatible", bucket: "Rolling" }
+      - { text: "Users never see the new version's answers, which makes it safe for risky rewrites", bucket: "Shadow" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin ships a bad deploy: the new Checkout fails 30 percent of requests. It also includes a database change that drops an old column, in the same release. The team wants to roll back."
+    question: "What makes this rollback hard, and what should have been done?"
+    options:
+      - text: "The old code needs the dropped column. Use expand and contract, so a rollback never meets a schema it cannot read, and use a canary to catch the failure at 5 percent."
+        correct: true
+      - text: "Nothing is hard. Rolling back is always instant, whatever was changed in the database."
+        correct: false
+      - text: "The team should fix forward on all servers at once, and never roll back."
+        correct: false
+    explanation: "A rollback only works if data and schema remain compatible with the previous version. Keep changes reversible, and limit the blast radius with a canary and automatic checks."
+  - beat: choose
+    type: estimationSprint
+    title: "How many guests does a canary spare?"
+    scenario: "The new Checkout fails 30 percent of requests. The shop serves 2,000 requests a second."
+    prompt: "Compare an all-at-once release with a 5 percent canary."
+    givens:
+      - { label: "Traffic", value: "2,000 requests a second" }
+      - { label: "Failure rate of the bad version", value: "30 percent" }
+      - { label: "Time for the canary check to notice and roll back", value: "2 minutes" }
+    quantities:
+      - id: failing-all
+        label: "Failing requests per second, all at once"
+        plainLabel: "Guests failing each second if everyone gets the new version"
+        unit: "per second"
+        answer: 600
+        accepted: { min: 300, max: 1200 }
+        steps:
+          - "30 percent of 2,000 is 600 failing requests every second."
+      - id: failing-canary
+        label: "Failing requests per second, canary"
+        plainLabel: "Guests failing each second if only 5 percent get it"
+        unit: "per second"
+        answer: 30
+        accepted: { min: 15, max: 60 }
+        steps:
+          - "5 percent of 2,000 is 100 requests a second reach the new version."
+          - "30 percent of 100 is 30 failing requests a second."
+      - id: failing-total
+        label: "Total failures before rollback"
+        plainLabel: "Failed requests over the 2 minutes it takes the canary to notice"
+        unit: "requests"
+        answer: 3600
+        accepted: { min: 1800, max: 7200 }
+        steps:
+          - "30 failures a second for 120 seconds is 3,600 failed requests."
+          - "All at once, the same two minutes would be 72,000."
+    rememberThis: "A canary does not stop bad deploys. It shrinks the blast radius and gives you a number to roll back on."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Rolling swaps cooks one at a time, a twin shop flips the sign, a few brave guests go first (canary), and a back-room tasting serves nobody (shadow)."
+      - "A quiet launch ships features switched off and widens exposure in steps, with a flag as the first-line rollback."
+      - "Rollbacks need compatible data: expand and contract, never drop or rename in the same release."
+    interviewCard:
+      question: "Blue-green versus canary: how do you deploy safely, and how do you roll back?"
+      answer: "My default is a canary with automated analysis: 1, 5, 25 and then 100 percent, comparing error rate, p99 latency and a business metric against the baseline, and rolling back automatically on regression. With 2,000 requests per second and a 30 percent failing build, a 5 percent canary fails 30 requests per second instead of 600. Rolling updates suit low-risk changes, but old and new coexist, so changes must be backward compatible. Blue-green gives instant rollback and clean pre-testing at the cost of double capacity, and fits large, risky or stateful cutovers. Shadow traffic validates a rewrite with zero user impact if it has no side effects. I separate deploy from release with feature flags, dark launching first, and on a regression I first restore service by flipping the flag off or redeploying the previous artifact, then diagnose. Database changes follow expand and contract so rollback stays possible."
+    sayItLikeAPro: "Small blast radius first, automatic rollback on metrics, and data changes that never trap you."
+    cliffhanger: "Releases are gentle now. But one more problem grows quietly: many different customers share the same building. What happens when one is loud?"

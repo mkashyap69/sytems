@@ -1,0 +1,116 @@
+kind: level
+id: w8.blueprints-and-conveyor
+order: 2
+world: w8
+chapter: shipping-it
+title: "Blueprints and the conveyor"
+plainTitle: "Infrastructure as code, CI/CD, configuration and secrets"
+concepts: [infrastructure-as-code, ci-cd-pipelines, config-secrets-environments]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Someone fixed a setting by hand at midnight. Now the practice kitchen and the real one differ, and nobody knows how. Also, the payment key was in a screenshot."
+      - speaker: Wren
+        text: "Write down the town in blueprints, ship every change down a conveyor belt, and keep the keys in a safe, not on the wall."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Keep the blueprints of the whole city in a binder. Anyone can read them. A change is proposed, reviewed and then built from the blueprint."
+      - plain: "A foreman shows the plan before building: 'add 1 kitchen, change 2 doors'. You approve, and then it happens."
+      - plain: "A conveyor belt carries each change from workshop to shop: build, inspect, pack, deliver. If an inspector rejects it, the belt stops."
+      - plain: "The box is built once. The very same box moves to the practice kitchen, then to the real one."
+      - plain: "Each kitchen has its own wall of settings and its own safe of keys. The practice kitchen never holds the real keys."
+      - plain: "Small, frequent deliveries are safer than one giant monthly delivery."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The city's blueprints in a binder are a blueprint binder."
+        reveal:
+          term: blueprint-binder
+          definition: "Infrastructure as code: servers, networks and settings described in versioned files, reviewed in pull requests, previewed with a plan and applied by tooling."
+      - plain: "The belt carrying changes from workshop to shop is the conveyor belt."
+        reveal:
+          term: delivery-conveyor
+          definition: "A CI/CD pipeline: automated build, test, scan, package and deploy, where continuous integration merges small changes often and continuous delivery keeps every passing change shippable."
+      - plain: "The locked safe for keys, with a log of who opened it, is the key safe."
+        reveal:
+          term: key-safe
+          definition: "A secrets manager (for example Vault or a cloud secrets service): stores passwords and keys, injects them at runtime by identity, rotates them and logs access."
+      - plain: "The practice kitchen, rehearsal kitchen and real kitchen are the three kitchens."
+        reveal:
+          term: three-kitchens
+          definition: "Environments: dev, staging and production. Staging mirrors production through the same infrastructure code, and each has its own accounts, credentials and data."
+  - beat: play
+    type: speedRound
+    title: "Ship it right"
+    prompt: "Quick calls. True or false, then pick the best."
+    timeLimitSec: 60
+    items:
+      - { kind: trueFalse, id: tf-binder, statement: "Changing production by hand in the console is fine if you write it down afterwards.", answer: false, explanation: "Hand changes cause drift between environments. Change the blueprints and let the pipeline apply them.", concept: infrastructure-as-code }
+      - { kind: trueFalse, id: tf-once, statement: "A pipeline should build the image once and promote the same image through staging to production.", answer: true, explanation: "Rebuilding per environment means you test one thing and ship another.", concept: ci-cd-pipelines }
+      - { kind: trueFalse, id: tf-key-git, statement: "A private key is safe in the git repo if the repo is private.", answer: false, explanation: "Repos get cloned, forked and leaked. Keys belong in a secrets manager and are injected at runtime.", concept: config-secrets-environments }
+      - { kind: pickOne, id: po-plan, question: "What does the 'plan' step in infrastructure as code give you?", choices: ["A preview of exactly what will change before it is applied", "A faster server", "A backup of the database"], answerIndex: 0, explanation: "The plan is the diff, which a reviewer approves before anything changes.", concept: infrastructure-as-code }
+      - { kind: pickOne, id: po-dora, question: "Which one is a sign of a healthy delivery pipeline?", choices: ["One large release a quarter", "Small, frequent releases with a low change-failure rate", "Releases only on Fridays"], answerIndex: 1, explanation: "Small changes are easier to review, test and roll back. That is why deploy frequency and failure rate are tracked together.", concept: ci-cd-pipelines }
+      - { kind: pickOne, id: po-cred, question: "Which credential is best for a service calling a cloud API?", choices: ["A long-lived key pasted in an env file", "A short-lived credential from the workload's identity", "The admin's personal key"], answerIndex: 1, explanation: "Short-lived, identity-based credentials expire by themselves and leave little to leak.", concept: config-secrets-environments }
+      - { kind: trueFalse, id: tf-staging-data, statement: "Copying real customer data into staging unchanged is a good way to make it realistic.", answer: false, explanation: "Mask or synthesize personal data in lower environments.", concept: config-secrets-environments }
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's delivery"
+    prompt: "Vex says: 'We rebuild per environment and share one key everywhere, simple!' Tap the three weak spots."
+    vexSays: "Staging gets its own build, production gets its own build, and one admin key works everywhere."
+    settings:
+      - { id: rebuild, label: "Each environment is built separately from source", value: "Build for staging, build again for prod" }
+      - { id: shared-key, label: "One payment key is used in dev, staging and production", value: "Same secret everywhere" }
+      - { id: hand-edit, label: "Production settings are edited by hand in the console", value: "No blueprint, no review" }
+      - { id: tests-gate, label: "The pipeline stops if tests or scans fail", value: "Build, test, scan, then deploy" }
+    flaws:
+      - id: two-builds
+        kind: other
+        target: { setting: rebuild }
+        plain: "What staging proved is not exactly what production runs, because it was built a second time."
+        real: "Not promoting one immutable artifact"
+        explanation: "Different builds can differ in dependencies or settings. Build once, tag the image by digest, and promote it."
+        fix: "Build one image, then promote the same image through each environment with environment-specific config."
+      - id: same-key
+        kind: other
+        target: { setting: shared-key }
+        plain: "A leak from the practice kitchen is a leak of the real key."
+        real: "Shared credentials across environments"
+        explanation: "Lower environments are less protected. One key means any leak is a production incident."
+        fix: "Give each environment its own secrets, in a secrets manager, rotated and scoped by identity."
+      - id: console-edit
+        kind: other
+        target: { setting: hand-edit }
+        plain: "Nobody can review, repeat or undo a change made by hand at midnight."
+        real: "Configuration drift from manual changes"
+        explanation: "Hand edits make environments differ for reasons nobody knows, and disaster recovery cannot rebuild them."
+        fix: "Describe infrastructure in code, apply it only through the pipeline, and run scheduled drift checks."
+    decoys:
+      - target: { setting: tests-gate }
+        explanation: "Fine. A pipeline that stops on failed tests or scans is exactly what an inspector on the belt should do."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Release style for a team shipping a payments service. Which is better?"
+    options:
+      - label: "A big release every month, with a manual checklist"
+        pros: ["Fewer deploys to supervise", "Time for a long manual test"]
+        cons: ["Each release holds a month of changes, so failures are hard to trace", "Rollbacks are large and rare, so people fear them"]
+      - label: "Small automated releases several times a day"
+        pros: ["Each change is small, so failures are easy to find and undo", "Automation makes releases routine, not an event"]
+        cons: ["Needs investment in tests, monitoring and rollback", "Needs discipline on backward-compatible changes"]
+    bestOption: 1
+    explanation: "Small, frequent releases lower the risk per release. The four delivery measures, deploy frequency, lead time, change failure rate and time to restore, usually improve together."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Blueprints (infrastructure as code) are reviewed, previewed with a plan and applied by tooling, so environments match and drift is caught."
+      - "A conveyor (CI/CD) builds once, tests, scans and promotes the same artifact. Small, frequent releases are safer."
+      - "Settings live outside the image, secrets live in a key safe with short-lived access, and each environment has its own."
+    interviewCard:
+      question: "Describe a CI/CD pipeline, infrastructure as code, and how you handle configuration and secrets."
+      answer: "Infrastructure is declared in git with Terraform or Pulumi and Kubernetes manifests, changed through pull requests with a plan step in CI and applied by automation. State is remote with locking and split by environment to limit blast radius, and scheduled plans detect drift. The pipeline builds one immutable image per commit, runs unit, integration and contract tests plus dependency and image scans, deploys to staging, runs smoke tests, then promotes the same artifact to production with a progressive rollout and automatic rollback on health regression, with feedback in under about 10 minutes. I track deploy frequency, lead time, change failure rate and time to restore. Configuration is injected per environment and never baked into the image. Secrets live in a secrets manager, fetched at runtime by workload identity, scoped by least privilege, rotated and audited, with short-lived credentials preferred. Environments are separate accounts, staging mirrors prod through the same code, and personal data is masked."
+    sayItLikeAPro: "Everything as code, build once and promote, and no secret in the image or the repo."
+    cliffhanger: "The belt delivers boxes quickly. But the fastest way to a bad day is delivering a bad box to everyone at once. How do you open the doors gently?"

@@ -1,0 +1,5 @@
+kind: term
+id: split-page
+plain: "Splitting one very busy page into several"
+real: "Sub-wallets for hot accounts"
+oneLiner: "Dividing a hot account into pieces so one row does not serialize every transfer."

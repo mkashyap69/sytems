@@ -1,0 +1,125 @@
+kind: dojoDrill
+id: dojo.ecommerce-checkout
+system: "E-commerce checkout"
+plainSystem: "A checkout across many shops that never sells the same scarf twice, never charges twice and survives a sale-day crowd"
+concepts: [inventory-reservation, saga-pattern, circuit-breaker, database-per-service, bulkheads, graceful-degradation, load-shedding]
+level: w8.capstone-ecommerce-checkout
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing an e-commerce checkout?"
+    plainPrompt: "Ask the Mayor what a basket must do, how big the sale day is, and what must never go wrong."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Functional: cart to order, reserve stock, take payment (card, wallets), confirm, send receipt, handle cancel and refund. Out of scope: catalog search, recommendations, fraud scoring and tax engines."
+      - "Hard rules: never oversell, never double charge, never lose a paid order. Partial failures must end in a clean state."
+      - "Scale: 10 million daily users, normal 100 orders per second, flash sale peak 2,000 orders per second on a few hot SKUs for a few minutes."
+      - "Non-functional: checkout p99 under 1 second excluding the bank, 99.95 percent availability, strong consistency on stock and payment, eventual consistency for receipts and analytics."
+      - "Ask about payment providers (one or several), inventory source of truth (warehouse system or own service), and whether guests can check out."
+    checklist:
+      - { id: flow, text: "Lists the core flow and what is out of scope", weight: 2, mustHave: true }
+      - { id: invariants, text: "States the invariants: no oversell, no double charge, no lost paid order", weight: 3, mustHave: true }
+      - { id: scale, text: "Gives normal and flash-sale peak numbers", weight: 2 }
+      - { id: consistency, text: "Says which parts need strong versus eventual consistency", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate order rate, stock operations, storage and the checkout fleet size."
+    plainPrompt: "How many baskets a second at the sale peak, and how many kitchens and ledger writes does that need?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Average: 10 million users x 2 percent buying = 200,000 orders a day, about 2.3 per second. Normal busy hours reach 100 per second. Sale peak: 2,000 orders per second."
+      - "Each order triggers roughly 10 writes across services: order row, stock reservation, payment record, outbox rows, saga state. That is about 20,000 writes per second at peak across several databases."
+      - "Checkout instance: about 500 orders per second each with headroom, so 4 for peak, 8 for zone redundancy and a failure."
+      - "Storage: 200,000 orders a day x about 5 KB with lines and events is about 1 GB a day, or about 365 GB a year. Small. Throughput, not size, is the challenge."
+      - "Hot SKU: 200 items and 5,000 buyers in 2 minutes means about 40 reservation attempts per second on one row, which needs care but not sharding. A viral item with 2,000 attempts per second on one row does need a queue."
+    checklist:
+      - { id: rates, text: "Derives average and peak orders per second", weight: 2, mustHave: true }
+      - { id: writes, text: "Estimates writes per order and total write rate", weight: 2 }
+      - { id: fleet, text: "Sizes the checkout fleet with zone redundancy", weight: 2 }
+      - { id: hot-sku, text: "Estimates the pressure on a single hot SKU", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the checkout API and events, including idempotency."
+    plainPrompt: "What does the shopper's app send, what does it get back, and what happens if it sends twice?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /checkouts with an Idempotency-Key header and a cart id; returns 202 with an order id and status PENDING. GET /orders/{id} returns PENDING, CONFIRMED, CANCELLED or PAYMENT_ACTION_REQUIRED."
+      - "A repeated request with the same key returns the first response, and the same key with a different body returns 422."
+      - "Internal commands: Inventory.reserve(orderId, lines, ttl), release(orderId), commit(orderId). Payments.authorize(orderId, amount, key), capture, void. All idempotent by orderId."
+      - "Events through an outbox: OrderPlaced, StockReserved, PaymentAuthorized, OrderConfirmed, OrderCancelled. Versioned, with ids for deduplication."
+      - "Errors: 409 when stock is gone, 402 or a declined status when payment fails, 503 with Retry-After when the checkout is shedding load."
+    checklist:
+      - { id: api, text: "Defines the create and read endpoints with statuses", weight: 2, mustHave: true }
+      - { id: idem, text: "Uses idempotency keys and explains the repeat behavior", weight: 3, mustHave: true }
+      - { id: commands, text: "Defines internal reserve, release, commit and payment calls", weight: 2 }
+      - { id: events, text: "Lists outbox events and says they are versioned", weight: 1 }
+      - { id: status-codes, text: "Uses distinct error responses, including 503 with Retry-After", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Design the data model and ownership across services."
+    plainPrompt: "Which shop keeps which ledger, and how is each stock tag stored?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Database per service: Orders (orders, order_lines with a price snapshot, saga state), Inventory (stock levels, reservations), Payments (payment attempts, provider ids), plus an outbox table in each."
+      - "Inventory: stock(sku, available, version) and reservation(order_id, sku, qty, expires_at, state). Reserve with UPDATE stock SET available = available - qty WHERE sku = ? AND available >= qty, in one transaction with the reservation row."
+      - "Orders copy product name and price at purchase time, because that is the correct business record and avoids joins across services."
+      - "Order status is a state machine: PENDING, CONFIRMED, CANCELLED. Payment: a unique constraint on (order_id, attempt) and the idempotency key stored with the saved response."
+      - "Storage: relational (Postgres) for all three because of transactions and constraints. Reservation expiry sweeper runs every few seconds with an index on expires_at."
+    checklist:
+      - { id: ownership, text: "Gives each service its own data and says why", weight: 2, mustHave: true }
+      - { id: reserve, text: "Shows an atomic conditional reservation and an expiry", weight: 3, mustHave: true }
+      - { id: snapshot, text: "Snapshots price and product name on the order", weight: 1 }
+      - { id: state, text: "Models order status as a state machine", weight: 1 }
+      - { id: keys, text: "Stores idempotency keys with saved responses", weight: 2 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk through a successful and a failed checkout."
+    plainPrompt: "Draw the gate, the checkout kitchens, the shops and the rail, and walk one basket through."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients, a CDN and gateway with rate limiting, a load balancer, then 8 stateless checkout instances across 2 or 3 zones. A saga orchestrator (a state machine in the Orders service or a workflow engine) drives Inventory and Payments."
+      - "Happy path: create order PENDING, reserve stock with TTL 10 to 15 minutes, authorize payment with the order id as key, mark CONFIRMED, commit the reservation, capture payment, publish OrderConfirmed through the outbox."
+      - "Failed payment: Payments returns declined, the orchestrator calls release on Inventory, marks the order CANCELLED and publishes OrderCancelled. All compensations are idempotent and retried until they succeed."
+      - "Async side: an outbox relay (or CDC) publishes events to a log. Notification, analytics and fulfillment consume them with idempotent handlers."
+      - "The sync path is short: only Inventory and Payments are waited on, and each call has a timeout, one retry with backoff and a circuit breaker."
+    checklist:
+      - { id: boxes, text: "Shows the gateway, checkout instances, orchestrator and the Inventory, Payments and Orders services", weight: 2, mustHave: true }
+      - { id: happy, text: "Walks through the happy path in order: reserve, then pay, then commit", weight: 2 }
+      - { id: failure-flow, text: "Walks through a payment failure with compensations", weight: 3, mustHave: true }
+      - { id: async, text: "Moves receipts and analytics off the critical path via an outbox and events", weight: 2 }
+      - { id: redundancy, text: "Runs across zones with no single point of failure", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on the saga, idempotency and the outbox, and the flash-sale hot item."
+    plainPrompt: "How do the steps stay safe when messages repeat or a kitchen crashes mid-basket, and what about one scarf everyone wants?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Saga state is persisted after every step, so a restarted orchestrator resumes. Each command is idempotent by order id, and each step has a timeout so a stuck order is eventually cancelled."
+      - "Outbox: write the event row in the same transaction as the state change, and a relay (polling or CDC) publishes at least once. Consumers deduplicate by event id, so effects happen once."
+      - "Payments: send the order id as the provider's idempotency key, so a retry after a timeout cannot charge twice. Use authorize then capture, so a failed confirmation can void instead of refund."
+      - "Sagas are not isolated: PENDING and a reservation with expiry act as semantic locks, and the UI shows Processing honestly."
+      - "Hot SKU: one row at 2,000 reservation attempts per second serializes on the row lock. Options: split the count across N rows (for example 10 sub-counters) and decrement a random one, or put purchases for that SKU on a queue that a single consumer processes in order, then tell the shopper Processing."
+      - "Unknown payment outcomes: if the provider times out, query by idempotency key before deciding. Never assume failure."
+    checklist:
+      - { id: saga-state, text: "Persists saga state, uses timeouts and idempotent steps and compensations", weight: 3, mustHave: true }
+      - { id: outbox, text: "Explains the outbox with at-least-once delivery and deduplication", weight: 3 }
+      - { id: payment-key, text: "Prevents double charge with an idempotency key and handles unknown outcomes", weight: 3, mustHave: true }
+      - { id: hot-item, text: "Handles a hot SKU with sub-counters or a queue", weight: 2 }
+      - { id: isolation, text: "Admits sagas lack isolation and uses a Pending state or expiring holds", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What breaks at 10 times the load, when the payment provider is slow, or when a zone fails?"
+    plainPrompt: "What if the card machine slows down, the crowd grows tenfold, or a whole district loses power?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Slow payment provider: timeout 3 seconds, one retry under a retry budget, circuit breaker per provider, and a bulkhead so payment calls cannot use all checkout threads. When open, return 503 with Retry-After or fail over to a second provider, with idempotency keys for each."
+      - "10 times load, 20,000 orders per second: scale stateless instances, partition Inventory and Orders by id, queue hot SKUs, and shed load at the gateway, with checkout last to be shed and browse traffic first."
+      - "Optional dependencies (recommendations, reviews, delivery estimates) degrade to cached or hidden. Checkout never waits on them."
+      - "Zone failure: instances in 3 zones keep working; databases have synchronous replicas in another zone with failover in seconds; the saga resumes from its persisted state."
+      - "Monitor orders per second, saga stuck time, reservation expiry rate, payment error rate, breaker state, outbox lag and oversell count, which must be zero. Revisit: a workflow engine for sagas and a second payment provider."
+    checklist:
+      - { id: provider, text: "Protects against a slow provider with timeout, retry budget, breaker and bulkhead", weight: 3, mustHave: true }
+      - { id: scale-ten, text: "Scales for 10 times load and sheds low-priority traffic first", weight: 2 }
+      - { id: degrade, text: "Degrades optional dependencies instead of failing checkout", weight: 2 }
+      - { id: zone, text: "Covers zone failure with replicas and saga resume", weight: 2 }
+      - { id: metrics, text: "Names metrics and alerts, including oversell and stuck sagas", weight: 1 }

@@ -1,0 +1,5 @@
+kind: term
+id: night-rebuild
+plain: "Night rebuild"
+real: "Offline index build"
+oneLiner: "Aggregate query counts from logs, build a versioned snapshot, load it on servers and swap it in atomically."

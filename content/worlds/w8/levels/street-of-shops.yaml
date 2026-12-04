@@ -1,0 +1,91 @@
+kind: level
+id: w8.street-of-shops
+order: 1
+world: w8
+chapter: many-small-houses
+title: "A street of shops"
+plainTitle: "Microservices: the gains, the costs and the trap"
+concepts: [microservices-tradeoffs, soa-vs-microservices, distributed-monolith]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Now 200 people share the store, and the Friday release takes all day. The toy floor is waiting on the shoe floor's bug fix. Again."
+      - speaker: Vex
+        text: "Split it! Twelve shops, twelve teams, no more waiting."
+      - speaker: Wren
+        text: "That can work. But a street of shops has costs the big store never had. Let us count them first."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Picture a street of small shops: a baker, a tailor, a florist. Each opens, closes and hires on its own."
+      - plain: "If the florist is slow today, only flowers wait. The baker keeps selling."
+      - plain: "But a gift basket now needs three shops. Pip must walk between them, and any shop might be closed or slow."
+      - plain: "Nobody can wrap the whole basket in one all-or-nothing handshake any more. Each shop keeps its own books."
+      - plain: "A long time ago, towns tried a guild hall instead. All shops sent goods through one central hall that sorted and translated. The hall became the traffic jam."
+      - plain: "The worst street is shops that still share one till and open on the same day. All the walking, none of the freedom."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The street of small shops, each run by its own team, is a street of shops."
+        reveal:
+          term: street-of-shops
+          definition: "Microservices: small services, each owning one business capability, deployed and scaled independently and talking over the network."
+      - plain: "The grand hall that every shop must pass through is a guild hall."
+        reveal:
+          term: guild-hall
+          definition: "SOA (service-oriented architecture) with an enterprise service bus: coarse services, a central bus that routes and transforms, and often shared data and central governance."
+      - plain: "Shops that must all open on the same day are a shared-till street."
+        reveal:
+          term: shared-till-street
+          definition: "A distributed monolith: services that must be changed and deployed together, usually through a shared database, with the costs of microservices and none of the freedom."
+  - beat: play
+    type: sortIt
+    title: "Gain or cost?"
+    prompt: "Splitting the store into shops changes life. Sort each effect: is it a gain, or a cost you must pay for?"
+    buckets: ["Gain", "Cost"]
+    items:
+      - { text: "The florist can release on Tuesday without asking anyone", bucket: "Gain" }
+      - { text: "A slow shop only slows its own customers", bucket: "Gain" }
+      - { text: "Each shop can be scaled on its own when it is busy", bucket: "Gain" }
+      - { text: "A call between shops can be slow, fail or arrive twice", bucket: "Cost" }
+      - { text: "One all-or-nothing handshake can no longer cover the whole basket", bucket: "Cost" }
+      - { text: "Finding why a basket was slow means following it through six shops", bucket: "Cost" }
+      - { text: "Every shop needs its own deploys, alerts and on-call", bucket: "Cost" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A team splits the store into 12 services, but all 12 still read the same database. Aunt Lila renames the 'price' column to 'unit_price'. Seven services break on the same afternoon, and the seven teams must release together to fix it."
+    question: "What has the team built, and what is the real fix?"
+    options:
+      - text: "A distributed monolith. Give each service its own data and a versioned contract, so a change in one place does not break the rest."
+        correct: true
+      - text: "True microservices. Seven breakages is normal when there are twelve services."
+        correct: false
+      - text: "A bad rename. Banning column renames would solve the problem for good."
+        correct: false
+    explanation: "Services that share a database are secretly one program. Any schema change reaches everyone. The shops need their own books and a promise about what they share, so one team can change its side without a company-wide release."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A company with a central guild hall (enterprise bus) wants to modernize. Which direction fits better for teams that must release weekly?"
+    options:
+      - label: "Keep the guild hall, add more rules to it"
+        pros: ["One place for routing, translation and policy", "Central governance gives consistency"]
+        cons: ["Every change queues behind the hall's team", "The hall becomes a bottleneck and a single point of failure"]
+      - label: "Smart shops, simple pipes"
+        pros: ["Logic lives in each service, so each team ships on its own", "Plain HTTP or a message broker is easy to replace"]
+        cons: ["Every team must handle retries, versions and failures", "Consistency across shops needs shared platform standards"]
+    bestOption: 1
+    explanation: "Microservices are often described as service-oriented architecture done with independence in mind. The lesson from the guild hall era is to keep the pipes simple and the logic in the shops, and to avoid any central place every change must pass through."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A street of shops gives independent releases, scaling and failures, but turns every call into a network trip."
+      - "You pay in latency, partial failure, lost transactions, debugging effort and operations."
+      - "Shops that share a database or release together are a distributed monolith: avoid it by giving each shop its own data and contracts."
+    interviewCard:
+      question: "What are the benefits and real costs of microservices, and what is a distributed monolith?"
+      answer: "Benefits: independent deploys and scaling, fault isolation, team autonomy and technology choice. Costs: network calls instead of function calls, so latency and partial failure; no cross-service ACID transactions; need for tracing, discovery, contract versioning and per-service on-call. Availability multiplies: six services at 99.9 percent each give about 99.4 percent end to end if all are on the request path. Versus SOA, which used coarse services and a central enterprise bus, microservices keep smart endpoints and dumb pipes and own their data. A distributed monolith is the anti-pattern: services that share a database or must deploy in lock step. I detect it by asking whether one service can ship alone, and avoid it by splitting along business capabilities, owning data per service and using versioned contracts."
+    sayItLikeAPro: "Microservices trade code complexity for distributed-systems complexity, so split for organizational reasons and own your data."
+    cliffhanger: "Splitting is easy. Drawing the lines in the right place is the hard part. Where do the walls go?"

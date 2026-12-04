@@ -1,0 +1,126 @@
+kind: dojoDrill
+id: dojo.break-the-monolith
+system: "Break the monolith"
+plainSystem: "Moving the Lemonade Stand's one big program into services, one department at a time, with no downtime"
+concepts: [strangler-fig, anti-corruption-layer, branch-by-abstraction, parallel-runs, data-migration-cdc, expand-contract, bounded-contexts, distributed-monolith]
+level: w8.capstone-break-the-monolith
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "A 10-year-old monolith serves your whole business. What do you ask before planning a migration?"
+    plainPrompt: "Ask the Mayor why the store must split, what hurts today, and what must never go down."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Why migrate? Name the pain: slow releases, scaling one hot area, team collisions, outages spreading, or an end-of-life stack. If there is no pain, do not migrate."
+      - "Constraints: no downtime and no feature freeze, a deadline such as the next peak season in 6 months, and a budget in people. Tolerance for slightly stale data between services."
+      - "Size and shape: 400,000 lines, 30 engineers in 5 teams, one 2 TB Postgres database, 600 requests per second at peak, 90 percent of them reads on the menu and catalog."
+      - "Success measures: deploy frequency, lead time, change failure rate, p99 and availability must not get worse, and the share of routes migrated."
+      - "Out of scope: a full rewrite, changing the business, and moving cloud providers at the same time."
+    checklist:
+      - { id: why, text: "Asks why migrate and which pain to fix first", weight: 3, mustHave: true }
+      - { id: constraints, text: "Asks about downtime, freeze, deadline and team size", weight: 2 }
+      - { id: size, text: "Gets size, traffic and data numbers", weight: 2 }
+      - { id: success, text: "Defines how success will be measured", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate the traffic split, data volume to move and effort."
+    plainPrompt: "How much traffic will each new shop carry, how long does the page copy take, and how many people for how long?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Traffic: 600 requests per second at peak, 540 are menu reads. A Menu service with a cache serves that with 3 instances at 300 per second each, leaving the monolith about 60 per second."
+      - "Data: Menu tables are about 5 GB of the 2 TB. A throttled backfill at 20 MB per second takes about 4 minutes. A large table like Orders at 1 TB takes about 14 hours at 20 MB per second, so it needs a throttled, resumable job and CDC."
+      - "CDC stream: 60 writes per second at about 1 KB each is 60 KB per second, trivial for Kafka. Lag should stay under a few seconds."
+      - "Effort: about 3 to 6 months per mid-size slice for a team of 4, and the whole monolith over 18 to 24 months, with value delivered every quarter."
+      - "Parallel run doubles read load on the Menu path for the test window, so provision 2 times capacity during shadowing."
+    checklist:
+      - { id: traffic, text: "Computes the traffic share of the first slice and the instances needed", weight: 2, mustHave: true }
+      - { id: backfill, text: "Estimates backfill time from data size and throttled throughput", weight: 2 }
+      - { id: cdc, text: "Sizes the CDC stream and lag target", weight: 1 }
+      - { id: effort, text: "Gives a realistic timeline in slices", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the interfaces between the new services and the monolith during the migration."
+    plainPrompt: "What does the route doorman promise, and what does the border translator say each way?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "The public API does not change: the facade routes by path, for example /menu/* to the Menu service and everything else to the monolith, with identical request and response shapes, so clients notice nothing."
+      - "Menu service API: GET /menu, GET /menu/{id}, with versioned responses and ETags so the cache can validate."
+      - "Anti-corruption layer: maps monolith codes to the Menu model (for example status code 7 to DISCONTINUED), in both directions, and is covered by contract tests against recorded monolith responses."
+      - "Events from the monolith through an outbox or CDC: MenuItemChanged, with a schema version. Consumers ignore unknown fields."
+      - "Routing rules in config with a percentage per path and tenant, changed without a deploy, and a kill switch that sends the path back to the monolith."
+    checklist:
+      - { id: stable-api, text: "Keeps the public contract stable and routes by path", weight: 3, mustHave: true }
+      - { id: acl, text: "Defines the translation layer and tests it with contract tests", weight: 2 }
+      - { id: events, text: "Defines versioned events from the monolith", weight: 2 }
+      - { id: routing, text: "Makes routing a config with percentages and a kill switch", weight: 2 }
+  - door: 4
+    name: Data
+    prompt: "How does data move and who owns it after each step?"
+    plainPrompt: "How does the new ledger fill, stay in step and take over?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Target: Menu service owns its own tables or database, and nobody else reads them. The monolith reads menu data through the Menu API, or from a read-only synced copy during the transition."
+      - "Sequence: record the log position, backfill in throttled idempotent batches, stream changes with CDC (Debezium on the Postgres WAL) from that position, reconcile with counts, checksums and sampled records, then move reads, then writes."
+      - "Write ownership flips once: before the flip the monolith is the source of truth and the Menu DB is a replica; after it, the Menu service is the source of truth and the monolith gets a copy for its remaining joins. No application dual writes."
+      - "Schema changes use expand and contract: add columns nullable, write both, backfill, switch reads, stop the old, drop later."
+      - "Foreign keys across the new boundary become ids and copies. Joins in the monolith to menu tables are replaced by API calls or the synced copy."
+    checklist:
+      - { id: ownership, text: "States who owns the data before and after, with one flip of the source of truth", weight: 3, mustHave: true }
+      - { id: backfill-cdc, text: "Uses backfill plus CDC from a recorded log position", weight: 3 }
+      - { id: reconcile, text: "Verifies with reconciliation before cutover", weight: 2 }
+      - { id: no-dual, text: "Avoids application dual writes and says why", weight: 2 }
+      - { id: expand, text: "Uses expand and contract for schema changes", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the system in the middle of the migration and the order of steps."
+    plainPrompt: "Draw the route doorman, the old Kitchen, the new shops and the diary watcher, and the order we build them."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Step 0: find bounded contexts (Menu, Orders, Stock, Receipts) and rank them by value, coupling and risk. Add observability and CI/CD first."
+      - "Step 1: insert a redundant routing facade (gateway or reverse proxy), routing everything to the monolith, and prove it adds under 2 ms."
+      - "Step 2: extract Menu: new service plus database, backfill and CDC, anti-corruption layer, parallel run with shadow traffic, then ramp 1, 5, 25 and 100 percent, keeping the old route as rollback."
+      - "Step 3: extract Receipts and notifications using an outbox in the monolith. Step 4: Stock. Step 5: Orders last, using sagas and idempotency keys because it spans payment and stock."
+      - "Where code is tangled with no route to cut, use branch by abstraction: interface, new implementation, flag, delete old."
+      - "End state: monolith empty, retired, and its database archived."
+    checklist:
+      - { id: contexts, text: "Identifies contexts and orders them by value, coupling and risk", weight: 2, mustHave: true }
+      - { id: facade, text: "Puts a redundant routing facade in front first", weight: 2 }
+      - { id: slice-flow, text: "Describes one slice end to end: build, copy, shadow, ramp, rollback", weight: 3, mustHave: true }
+      - { id: order, text: "Leaves the tangled transactional core for last and says why", weight: 2 }
+      - { id: bba, text: "Uses branch by abstraction for code that cannot be routed", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on the parallel run and on the cutover of the Menu data."
+    plainPrompt: "How do we prove the new Menu shop answers like the old Kitchen, and how do we hand over the ledger safely?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Parallel run: the facade mirrors each menu request to the new service asynchronously, returns the old response, and a comparer diffs them after normalizing timestamps, ordering and float rounding. Sample 10 percent if volume is high."
+      - "Shadow safety: reads only, no side effects, its own cache and database, and a capacity budget so shadow load cannot hurt the monolith."
+      - "Exit criteria: unexplained mismatches under 0.1 percent for 7 days, p99 not worse than the monolith, then ramp 1, 5, 25, 50 and 100 percent with automatic rollback on error rate or latency regression."
+      - "Cutover of writes: pause writes briefly, or drain, wait for CDC lag to reach zero, flip the source of truth, and keep reverse replication to the old ledger for a window so rollback loses nothing."
+      - "Failure cases: CDC lag grows (alert and stop the ramp), a schema change in the monolith mid-migration (expand and contract plus a CDC schema registry), and deletes and ordering per key."
+      - "Retire: when the route has had no traffic for 30 days, delete the old code and tables."
+    checklist:
+      - { id: shadow, text: "Describes mirroring, old answer served, and a normalized diff", weight: 3, mustHave: true }
+      - { id: safe, text: "Keeps the shadow free of side effects and within a capacity budget", weight: 2 }
+      - { id: exit, text: "Sets exit criteria and a staged ramp with automatic rollback", weight: 3 }
+      - { id: write-cutover, text: "Handles the write cutover with lag zero, one flip and reverse replication", weight: 3 }
+      - { id: retire, text: "Retires old code only after a quiet period", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What could go wrong during and after the migration?"
+    plainPrompt: "What if the new shop is slow, the doorman fails, or we end up with a shared-till street?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "The facade fails: run at least 3 instances behind a load balancer across zones, keep rules in config with a last-known-good version, and test it as the new critical path."
+      - "Distributed monolith: services still share tables or need lock-step releases. Detect by asking whether each service ships alone, track cross-service database access, and ban it in review."
+      - "Latency: a page now makes 6 calls where it made 1 function call. Set budgets per hop, use caching, fan out in parallel, and apply timeouts, breakers and bulkheads."
+      - "Stalled migration: two systems forever. Keep a visible burn-down of routes and tables, set a retirement date and fund it."
+      - "Operational load: more services means more on-call. Require tracing, dashboards, SLOs and an owning team before each extraction."
+      - "Monitor error rate and p99 per route (old versus new), mismatch rate, CDC lag, reconciliation diffs and rollback count. Honest trade-off: the migration costs 18 to 24 months of effort and permanent operational complexity, and the monolith may be right if the pain disappears."
+    checklist:
+      - { id: facade-risk, text: "Treats the routing facade as a new critical path and makes it redundant", weight: 2 }
+      - { id: dist-mono, text: "Names the distributed monolith risk and how to detect it", weight: 3, mustHave: true }
+      - { id: latency, text: "Addresses added latency and failure modes between services", weight: 2 }
+      - { id: stall, text: "Plans against a stalled migration with metrics and a retirement date", weight: 2 }
+      - { id: honest, text: "Gives honest trade-offs, including whether to stop early", weight: 1 }

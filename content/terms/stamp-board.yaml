@@ -1,0 +1,5 @@
+kind: term
+id: stamp-board
+plain: "A notice board of the registry's public stamps"
+real: "JWKS endpoint"
+oneLiner: "Publishes public signing keys by id so apps verify tokens locally and keys can rotate."

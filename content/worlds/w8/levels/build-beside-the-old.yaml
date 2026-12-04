@@ -1,0 +1,106 @@
+kind: level
+id: w8.build-beside-the-old
+order: 2
+world: w8
+chapter: moving-out
+title: "Build beside the old"
+plainTitle: "Branch by abstraction and parallel runs"
+concepts: [branch-by-abstraction, parallel-runs]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The price calculator is buried in forty places in the old store's code. There is no path to route. And a wrong price would cost real money."
+      - speaker: Wren
+        text: "Then we change it from inside, in small safe steps, and we let the new calculator prove itself in secret before anyone relies on it."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "You want to swap an old tap for a new one, but the kitchen cannot stop. First fit a standard connector between the pipe and the tap."
+      - plain: "Move every use of the tap onto the connector. Nothing changes for the cooks, and the old tap still works."
+      - plain: "Now attach the new tap to the same connector. A switch chooses which tap is live, per kitchen or per hour."
+      - plain: "When the new tap has done its job well for a while, take the old one away. If you want, remove the connector too."
+      - plain: "Before trusting the new calculator, give it the same orders as the old one in a side room. Compare the totals. Guests only see the old total."
+      - plain: "No real cards are charged and no real emails sent from the side room. It only watches and writes down differences."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The standard connector placed over the old part is a tap connector."
+        reveal:
+          term: tap-connector
+          definition: "Branch by abstraction: introduce an interface over the old implementation, move callers to it, build the new implementation behind it, switch over, then remove the old one, all on the main trunk."
+      - plain: "Cooking the same orders in two kitchens and comparing is the side kitchen."
+        reveal:
+          term: side-kitchen
+          definition: "A parallel run: send each input to old and new implementations, serve only the old result, and compare outputs, with shadow traffic copying live requests to the new system."
+  - beat: play
+    type: sequenceIt
+    title: "Swap the calculator"
+    prompt: "Put the safe replacement of the price calculator in order."
+    steps:
+      - "Add a PriceCalculator interface over the old code and point all 40 callers at it"
+      - "Build the new price service behind the same interface, still switched off"
+      - "Run both on live requests, serve the old price, and log every difference"
+      - "Fix differences until mismatches are near zero and explained"
+      - "Switch a small share of real traffic to the new calculator with a flag, then widen it"
+      - "Delete the old calculator once its traffic has been quiet for a while"
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's side kitchen"
+    prompt: "Vex says: 'The new calculator is in shadow mode, so what could go wrong?' Tap the three problems."
+    vexSays: "I copy every live order to the new calculator and let it do everything. Same as the real thing, just hidden."
+    settings:
+      - { id: real-charge, label: "In shadow mode, the new service really charges the card", value: "Payment call is live" }
+      - { id: strict-diff, label: "Comparison treats any difference as a failure, including timestamps and field order", value: "Exact text match" }
+      - { id: forever, label: "Shadow mode has no end date and no exit target", value: "Kept 'until we feel ready'" }
+      - { id: old-serves, label: "Guests are always served the old calculator's answer", value: "Old result returned" }
+    flaws:
+      - id: side-effect
+        kind: other
+        target: { setting: real-charge }
+        plain: "A hidden kitchen that really takes the card charges every guest twice."
+        real: "Side effects in shadow traffic"
+        explanation: "A shadow path must be harmless: stub payments and email, and write to its own store."
+        fix: "Stub or sandbox every payment, email and shared write in the shadow path."
+      - id: noisy-diff
+        kind: other
+        target: { setting: strict-diff }
+        plain: "Thousands of false alarms about harmless things bury the real mistakes."
+        real: "Comparison without normalization"
+        explanation: "Timestamps, ordering and floating-point rounding differ for harmless reasons."
+        fix: "Normalize fields, compare with tolerance, and sample if volume is high."
+      - id: no-exit
+        kind: other
+        target: { setting: forever }
+        plain: "Nobody knows when the side kitchen has proven itself, so it runs forever and the old code never goes."
+        real: "No exit criteria"
+        explanation: "A parallel run needs a target, such as under 0.1 percent unexplained mismatches over a set period."
+        fix: "Set the mismatch target and a window, then ramp real traffic from 1 percent with the old path as rollback."
+    decoys:
+      - target: { setting: old-serves }
+        explanation: "Fine. Serving the old answer until the new one is proven is the whole point of a parallel run."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The team wants to replace the old calculator inside the codebase. Which working style is safer?"
+    options:
+      - label: "A long branch for the rewrite, merged at the end"
+        pros: ["Nobody else is disturbed while it is built", "One big review at the end"]
+        cons: ["The branch drifts from main, so the merge is painful and risky", "Nothing reaches production until the end"]
+      - label: "Connector first, small steps on main with a switch"
+        pros: ["Every step ships and can be rolled back by a flag", "No merge cliff, and the team always sees the real system"]
+        cons: ["A temporary extra layer to carry", "Needs the discipline to delete the old path at the end"]
+    bestOption: 1
+    explanation: "Branch by abstraction keeps work on the trunk in small, reversible steps. The cost is a temporary connector and the discipline to remove the old code when the job is done."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A tap connector (branch by abstraction) lets you build the new part beside the old and switch with a flag."
+      - "A side kitchen (parallel run) feeds live inputs to both, serves the old answer and logs differences."
+      - "Shadow paths must be harmless, comparisons need tolerance, and every parallel run needs an exit target."
+    interviewCard:
+      question: "How do you replace a deeply embedded component safely?"
+      answer: "With branch by abstraction plus a parallel run. First I introduce an interface over the existing behavior and move all callers to it. Then I build the new implementation behind the same interface; for an extraction, that is a client of the new service. A feature flag selects the implementation per request, tenant or percentage, so rollback is a config change. Before real traffic, I run old and new in parallel: mirror production requests, return only the old response, and diff the results asynchronously, normalizing timestamps and ordering. The shadow path must be free of side effects: payments and emails stubbed, writes to its own store. I set an exit target, such as under 0.1 percent unexplained mismatches over a window, then ramp from 1 percent and finally delete the old code and the abstraction. Costs: a temporary layer, extra load on shared dependencies and effort to build the comparison, worth it for money paths."
+    sayItLikeAPro: "Abstract it, build beside it, prove it in the dark, switch with a flag, then delete the old."
+    cliffhanger: "Code can move gently. But the ledgers behind it hold years of records. How do you move those without losing a line?"

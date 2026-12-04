@@ -1,0 +1,87 @@
+kind: level
+id: w8.moving-the-ledger
+order: 3
+world: w8
+chapter: moving-out
+title: "Moving the ledger"
+plainTitle: "Data migration, change capture and safe schema changes"
+concepts: [data-migration-cdc, expand-contract]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "The new Orders shop is ready, but ten years of orders live in the old store's ledger. And orders keep arriving every second."
+      - speaker: Wren
+        text: "We copy the old pages, and while we copy, a clerk copies every new line. Then we change the ledger's shape without ever shutting the door."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "To move a ledger to a new shop, first copy the old pages in small batches. The old shop keeps serving while you copy."
+      - plain: "But new lines keep arriving while you copy. So a clerk watches the old ledger's own diary of changes and copies each new line across."
+      - plain: "Writing every new line in two ledgers yourself looks simpler. But one write can succeed and the other fail, and the books quietly drift apart."
+      - plain: "A checker compares counts and sample pages between the two ledgers, until they agree."
+      - plain: "Then readers move to the new ledger first, then writers. The old one stays as a fallback for a while."
+      - plain: "Changing a ledger's columns is like moving a door. Cut the new door, keep the old open, move everyone, then brick up the old."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Copying the old pages in small batches is the page copy."
+        reveal:
+          term: page-copy
+          definition: "A backfill: copy existing rows to the new store in throttled, idempotent, resumable batches while the old store keeps serving."
+      - plain: "Reading the old ledger's diary of changes to copy new lines is diary watching."
+        reveal:
+          term: diary-watching
+          definition: "Change data capture (CDC): read the source database's transaction log, for example with Debezium, and stream every change to the new store in order."
+      - plain: "Cutting the new door, moving everyone, then bricking up the old is a new door first."
+        reveal:
+          term: new-door-first
+          definition: "Expand and contract (parallel change): add the new shape, migrate data and readers, then remove the old shape in a later release, so old and new code both work throughout."
+  - beat: play
+    type: sequenceIt
+    title: "Rename a column safely"
+    prompt: "The orders ledger has a column called name. It must become full_name, while old and new code run side by side. Put the steps in order."
+    steps:
+      - "Add the new full_name column, empty, and keep the old name column"
+      - "Deploy code that writes both columns and still reads name"
+      - "Backfill full_name for existing rows in small batches"
+      - "Deploy code that reads full_name"
+      - "Stop writing the old name column"
+      - "Drop the old name column in a later release"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A developer renames name to full_name in one release. During the rolling deploy, half the servers still run old code that reads name. The Reports shop and two other consumers read the same column too."
+    question: "What happens, and what should have been done?"
+    options:
+      - text: "Old code and other consumers fail the moment the column disappears. Expand first, migrate readers, and contract only after nobody reads the old column."
+        correct: true
+      - text: "Nothing, because the deploy is quick and the old code is replaced within seconds."
+        correct: false
+      - text: "Only the Reports shop fails, so it alone should be warned."
+        correct: false
+    explanation: "During any rolling deploy, old and new code run together, and other consumers may read the column too. A rename or drop in one step breaks them. Expand, migrate, switch, then contract, and keep a rollback possible at every step."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "While the new Orders ledger fills, how should new orders reach both ledgers?"
+    options:
+      - label: "The app writes to both ledgers (dual writes)"
+        pros: ["Easy to understand and build quickly", "No extra infrastructure"]
+        cons: ["No shared transaction, so one write can fail and the ledgers silently drift", "Concurrent writes can land in a different order in each ledger"]
+      - label: "Copy from the old ledger's change diary (CDC)"
+        pros: ["The old ledger stays the single source of truth, and order is kept per key", "Nothing is missed if you start from a recorded log position"]
+        cons: ["Needs a CDC tool and a stream to run", "The new ledger is a moment behind"]
+    bestOption: 1
+    explanation: "Dual writes are fragile because there is no shared transaction. Backfill plus CDC from a recorded log position gives a complete, ordered copy. Verify with a reconciliation job before any cutover."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Move data in steps: page copy (backfill), diary watching (CDC), check, move readers, then writers, then retire the old."
+      - "Avoid app-level dual writes as the sync method. Without a shared transaction, books drift quietly."
+      - "Change shapes with a new door first (expand and contract), so old and new code and other consumers keep working."
+    interviewCard:
+      question: "How do you migrate data to a new service without downtime, and how do you change a schema safely?"
+      answer: "I use backfill plus CDC. I record the log position, backfill in throttled, idempotent, resumable batches, then stream changes from that position, for example Debezium on the Postgres WAL into Kafka, so nothing is missed. I avoid app-level dual writes as the sync mechanism because there is no shared transaction, so partial failure and ordering races cause silent drift. A reconciliation job compares counts, checksums and sampled records. I cut over reads first, then writes, and keep rollback until the old store has been idle for a while. For schema changes I use expand and contract: add the new nullable column and dual-write it, backfill, switch reads, stop writing the old column, and drop it in a later release. Each step is backward compatible with code running during a rolling deploy and with other consumers. I never rename, drop or change a type in place, or add NOT NULL without a default, in one release."
+    sayItLikeAPro: "Backfill, then stream from the log, reconcile, cut reads then writes, and always expand before you contract."
+    cliffhanger: "The new shops are ready to ship. But 20 shops means 20 sets of machines to build, test, release and keep alive. How is that done?"

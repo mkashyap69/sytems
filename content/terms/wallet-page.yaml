@@ -1,0 +1,5 @@
+kind: term
+id: wallet-page
+plain: "One citizen's balance page, backed by lines in the book"
+real: "Wallet"
+oneLiner: "An account with an id, owner, currency, status and a balance derived from ledger entries."

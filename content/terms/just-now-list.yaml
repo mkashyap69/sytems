@@ -1,0 +1,5 @@
+kind: term
+id: just-now-list
+plain: "Just-now list"
+real: "Streaming trending layer"
+oneLiner: "A small live list of recent popular queries, merged with the offline suggestions at query time."

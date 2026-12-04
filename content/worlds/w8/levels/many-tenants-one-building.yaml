@@ -1,0 +1,92 @@
+kind: level
+id: w8.many-tenants-one-building
+order: 1
+world: w8
+chapter: many-tenants
+title: "Many tenants, one building"
+plainTitle: "Multi-tenancy models and noisy neighbors"
+concepts: [multi-tenancy, noisy-neighbors]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "We now sell the store software to other towns. A thousand small shops, and three giants. One giant ran a huge report at noon and every other shop crawled."
+      - speaker: Wren
+        text: "Many households, one building. We must decide how much they share, and how to stop one loud household ruining the evening."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "In an apartment building, the cheapest plan is one shared kitchen with every family's food on labelled shelves."
+      - plain: "A kinder plan gives each family a locked cupboard inside the shared kitchen. More privacy, more to look after."
+      - plain: "The most private plan is a separate house for each family. Their own keys, their own backups, and a high rent."
+      - plain: "Most towns mix them. Small families share shelves. The giants and the strict ones get their own houses."
+      - plain: "Sharing has a danger: one family cooking for a hundred guests uses every oven. The others wait hungry."
+      - plain: "So give each family a fair share of ovens, serve the queue in turns, and move the biggest families to their own kitchen."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Serving many customers from one shared building is a shared building."
+        reveal:
+          term: shared-building
+          definition: "Multi-tenancy: one platform serves many tenants. Models are shared schema (tenant_id column), schema per tenant, and database per tenant, from cheapest to most isolated."
+      - plain: "Labelled shelves in one kitchen are labelled shelves."
+        reveal:
+          term: labelled-shelves
+          definition: "Shared database and shared schema: every table has a tenant_id column. Cheapest at scale, but isolation is only logical, so enforce it with row-level security and tenant-scoped queries."
+      - plain: "The loud family that hogs the ovens is a loud neighbor."
+        reveal:
+          term: loud-neighbor
+          definition: "A noisy neighbor: one tenant using a disproportionate share of CPU, connections, IOPS or queue throughput and degrading everyone else."
+      - plain: "A fair share of ovens for each family is a fair-share rule."
+        reveal:
+          term: fair-share-rule
+          definition: "Per-tenant limits and quotas, per-tenant sub-queues served round robin, resource caps and dedicated capacity for large tenants."
+  - beat: play
+    type: sortIt
+    title: "Which model fits?"
+    prompt: "Match each tenant situation with the best fit."
+    buckets: ["Shared schema (labelled shelves)", "Schema per tenant (cupboards)", "Database per tenant (own house)"]
+    items:
+      - { text: "200,000 tiny free-trial tenants, each with a few rows", bucket: "Shared schema (labelled shelves)" }
+      - { text: "A hospital group that must keep data in its own region with its own encryption key", bucket: "Database per tenant (own house)" }
+      - { text: "800 mid-size tenants wanting separate backups at moderate cost", bucket: "Schema per tenant (cupboards)" }
+      - { text: "A tenant that wants to restore its own data to last Tuesday without touching others", bucket: "Database per tenant (own house)" }
+      - { text: "Self-service signups where every tenant needs to be created in a second", bucket: "Shared schema (labelled shelves)" }
+      - { text: "A few thousand tenants where per-tenant migrations are still manageable", bucket: "Schema per tenant (cupboards)" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "At noon a giant tenant runs a report that scans 40 million rows. All tenants share one connection pool and one job queue. Within a minute, every other tenant's pages time out, and jobs sit for an hour."
+    question: "What is the right layered fix?"
+    options:
+      - text: "Per-tenant limits and query timeouts, per-tenant sub-queues served in turns, separate pools for heavy tenants, and tenant ids on every metric to find the culprit fast."
+        correct: true
+      - text: "One global rate limit for the whole platform, so nobody can exceed it."
+        correct: false
+      - text: "Make the shared pool bigger so there is room for everybody."
+        correct: false
+    explanation: "A global limit lets the loudest tenant take the whole allowance, and a bigger pool just moves the failure. Isolation must be per tenant: limits, fair queues and bulkheads, with metrics tagged by tenant."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "One enterprise customer brings a third of all traffic and demands guaranteed speed. What do you do?"
+    options:
+      - label: "Keep them on the shared pool, with a higher limit"
+        pros: ["No new infrastructure to run", "Everyone gets the same code and releases"]
+        cons: ["They can still crowd out the others when busy", "Their speed guarantee depends on everyone else's behavior"]
+      - label: "Give them dedicated capacity (a silo)"
+        pros: ["Their load cannot hurt others, and theirs is protected", "Can add their own region, keys and backup rules"]
+        cons: ["Costs more and adds another stack to run", "Needs a tenant directory to route them"]
+    bestOption: 1
+    explanation: "A hybrid is common: pool the small tenants, silo the largest and most regulated, and keep a tenant directory that maps each tenant to where it lives. You can move a tenant between them when they grow."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Three models: labelled shelves (shared schema), cupboards (schema per tenant) and own house (database per tenant). More isolation costs more."
+      - "Sharing creates loud neighbors. Fight them with per-tenant limits, fair queues, pool separation and tenant-tagged metrics."
+      - "Hybrid is common: pool the small, give the giants and the regulated their own house."
+    interviewCard:
+      question: "How would you design a multi-tenant system and handle noisy neighbors?"
+      answer: "I choose by tenant count, size variance and isolation needs. Shared schema with a tenant_id column and row-level security scales to hundreds of thousands of small tenants cheaply, but isolation is logical, so I enforce tenant scoping in the data layer and test for leaks. Schema per tenant gives better isolation, with per-tenant migrations becoming heavy past a few thousand tenants. Database per tenant gives per-tenant backup and restore, encryption keys and data residency at higher cost. A hybrid with a tenant directory mapping tenants to a pool or a silo is common, and tenants can move between them. For noisy neighbors I layer controls: per-tenant rate limits and quotas at the gateway, per-tenant sub-queues with round robin or weighted fair scheduling, query timeouts and concurrency caps per tenant, bulkheaded pools or dedicated capacity for the largest, and tenant id on every metric and log line. A global limit alone does not work, because the loudest tenant still takes the whole allowance."
+    sayItLikeAPro: "Pick isolation by tenant size and risk, and enforce fairness per tenant, not globally."
+    cliffhanger: "You know every tool. Now return to the very first lemonade stand, still one big program, and take it apart without closing for a minute."

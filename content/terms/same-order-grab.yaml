@@ -1,0 +1,5 @@
+kind: term
+id: same-order-grab
+plain: "Always grabbing the lower-numbered page first"
+real: "Lock ordering"
+oneLiner: "Taking row locks in a consistent order so concurrent transfers cannot deadlock."

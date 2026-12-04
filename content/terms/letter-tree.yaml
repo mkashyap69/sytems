@@ -1,0 +1,5 @@
+kind: term
+id: letter-tree
+plain: "Letter tree"
+real: "Trie"
+oneLiner: "A tree where each node is a prefix and children extend it by one character. Lookup costs the length of the prefix."

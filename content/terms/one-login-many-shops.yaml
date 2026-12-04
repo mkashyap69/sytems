@@ -1,0 +1,5 @@
+kind: term
+id: one-login-many-shops
+plain: "Signing in once and being accepted at every shop"
+real: "Single sign-on"
+oneLiner: "One authentication at the identity provider trusted by many apps."

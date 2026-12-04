@@ -1,0 +1,144 @@
+kind: level
+id: w8.capstone-break-the-monolith
+order: 1
+world: w8
+chapter: break-the-monolith
+title: "Capstone: break the monolith"
+plainTitle: "Move the Lemonade Stand into services without closing for a minute"
+concepts: [strangler-fig, anti-corruption-layer, data-migration-cdc]
+minutes: 14
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Aunt Lila
+        text: "Remember the first Lemonade Stand, with one Kitchen and one Storeroom? It is now the whole business. The menu, orders, stock and receipts all live in that one program, and festival week is coming."
+      - speaker: Vex
+        text: "Close for a weekend, split it into six services, and reopen on Monday!"
+      - speaker: Wren
+        text: "No closing, not even for a minute. Use everything from this world: districts, the route doorman, the translator, the page copy and diary watching."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "First, find the districts. Menu, Orders, Stock and Receipts each use words differently. Menu reads are nine in ten of all traffic."
+      - plain: "The Menu district has few links to the others, and its mistakes cost little. That makes it the first slice to move."
+      - plain: "Put a route doorman in front of the old Kitchen. At first everything still goes to the old Kitchen."
+      - plain: "Build the new Menu shop with its own ledger. Copy the old menu pages across, and keep a clerk copying each new change from the old ledger's diary."
+      - plain: "A translator at the border turns the old Kitchen's codes into the Menu shop's clean words."
+      - plain: "Run the Menu shop in a side kitchen first. Compare its answers. Then send 5 percent of real menu visitors, then more. Flip the doorman back if anything looks odd."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The route doorman sends each path to the old Kitchen or the new shop."
+        reveal:
+          term: route-doorman
+          definition: "The facade in a strangler migration: a reverse proxy or gateway that routes each path to the old or new system and makes rollback a routing change."
+      - plain: "Copying old pages and then watching the diary is how the new ledger fills."
+        reveal:
+          term: diary-watching
+          definition: "Change data capture (CDC): read the source database's transaction log, for example with Debezium, and stream every change to the new store in order."
+      - plain: "The side kitchen cooks the same orders as the old one, unseen."
+        reveal:
+          term: side-kitchen
+          definition: "A parallel run: send each input to old and new implementations, serve only the old result, and compare outputs, with shadow traffic copying live requests to the new system."
+  - beat: play
+    type: build
+    title: "Move the menu out"
+    prompt: "Festival rush: 500 menu reads and 60 orders a second hit the old Kitchen, which can do 400. Put a route doorman in front, and build the new Menu shop with its own ledger beside the old Kitchen. Keep errors under 5 percent."
+    starter:
+      nodes:
+        - { id: guests, kind: client, plainName: "Customers", realName: "Clients" }
+        - { id: old-kitchen, kind: server, plainName: "Old Lemonade Kitchen", realName: "Monolith", capacityRps: 400 }
+        - { id: old-storeroom, kind: database, plainName: "Old Storeroom", realName: "Monolith database", capacityRps: 2000 }
+      edges:
+        - { from: guests, to: old-kitchen }
+        - { from: old-kitchen, to: old-storeroom }
+    palette: [loadBalancer, server, database]
+    goals:
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: loadBalancer }
+    scenario:
+      readRps: 500
+      writeRps: 60
+      curve: steady
+      durationSec: 24
+    solution:
+      nodes:
+        - { id: doorman, kind: loadBalancer, plainName: "Route doorman", realName: "Routing facade", capacityRps: 5000 }
+        - { id: menu-shop, kind: server, plainName: "New Menu shop", realName: "Menu service", capacityRps: 400 }
+        - { id: menu-ledger, kind: database, plainName: "Menu ledger", realName: "Menu database", capacityRps: 2000 }
+      edges:
+        - { from: guests, to: doorman }
+        - { from: doorman, to: old-kitchen }
+        - { from: doorman, to: menu-shop }
+        - { from: menu-shop, to: menu-ledger }
+    hints:
+      - "The doorman stands between the customers and both kitchens. Connect him to the old Kitchen and to the new Menu shop."
+      - "The new Menu shop needs its own ledger. If it read the old Storeroom, the move would only be on paper."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's migration plan"
+    prompt: "Vex says: 'Rewrite the menu, point the new shop at the old tables, and switch everyone on at midnight.' Tap the four weak spots."
+    vexSays: "One big cutover at midnight. The new shop reads the old tables. If it breaks, we fix forward."
+    settings:
+      - { id: big-bang, label: "Cutover", value: "100 percent of traffic at midnight, no rollback route" }
+      - { id: shared-tables, label: "Data", value: "New Menu shop reads and writes the old Kitchen's tables" }
+      - { id: no-compare, label: "Testing", value: "Unit tests only, no comparison with the old answers" }
+      - { id: dual-writes, label: "Keeping ledgers in step", value: "The app writes to old and new ledgers in the same request" }
+      - { id: facade, label: "A routing doorman in front of both systems", value: "Redundant, with per-path rules" }
+    flaws:
+      - id: no-rollback
+        kind: other
+        target: { setting: big-bang }
+        plain: "Everyone moves at once, and if the new shop is wrong, there is no quick way back."
+        real: "Big-bang cutover"
+        explanation: "A single cutover concentrates all risk in one moment. The strangler fig makes each step small and reversible."
+        fix: "Route per path, start with a small share of real traffic, and keep the old route as an instant rollback."
+      - id: shared-ledger
+        kind: other
+        target: { setting: shared-tables }
+        plain: "The new shop and the old store still share one ledger, so a change by one breaks the other."
+        real: "Shared database: a distributed monolith"
+        explanation: "Moving code without data keeps the coupling. The service must own its data and be fed by backfill and change capture."
+        fix: "Give the Menu shop its own ledger, backfilled and kept in step by CDC, and translate through an anti-corruption layer."
+      - id: untested
+        kind: other
+        target: { setting: no-compare }
+        plain: "Nobody has seen whether the new shop answers the way the old one does on real traffic."
+        real: "No parallel run"
+        explanation: "Hidden rules in the old code only appear on real inputs. A shadow comparison finds them before customers do."
+        fix: "Run old and new in parallel, serve the old answer, diff the results, and require a near-zero explained mismatch rate first."
+      - id: drifting-ledgers
+        kind: other
+        target: { setting: dual-writes }
+        plain: "One of the two writes can fail, and the two ledgers quietly stop agreeing."
+        real: "Application dual writes"
+        explanation: "There is no shared transaction across two databases, so partial failure and ordering races cause silent drift."
+        fix: "Keep the old ledger as the source of truth and stream its changes to the new one with CDC, then reconcile."
+    decoys:
+      - target: { setting: facade }
+        explanation: "Fine. A redundant routing doorman with per-path rules is exactly what makes a gradual, reversible migration possible."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The Menu shop works. Which slice should come next?"
+    options:
+      - label: "Receipts and notifications"
+        pros: ["Already asynchronous, with few links to the rest", "A mistake delays an email, not a payment"]
+        cons: ["Smaller payoff for scaling", "Needs events out of the old Kitchen, for example through an outbox"]
+      - label: "Orders, the transactional core"
+        pros: ["Biggest benefit for scaling and team independence", "Removes the monolith's heaviest part"]
+        cons: ["Entangled with stock and payment, so the first step is large", "A mistake costs real money, and it needs sagas and idempotency"]
+    bestOption: 0
+    explanation: "Go for the low-risk, loosely coupled slices first. Receipts need only an outbox in the old Kitchen. Orders come last, when the team has the routing, translation, migration and saga routines proven."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Find districts first, then move the loosely linked one with a route doorman: each step small, shipped and reversible."
+      - "Move code with its data: page copy then diary watching, a translator at the border, and a side kitchen before real traffic."
+      - "Leave the tangled core for last, and delete the old code only after its traffic is quiet."
+    interviewCard:
+      question: "How would you migrate a monolith to microservices with no downtime?"
+      answer: "With the strangler fig. First I find bounded contexts, for example Menu, Orders, Stock and Receipts, and pick the first slice by value and low coupling: here the Menu, which is 90 percent of reads. I put a redundant routing facade, a gateway or proxy, in front of the monolith, with per-path rules. The new Menu service gets its own database, filled by a throttled backfill and kept in step by CDC from the monolith's log starting from a recorded position, then verified by reconciliation. An anti-corruption layer translates the monolith's model into the Menu context. Before real traffic I run a parallel run: mirror requests, return only the old answer, diff, and require a near-zero explained mismatch rate. Then I ramp from 1 or 5 percent with the old route as instant rollback, using flags. Next slices: receipts, through an outbox, then stock, and Orders last, using sagas and idempotency keys. Schema changes use expand and contract. Success measures: migrated routes, deploy independence, error budgets. Each step is in production, so no downtime and no freeze."
+    sayItLikeAPro: "Strangle by route, own your data, prove it in the dark, ramp gradually, and keep the old route as your rollback."
+    cliffhanger: "The kingdom now runs as many shops. And now it must stay up through anything the Watchtower can see coming."

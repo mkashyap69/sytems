@@ -1,0 +1,107 @@
+kind: level
+id: w8.the-department-store
+order: 1
+world: w8
+chapter: one-big-castle
+title: "The department store"
+plainTitle: "Monoliths, modular monoliths and when one is enough"
+concepts: [monolith-modular]
+minutes: 8
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The stand grew into a department store. Shoes, toys, food and gift wrap, 200 staff, one building. Every Friday release holds its breath."
+      - speaker: Vex
+        text: "Chop it into a street of tiny shops tomorrow! Everyone is doing it."
+      - speaker: Wren
+        text: "Slowly, Vex. First we should learn what the big store does well, and what is really hurting."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "One department store has one manager, one till and one stockroom. Every department shares them."
+      - plain: "A guest buying a gift walks down a hallway between floors. That is quick, and it cannot get lost on the way."
+      - plain: "The till can also handle a whole basket in one go. Either every item is paid for, or none is."
+      - plain: "The trouble starts with size. A change on the toy floor means reopening the whole store, and a flood on one floor closes all of them."
+      - plain: "A smarter store keeps one building but puts strong walls between departments. Each keeps its own drawers and only talks through a service window."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The whole store, built and opened as one unit, is a department store."
+        reveal:
+          term: department-store
+          definition: "A monolith is one program built, deployed and run as a single unit, usually with one database."
+      - plain: "Walking down the hallway between floors is a hallway walk."
+        reveal:
+          term: hallway-walk
+          definition: "An in-process call: a plain function call inside the same program. It takes nanoseconds, cannot half-fail, and can share one database transaction."
+      - plain: "One building with strong walls and service windows between departments is a walled store."
+        reveal:
+          term: walled-store
+          definition: "A modular monolith: one deployable unit whose modules own their code and tables and talk only through public interfaces."
+  - beat: play
+    type: followPip
+    title: "A gift in one building"
+    prompt: "Pip buys a gift basket in the department store. Follow the request and notice how few steps are between floors."
+    graph:
+      nodes:
+        - { id: guests, kind: client, plainName: "Guests", realName: "Clients" }
+        - { id: store, kind: server, plainName: "The whole store", realName: "Monolith app server", baseLatencyMs: 12 }
+        - { id: stockroom, kind: database, plainName: "One stockroom", realName: "Single database", baseLatencyMs: 5 }
+      edges:
+        - { from: guests, to: store, latencyMs: 20 }
+        - { from: store, to: stockroom, latencyMs: 1 }
+    request: { kind: write, plain: "Pip buys a gift basket: reserve stock, charge, record the sale" }
+    path: [guests, store, stockroom]
+    hops:
+      - at: guests
+        question: "Pip sends one order slip. How many buildings must the slip visit to cover stock, payment and the sale record?"
+        options: [store, stockroom]
+        explanation: "Just one. The stock, payment and sales floors are all inside the same store, so one slip is enough."
+        latencySoFarMs: 0
+      - at: store
+        question: "Between floors the store makes hallway walks. About how long does a hallway walk take, compared with a trip across town?"
+        options: [stockroom, guests]
+        explanation: "Hallway walks take microseconds. A network trip takes milliseconds, thousands of times longer. That is the monolith's quiet strength."
+        latencySoFarMs: 32
+        latencyChoices: [3, 32, 320]
+      - at: stockroom
+        question: "All three changes go into the one stockroom. What happens if the payment step fails halfway?"
+        explanation: "The whole handshake is undone. One stockroom means one all-or-nothing transaction covers every floor, which is hard to get once the store is split."
+        latencySoFarMs: 38
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The Gremlin slips a bug into the gift-wrap department that eats memory. On the busiest Saturday the whole store runs out of memory and every floor goes dark, including checkout."
+    question: "What does this show about a single deployable unit?"
+    options:
+      - text: "A fault in one part can take everything down, and one team's release risk is everybody's risk."
+        correct: true
+      - text: "The monolith was badly written; any well-written program would have survived."
+        correct: false
+      - text: "Gift wrap should have its own database, which would stop the memory leak."
+        correct: false
+    explanation: "Shared memory and one process mean a leak spreads to every floor. Walls between modules help code stay tidy but do not stop a runaway process. That is why the large store may later split, or run several copies behind a gate."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A new shop has 8 engineers and an idea that is still changing every week. How should it be built?"
+    options:
+      - label: "A walled store (modular monolith)"
+        pros: ["One deploy, one place to debug, real all-or-nothing transactions", "Strict modules keep the option to split later"]
+        cons: ["Everything scales and fails together", "Needs discipline, because nothing but the build stops one module reaching into another"]
+      - label: "A street of 12 small shops"
+        pros: ["Each shop can scale and ship on its own", "Failures stay local, when designed well"]
+        cons: ["Every call is now a network trip that can be slow or fail", "Needs tracing, discovery and a platform team that 8 people do not have"]
+    bestOption: 0
+    explanation: "For a small team and a moving idea, the walled store wins. The seams you draw now become the splitting lines later. Microservices solve organization and scale problems, and this team does not have them yet."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A monolith is one unit: easy to build and debug, with fast hallway walks and real transactions."
+      - "Its limits are shared fate and shared releases, which hurt as teams and traffic grow."
+      - "A walled store, the modular monolith, is the best default: one deploy with strict modules."
+    interviewCard:
+      question: "Monolith or microservices: when and why?"
+      answer: "I start with a modular monolith. Calls are in-process, taking nanoseconds instead of milliseconds. I get ACID transactions across modules, one deploy and simple debugging. I enforce module boundaries in the build: each module owns its tables and exposes a public interface. I split when there are organizational or operational reasons: teams blocked on a shared release train, a component needing very different scaling or a different runtime, or a blast-radius problem. Roughly, under 20 to 30 engineers it rarely pays off. Because modules already have narrow interfaces, extracting one into a service later is mostly mechanical."
+    sayItLikeAPro: "Monolith first, with hard module boundaries, and split when an organizational or operational pain, not fashion, demands it."
+    cliffhanger: "Walls inside the store help, but how do you build the inside so a database or a payment provider can be swapped without rewriting the rules?"

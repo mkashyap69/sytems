@@ -1,0 +1,93 @@
+kind: level
+id: w8.boxes-and-harbor
+order: 1
+world: w8
+chapter: shipping-it
+title: "Boxes and the harbor master"
+plainTitle: "Containers, virtual machines and Kubernetes basics"
+concepts: [containers-vs-vms, kubernetes-basics]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "Twenty shops, and each one runs fine on its builder's laptop and strangely on the real machines. Someone installed the wrong version of something again."
+      - speaker: Wren
+        text: "Pack each shop in a sealed box with everything it needs. Then put a harbor master in charge of where the boxes go."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Renting a whole building for each shop is safe and roomy, but slow to set up and costly. That is a virtual machine."
+      - plain: "A shipping container is a sealed box holding the shop and everything it needs. Many boxes share one ship and one set of cranes."
+      - plain: "Boxes start in a second and move anywhere. The same box that worked at the workshop works at the harbor."
+      - plain: "The price is thinner walls between boxes, since they share the ship. For strangers' goods, add a stronger wall."
+      - plain: "A harbor master decides which ship carries which box, replaces any box that falls overboard, and keeps the number you asked for."
+      - plain: "You tell the harbor master the goal: 'three bakers, please'. He keeps the real harbor matching your goal."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A sealed box with a shop and all it needs is a shipping box."
+        reveal:
+          term: shipping-box
+          definition: "A container: an isolated process, built from an immutable image, that shares the host's kernel and starts in about a second."
+      - plain: "A whole pretend building with its own operating system is a rented building."
+        reveal:
+          term: rented-building
+          definition: "A virtual machine: a full guest operating system run by a hypervisor. Stronger isolation, but heavier and slower to start."
+      - plain: "The planner who places boxes and keeps the count right is the harbor master."
+        reveal:
+          term: harbor-master
+          definition: "Kubernetes: a declarative orchestrator that schedules containers onto machines, replaces failed ones and keeps the desired number running."
+      - plain: "A group of boxes with one stable address is a dock address."
+        reveal:
+          term: dock-address
+          definition: "A Kubernetes Service: a stable virtual IP and DNS name that load balances across the healthy pods behind it. An Ingress routes outside HTTP traffic to Services."
+  - beat: play
+    type: sortIt
+    title: "Who does which job?"
+    prompt: "Sort each job: which Kubernetes object does it?"
+    buckets: ["Deployment", "Service", "Ingress", "ConfigMap or Secret"]
+    items:
+      - { text: "Keep 3 copies of the Orders box running, and replace any that fail", bucket: "Deployment" }
+      - { text: "Roll out a new image a few boxes at a time", bucket: "Deployment" }
+      - { text: "Give the Orders boxes one stable name that other shops can call", bucket: "Service" }
+      - { text: "Spread calls across whichever Orders boxes are healthy", bucket: "Service" }
+      - { text: "Send shop.example.com/orders from the street to the Orders boxes", bucket: "Ingress" }
+      - { text: "Hold the opening hours and feature switches outside the image", bucket: "ConfigMap or Secret" }
+      - { text: "Hold the payment API key, with access limited and encrypted at rest", bucket: "ConfigMap or Secret" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A new version of Orders takes 40 seconds to warm up. The Deployment does not check readiness, so as soon as each new box starts, the Service sends it traffic. During the rollout, one in three requests fails."
+    question: "What is missing?"
+    options:
+      - text: "A readiness probe. Boxes should receive traffic only once they report ready, and a liveness probe should restart ones that get stuck."
+        correct: true
+      - text: "More replicas. With 30 boxes, a few failing ones would not be noticed."
+        correct: false
+      - text: "A bigger ship. The failures come from the machines being too small."
+        correct: false
+    explanation: "A running box is not always a ready box. Readiness probes keep traffic away until warm-up ends, and rolling updates then wait for readiness before replacing the next box."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A service runs code uploaded by strangers, such as an online coding judge. Which isolation should it use?"
+    options:
+      - label: "Ordinary containers"
+        pros: ["Fast to start and very cheap per run", "Simple tooling"]
+        cons: ["Share the host kernel, so a kernel escape reaches the host and other boxes", "Not enough on their own for hostile code"]
+      - label: "Stronger sandboxes: microVMs or gVisor"
+        pros: ["Much stronger walls between runs, close to a VM", "Still start quickly, in a fraction of a second to a second"]
+        cons: ["More overhead and setup than plain containers", "Some system calls and features are limited"]
+    bestOption: 1
+    explanation: "Containers share a kernel, so for untrusted code add a stronger wall, such as Firecracker microVMs or gVisor, plus resource limits. For your own trusted services, plain containers are the right default."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A shipping box (container) packs the shop with its needs and shares the host's kernel, so it is small and starts fast."
+      - "A rented building (VM) is heavier but better walled. Containers usually run on top of VMs."
+      - "The harbor master (Kubernetes) keeps the desired count: Deployment, Service, Ingress, config and secrets, with probes for health."
+    interviewCard:
+      question: "Containers versus VMs, and what are the main Kubernetes objects?"
+      answer: "A VM runs a full guest OS on a hypervisor, with strong isolation but gigabytes of footprint and boot times in tens of seconds. A container is an isolated process, using namespaces and cgroups on a shared kernel, built from an immutable layered image; it starts in around a second and packs densely, which gives reproducible builds and fast scale-out. The trade-off is weaker isolation, so for untrusted code I add gVisor or Firecracker microVMs. In Kubernetes, a Pod is the smallest unit, a Deployment declares N replicas and does rolling updates and rollback, a Service gives a stable virtual IP and DNS name with load balancing, an Ingress routes external HTTP and terminates TLS, an autoscaler changes the replica count on CPU or custom metrics, and ConfigMaps and Secrets externalize configuration. Secrets are only base64 by default, so I enable encryption at rest and tight RBAC. Readiness and liveness probes and resource requests and limits are essential. Kubernetes adds operational complexity, so for a few services I would use a managed platform."
+    sayItLikeAPro: "Immutable images in containers, declared state in Kubernetes, and probes so traffic only reaches boxes that are ready."
+    cliffhanger: "Boxes and a harbor master are ready. But building them by hand, one at a time, is how mistakes sneak in. What if a conveyor belt did it?"

@@ -1,0 +1,117 @@
+kind: level
+id: w8.the-strangler-fig
+order: 1
+world: w8
+chapter: moving-out
+title: "The strangler fig"
+plainTitle: "Replacing the old store one department at a time"
+concepts: [strangler-fig, anti-corruption-layer]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The old department store still sells everything, and it cannot close for a day. But the reviews floor needs to become its own shop."
+      - speaker: Vex
+        text: "Rewrite it all over the summer and switch on the first of September!"
+      - speaker: Wren
+        text: "A summer of silence, then one terrifying day. There is a gentler way: grow the new town around the old store."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A strangler fig tree grows around an old tree. Slowly it takes over, until the old tree is gone."
+      - plain: "Put a new doorman in front of the old store. At first he sends every visitor to the old store, exactly as before."
+      - plain: "Build one new shop, say Reviews. Tell the doorman: Reviews visitors go there now. Everything else still goes to the old store."
+      - plain: "If the new shop misbehaves, flip the doorman back in a moment. Nobody lost anything."
+      - plain: "The new shop sometimes must ask the old store a question. The old store uses odd words, like 'garment unit, type 7'."
+      - plain: "A translator stands at that border and turns old words into the new shop's clean words, and back."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Growing new shops around the old store, one department at a time, is the fig method."
+        reveal:
+          term: fig-method
+          definition: "The strangler fig pattern: put a routing facade in front of the monolith, extract one capability at a time into a new service, shift that route's traffic, and repeat until the monolith is empty."
+      - plain: "The doorman that decides old store or new shop is a route doorman."
+        reveal:
+          term: route-doorman
+          definition: "The facade in a strangler migration: a reverse proxy or gateway that routes each path to the old or new system and makes rollback a routing change."
+      - plain: "The translator at the border is a border translator."
+        reveal:
+          term: border-translator
+          definition: "An anti-corruption layer: an adapter that converts between the legacy model and the new service's clean model in both directions, so legacy concepts do not leak in."
+  - beat: play
+    type: followPip
+    title: "Reviews, the new way"
+    prompt: "The route doorman now sends reviews traffic to the new Reviews shop. Follow Pip's request for a product's reviews."
+    graph:
+      nodes:
+        - { id: guests, kind: client, plainName: "Shoppers", realName: "Clients" }
+        - { id: doorman, kind: loadBalancer, plainName: "Route doorman", realName: "Routing facade", baseLatencyMs: 1 }
+        - { id: reviews, kind: server, plainName: "New Reviews shop", realName: "Reviews service", baseLatencyMs: 12 }
+        - { id: reviews-db, kind: database, plainName: "Reviews ledger", realName: "Reviews database", baseLatencyMs: 5 }
+        - { id: old-store, kind: server, plainName: "Old department store", realName: "Monolith", baseLatencyMs: 20 }
+      edges:
+        - { from: guests, to: doorman, latencyMs: 20 }
+        - { from: doorman, to: reviews, latencyMs: 1 }
+        - { from: doorman, to: old-store, latencyMs: 1 }
+        - { from: reviews, to: reviews-db, latencyMs: 1 }
+    request: { kind: read, plain: "Pip asks for the reviews of the blue scarf" }
+    path: [guests, doorman, reviews, reviews-db]
+    hops:
+      - at: guests
+        question: "Every visitor still arrives at the same place as before. Where is that?"
+        options: [doorman, old-store]
+        explanation: "The route doorman is the one front door. Shoppers never learn which building serves them, which is what makes the swap invisible."
+        latencySoFarMs: 0
+      - at: doorman
+        question: "The path is /reviews. Where does the doorman send Pip?"
+        options: [reviews, old-store]
+        explanation: "Reviews has been moved, so its path goes to the new shop. Every other path still goes to the old store. Flipping this one rule back is the rollback."
+        latencySoFarMs: 21
+        latencyChoices: [2, 21, 210]
+      - at: reviews
+        question: "The new shop needs its reviews. Where does it keep them?"
+        options: [reviews-db, old-store]
+        explanation: "In its own ledger. If it kept reading the old store's tables, the move would only be on paper."
+        latencySoFarMs: 34
+      - at: reviews-db
+        question: "The ledger answers. What is the main thing that was bought with this small extra hop?"
+        explanation: "Reviews can now change, scale and fail on its own. The price is one more network hop and a route to look after."
+        latencySoFarMs: 40
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The team moves reviews code to the new shop but leaves the reviews tables in the old store's database. The new shop calls straight into those tables with the old store's cryptic status codes."
+    question: "What is wrong with this migration?"
+    options:
+      - text: "The data still belongs to the old store, and the old model is leaking in. Move the data too, and put a translator between the two models."
+        correct: true
+      - text: "Nothing. Code is what matters, and the data can stay wherever it is."
+        correct: false
+      - text: "The new shop should call the old store for every request so the old code stays in charge."
+        correct: false
+    explanation: "Moving code without data leaves a shared-till street. Give the new shop its own ledger, copy the data over safely, and keep old words out of the new code with a border translator."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The old store is huge. Which department should be moved first?"
+    options:
+      - label: "The tangled checkout core, because it matters most"
+        pros: ["Biggest payoff if it works", "Proves the hardest part early"]
+        cons: ["Many links into the old store, so the first step is huge and risky", "A mistake touches money and every customer"]
+      - label: "A loosely linked edge, such as reviews or notifications"
+        pros: ["Few links to untangle, so the first win comes in weeks", "A mistake is cheap, and the team learns the routine"]
+        cons: ["Does not shrink the hardest problems yet", "Needs patience to reach the core later"]
+    bestOption: 1
+    explanation: "Start with slices that have clear edges and low risk. Each ships to production, builds confidence and tooling, and leaves the entangled transactional core for last, when the team has practice."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A route doorman sits in front of the old store. Move one department at a time and flip the route back if trouble appears."
+      - "A border translator (anti-corruption layer) keeps the old store's odd words out of the new shop."
+      - "Move code and data together, and start with loosely linked edges, not the tangled core."
+    interviewCard:
+      question: "How would you migrate a monolith to services?"
+      answer: "Incrementally, with the strangler fig. I put a routing facade, such as a gateway or reverse proxy, in front of the monolith and extract one capability at a time, shifting traffic per route, with the old path as an instant rollback. I start with slices that have few dependencies and clear value, such as notifications, search or catalog reads, and leave the entangled transactional core for last. Each new service gets its own data, otherwise it is a distributed monolith, and an anti-corruption layer translates between the legacy model and the new bounded context, owned by the new team and covered by contract tests. Each step ships to production, so there is no code freeze and no big-bang cutover. I track the share of routes migrated, keep the facade redundant, and delete the legacy code for a slice only after its traffic has been quiet for a while."
+    sayItLikeAPro: "Front it with a facade, move one slice at a time, move data with the code, and keep rollback one route change away."
+    cliffhanger: "Some parts of the old store are tangled inside the code, with no neat path to route. How do you swap those safely?"

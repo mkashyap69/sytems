@@ -1,0 +1,113 @@
+kind: level
+id: w8.a-ledger-per-shop
+order: 3
+world: w8
+chapter: many-small-houses
+title: "A ledger per shop"
+plainTitle: "Database per service and sagas"
+concepts: [database-per-service, saga-pattern]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer paid for a gift basket, but the stock shop had already sold the last scarf. Money taken, nothing to send."
+      - speaker: Wren
+        text: "Each shop keeps its own ledger now. There is no single handshake that covers all of them. We need another way to keep a basket honest."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every shop keeps its own ledger and nobody else may open it. If you want to know something, you ask the shop."
+      - plain: "That means a shop can change how it writes things down without telling the town."
+      - plain: "But a basket needs stock set aside, a card charged and an order recorded. Three ledgers, three shops, no shared handshake."
+      - plain: "So run the steps one by one. Each shop does its own small all-or-nothing step and announces it."
+      - plain: "If a later step fails, earlier shops must undo their work with a counter-step. Return the stock tag. Refund the card. Like an apology letter."
+      - plain: "Someone must remember where the basket is. Either a conductor tells each shop in turn, or the shops listen for each other's announcements."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Each shop's private, closed ledger is a shop's own ledger."
+        reveal:
+          term: shops-own-ledger
+          definition: "Database per service: each service owns its data and others reach it only through its API or events."
+      - plain: "The chain of small steps across shops is a chain of steps."
+        reveal:
+          term: chain-of-steps
+          definition: "A saga: a business action split into local transactions, one per service, each with an undo if a later step fails."
+      - plain: "The counter-step that undoes an earlier step is an apology letter."
+        reveal:
+          term: apology-letter
+          definition: "A compensating action: a step that semantically reverses an earlier one, such as releasing a stock hold or refunding a payment."
+      - plain: "A conductor who tells each shop what to do next is a conductor."
+        reveal:
+          term: saga-conductor
+          definition: "Orchestration: a coordinator or workflow engine runs the saga as a state machine, sending commands and tracking progress. Choreography lets services react to each other's events instead."
+  - beat: play
+    type: sequenceIt
+    title: "The basket's journey"
+    prompt: "Put the saga for one basket in order, including what happens when the card is declined."
+    steps:
+      - "Ordering saves the order as Pending and announces it"
+      - "Stock reserves the scarf for 10 minutes"
+      - "Billing tries to authorize the card and is declined"
+      - "Stock releases the scarf (apology letter)"
+      - "Ordering marks the order Cancelled and tells the customer kindly"
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's checkout plan"
+    prompt: "Vex says: 'Three shops, one shared database, and a plan that just retries everything.' Tap the three weak spots."
+    vexSays: "Simple. Reserve stock, take the money, save the order. If anything breaks, run it again."
+    settings:
+      - { id: shared-db, label: "Ordering, Stock and Billing all read and write the same database tables", value: "One shared schema" }
+      - { id: no-undo, label: "If the card is declined after the stock step, nothing releases the stock", value: "No compensating step" }
+      - { id: retry-charge, label: "The charge step runs again on every retry, with no order number on it", value: "Retry = charge again" }
+      - { id: pending, label: "Orders sit in a Pending state until every step has finished", value: "Status: Pending / Confirmed / Cancelled" }
+    flaws:
+      - id: shared-book
+        kind: other
+        target: { setting: shared-db }
+        plain: "Three shops share one book, so a change to a column breaks all three. They are one shop wearing three hats."
+        real: "Shared database between services"
+        explanation: "Shared tables are hidden coupling. The boundaries exist only on the diagram."
+        fix: "Give each service its own data and let others use its API or events."
+      - id: stuck-stock
+        kind: other
+        target: { setting: no-undo }
+        plain: "A declined card leaves the scarf tagged forever. Nobody can buy it and nobody knows why."
+        real: "Missing compensating action"
+        explanation: "A saga without undo steps leaves half-finished work behind after any failure."
+        fix: "Give every step that changes state a compensation, such as releasing the stock hold when payment fails."
+      - id: double-charge
+        kind: other
+        target: { setting: retry-charge }
+        plain: "If the reply is lost and the step retries, the customer may be charged twice."
+        real: "Non-idempotent step"
+        explanation: "Retries are certain in a distributed flow. Every step and compensation must be safe to repeat."
+        fix: "Send an idempotency key such as the order id, so a repeat returns the first result."
+    decoys:
+      - target: { setting: pending }
+        explanation: "Fine. A visible Pending state is how the saga admits it is not finished. It works as a soft lock, so other flows know the order is in motion."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "A checkout saga has four steps across four services. Who should keep track of where each basket is?"
+    options:
+      - label: "A conductor (orchestration)"
+        pros: ["One place shows the whole flow and its current state", "Easy to add steps, timeouts and clear failure handling"]
+        cons: ["The conductor must be reliable and can attract business logic", "Services depend on one central coordinator"]
+      - label: "Shops listening to each other (choreography)"
+        pros: ["No central coordinator; shops stay loosely coupled", "Natural for two or three steps"]
+        cons: ["The flow is spread across many services, which is hard to follow", "Adding a step may mean touching several shops"]
+    bestOption: 0
+    explanation: "For two or three steps, choreography stays light. At four or more steps, with timeouts and compensations, a conductor makes the flow visible and manageable. Either way, steps must be idempotent and messages leave through the outbox."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Each shop keeps its own ledger. That frees schema changes but ends joins and shared handshakes between shops."
+      - "A saga is a chain of small local steps, each with an apology letter that undoes it if a later step fails."
+      - "Steps must be safe to repeat, and a visible Pending state tells everyone the work is not finished."
+    interviewCard:
+      question: "How do you handle a transaction that spans several services?"
+      answer: "With a saga. Each service owns its database, so there is no cross-service ACID transaction. A saga is a sequence of local transactions, each with a compensating transaction for failures. For checkout: reserve inventory, authorize payment, confirm the order, then capture, with compensations to release stock and void the authorization. I orchestrate it for four or more steps, using a state machine or workflow engine, and choreograph with events for two or three. Steps and compensations are idempotent, keyed by order id, and events leave through the outbox so a crash cannot lose them. Sagas lack isolation, so I use a Pending status and reservations with expiry as semantic locks. Compared with two-phase commit, I give up isolation to gain availability and avoid cross-service locks."
+    sayItLikeAPro: "No distributed transaction: a saga of local steps, each idempotent, each with a compensation, and a Pending state in between."
+    cliffhanger: "The shops now wait on each other. How does Pip even find which shop is open and where, when shops come and go all day?"

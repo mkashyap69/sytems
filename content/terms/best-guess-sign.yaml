@@ -1,0 +1,5 @@
+kind: term
+id: best-guess-sign
+plain: "Best-guess sign"
+real: "Precomputed top-k per node"
+oneLiner: "Each trie node stores its k best completions with scores, so a lookup never has to traverse the subtree."
