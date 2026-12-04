@@ -325,7 +325,8 @@ async function main() {
     step(`home shows ${total} XP, streak ${streakNow} and the goal met`);
 
     // Path: both levels are completed, the next W0 level is ready, a later one is locked.
-    await tid('tab-path').click();
+    await tid('tab-town').click();
+    await tid('city-seg-path').click();
     await tid('path').waitFor();
     assert.match(await tid('status-w0.order-slip').innerText(), /Completed/);
     assert.match(await tid('status-w1.ready-shelf').innerText(), /Completed/);
@@ -415,11 +416,9 @@ async function main() {
     step('sequence it, sort it and quiz: wrong answers get feedback and a retry, right answers continue');
     await page.goto(base + '/', { waitUntil: 'load' });
     await tid('start-session').waitFor();
-    await tid('tab-path').click();
-    await tid('path').waitFor();
 
     // Review: nothing is due today.
-    await tid('tab-review').click();
+    await tid('due-card').click();
     await tid('review-empty').waitFor();
     assert.match(await tid('review-empty').innerText(), /Nothing to review\. Come back tomorrow\./);
     await shot('24-review-empty');
@@ -435,7 +434,7 @@ async function main() {
     await shot('25-home-repair');
     step('two days later: 6 cards due, the old streak shown as at risk with repair XP');
 
-    await tid('tab-review').click();
+    await tid('due-card').click();
     await tid('review-card').waitFor();
     let graded = 0;
     const modes = new Set();

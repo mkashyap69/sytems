@@ -4,7 +4,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { account, useAccount, useSyncStatus } from '../sync/runtime';
 import { syncLabel } from '../sync/status';
 import { telemetry } from '../telemetry';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, PanelTitle, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { t } from '../i18n';
 
@@ -22,7 +22,7 @@ const Field = (p: React.ComponentProps<typeof TextInput> & { testID: string; lab
     {...p}
     accessibilityLabel={p.label}
     placeholder={p.label}
-    placeholderTextColor={C.sub}
+    placeholderTextColor={C.muted}
     autoCapitalize="none"
     autoCorrect={false}
     style={styles.input}
@@ -42,7 +42,7 @@ export function AccountSection() {
   return (
     <>
       <Card>
-        <Txt style={{ fontWeight: '800' }}>{t('services.accountSection.sync')}</Txt>
+        <PanelTitle>{t('services.accountSection.sync')}</PanelTitle>
         <Txt testID="sync-status" accessibilityLiveRegion="polite" style={styles.sub}>{label}</Txt>
         {acc.status === 'off' && <Txt style={styles.sub}>{t('services.accountSection.yourProgressIsSavedOn')}</Txt>}
         {acc.status === 'unavailable' && <Txt style={styles.sub}>{t('services.accountSection.couldNotReachTheAccount')}</Txt>}
@@ -50,10 +50,10 @@ export function AccountSection() {
 
       {(acc.status === 'guest' || acc.status === 'link-pending') && (
         <Card testID="save-progress">
-          <Txt style={{ fontWeight: '800' }}>{t('services.accountSection.saveYourProgress')}</Txt>
+          <PanelTitle>{t('services.accountSection.saveYourProgress')}</PanelTitle>
           <Txt style={styles.sub}>{t('services.accountSection.addAnEmailSoYou')}</Txt>
           {acc.status === 'link-pending' ? (
-            <Txt testID="link-pending" style={{ fontWeight: '700', color: C.goodDark }}>
+            <Txt testID="link-pending" style={{ fontWeight: '500', color: C.goodText }}>
               {t('services.accountSection.checkYourInboxForThe', { v1: acc.email ?? 'your email' })}
             </Txt>
           ) : null}
@@ -104,7 +104,7 @@ export function AccountSection() {
 
       {acc.status === 'member' && (
         <Card testID="account-card">
-          <Txt style={{ fontWeight: '800' }}>{t('services.accountSection.yourAccount')}</Txt>
+          <PanelTitle>{t('services.accountSection.yourAccount')}</PanelTitle>
           <Txt testID="account-email-shown" style={styles.sub}>{acc.email ?? t('services.accountSection.signedIn')}</Txt>
           <Txt style={styles.sub}>{t('services.accountSection.signingOutKeepsYourProgress')}</Txt>
           {acc.error && <Txt style={styles.err}>{acc.error}</Txt>}
@@ -114,7 +114,7 @@ export function AccountSection() {
 
       {acc.status === 'signed-out' && (
         <Card testID="signed-out-card">
-          <Txt style={{ fontWeight: '800' }}>{t('services.accountSection.signedOut')}</Txt>
+          <PanelTitle>{t('services.accountSection.signedOut')}</PanelTitle>
           <Txt style={styles.sub}>{t('services.accountSection.yourProgressIsStillOn')}</Txt>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn small tone={mode === 'signin' ? 'primary' : 'sand'} label={t('services.accountSection.signIn')} selected={mode === 'signin'} onPress={() => setMode('signin')} />
@@ -136,6 +136,6 @@ export function AccountSection() {
 
 const styles = StyleSheet.create({
   sub: { fontSize: 14, color: C.sub },
-  err: { fontSize: 14, fontWeight: '700', color: C.badDark },
-  input: { borderWidth: 2, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, color: C.ink, backgroundColor: C.raised },
+  err: { fontSize: 14, fontWeight: '500', color: C.badText },
+  input: { borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 14, minHeight: 46, fontSize: 15, color: C.ink, backgroundColor: C.card },
 });

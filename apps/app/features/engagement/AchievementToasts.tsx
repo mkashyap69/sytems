@@ -49,9 +49,9 @@ export function AchievementToasts() {
           setQueue((q) => q.slice(1));
           router.push('/achievements');
         }}
-        style={{ backgroundColor: C.raised, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 420, borderWidth: 1, borderColor: C.amber, gap: 2 }}
+        style={{ backgroundColor: C.raised, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 18, maxWidth: 420, borderWidth: 1, borderColor: C.borderStrong, gap: 2, minHeight: 44 }}
       >
-        <Txt style={{ color: C.amber, fontSize: 12, fontWeight: '800' }}>{t('services.achievementToasts.achievementUnlocked')}</Txt>
+        <Txt style={{ color: C.muted, fontSize: 11, letterSpacing: 0.8, fontWeight: '500' }}>{t('services.achievementToasts.achievementUnlocked').toUpperCase()}</Txt>
         <Txt testID="achievement-toast-title" style={{ color: C.ink, fontSize: 17, fontWeight: '600' }}>{head.title}</Txt>
         <Txt style={{ color: C.sub, fontSize: 13 }}>{t('services.achievementToasts.bytesTapToSeeAll', { bytes: head.bytes })}</Txt>
       </Pressable>

@@ -2,10 +2,10 @@
 // progress dashboard.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 import { Btn, Card, Txt } from '../ui/kit';
 import { ProgressBar } from '../ui/ProgressBar';
-import { C } from '../ui/theme';
+import { C, MONO } from '../ui/theme';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
 import { dashboardView, inviteLink, memberLine, teamCard } from './teams';
@@ -116,7 +116,7 @@ function Invites({ teamId }: { teamId: string }) {
       <Message testID="invite-message" tone="good" text={message} />
       {link && (
         <Row>
-          <Txt testID="invite-link" selectable style={{ fontSize: 13, flexShrink: 1 }}>{link}</Txt>
+          <Txt testID="invite-link" selectable style={{ fontSize: 12, flexShrink: 1, fontFamily: MONO, wordBreak: 'break-all' } as TextStyle}>{link}</Txt>
           <Btn testID="invite-copy" small tone="sand" label={t('community.teamScreen.copyLink')} onPress={() => void copy()} />
         </Row>
       )}

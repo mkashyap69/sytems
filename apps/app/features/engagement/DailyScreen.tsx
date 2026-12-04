@@ -12,7 +12,7 @@ import { describeGoal } from '../level/goals';
 import { record, usePlayer } from '../progress';
 import { appNow } from '../progress/clock';
 import { engagementApi } from '../services/loader';
-import { Btn, Card, StarRow, Txt } from '../ui/kit';
+import { Btn, Mono, Panel, StarRow, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import {
   DAILY_PALETTE,
@@ -122,23 +122,23 @@ export function DailyScreen() {
   if (stage === 'brief') {
     return (
       <ScreenFrame title={t('community.dailyScreen.dailyIncident')} testID="daily">
-        <Card testID="daily-brief">
-          <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{t('community.dailyScreen.incident', { number: puzzle.number })}</Txt>
-          <Txt testID="daily-title" style={{ fontSize: 24, fontWeight: '800' }}>{puzzle.title}</Txt>
-          <Txt testID="daily-brief-text">{puzzle.brief}</Txt>
-          <Txt style={{ fontWeight: '800', marginTop: 6 }}>{t('community.dailyScreen.goals')}</Txt>
+        <Panel testID="daily-brief" title={t('community.dailyScreen.incident', { number: puzzle.number })} style={{ padding: 18, gap: 10 }}>
+          <Txt testID="daily-title" accessibilityRole="header" style={{ fontSize: 24, fontWeight: '600', letterSpacing: -0.4 }}>{puzzle.title}</Txt>
+          <Txt testID="daily-brief-text" style={{ lineHeight: 24, color: C.sub }}>{puzzle.brief}</Txt>
+        </Panel>
+        <Panel title={t('community.dailyScreen.goals')}>
           {puzzle.goals.map((g, i) => (
-            <Txt key={i} testID={`daily-goal-${i}`} style={{ fontSize: 14 }}>{`- ${describeGoal({ goal: g, passed: false, actual: 0 }).label}`}</Txt>
+            <Txt key={i} testID={`daily-goal-${i}`} style={{ fontSize: 14, lineHeight: 21 }}>{`- ${describeGoal({ goal: g, passed: false, actual: 0 }).label}`}</Txt>
           ))}
-          <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.dailyScreen.everyoneGetsTheSamePuzzle')}</Txt>
-        </Card>
+          <Txt style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{t('community.dailyScreen.everyoneGetsTheSamePuzzle')}</Txt>
+        </Panel>
         {loaded.notice && (
-          <Card testID="daily-notice" style={{ backgroundColor: C.warnBg }}>
-            <Txt style={{ fontWeight: '700' }}>{loaded.notice}</Txt>
-            {loaded.puzzle.practice && <Btn testID="daily-go-profile" small tone="sand" label={t('community.dailyScreen.goToProfileToSign')} onPress={() => router.push('/profile')} />}
-          </Card>
+          <View testID="daily-notice" style={{ gap: 10, padding: 14, borderRadius: 14, backgroundColor: C.warnBg }}>
+            <Txt style={{ fontWeight: '500', color: C.warnText, lineHeight: 22 }}>{loaded.notice}</Txt>
+            {loaded.puzzle.practice && <Btn testID="daily-go-profile" small tone="secondary" label={t('community.dailyScreen.goToProfileToSign')} onPress={() => router.push('/profile')} style={{ alignSelf: 'flex-start' }} />}
+          </View>
         )}
-        <Btn testID="daily-start" label={t('community.dailyScreen.startBuilding')} tone="good" onPress={() => setStage('play')} />
+        <Btn testID="daily-start" label={t('community.dailyScreen.startBuilding')} onPress={() => setStage('play')} />
       </ScreenFrame>
     );
   }
@@ -148,50 +148,53 @@ export function DailyScreen() {
     const verified = v.kind === 'posted' || v.kind === 'differs' ? v.verified : null;
     return (
       <ScreenFrame title={t('community.dailyScreen.dailyIncident')} testID="daily">
-        <Card testID="daily-posted">
-          <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{t('community.dailyScreen.incident2', { number: puzzle.number, title: puzzle.title })}</Txt>
-          <Txt testID="daily-submit-message" style={{ fontSize: 18, fontWeight: '800' }}>{v.message}</Txt>
+        <Panel testID="daily-posted" title={t('community.dailyScreen.incident2', { number: puzzle.number, title: puzzle.title })} style={{ padding: 18, gap: 10 }}>
+          <Txt testID="daily-submit-message" style={{ fontSize: 18, fontWeight: '600', lineHeight: 26 }}>{v.message}</Txt>
           {verified && (
-            <View testID="daily-verified" style={{ gap: 4 }}>
-              <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{v.kind === 'differs' ? t('community.dailyScreen.theTownHallSNumbers') : t('community.dailyScreen.verifiedResult')}</Txt>
-              <StarRow stars={verified.stars} size={28} testID="daily-verified-stars" />
-              <Txt testID="daily-verified-cost">{t('community.dailyScreen.costPerMonth', { v1: Math.round(verified.costPerMonth) })}</Txt>
-              <Txt testID="daily-verified-p99">{t('community.dailyScreen.slowest1In100Orders', { v1: Math.round(verified.p99Ms) })}</Txt>
-              <Txt>{t('community.dailyScreen.failedOrders', { v1: (verified.errorRate * 100).toFixed(1) })}</Txt>
-              <Txt>{verified.passed ? t('community.dailyScreen.goalsMet') : t('community.dailyScreen.goalsNotMet')}</Txt>
+            <View testID="daily-verified" style={{ gap: 6, paddingTop: 6, borderTopWidth: 1, borderTopColor: C.line }}>
+              <Txt style={{ fontSize: 12, color: C.muted }}>{v.kind === 'differs' ? t('community.dailyScreen.theTownHallSNumbers') : t('community.dailyScreen.verifiedResult')}</Txt>
+              <StarRow stars={verified.stars} size={26} testID="daily-verified-stars" />
+              <Mono testID="daily-verified-cost" style={{ fontSize: 14 }}>{t('community.dailyScreen.costPerMonth', { v1: Math.round(verified.costPerMonth) })}</Mono>
+              <Mono testID="daily-verified-p99" style={{ fontSize: 14 }}>{t('community.dailyScreen.slowest1In100Orders', { v1: Math.round(verified.p99Ms) })}</Mono>
+              <Mono style={{ fontSize: 14 }}>{t('community.dailyScreen.failedOrders', { v1: (verified.errorRate * 100).toFixed(1) })}</Mono>
+              <Txt style={{ fontWeight: '600', color: verified.passed ? C.goodText : C.badText }}>{verified.passed ? t('community.dailyScreen.goalsMet') : t('community.dailyScreen.goalsNotMet')}</Txt>
             </View>
           )}
-        </Card>
+        </Panel>
 
         {outcome.board && (
-          <Card testID="daily-leaderboard">
-            <Txt style={{ fontWeight: '800', fontSize: 18 }}>{t('community.dailyScreen.todaySLeaderboard')}</Txt>
-            {outcome.board.myRank !== null && <Txt testID="daily-my-rank" style={{ fontWeight: '700' }}>{t('community.dailyScreen.yourRank', { myRank: outcome.board.myRank })}</Txt>}
+          <View testID="daily-leaderboard" style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Txt style={{ fontWeight: '600', fontSize: 15 }}>{t('community.dailyScreen.todaySLeaderboard')}</Txt>
+              {outcome.board.myRank !== null && <Mono testID="daily-my-rank" style={{ fontSize: 13 }}>{t('community.dailyScreen.yourRank', { myRank: outcome.board.myRank })}</Mono>}
+            </View>
             {outcome.board.empty && <Txt style={{ color: C.sub }}>{t('community.dailyScreen.nobodyHasPostedYet')}</Txt>}
-            {outcome.board.rows.map((r) => (
-              <View key={r.rank} testID={`board-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: r.isMe ? C.selBg : 'transparent', borderRadius: 8, padding: 6 }}>
-                <Txt style={{ width: 28, fontWeight: '800' }}>{String(r.rank)}</Txt>
-                <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500' }}>{r.name}</Txt>
-                <Txt style={{ fontSize: 13 }}>{t('community.dailyScreen.of3Stars', { stars: r.stars, cost: r.cost, p99: r.p99 })}</Txt>
-              </View>
-            ))}
-            {outcome.board.me && (
-              <View testID="board-row-me" style={{ flexDirection: 'row', gap: 8, backgroundColor: C.selBg, borderRadius: 8, padding: 6 }}>
-                <Txt style={{ width: 28, fontWeight: '800' }}>{String(outcome.board.me.rank)}</Txt>
-                <Txt style={{ flex: 1, fontWeight: '800' }}>{t('community.dailyScreen.you')}</Txt>
-                <Txt style={{ fontSize: 13 }}>{t('community.dailyScreen.of3Stars', { stars: outcome.board.me.stars, cost: outcome.board.me.cost, p99: outcome.board.me.p99 })}</Txt>
-              </View>
-            )}
-          </Card>
+            <View style={{ borderRadius: 14, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+              {outcome.board.rows.map((r, i, all) => (
+                <View key={r.rank} testID={`board-row-${r.rank}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: r.isMe ? '#16181D' : 'transparent', borderBottomWidth: i === all.length - 1 && !outcome.board?.me ? 0 : 1, borderBottomColor: C.line }}>
+                  <Mono style={{ width: 24, color: r.isMe ? C.ink : C.muted }}>{String(r.rank)}</Mono>
+                  <Txt style={{ fontWeight: r.isMe ? '600' : '400', width: 56 }}>{r.name}</Txt>
+                  <Mono style={{ flex: 1, fontSize: 12, color: C.sub, textAlign: 'right' }}>{t('community.dailyScreen.of3Stars', { stars: r.stars, cost: r.cost, p99: r.p99 })}</Mono>
+                </View>
+              ))}
+              {outcome.board.me && (
+                <View testID="board-row-me" style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#16181D' }}>
+                  <Mono style={{ width: 24 }}>{String(outcome.board.me.rank)}</Mono>
+                  <Txt style={{ fontWeight: '600', width: 56 }}>{t('community.dailyScreen.you')}</Txt>
+                  <Mono style={{ flex: 1, fontSize: 12, color: C.sub, textAlign: 'right' }}>{t('community.dailyScreen.of3Stars', { stars: outcome.board.me.stars, cost: outcome.board.me.cost, p99: outcome.board.me.p99 })}</Mono>
+                </View>
+              )}
+            </View>
+          </View>
         )}
 
         {v.kind === 'posted' && <ShareCard testID="daily-share-card" input={shareInputFor(puzzle.date, outcome.run, streak)} />}
 
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Btn testID="daily-home" label={t('community.dailyScreen.backToTown')} onPress={() => router.dismissTo('/')} />
           <Btn
             testID="daily-play-again"
-            small
-            tone="sand"
+            tone="secondary"
             label={v.kind === 'differs' ? t('community.dailyScreen.adjustAndRunAgain') : t('community.dailyScreen.tryForABetterDesign')}
             onPress={() => {
               setAttempt((a) => a + 1);
@@ -199,7 +202,6 @@ export function DailyScreen() {
               setOutcome(null);
             }}
           />
-          <Btn testID="daily-home" small tone="good" label={t('community.dailyScreen.backToTown')} onPress={() => router.dismissTo('/')} />
         </View>
       </ScreenFrame>
     );
@@ -219,16 +221,16 @@ export function DailyScreen() {
           <View style={{ gap: 8, width: '100%' }}>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {run.evaluation.passed && !puzzle.practice && (
-                <Btn testID="daily-submit" tone="good" label={submitting ? t('community.dailyScreen.posting') : t('community.dailyScreen.postMyScore')} disabled={submitting} onPress={() => void submit(run)} />
+                <Btn testID="daily-submit" label={submitting ? t('community.dailyScreen.posting') : t('community.dailyScreen.postMyScore')} disabled={submitting} onPress={() => void submit(run)} />
               )}
-              {run.evaluation.passed && <Btn testID="daily-share" small tone="sand" label={showShare ? t('community.dailyScreen.hideCard') : t('community.dailyScreen.shareResult')} onPress={() => setShowShare((s) => !s)} />}
-              <Btn testID={run.evaluation.passed ? 'run-again' : 'try-again'} small tone="sand" label={run.evaluation.passed ? t('community.dailyScreen.adjustAndRunAgain') : t('community.dailyScreen.tryAgain')} onPress={tryAgain} />
+              {run.evaluation.passed && <Btn testID="daily-share" small tone="secondary" label={showShare ? t('community.dailyScreen.hideCard') : t('community.dailyScreen.shareResult')} onPress={() => setShowShare((s) => !s)} />}
+              <Btn testID={run.evaluation.passed ? 'run-again' : 'try-again'} small tone="secondary" label={run.evaluation.passed ? t('community.dailyScreen.adjustAndRunAgain') : t('community.dailyScreen.tryAgain')} onPress={tryAgain} />
             </View>
             {puzzle.practice && <Txt testID="daily-sign-in" style={{ fontWeight: '700' }}>{loaded.notice?.startsWith('Sign in') ? t('community.dailyScreen.signInToPostYour') : t('community.dailyScreen.thisWasPracticeSoNo')}</Txt>}
             {note && (
               <View testID="daily-note" style={{ gap: 6 }}>
                 <Txt style={{ fontWeight: '700' }}>{note.message}</Txt>
-                {note.kind === 'sign-in' && <Btn small tone="sand" label={t('community.dailyScreen.goToProfileToSign')} onPress={() => router.push('/profile')} />}
+                {note.kind === 'sign-in' && <Btn small tone="secondary" label={t('community.dailyScreen.goToProfileToSign')} onPress={() => router.push('/profile')} />}
               </View>
             )}
             {showShare && run.evaluation.passed && <ShareCard testID="daily-share-card" input={shareInputFor(puzzle.date, run, streak)} />}

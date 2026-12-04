@@ -1,20 +1,17 @@
-import { useRouter, type Href } from 'expo-router';
+import { usePathname, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { dueCards } from '@stackopolis/game-core/core';
-import { usePlayer } from '../progress';
 import { Txt } from './kit';
 import { Svg, Path, Rect, Circle } from './svg';
 import { C } from './theme';
 import { k, t } from '../i18n';
 
-export type TabId = 'home' | 'town' | 'path' | 'review' | 'profile';
+export type TabId = 'home' | 'town' | 'dojo' | 'profile';
 const TABS: { id: TabId; label: string; href: Href }[] = [
   { id: 'home', label: k('common.tabScreen.tab.home'), href: '/' },
   { id: 'town', label: k('common.tabScreen.tab.town'), href: '/town' },
-  { id: 'path', label: k('common.tabScreen.tab.path'), href: '/path' },
-  { id: 'review', label: k('common.tabScreen.tab.review'), href: '/review' },
+  { id: 'dojo', label: k('common.tabScreen.tab.dojo'), href: '/dojo' },
   { id: 'profile', label: k('common.tabScreen.tab.profile'), href: '/profile' },
 ];
 
@@ -31,19 +28,7 @@ function TabIcon({ id, color }: { id: TabId; color: string }) {
             <Rect x={10} y={3} width={7} height={14} {...p} />
           </>
         )}
-        {id === 'path' && (
-          <>
-            <Circle cx={5} cy={15} r={2} {...p} />
-            <Circle cx={15} cy={5} r={2} {...p} />
-            <Path d="M7 15 H12 C15 15 15 10 12 10 H8 C5 10 5 5 8 5 H13" {...p} />
-          </>
-        )}
-        {id === 'review' && (
-          <>
-            <Rect x={3} y={6} width={11} height={10} rx={1} {...p} />
-            <Path d="M6 6 V4 H17 V13 H14" {...p} />
-          </>
-        )}
+        {id === 'dojo' && <Path d="M4 4 H16 V13 H9 L5 16 V13 H4 Z" {...p} />}
         {id === 'profile' && (
           <>
             <Circle cx={10} cy={7} r={3.5} {...p} />
@@ -57,8 +42,7 @@ function TabIcon({ id, color }: { id: TabId; color: string }) {
 
 export function TabBar({ active }: { active: TabId }) {
   const router = useRouter();
-  const { state, now } = usePlayer();
-  const due = dueCards(state, now).length;
+  const pathname = usePathname();
   return (
     <View style={styles.bar} accessibilityRole="tablist">
       {TABS.map((tab) => (
@@ -67,14 +51,12 @@ export function TabBar({ active }: { active: TabId }) {
           testID={`tab-${tab.id}`}
           accessibilityRole="tab"
           accessibilityState={{ selected: tab.id === active }}
-          accessibilityLabel={tab.id === 'review' && due > 0 ? t('common.tabScreen.reviewDue', { due }) : t(tab.label)}
-          onPress={() => (tab.id === active ? undefined : router.replace(tab.href))}
+          accessibilityLabel={t(tab.label)}
+          onPress={() => (tab.id === active && pathname === tab.href ? undefined : router.replace(tab.href))}
           style={styles.tab}
         >
           <TabIcon id={tab.id} color={tab.id === active ? C.ink : C.inactive} />
-          <Txt style={{ fontSize: 11, fontWeight: tab.id === active ? '600' : '400', color: tab.id === active ? C.ink : C.muted }}>
-            {tab.id === 'review' && due > 0 ? t('common.tabScreen.review', { due }) : t(tab.label)}
-          </Txt>
+          <Txt style={{ fontSize: 11, fontWeight: tab.id === active ? '600' : '400', color: tab.id === active ? C.ink : C.muted }}>{t(tab.label)}</Txt>
         </Pressable>
       ))}
     </View>

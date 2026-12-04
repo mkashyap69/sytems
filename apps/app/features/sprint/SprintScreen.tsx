@@ -6,19 +6,20 @@ import { SPRINT_LENGTHS, dayFor, isSprintDate, planSprint, readinessTrend, sprin
 import { localDate } from '@stackopolis/game-core/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import '../../generated/i18n/ns/sprint';
 import { formatDate, formatPercent, k, t } from '../i18n';
 import { contentIndex, useContent } from '../level/content';
 import { built, curriculum, neverTestedOut, usePlayer } from '../progress';
 import { aiApi } from '../services/loader';
 import { chaptersCovered, gateStatus, nothingToSkip } from '../gates/gates';
-import { BOARD, BoardBtn, BoardCard, BoardScreen, Marker, MARKER_FONT } from '../ui/board';
+import { Btn, Panel, Txt } from '../ui/kit';
+import { DojoHeader, DojoShell } from '../dojo/ui';
 import { capstoneOfDrill } from '../dojo/interviewFlow';
 import { readinessView } from '../dojo/readiness';
 import { endSprint, noteReadiness, startSprint, useSprintPrefs } from './store';
 import { accessFrom, activityFromEvents, sprintInputFor, type SprintContent } from './view';
-import { C } from '../ui/theme';
+import { C, MONO } from '../ui/theme';
 
 const CONCEPT_IDS = contentIndex.conceptIds;
 const DRILLS = Object.values(contentIndex.drill ?? {});
@@ -43,37 +44,31 @@ export function SprintScreen() {
   const access = accessFrom(ent);
 
   return (
-    <BoardScreen testID="sprint">
-      <ScrollView contentContainerStyle={{ padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Marker style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5, lineHeight: 38 }}>{t('sprint.title')}</Marker>
-          <BoardBtn testID="sprint-back" small pen="ink" label={t('sprint.back')} onPress={() => router.dismissTo('/dojo')} />
-        </View>
-        <Marker style={{ color: C.sub }}>{t('sprint.intro')}</Marker>
-        {access === 'checking' && <Marker testID="sprint-checking">{t('sprint.checking')}</Marker>}
+    <DojoShell testID="sprint" header={<DojoHeader title={t('sprint.title')} subtitle={t('sprint.subtitle')} onClose={() => router.dismissTo('/dojo')} closeTestID="sprint-back" closeLabel={t('sprint.back')} />}>
+        <Txt style={{ color: C.sub, lineHeight: 22 }}>{t('sprint.intro')}</Txt>
+        {access === 'checking' && <Txt testID="sprint-checking">{t('sprint.checking')}</Txt>}
         {access === 'allowed' && <Plan />}
         {access === 'upsell' && (
-          <BoardCard title={t('sprint.proTitle')} pen="alert" testID="sprint-upsell">
-            <Marker style={{ fontWeight: '800', fontSize: 19 }}>{t('sprint.upsellHeadline')}</Marker>
-            <Marker>{t('sprint.upsellBody')}</Marker>
-            <Marker style={SUB}>{t('sprint.upsellFree')}</Marker>
-            <BoardBtn testID="sprint-see-plans" pen="write" label={t('sprint.seePlans')} onPress={() => router.push('/plans')} />
-          </BoardCard>
+          <Panel title={t('sprint.proTitle')} testID="sprint-upsell">
+            <Txt style={{ fontWeight: '800', fontSize: 19 }}>{t('sprint.upsellHeadline')}</Txt>
+            <Txt>{t('sprint.upsellBody')}</Txt>
+            <Txt style={SUB}>{t('sprint.upsellFree')}</Txt>
+            <Btn testID="sprint-see-plans" label={t('sprint.seePlans')} onPress={() => router.push('/plans')} />
+          </Panel>
         )}
         {access === 'sign-in' && (
-          <BoardCard title={t('sprint.signInTitle')} pen="write" testID="sprint-sign-in">
-            <Marker>{t('sprint.signInBody')}</Marker>
-            <BoardBtn testID="sprint-go-profile" pen="write" label={t('sprint.goToProfile')} onPress={() => router.push('/profile')} />
-          </BoardCard>
+          <Panel title={t('sprint.signInTitle')} testID="sprint-sign-in">
+            <Txt>{t('sprint.signInBody')}</Txt>
+            <Btn testID="sprint-go-profile" label={t('sprint.goToProfile')} onPress={() => router.push('/profile')} />
+          </Panel>
         )}
         {access === 'offline' && (
-          <BoardCard title={t('sprint.offlineTitle')} pen="alert" testID="sprint-offline">
-            <Marker>{t('sprint.offlineBody')}</Marker>
-            <BoardBtn testID="sprint-retry" pen="ink" label={t('sprint.tryAgain')} onPress={() => setAttempt((n) => n + 1)} />
-          </BoardCard>
+          <Panel title={t('sprint.offlineTitle')} testID="sprint-offline">
+            <Txt>{t('sprint.offlineBody')}</Txt>
+            <Btn testID="sprint-retry" tone="secondary" label={t('sprint.tryAgain')} onPress={() => setAttempt((n) => n + 1)} />
+          </Panel>
         )}
-      </ScrollView>
-    </BoardScreen>
+    </DojoShell>
   );
 }
 
@@ -118,14 +113,14 @@ function Plan() {
     [prefs.targetDate, prefs.length, today, state, events, content],
   );
 
-  if (!loaded || !ready) return <Marker testID="sprint-loading">{t('sprint.settingUp')}</Marker>;
+  if (!loaded || !ready) return <Txt testID="sprint-loading">{t('sprint.settingUp')}</Txt>;
   if (!prefs.targetDate || !plan || plan.status === 'invalid') return <Setup today={today} />;
   if (plan.status === 'expired') {
     return (
-      <BoardCard title={t('sprint.expiredTitle')} pen="alert" testID="sprint-expired">
-        <Marker>{t('sprint.expiredBody', { date: formatDate(prefs.targetDate) })}</Marker>
-        <BoardBtn testID="sprint-new" pen="write" label={t('sprint.planNew')} onPress={() => void endSprint()} />
-      </BoardCard>
+      <Panel title={t('sprint.expiredTitle')} testID="sprint-expired">
+        <Txt>{t('sprint.expiredBody', { date: formatDate(prefs.targetDate) })}</Txt>
+        <Btn testID="sprint-new" label={t('sprint.planNew')} onPress={() => void endSprint()} />
+      </Panel>
     );
   }
 
@@ -172,19 +167,19 @@ function Plan() {
 
   return (
     <>
-      <BoardCard title={t('sprint.countdownTitle')} pen="write" testID="sprint-countdown">
-        <Marker testID="sprint-days-left" style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5 }}>
+      <Panel title={t('sprint.countdownTitle')} testID="sprint-countdown">
+        <Txt testID="sprint-days-left" style={{ fontSize: 32, fontFamily: MONO, letterSpacing: -1 }}>
           {plan.countdown === 0 ? t('sprint.today') : t('sprint.daysToGo', { n: plan.countdown })}
-        </Marker>
-        <Marker style={SUB}>{t('sprint.interviewOn', { date: formatDate(plan.targetDate), length: prefs.length })}</Marker>
-        <Marker testID="sprint-status" style={SUB}>
+        </Txt>
+        <Txt style={SUB}>{t('sprint.interviewOn', { date: formatDate(plan.targetDate), length: prefs.length })}</Txt>
+        <Txt testID="sprint-status" style={SUB}>
           {plan.status === 'upcoming' ? t('sprint.startsOn', { date: formatDate(plan.startDate) }) : t('sprint.progress', { done: progress.completeDays, days: Math.max(1, dayIndex + 1) })}
-        </Marker>
-      </BoardCard>
+        </Txt>
+      </Panel>
 
-      <BoardCard title={t('sprint.trendTitle')} pen="queue" testID="sprint-trend">
-        <Marker testID="sprint-readiness" style={{ fontSize: 22, fontWeight: '800' }}>{t('sprint.readinessNow', { pct: formatPercent(overall) })}</Marker>
-        <Marker testID="sprint-trend-line" style={SUB}>
+      <Panel title={t('sprint.trendTitle')} testID="sprint-trend">
+        <Txt testID="sprint-readiness" style={{ fontSize: 22, fontWeight: '800' }}>{t('sprint.readinessNow', { pct: formatPercent(overall) })}</Txt>
+        <Txt testID="sprint-trend-line" style={SUB}>
           {trend.direction === 'up'
             ? t('sprint.trendUp', { points })
             : trend.direction === 'down'
@@ -192,36 +187,36 @@ function Plan() {
               : trend.direction === 'flat'
                 ? t('sprint.trendFlat')
                 : t('sprint.trendNone')}
-        </Marker>
-      </BoardCard>
+        </Txt>
+      </Panel>
 
       {day && (
-        <BoardCard title={plan.status === 'upcoming' ? t('sprint.firstDayTitle', { total: plan.days.length }) : t('sprint.todayTitle', { number: day.number, total: plan.days.length })} pen="read" testID="sprint-today">
-          <Marker style={SUB}>{t(PHASE_KEYS[day.phase])}</Marker>
+        <Panel title={plan.status === 'upcoming' ? t('sprint.firstDayTitle', { total: plan.days.length }) : t('sprint.todayTitle', { number: day.number, total: plan.days.length })} testID="sprint-today">
+          <Txt style={SUB}>{t(PHASE_KEYS[day.phase])}</Txt>
           {day.tasks.map((task, i) => {
             const done = progress.done[dayIndex]?.[i] ?? false;
             return (
               <View key={i} testID={`sprint-task-${i}`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                <Marker style={{ flex: 1, minWidth: 160, textDecorationLine: done ? 'line-through' : 'none' }}>{`${done ? t('sprint.done') : t('sprint.todo')}: ${label(task)}`}</Marker>
-                {task.kind !== 'rest' && !done && <BoardBtn testID={`sprint-go-${i}`} small pen="write" label={t('sprint.go')} onPress={() => open(task)} />}
+                <Txt style={{ flex: 1, minWidth: 160, textDecorationLine: done ? 'line-through' : 'none' }}>{`${done ? t('sprint.done') : t('sprint.todo')}: ${label(task)}`}</Txt>
+                {task.kind !== 'rest' && !done && <Btn testID={`sprint-go-${i}`} small tone="secondary" label={t('sprint.go')} onPress={() => open(task)} />}
               </View>
             );
           })}
-          <Marker style={SUB}>{t('sprint.minutes', { n: day.minutes })}</Marker>
-        </BoardCard>
+          <Txt style={SUB}>{t('sprint.minutes', { n: day.minutes })}</Txt>
+        </Panel>
       )}
 
-      <BoardCard title={t('sprint.planTitle')} pen="ink" testID="sprint-plan">
+      <Panel title={t('sprint.planTitle')} testID="sprint-plan">
         {plan.days.map((d, i) => (
-          <View key={d.date} testID={`sprint-day-${d.number}`} style={{ borderLeftWidth: 3, borderLeftColor: d === day ? C.write : BOARD.frame, paddingLeft: 10, gap: 2 }}>
-            <Marker style={{ fontWeight: '800', fontFamily: MARKER_FONT }}>{t('sprint.dayLine', { number: d.number, date: formatDate(d.date, { month: 'short', day: 'numeric' }) })}</Marker>
-            <Marker style={SUB}>{d.tasks.map(label).join('; ')}</Marker>
-            {i < dayIndex && !(progress.done[i] ?? []).every(Boolean) && <Marker style={SUB}>{t('sprint.missed')}</Marker>}
+          <View key={d.date} testID={`sprint-day-${d.number}`} style={{ borderLeftWidth: 3, borderLeftColor: d === day ? C.ink : C.border, paddingLeft: 10, gap: 2 }}>
+            <Txt style={{ fontWeight: '600', fontFamily: MONO, fontSize: 13 }}>{t('sprint.dayLine', { number: d.number, date: formatDate(d.date, { month: 'short', day: 'numeric' }) })}</Txt>
+            <Txt style={SUB}>{d.tasks.map(label).join('; ')}</Txt>
+            {i < dayIndex && !(progress.done[i] ?? []).every(Boolean) && <Txt style={SUB}>{t('sprint.missed')}</Txt>}
           </View>
         ))}
-      </BoardCard>
+      </Panel>
 
-      <BoardBtn testID="sprint-change" pen="ink" label={t('sprint.change')} onPress={() => void endSprint()} />
+      <Btn testID="sprint-change" tone="secondary" label={t('sprint.change')} onPress={() => void endSprint()} />
     </>
   );
 }
@@ -235,15 +230,15 @@ function Setup({ today }: { today: string }) {
     setDate(sprintAddDays(today, l - 1)); // the plan's last day is the interview, so it starts today
   };
   return (
-    <BoardCard title={t('sprint.setupTitle')} pen="write" testID="sprint-setup">
-      <Marker>{t('sprint.setupBody')}</Marker>
-      <Marker style={{ fontWeight: '800' }}>{t('sprint.lengthLabel')}</Marker>
+    <Panel title={t('sprint.setupTitle')} testID="sprint-setup">
+      <Txt>{t('sprint.setupBody')}</Txt>
+      <Txt style={{ fontWeight: '800' }}>{t('sprint.lengthLabel')}</Txt>
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         {SPRINT_LENGTHS.map((l) => (
-          <BoardBtn key={l} testID={`sprint-length-${l}`} small pen="write" selected={length === l} label={t('sprint.lengthOption', { n: l })} onPress={() => pick(l)} />
+          <Btn key={l} testID={`sprint-length-${l}`} small tone="secondary" selected={length === l} label={t('sprint.lengthOption', { n: l })} onPress={() => pick(l)} />
         ))}
       </View>
-      <Marker style={{ fontWeight: '800' }}>{t('sprint.dateLabel')}</Marker>
+      <Txt style={{ fontWeight: '800' }}>{t('sprint.dateLabel')}</Txt>
       <TextInput
         testID="sprint-date"
         accessibilityLabel={t('sprint.dateLabel')}
@@ -251,10 +246,10 @@ function Setup({ today }: { today: string }) {
         onChangeText={setDate}
         placeholder={t('sprint.datePlaceholder')}
         autoCapitalize="none"
-        style={{ borderWidth: 1, borderColor: BOARD.frame, borderRadius: 10, padding: 10, fontSize: 17, backgroundColor: C.raised, color: C.ink, fontFamily: MARKER_FONT }}
+        style={{ borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 14, minHeight: 46, fontSize: 16, backgroundColor: C.card, color: C.ink, fontFamily: MONO }}
       />
-      {!valid && <Marker testID="sprint-date-error" style={{ color: C.badText }}>{t('sprint.dateInvalid')}</Marker>}
-      <BoardBtn testID="sprint-start" pen="queue" filled disabled={!valid} label={t('sprint.start')} onPress={() => void startSprint(date, length, today)} />
-    </BoardCard>
+      {!valid && <Txt testID="sprint-date-error" style={{ color: C.badText }}>{t('sprint.dateInvalid')}</Txt>}
+      <Btn testID="sprint-start" disabled={!valid} label={t('sprint.start')} onPress={() => void startSprint(date, length, today)} />
+    </Panel>
   );
 }

@@ -26,7 +26,7 @@ export function EstimationSprint({ beat, onAdvance, onAnswer }: Props) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
-        <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('level.estimationSprint.estimationSprint')}</Txt>
+        <Txt style={{ fontSize: 12, color: C.muted }}>{t('level.estimationSprint.estimationSprint')}</Txt>
         <Card>
           <Txt testID="es-scenario" style={{ fontSize: 17, lineHeight: 25 }}>{beat.scenario}</Txt>
           {beat.givens.map((g, i) => (
@@ -43,7 +43,7 @@ export function EstimationSprint({ beat, onAdvance, onAnswer }: Props) {
               <EstimateField id={q.id} scale={scaleOf(q)} unit={q.unit} value={guesses[q.id] ?? null} disabled={checked} onChange={(v) => setGuesses((g) => ({ ...g, [q.id]: v }))} />
               {s && (
                 <View testID={`es-${q.id}-feedback`} style={{ gap: 4, marginTop: 4 }}>
-                  <Txt style={{ fontWeight: '800', color: s.credit >= 1 ? C.goodDark : C.badDark }}>{s.credit >= 1 ? t('level.estimationSprint.fullCredit') : s.credit > 0 ? t('level.estimationSprint.partlyThere') : t('level.estimationSprint.offTarget')}</Txt>
+                  <Txt style={{ fontWeight: '800', color: s.credit >= 1 ? C.goodText : C.badText }}>{s.credit >= 1 ? t('level.estimationSprint.fullCredit') : s.credit > 0 ? t('level.estimationSprint.partlyThere') : t('level.estimationSprint.offTarget')}</Txt>
                   <Txt style={{ lineHeight: 22 }}>{s.feedback}</Txt>
                   {q.steps.map((st, i) => (
                     <Txt key={i} style={{ color: C.sub }}>{`${i + 1}. ${st}`}</Txt>
@@ -54,8 +54,8 @@ export function EstimationSprint({ beat, onAdvance, onAnswer }: Props) {
           );
         })}
         {grade && beat.rememberThis && (
-          <Card style={{ backgroundColor: C.warnBg }}>
-            <Txt style={{ fontWeight: '800', color: C.amberInk }}>{t('level.estimationSprint.numbersToRemember')}</Txt>
+          <Card>
+            <Txt style={{ fontSize: 11, letterSpacing: 0.8, color: C.muted, fontWeight: '500' }}>{t('level.estimationSprint.numbersToRemember').toUpperCase()}</Txt>
             <Txt testID="es-remember" style={{ lineHeight: 22 }}>{beat.rememberThis}</Txt>
           </Card>
         )}

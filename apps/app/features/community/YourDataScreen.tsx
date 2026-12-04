@@ -97,7 +97,7 @@ export function YourDataScreen() {
         ))}
         <Txt style={{ fontSize: 13, color: C.sub }}>{DELETE_BLOCKED_HINT}</Txt>
         <Field testID="delete-confirm-input" label={t('community.yourDataScreen.typeToConfirm', { CONFIRM_PHRASE })} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
-        <Btn testID="delete-account" tone="dark" label={busy ? t('community.yourDataScreen.deleting') : t('community.yourDataScreen.deleteMyAccount')} disabled={!canDelete(typed) || busy} onPress={() => void doDelete()} />
+        <Btn testID="delete-account" tone="danger" label={busy ? t('community.yourDataScreen.deleting') : t('community.yourDataScreen.deleteMyAccount')} disabled={!canDelete(typed) || busy} onPress={() => void doDelete()} />
         {deleteFailure && <FailureCard failure={deleteFailure} testID="delete-failure" />}
       </Card>
     </CommunityFrame>

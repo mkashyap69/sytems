@@ -1,7 +1,7 @@
 // A shared design, opened from its link. Works signed out. Remix copies it into my gallery and opens it in the Sandbox.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, Mono, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
@@ -44,14 +44,14 @@ export function SharedScreen() {
               <Card testID="shared-card">
                 <Txt testID="shared-title" style={{ fontSize: 22, fontWeight: '800' }}>{sum.title}</Txt>
                 <Txt testID="shared-byline" style={{ color: C.sub }}>{sum.byline}</Txt>
-                <Txt>{sum.counts}</Txt>
-                {sum.stats && <Txt testID="shared-stats">{sum.stats}</Txt>}
+                <Mono style={{ fontSize: 13 }}>{sum.counts}</Mono>
+                {sum.stats && <Mono testID="shared-stats" style={{ fontSize: 13 }}>{sum.stats}</Mono>}
                 <Txt testID="shared-buildings" style={{ fontSize: 14, color: C.sub }}>{t('community.sharedScreen.buildings', { v1: names.join(', ') })}</Txt>
               </Card>
               <Txt style={{ color: C.sub }}>{t('community.sharedScreen.remixPutsACopyIn')}</Txt>
               <Row>
-                <Btn testID="shared-remix" label={busy ? t('community.sharedScreen.remixing') : t('community.sharedScreen.remixThisDesign')} tone="good" disabled={busy} onPress={() => void remix()} />
-                <Btn testID="shared-block" small tone="sand" label={t('community.sharedScreen.blockThisAuthor')} onPress={() => void block()} />
+                <Btn testID="shared-remix" label={busy ? t('community.sharedScreen.remixing') : t('community.sharedScreen.remixThisDesign')} disabled={busy} onPress={() => void remix()} />
+                <Btn testID="shared-block" small tone="secondary" label={t('community.sharedScreen.blockThisAuthor')} onPress={() => void block()} />
               </Row>
               <ReportButton testID="shared-report" target={{ targetType: 'blueprint', targetId: String(token) }} />
               <Message testID="shared-message" tone="good" text={message} />

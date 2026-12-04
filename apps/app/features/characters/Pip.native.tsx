@@ -10,7 +10,7 @@ export type { PipProps } from './PipRig';
 // a texture-loading shim (or loading pip-faces.png separately with a native texture loader).
 // Until that is verified on a device, native shows a plain white drone block, no animation.
 // TODO(native): show the equipped hat (see hats.ts buildHat and useEffectiveEquipped) on this block; for now only the web Pip wears it.
-const GEO = new RoundedBoxGeometry(0.9, 0.8, 0.9, 2, 0.14);
+const GEO = new RoundedBoxGeometry(0.9, 0.8, 0.9, 3, 0.09);
 
 export function Pip({ position = [0, 0, 0], rotationY = 0, scale = 1, onReady }: PipProps) {
   useEffect(() => {
@@ -20,7 +20,7 @@ export function Pip({ position = [0, 0, 0], rotationY = 0, scale = 1, onReady }:
   }, []);
   return (
     <mesh geometry={GEO} position={[position[0], position[1] + 0.8 * scale, position[2]]} rotation={[0, rotationY, 0]} scale={scale} castShadow>
-      <meshStandardMaterial color="#F7F7F2" roughness={0.7} />
+      <meshStandardMaterial color="#E8EAF0" roughness={1} />
     </mesh>
   );
 }

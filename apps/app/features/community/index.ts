@@ -21,5 +21,6 @@ export { DailyScreen } from '../engagement/DailyScreen';
 export { AchievementsScreen } from '../engagement/AchievementsScreen';
 export { ShopScreen } from '../engagement/ShopScreen';
 export { LeaguesScreen } from '../engagement/LeaguesScreen';
+export { LeaguePreview } from '../engagement/LeaguePreview';
 export { ShareCard } from '../engagement/ShareCard';
 import '../../generated/i18n/ns/community';

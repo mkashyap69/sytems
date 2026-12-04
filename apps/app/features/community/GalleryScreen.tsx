@@ -2,8 +2,9 @@
 // A design cannot be renamed; save a new copy instead.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Btn, Card, Txt } from '../ui/kit';
-import { C } from '../ui/theme';
+import { Btn, Card, Mono, Txt } from '../ui/kit';
+import { C, MONO } from '../ui/theme';
+import type { TextStyle } from 'react-native';
 import { getLevelTitle } from '../level/content';
 import type { BlueprintSummary } from '@stackopolis/api-client';
 import { community } from './client';
@@ -77,7 +78,7 @@ function DesignRow({ b, onChanged }: { b: BlueprintSummary; onChanged: () => voi
     <Card testID={`design-${b.id}`}>
       <Txt testID={`design-title-${b.id}`} style={{ fontSize: 18, fontWeight: '800' }}>{card.title}</Txt>
       <Txt style={{ fontSize: 13, color: C.sub }}>{card.origin}</Txt>
-      {card.stats && <Txt style={{ fontSize: 14 }}>{card.stats}</Txt>}
+      {card.stats && <Mono style={{ fontSize: 13 }}>{card.stats}</Mono>}
       {card.remixedFrom && <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.galleryScreen.remixedFrom', { remixedFrom: card.remixedFrom })}</Txt>}
       <Txt testID={`design-status-${b.id}`} style={{ fontSize: 13, fontWeight: '700' }}>{card.status}</Txt>
       <Row>
@@ -93,7 +94,7 @@ function DesignRow({ b, onChanged }: { b: BlueprintSummary; onChanged: () => voi
         )}
         {confirmDelete ? (
           <>
-            <Btn testID={`design-delete-yes-${b.id}`} small tone="dark" label={t('community.galleryScreen.yesDeleteIt')} onPress={() => void remove()} />
+            <Btn testID={`design-delete-yes-${b.id}`} small tone="danger" label={t('community.galleryScreen.yesDeleteIt')} onPress={() => void remove()} />
             <Btn testID={`design-delete-no-${b.id}`} small tone="sand" label={t('community.galleryScreen.keepIt')} onPress={() => setConfirmDelete(false)} />
           </>
         ) : (
@@ -103,8 +104,8 @@ function DesignRow({ b, onChanged }: { b: BlueprintSummary; onChanged: () => voi
       {confirmDelete && <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.galleryScreen.deletingRemovesItsShareLink')}</Txt>}
       {link && (
         <Row>
-          <Txt testID={`design-link-text-${b.id}`} selectable style={{ fontSize: 13, flexShrink: 1 }}>{link}</Txt>
-          <Btn testID={`design-copy-${b.id}`} small tone="good" label={t('community.galleryScreen.copyLink')} onPress={() => void copy()} />
+          <Txt testID={`design-link-text-${b.id}`} selectable style={{ fontSize: 12, flexShrink: 1, fontFamily: MONO, wordBreak: 'break-all' } as TextStyle}>{link}</Txt>
+          <Btn testID={`design-copy-${b.id}`} small label={t('community.galleryScreen.copyLink')} onPress={() => void copy()} />
         </Row>
       )}
       <Message testID={`design-message-${b.id}`} text={message} tone="good" />

@@ -1,7 +1,6 @@
 {
   "_needsReview": true,
   "_note": "Machine-quality Spanish. Every string needs review by a person before launch. Keys missing here fall back to English.",
-  "common.board.whiteboard": "Pizarra",
   "common.goal.casual": "Relajado",
   "common.goal.regular": "Regular",
   "common.goal.serious": "En serio",
@@ -23,12 +22,8 @@
   "common.mastery.mastered": "Dominado",
   "common.mastery.new": "Nuevo",
   "common.mastery.practiced": "Practicado",
-  "common.tabScreen.review": "Repaso ({due})",
-  "common.tabScreen.reviewDue": "Repaso, {due} pendientes",
   "common.tabScreen.tab.home": "Inicio",
-  "common.tabScreen.tab.path": "Ruta",
   "common.tabScreen.tab.profile": "Perfil",
-  "common.tabScreen.tab.review": "Repaso",
   "common.tabScreen.tab.town": "Pueblo",
   "home.atRiskEarnXpToday": "En riesgo. Gana {xpNeeded} XP hoy para recuperarla.",
   "home.community": "Comunidad",
@@ -46,7 +41,6 @@
   "home.morningRoundsNothingDue": "Rondas de la mañana: nada pendiente",
   "home.next": "Siguiente: {v1}",
   "home.ofXp": "{v1} de {goalXp} XP",
-  "home.progressToTheNextLevel": "Progreso al siguiente nivel",
   "home.sessionTimeLeft": "Tiempo de sesión restante",
   "home.stackopolis": "Stackopolis",
   "home.startSession": "Empezar sesión",
@@ -307,6 +301,5 @@
   "canvas.buildCanvas.view3d": "3D",
   "canvas.buildCanvas.underTarget": "Dentro del objetivo",
   "canvas.buildCanvas.overTarget": "Fuera del objetivo",
-  "canvas.buildCanvas.runToSee": "Ejecuta para ver",
-  "profile.leagues": "Ligas"
+  "canvas.buildCanvas.runToSee": "Ejecuta para ver"
 }

@@ -1,13 +1,14 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { goalXp, levelProgress, streakInfo, type MasteryState } from '@stackopolis/game-core/core';
+import { LeaguePreview } from '../features/community/lazy';
 import { LazyReadinessCard } from '../features/practice/lazy';
 import { contentIndex, useContent } from '../features/level/content';
 import { curriculum, record, usePlayer } from '../features/progress';
 import { GOAL_CHOICES, MASTERY_LABEL, masteryCounts, masteryRows } from '../features/progress/viewModels';
 import { AccountSection, RestoringBanner } from '../features/services/lazy';
 import { setShareUsage, useShareUsage } from '../features/telemetry/consent';
-import { Btn, Card, Mono, PipMark, Stat, Txt } from '../features/ui/kit';
+import { Btn, Card, Mono, PanelTitle, PipMark, Stat, Txt } from '../features/ui/kit';
 import { ProgressBar } from '../features/ui/ProgressBar';
 import { TabScreen } from '../features/ui/TabScreen';
 import { C } from '../features/ui/theme';
@@ -17,10 +18,10 @@ import '../generated/i18n/ns/profile';
 
 const MASTERY_COLOR: Record<MasteryState, string> = {
   new: C.inactive,
-  learning: C.amber,
-  practiced: C.write,
-  mastered: C.goodText,
-  'interview-ready': C.ink,
+  learning: C.muted,
+  practiced: C.sub,
+  mastered: C.ink,
+  'interview-ready': C.goodText,
 };
 
 export default function Profile() {
@@ -62,17 +63,18 @@ export default function Profile() {
       </View>
 
       <Card testID="profile-engagement">
-        <Txt style={{ fontWeight: '600' }}>{t('profile.rewards')}</Txt>
+        <PanelTitle>{t('profile.rewards')}</PanelTitle>
         <Mono testID="profile-bytes" style={styles.sub}>{t('profile.bytesToSpend', { bytes: state.bytes })}</Mono>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          <Btn testID="open-achievements" small label={t('profile.achievements')} onPress={() => router.push('/achievements')} />
+          <Btn testID="open-achievements" small tone="sand" label={t('profile.achievements')} onPress={() => router.push('/achievements')} />
           <Btn testID="open-shop" small tone="sand" label={t('profile.shop')} onPress={() => router.push('/shop')} />
-          <Btn testID="open-leagues-profile" small tone="sand" label={t('profile.leagues')} onPress={() => router.push('/leagues')} />
         </View>
       </Card>
 
+      <LeaguePreview />
+
       <Card testID="profile-community">
-        <Txt style={{ fontWeight: '600' }}>{t('profile.communityAndAccount')}</Txt>
+        <PanelTitle>{t('profile.communityAndAccount')}</PanelTitle>
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Btn testID="open-community-profile" small label={t('profile.community')} onPress={() => router.push('/community')} />
           <Btn testID="open-plans" small tone="sand" label={t('profile.plans')} onPress={() => router.push('/plans')} />
@@ -81,7 +83,7 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <Txt style={{ fontWeight: '600' }}>{t('profile.dailyGoal')}</Txt>
+        <PanelTitle>{t('profile.dailyGoal')}</PanelTitle>
         <Txt testID="goal-current" style={styles.sub}>
           {t('profile.goalSummary', { label: GOAL_CHOICES.find((g) => g.minutes === state.settings.dailyGoalMinutes)?.label ?? t('profile.custom'), minutes: state.settings.dailyGoalMinutes, xp: goalXp(state.settings.dailyGoalMinutes) })}
         </Txt>
@@ -107,7 +109,7 @@ export default function Profile() {
       <LanguageCard />
 
       <Card>
-        <Txt style={{ fontWeight: '600' }}>{t('profile.privacy')}</Txt>
+        <PanelTitle>{t('profile.privacy')}</PanelTitle>
         <Txt style={styles.sub}>{t('profile.anonymousUsageDataTellsUs')}</Txt>
         <Btn
           testID="analytics-toggle"
@@ -121,7 +123,7 @@ export default function Profile() {
       </Card>
 
       <Card>
-        <Txt style={{ fontWeight: '600' }}>{t('profile.whatYouKnow')}</Txt>
+        <PanelTitle>{t('profile.whatYouKnow')}</PanelTitle>
         <Txt testID="mastery-summary" style={styles.sub}>
           {t('profile.masterySummary', { learning: counts.learning, practiced: counts.practiced, mastered: counts.mastered, ready: counts['interview-ready'], new: counts.new })}
         </Txt>

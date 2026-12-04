@@ -49,7 +49,10 @@ function place(layout: Layout, width: number, height: number, activeKind: string
   // A free lot shows only for the part picked in the tray, so the diagram stays as quiet as the mockup.
   const lots = layout.lots.filter((l) => l.kind === activeKind);
   const rowsX = [...new Set([...layout.nodes.map((n) => n.mx), ...lots.map((l) => l.mx)])].sort((a, b) => a - b);
-  const rowH = Math.max(60, Math.min(96, (height - 28) / Math.max(1, rowsX.length)));
+  const rowH = Math.max(60, Math.min(120, (height - 28) / Math.max(1, rowsX.length)));
+  // Tall boxes: centre the rows vertically instead of hugging the top.
+  const used = rowH * Math.max(0, rowsX.length - 1) + BOX_H;
+  const top = Math.max(16, (height - used) / 2);
   const boxes: Box[] = [];
   rowsX.forEach((mx, r) => {
     const members = [
@@ -57,9 +60,9 @@ function place(layout: Layout, width: number, height: number, activeKind: string
       ...lots.filter((l) => l.mx === mx).map((l) => ({ key: l.id, id: l.id, lot: true, kind: l.kind, plain: l.plainName, real: l.realName })),
     ];
     const w = Math.max(92, Math.min(150, (width - 24) / members.length - 10));
-    members.forEach((m, i) => boxes.push({ ...m, cx: (width * (i + 0.5)) / members.length, cy: 16 + rowH * r + BOX_H / 2, w }));
+    members.forEach((m, i) => boxes.push({ ...m, cx: (width * (i + 0.5)) / members.length, cy: top + rowH * r + BOX_H / 2, w }));
   });
-  return { boxes, contentH: Math.max(height, 16 + rowH * rowsX.length + 8) };
+  return { boxes, contentH: Math.max(height, top + used + 16) };
 }
 
 const roadPath = (a: Box, b: Box, dx: number) => {

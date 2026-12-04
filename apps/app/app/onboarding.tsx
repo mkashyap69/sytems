@@ -2,7 +2,7 @@
 // Every step has a Skip button. Nothing here needs an account.
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { DailyGoalMinutes } from '@stackopolis/game-core/core';
 import { LazyCityScene as CityScene } from '../features/city/LazyCityScene';
@@ -16,7 +16,7 @@ import { loadPrefs, savePrefs, type Prefs, type Why } from '../features/onboardi
 import { record, usePlayer } from '../features/progress';
 import { enableReminders, syncSoon } from '../features/services/loader';
 import { GOAL_CHOICES } from '../features/progress/viewModels';
-import { BlockFace, Btn, Card, Chip, Txt } from '../features/ui/kit';
+import { Btn, Chip, Mono, OptionRow, PipMark, Txt } from '../features/ui/kit';
 import { telemetry } from '../features/telemetry';
 import { C } from '../features/ui/theme';
 import { t } from '../features/i18n';
@@ -70,15 +70,19 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} testID="onboarding">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>
-        <View style={{ flex: 1, flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityLabel={t('onboarding.stepOf', { v1: at + 1, length: STEPS.length })}>
-          {STEPS.map((s, i) => (
-            <View key={s} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: i <= at ? C.primary : C.sand }} />
-          ))}
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 10, alignItems: 'center' }}>
+        <View style={{ width: '100%', maxWidth: 560, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Mono testID="onb-step" style={{ flex: 1, fontSize: 12, color: C.muted }}>{t('onboarding.stepOf', { v1: at + 1, length: STEPS.length })}</Mono>
+            <Btn testID="onb-skip" small tone="ghost" label={t('onboarding.skip')} onPress={skip} accessibilityHint={t('onboarding.skipsThisStep')} textStyle={{ color: C.sub }} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="progressbar" accessibilityLabel={t('onboarding.stepOf', { v1: at + 1, length: STEPS.length })}>
+            {STEPS.map((s, i) => (
+              <View key={s} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i < at ? C.ink : i === at ? C.inactive : C.border }} />
+            ))}
+          </View>
         </View>
-        <Btn testID="onb-skip" small tone="sand" label={t('onboarding.skip')} onPress={skip} accessibilityHint={t('onboarding.skipsThisStep')} />
       </View>
-      <Txt testID="onb-step" style={{ paddingHorizontal: 16, fontSize: 13, fontWeight: '700', color: C.sub }}>{t('onboarding.stepOf', { v1: at + 1, length: STEPS.length })}</Txt>
 
       {step === 'hook' && <HookStep onNext={next} />}
       {step === 'why' && (
@@ -112,11 +116,15 @@ export default function Onboarding() {
 
 const Page = ({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) => (
   <View style={{ flex: 1 }}>
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>{children}</ScrollView>
-    <View style={{ padding: 16, alignItems: 'center' }}>{footer}</View>
+    <ScrollView contentContainerStyle={{ alignItems: 'center', padding: 24, paddingTop: 28 }}>
+      <View style={{ width: '100%', maxWidth: 560, gap: 18 }}>{children}</View>
+    </ScrollView>
+    <View style={{ paddingHorizontal: 24, paddingVertical: 16, alignItems: 'center', borderTopWidth: 1, borderTopColor: C.line }}>
+      <View style={{ width: '100%', maxWidth: 560 }}>{footer}</View>
+    </View>
   </View>
 );
-const H = ({ children }: { children: string }) => <Txt style={{ fontSize: 26, fontWeight: '800', lineHeight: 32 }}>{children}</Txt>;
+const H = ({ children }: { children: string }) => <Txt accessibilityRole="header" style={{ fontSize: 28, fontWeight: '600', lineHeight: 34, letterSpacing: -0.6 }}>{children}</Txt>;
 
 // ---- (a) the 60-second hook ----
 
@@ -133,12 +141,12 @@ function HookStep({ onNext }: { onNext: () => void }) {
   return (
     <Page footer={<Btn testID="onb-next" label={t('onboarding.next')} onPress={onNext} />}>
       <H>{t('onboarding.rushHourAtTheLemonade')}</H>
-      <Txt style={{ lineHeight: 23 }}>
+      <Txt style={{ lineHeight: 24, color: C.sub }}>
         {second
           ? t('onboarding.twoKitchensOneHostGate')
           : t('onboarding.threeBigOrdersJustLanded')}
       </Txt>
-      <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: view === 'city' ? C.card : C.bg }} testID="hook-scene">
+      <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: C.border, backgroundColor: view === 'city' ? C.card : C.bg }} testID="hook-scene">
         {view === 'city' ? (
           <CityScene layout={layout} frameRef={frameRef} mood={mood} />
         ) : (
@@ -150,13 +158,13 @@ function HookStep({ onNext }: { onNext: () => void }) {
           <Chip testID="hook-chip-errors" label={t('onboarding.failedOrders')} value={`${(f.errorRate * 100).toFixed(0)}%`} tone={f.errorRate > 0.01 ? 'bad' : undefined} />
           <Chip testID="hook-chip-kitchens" label={t('onboarding.kitchens')} value={second ? '2' : '1'} />
         </View>
-        <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row', gap: 4, backgroundColor: C.raised, borderRadius: 14, padding: 4 }}>
+        <View style={{ position: 'absolute', top: 8, right: 8, flexDirection: 'row', gap: 4, backgroundColor: C.bg, borderRadius: 12, padding: 3, borderWidth: 1, borderColor: C.border }}>
           {(['city', 'map'] as const).map((v) => (
-            <Btn key={v} small testID={`hook-view-${v}`} label={v === 'city' ? t('onboarding.city') : t('onboarding.map')} tone={view === v ? 'dark' : 'sand'} selected={view === v} onPress={() => setView(v)} />
+            <Btn key={v} small testID={`hook-view-${v}`} label={v === 'city' ? t('onboarding.city') : t('onboarding.map')} tone={view === v ? 'primary' : 'ghost'} selected={false} onPress={() => setView(v)} />
           ))}
         </View>
       </View>
-      <Txt testID="hook-status" accessibilityLiveRegion="polite" style={{ fontWeight: '700', color: done ? (second ? C.goodDark : C.badDark) : C.sub }}>
+      <Txt testID="hook-status" accessibilityLiveRegion="polite" style={{ fontWeight: '500', color: done ? (second ? C.goodText : C.badText) : C.sub }}>
         {!done
           ? t('onboarding.ordersAreRushingIn')
           : second
@@ -164,8 +172,8 @@ function HookStep({ onNext }: { onNext: () => void }) {
             : t('onboarding.ofOrdersFailedOneKitchen', { v1: ((run?.errorRate ?? 0) * 100).toFixed(0) })}
       </Txt>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {!second && <Btn testID="hook-add-kitchen" label={t('onboarding.addASecondKitchen')} tone="good" onPress={() => { setDone(false); setSecond(true); }} />}
-        {!done && <Btn testID="hook-skip-anim" small tone="sand" label={t('onboarding.skipTheWait')} onPress={skip} />}
+        {!second && <Btn testID="hook-add-kitchen" label={t('onboarding.addASecondKitchen')} tone="secondary" onPress={() => { setDone(false); setSecond(true); }} />}
+        {!done && <Btn testID="hook-skip-anim" small tone="ghost" label={t('onboarding.skipTheWait')} onPress={skip} />}
       </View>
     </Page>
   );
@@ -176,24 +184,14 @@ function HookStep({ onNext }: { onNext: () => void }) {
 function WhyStep({ value, onPick, onNext }: { value: Why | null; onPick: (w: Why) => void; onNext: () => void }) {
   return (
     <Page footer={<Btn testID="onb-next" label={t('onboarding.next')} disabled={value === null} onPress={onNext} />}>
-      <View style={{ alignItems: 'center' }}><BlockFace name="Wren" size={64} /></View>
+      <PipMark size={56} />
       <H>{t('onboarding.whyAreYouHere')}</H>
       <Txt style={{ color: C.sub }}>{t('onboarding.thisOnlyShapesTheTips')}</Txt>
-      {WHY.map((w) => (
-        <Pressable
-          key={w.id}
-          testID={`onb-why-${w.id}`}
-          accessibilityRole="radio"
-          accessibilityLabel={`${w.label}. ${w.detail}`}
-          accessibilityState={{ selected: value === w.id }}
-          onPress={() => onPick(w.id)}
-        >
-          <Card style={value === w.id ? { borderColor: C.ink, borderWidth: 1.5 } : undefined}>
-            <Txt style={{ fontSize: 18, fontWeight: '800' }}>{w.label}</Txt>
-            <Txt style={{ color: C.sub }}>{w.detail}</Txt>
-          </Card>
-        </Pressable>
-      ))}
+      <View style={{ gap: 10 }}>
+        {WHY.map((w) => (
+          <OptionRow key={w.id} testID={`onb-why-${w.id}`} label={w.label} detail={w.detail} selected={value === w.id} onPress={() => onPick(w.id)} />
+        ))}
+      </View>
     </Page>
   );
 }
@@ -205,16 +203,11 @@ function GoalStep({ value, onPick, onNext }: { value: DailyGoalMinutes; onPick: 
     <Page footer={<Btn testID="onb-next" label={t('onboarding.next')} onPress={onNext} />}>
       <H>{t('onboarding.pickADailyGoal')}</H>
       <Txt style={{ color: C.sub }}>{t('onboarding.aSmallGoalYouKeep')}</Txt>
-      {GOAL_CHOICES.map((g) => (
-        <Btn
-          key={g.minutes}
-          testID={`onb-goal-${g.minutes}`}
-          label={t('onboarding.aDay', { label: g.label, detail: g.detail })}
-          tone={value === g.minutes ? 'primary' : 'sand'}
-          selected={value === g.minutes}
-          onPress={() => onPick(g.minutes)}
-        />
-      ))}
+      <View style={{ gap: 10 }}>
+        {GOAL_CHOICES.map((g) => (
+          <OptionRow key={g.minutes} testID={`onb-goal-${g.minutes}`} label={t('onboarding.aDay', { label: g.label, detail: g.detail })} selected={value === g.minutes} onPress={() => onPick(g.minutes)} />
+        ))}
+      </View>
     </Page>
   );
 }
@@ -230,19 +223,14 @@ function PlacementStep({ onNext }: { onNext: () => void }) {
 
 function ReminderStep({ value, onPick, onFinish }: { value: string | null; onPick: (t: string | null) => void; onFinish: () => void }) {
   return (
-    <Page footer={<Btn testID="onb-finish" label={t('onboarding.finish')} tone="good" onPress={onFinish} />}>
+    <Page footer={<Btn testID="onb-finish" label={t('onboarding.finish')} onPress={onFinish} />}>
       <H>{t('onboarding.whenShouldWeNudgeYou')}</H>
       <Txt testID="onb-remind-note" style={{ color: C.sub }}>{Platform.OS === 'web' ? t('onboarding.onTheWebTheReminder') : t('onboarding.weWillAskPermissionTo')}</Txt>
-      {REMINDERS.map((r) => (
-        <Btn
-          key={r.label}
-          testID={`onb-remind-${r.time ? r.time.replace(':', '') : 'none'}`}
-          label={r.label}
-          tone={value === r.time ? 'primary' : 'sand'}
-          selected={value === r.time}
-          onPress={() => onPick(r.time)}
-        />
-      ))}
+      <View style={{ gap: 10 }}>
+        {REMINDERS.map((r) => (
+          <OptionRow key={r.label} testID={`onb-remind-${r.time ? r.time.replace(':', '') : 'none'}`} label={r.label} selected={value === r.time} onPress={() => onPick(r.time)} />
+        ))}
+      </View>
     </Page>
   );
 }

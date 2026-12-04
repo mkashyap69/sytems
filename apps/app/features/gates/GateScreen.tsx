@@ -4,12 +4,12 @@ import type { Gate } from '@stackopolis/content-schema';
 import { evaluateGate, type GateAnswer } from '@stackopolis/dojo/gate';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { randomUuid } from '../../platform/uuid';
 import { getWorld, useContent } from '../level/content';
 import { built, curriculum, record } from '../progress';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Panel, Txt } from '../ui/kit';
+import { DojoHeader, DojoShell, DoorBar } from '../dojo/ui';
 import { C } from '../ui/theme';
 import { GateQuestionView } from './GateQuestion';
 import { chaptersCovered, testOutEvents } from './gates';
@@ -20,14 +20,14 @@ const LEVEL_CONCEPTS = Object.fromEntries(Object.entries(built.levelInfo).map(([
 export function GateScreen({ id }: { id: string }) {
   const full = useContent();
   const router = useRouter();
-  if (!full) return <SafeAreaView style={{ flex: 1 }} testID="gate-loading" />;
+  if (!full) return <DojoShell testID="gate-loading"><View /></DojoShell>;
   const gate = full.gate[id];
   if (!gate)
     return (
-      <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }} testID="gate-missing">
+      <DojoShell testID="gate-missing">
         <Txt>{t('practice.gateScreen.thereIsNoGateCalled', { id })}</Txt>
         <Btn label={t('practice.gateScreen.backToThePath')} onPress={() => router.dismissTo('/path')} />
-      </SafeAreaView>
+      </DojoShell>
     );
   return <Gate gate={gate} concepts={(c) => full.concept[c]?.title ?? c} />;
 }
@@ -55,70 +55,60 @@ function Gate({ gate, concepts }: { gate: Gate; concepts: (id: string) => string
     setAttempt(randomUuid());
   };
 
+  const leave = () => router.dismissTo('/path');
   if (result) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} testID="gate-result">
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14, alignItems: 'center' }}>
-          <View style={{ width: '100%', maxWidth: 560, gap: 14 }}>
-            <Txt testID="gate-verdict" style={{ fontSize: 28, fontWeight: '800', color: result.passed ? C.goodDark : C.badDark }}>{result.passed ? t('practice.gateScreen.testedOut') : t('practice.gateScreen.notThisTime')}</Txt>
-            <Txt testID="gate-feedback" style={{ lineHeight: 24 }}>{result.feedback}</Txt>
-            {result.passed && (
-              <Card testID="gate-chapters">
-                <Txt style={{ fontWeight: '800' }}>{t('practice.gateScreen.markedAsTestedOut')}</Txt>
-                {chapters.map((c) => (
-                  <Txt key={c.chapterId}>{getWorld(c.worldId)?.chapters.find((x) => x.id === c.chapterId)?.title ?? c.chapterId}</Txt>
-                ))}
-                <Txt style={{ color: C.sub, fontSize: 14 }}>{t('practice.gateScreen.capstoneLevelsStillNeedTo')}</Txt>
-              </Card>
-            )}
-            {result.reviewConceptIds.length > 0 && (
-              <Card testID="gate-review">
-                <Txt style={{ fontWeight: '800' }}>{result.passed ? t('practice.gateScreen.ideasToLookAtAgain') : t('practice.gateScreen.ideasToLearnFirst')}</Txt>
-                {result.reviewConceptIds.map((c) => (
-                  <Txt key={c}>{concepts(c)}</Txt>
-                ))}
-              </Card>
-            )}
-            {gate.questions
-              .filter((q) => result.missedIds.includes(q.id))
-              .map((q) => (
-                <Card key={q.id} testID={`gate-missed-${q.id}`}>
-                  <Txt style={{ fontWeight: '700' }}>{q.kind === 'trueFalse' ? q.statement : q.prompt}</Txt>
-                  <Txt style={{ color: C.sub, lineHeight: 22 }}>{q.explanation}</Txt>
-                </Card>
-              ))}
-            <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-              <Btn testID="gate-done" tone={result.passed ? 'good' : 'primary'} label={t('practice.gateScreen.backToThePath')} onPress={() => router.dismissTo('/path')} />
-              {!result.passed && <Btn testID="gate-again" tone="sand" label={t('practice.gateScreen.tryAgain')} onPress={again} />}
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+      <DojoShell testID="gate-result" header={<DojoHeader title={gate.title} subtitle={t('practice.gateScreen.fastTrackGate')} onClose={leave} closeTestID="gate-close" closeLabel={t('practice.gateScreen.leave')} />}>
+        <Txt testID="gate-verdict" accessibilityRole="header" style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5, color: result.passed ? C.goodText : C.badText }}>{result.passed ? t('practice.gateScreen.testedOut') : t('practice.gateScreen.notThisTime')}</Txt>
+        <Txt testID="gate-feedback" style={{ lineHeight: 24, color: C.sub }}>{result.feedback}</Txt>
+        {result.passed && (
+          <Panel testID="gate-chapters" title={t('practice.gateScreen.markedAsTestedOut')}>
+            {chapters.map((c) => (
+              <Txt key={c.chapterId}>{getWorld(c.worldId)?.chapters.find((x) => x.id === c.chapterId)?.title ?? c.chapterId}</Txt>
+            ))}
+            <Txt style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>{t('practice.gateScreen.capstoneLevelsStillNeedTo')}</Txt>
+          </Panel>
+        )}
+        {result.reviewConceptIds.length > 0 && (
+          <Panel testID="gate-review" title={result.passed ? t('practice.gateScreen.ideasToLookAtAgain') : t('practice.gateScreen.ideasToLearnFirst')}>
+            {result.reviewConceptIds.map((c) => (
+              <Txt key={c}>{concepts(c)}</Txt>
+            ))}
+          </Panel>
+        )}
+        {gate.questions
+          .filter((q) => result.missedIds.includes(q.id))
+          .map((q) => (
+            <Panel key={q.id} testID={`gate-missed-${q.id}`}>
+              <Txt style={{ fontWeight: '600' }}>{q.kind === 'trueFalse' ? q.statement : q.prompt}</Txt>
+              <Txt style={{ color: C.sub, lineHeight: 22, fontSize: 14 }}>{q.explanation}</Txt>
+            </Panel>
+          ))}
+        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+          <Btn testID="gate-done" label={t('practice.gateScreen.backToThePath')} onPress={leave} />
+          {!result.passed && <Btn testID="gate-again" tone="secondary" label={t('practice.gateScreen.tryAgain')} onPress={again} />}
+        </View>
+      </DojoShell>
     );
   }
 
   const q = gate.questions[index]!;
+  const header = (
+    <DojoHeader title={gate.title} subtitle={t('practice.gateScreen.fastTrackGate')} onClose={leave} closeTestID="gate-exit" closeLabel={t('practice.gateScreen.leave')}>
+      <DoorBar total={gate.questions.length} done={index} here={index} label={t('practice.gateScreen.gateProgress')} lineTestID="gate-progress" line={t('practice.gateScreen.questionOf', { v1: index + 1, length: gate.questions.length })} />
+    </DojoHeader>
+  );
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} testID="gate">
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, alignItems: 'center' }}>
-        <View style={{ width: '100%', maxWidth: 560, gap: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Txt style={{ fontSize: 13, fontWeight: '800', color: C.sub }}>{t('practice.gateScreen.fastTrackGate')}</Txt>
-            <Btn testID="gate-exit" small tone="sand" label={t('practice.gateScreen.leave')} onPress={() => router.dismissTo('/path')} />
-          </View>
-          <Txt style={{ fontSize: 24, fontWeight: '800' }}>{gate.title}</Txt>
-          <Txt style={{ color: C.sub }}>{t('practice.gateScreen.passMarkPassingSkipsExcept', { plainTitle: gate.plainTitle, passMark: Math.round(gate.passMark * 100), scope: chapters.length === 1 ? 'one' : 'world', world: worldTitle })}</Txt>
-          <Txt testID="gate-progress" style={{ fontSize: 13, fontWeight: '700', color: C.sub }}>{t('practice.gateScreen.questionOf', { v1: index + 1, length: gate.questions.length })}</Txt>
-          <GateQuestionView
-            key={`${attempt}:${q.id}`}
-            q={q}
-            onAnswer={(a) => {
-              setAnswers((cur) => ({ ...cur, [q.id]: a }));
-              setIndex((i) => i + 1);
-            }}
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <DojoShell testID="gate" header={header}>
+      <Txt style={{ color: C.sub, fontSize: 14, lineHeight: 21 }}>{t('practice.gateScreen.passMarkPassingSkipsExcept', { plainTitle: gate.plainTitle, passMark: Math.round(gate.passMark * 100), scope: chapters.length === 1 ? 'one' : 'world', world: worldTitle })}</Txt>
+      <GateQuestionView
+        key={`${attempt}:${q.id}`}
+        q={q}
+        onAnswer={(a) => {
+          setAnswers((cur) => ({ ...cur, [q.id]: a }));
+          setIndex((i) => i + 1);
+        }}
+      />
+    </DojoShell>
   );
 }

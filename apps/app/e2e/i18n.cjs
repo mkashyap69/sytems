@@ -87,9 +87,9 @@ async function main() {
       assert.equal(await tid(page, 'language-en-XA').count(), 0, 'the pseudo-locale is hidden in release builds');
       assert.equal(await tid(page, 'language-needs-review').count(), 0);
       await tid(page, 'language-es').click();
-      await page.waitForFunction(() => document.body.innerText.includes('Idioma'));
+      await page.waitForFunction(() => document.body.innerText.toLowerCase().includes('idioma'));
       const profile = await bodyText(page);
-      assert.match(profile, /Metas? diaria|Meta diaria/);
+      assert.match(profile, /metas? diaria/i);
       assert.match(await tid(page, 'language-needs-review').innerText(), /Traducción automática/);
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'es');
       assert.equal(await page.evaluate(() => document.documentElement.dir), 'ltr');
@@ -126,7 +126,7 @@ async function main() {
       // Back to English with the device language option.
       await page.goto(`${base}/profile`, { waitUntil: 'load' });
       await tid(page, 'language-system').click();
-      await page.waitForFunction(() => document.body.innerText.includes('Language'));
+      await page.waitForFunction(() => document.body.innerText.toLowerCase().includes('language'));
       step('"Same as this device" returns to English');
       await page.context().close();
     }

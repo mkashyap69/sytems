@@ -105,11 +105,11 @@ async function main() {
     // Tab bar entry.
     await page.goBack();
     await tid('town').waitFor();
-    await page.locator('[data-testid="town"] [data-testid="tab-path"]').click();
+    await page.locator('[data-testid="town"] [data-testid="city-seg-path"]').click();
     await tid('path').waitFor();
-    await page.locator('[data-testid="path"] [data-testid="tab-town"]').click();
-    await page.waitForFunction(() => new URL(location.href).pathname === '/town');
-    step('the tab bar reaches the Town');
+    await page.locator('[data-testid="path"] [data-testid="city-seg-districts"]').click();
+    await tid('town').waitFor();
+    step('the City tab switches between the Districts and the Path');
     await page.context().close();
 
     // Reduced motion starts on the flat map (no 3D).

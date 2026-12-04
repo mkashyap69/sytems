@@ -457,7 +457,8 @@ async function main() {
         check((await text('profile-levels')) === levelsA, `levels differ: "${await text('profile-levels')}" vs "${levelsA}"`);
         await until('restoring finished', async () => (await tid('restoring').count()) === 0);
         await page.screenshot({ path: path.join(OUT, `${String(n).padStart(2, '0')}-second-device-profile.png`) });
-        await tid('tab-path').click();
+        await tid('tab-town').click();
+        await tid('city-seg-path').click();
         await until('level shown completed on device two', async () => /Completed|Tested out/.test(await text('status-w0.order-slip')));
         return `device two shows ${xpA} and the same levels`;
       } finally {
@@ -716,10 +717,11 @@ async function main() {
       await go(`/?clockOffsetMs=${2 * DAY}`);
       await tid('start-session').waitFor();
       matches(await text('due-card'), /\d+ due/, 'cards due after two days');
-      await tid('tab-review').click();
+      await tid('due-card').click();
       await tid('review-card').waitFor();
       let graded = 0;
       while ((await tid('review-card').count()) > 0 && graded < 40) {
+        if (graded === 0) await page.screenshot({ path: path.join(OUT, `${String(n).padStart(2, '0')}-morning-rounds-card.png`) });
         if ((await tid('review-option-0').count()) > 0) await tid('review-option-0').click();
         else {
           await tid('review-reveal').click();
@@ -731,11 +733,11 @@ async function main() {
         await page.waitForTimeout(40);
       }
       await tid('review-done').waitFor();
-      await go('/?clockOffsetMs=0');
       return `${graded} cards reviewed`;
     });
 
     await step('your-data', 'Your data: export a JSON file, then delete the account', '/your-data', async () => {
+      await go('/?clockOffsetMs=0'); // back to today's date after Morning Rounds
       await go('/your-data');
       await tid('export-data').waitFor();
       await page.waitForTimeout(1500);

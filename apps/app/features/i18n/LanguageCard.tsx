@@ -1,7 +1,7 @@
 // Profile's language setting: the device language, or one of the shipped locales. The pseudo-locale is for testing layouts, so
 // it only shows in development builds (or with EXPO_PUBLIC_SHOW_PSEUDO=1).
 import { View } from 'react-native';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, PanelTitle, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { LOCALES, setLocaleChoice, t, useLocale } from './index';
 
@@ -12,7 +12,7 @@ export function LanguageCard() {
   const active = LOCALES.find((l) => l.code === locale);
   return (
     <Card testID="language-card">
-      <Txt style={{ fontWeight: '800' }}>{t('profile.language.title')}</Txt>
+      <PanelTitle>{t('profile.language.title')}</PanelTitle>
       <Txt style={{ fontSize: 14, color: C.sub }}>{t('profile.language.help')}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Btn testID="language-system" small tone={choice === 'system' ? 'primary' : 'sand'} selected={choice === 'system'} label={t('profile.language.system')} onPress={() => void setLocaleChoice('system')} />

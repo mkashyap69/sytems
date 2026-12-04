@@ -116,13 +116,55 @@ export function Stat({ label, value, unit, status, good, bad, testID, valueTestI
   );
 }
 
-/** One row of a list: a small dot, a label and a mono trailing value, with a hairline under it. */
-export function ListRow({ label, trailing, dot, onPress, testID, last, accessibilityLabel }: { label: string; trailing?: string; dot?: string; onPress?: () => void; testID?: string; last?: boolean; accessibilityLabel?: string }) {
+export type IconName = 'rounds' | 'incident' | 'leagues' | 'dojo' | 'community' | 'trophy' | 'bag' | 'chevron';
+
+/** Small neutral line icons (16px, 1.4 stroke, #8A8F9C). Decorative: the row's label carries the meaning. */
+export function LineIcon({ name, size = 16, color = C.muted }: { name: IconName; size?: number; color?: string }) {
+  const p = { stroke: color, strokeWidth: 1.4, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 16 16">
+        {name === 'rounds' && (
+          <>
+            <Rect x={2} y={4.5} width={9} height={9} rx={1.5} {...p} />
+            <Path d="M5 4.5 V2.5 H14 V10.5 H11" {...p} />
+          </>
+        )}
+        {name === 'incident' && (
+          <>
+            <Path d="M8 2 L14.5 13.5 H1.5 Z" {...p} />
+            <Path d="M8 6.5 V9.5 M8 11.6 V11.7" {...p} />
+          </>
+        )}
+        {name === 'leagues' && <Path d="M2 13.5 V8 M6.5 13.5 V3 M11 13.5 V6 M14 13.5 H1" {...p} />}
+        {name === 'trophy' && <Path d="M4.5 2.5 H11.5 V6 A3.5 3.5 0 0 1 4.5 6 Z M8 9.5 V12.5 M5.5 13.5 H10.5" {...p} />}
+        {name === 'bag' && <Path d="M3 5.5 H13 L12.2 13.5 H3.8 Z M5.5 5.5 V4.5 A2.5 2.5 0 0 1 10.5 4.5 V5.5" {...p} />}
+        {name === 'dojo' && (
+          <>
+            <Rect x={4} y={2} width={8} height={12} rx={1} {...p} />
+            <Circle cx={9.8} cy={8} r={0.6} fill={color} />
+          </>
+        )}
+        {name === 'community' && (
+          <>
+            <Circle cx={6} cy={6} r={2.3} {...p} />
+            <Path d="M1.8 13 C2.4 10 9.6 10 10.2 13 M10.5 3.8 A2.3 2.3 0 0 1 10.5 8.2 M12 10.2 C13.2 10.6 14 11.5 14.2 13" {...p} />
+          </>
+        )}
+        {name === 'chevron' && <Path d="M6 3 L11 8 L6 13" {...p} />}
+      </Svg>
+    </View>
+  );
+}
+
+/** One row of a list: a small line icon, a label and a mono trailing value, with a hairline under it. */
+export function ListRow({ label, trailing, icon, onPress, testID, last, accessibilityLabel }: { label: string; trailing?: string; icon?: IconName; onPress?: () => void; testID?: string; last?: boolean; accessibilityLabel?: string }) {
   const body = (
     <>
-      {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
+      {icon ? <LineIcon name={icon} /> : null}
       <Txt style={{ flex: 1, fontSize: 15 }}>{label}</Txt>
       {trailing ? <Txt style={{ fontFamily: MONO, fontSize: 13, color: C.muted }}>{trailing}</Txt> : null}
+      {onPress ? <LineIcon name="chevron" size={14} color={C.inactive} /> : null}
     </>
   );
   const style = [styles.row, last && { borderBottomWidth: 0 }];
@@ -180,6 +222,67 @@ export function StarRow({ stars, size = 32, testID }: { stars: number; size?: nu
   );
 }
 
+/** Two-or-more way segmented control (A-Profile style): a bordered track, the chosen segment raised. */
+export function Segmented<T extends string>({ options, value, onChange, testIDPrefix, label }: { options: { id: T; label: string }[]; value: T; onChange: (id: T) => void; testIDPrefix: string; label: string }) {
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={styles.seg}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            testID={`${testIDPrefix}-${o.id}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.label}
+            onPress={() => !on && onChange(o.id)}
+            style={[styles.segItem, on && { backgroundColor: C.selBg, borderColor: C.borderStrong }]}
+          >
+            <Txt style={{ fontSize: 14, fontWeight: on ? '600' : '400', color: on ? C.ink : C.muted }}>{o.label}</Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A single-choice row (radio): label, optional detail, and a ring that fills when chosen. The chosen row gets a light border. */
+export function OptionRow({ label, detail, selected, onPress, testID }: { label: string; detail?: string; selected: boolean; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={detail ? `${label}. ${detail}` : label}
+      accessibilityState={{ selected, checked: selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.option, selected && { borderColor: C.ink, backgroundColor: C.selBg }, pressed && { opacity: 0.85 }]}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt style={{ fontSize: 16, fontWeight: '500' }}>{label}</Txt>
+        {detail ? <Txt style={{ fontSize: 13, lineHeight: 19, color: C.sub }}>{detail}</Txt> : null}
+      </View>
+      <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: selected ? C.ink : C.inactive, alignItems: 'center', justifyContent: 'center' }}>
+        {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink }} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** The small uppercase grey title of a panel (use when the panel is a Card with other children). */
+export function PanelTitle({ children, style }: { children: string; style?: StyleProp<TextStyle> }) {
+  return <Txt accessibilityRole="header" style={[styles.panelTitle, style]}>{children.toUpperCase()}</Txt>;
+}
+
+/** A neutral panel with a small uppercase grey label (the Studio replacement for coloured-outline cards). */
+export function Panel({ title, children, style, testID }: { title?: string; children: ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return (
+    <View testID={testID} style={[styles.card, style]}>
+      {title ? <Txt style={styles.panelTitle}>{title.toUpperCase()}</Txt> : null}
+      {children}
+    </View>
+  );
+}
+
 /** Thin hairline divider. */
 export function Hairline({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ height: 1, backgroundColor: C.line }, style]} />;
@@ -192,5 +295,9 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: R.xs, backgroundColor: C.raised, borderWidth: 1, borderColor: C.border },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 10, borderRadius: R.sm, borderWidth: 1, borderColor: C.border },
   stat: { flex: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: R.md, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
+  seg: { flexDirection: 'row', padding: 3, gap: 3, borderRadius: R.md, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  segItem: { flex: 1, minHeight: 44, borderRadius: R.sm, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, paddingVertical: 12, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  panelTitle: { fontSize: 11, letterSpacing: 0.8, color: C.muted, fontWeight: '500' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
 });

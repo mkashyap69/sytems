@@ -3,13 +3,12 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { appNow } from '../progress/clock';
 import { engagementApi } from '../services/loader';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Mono, Panel, Txt } from '../ui/kit';
+import { LeagueTable } from './LeagueTable';
 import { C } from '../ui/theme';
 import { loadLeagueView, setOptAndLoad, type LeagueView } from './leagueView';
 import { ScreenFrame } from './ScreenFrame';
 import { t } from '../i18n';
-
-const ZONE_COLOR = { promote: C.good, safe: C.sandDark, demote: C.bad } as const;
 
 export function LeaguesScreen() {
   const router = useRouter();
@@ -34,48 +33,30 @@ export function LeaguesScreen() {
       {!view && <Txt testID="leagues-loading" style={{ color: C.sub }}>{t('community.leaguesScreen.askingTheTownHall')}</Txt>}
 
       {view && view.kind !== 'standings' && (
-        <Card testID={`leagues-${view.kind}`}>
-          <Txt style={{ fontWeight: '800', fontSize: 18 }}>{view.kind === 'opt-in' ? t('community.leaguesScreen.joinALeague') : view.kind === 'guest' ? t('community.leaguesScreen.signInFirst') : view.kind === 'offline' ? t('community.leaguesScreen.youAreOffline') : t('community.leaguesScreen.leagues')}</Txt>
-          <Txt testID="leagues-message" style={{ color: C.sub }}>{view.message}</Txt>
-          {view.kind === 'opt-in' && <Btn testID="league-join" label={t('community.leaguesScreen.joinALeague')} tone="good" disabled={busy} onPress={() => void setOpt(true)} />}
-          {view.kind === 'guest' && <Btn testID="league-go-profile" label={t('community.leaguesScreen.goToProfileToSign')} tone="sand" small onPress={() => router.push('/profile')} />}
-          {(view.kind === 'offline' || view.kind === 'error') && <Btn testID="league-retry" label={t('community.leaguesScreen.tryAgain')} tone="sand" small onPress={() => void load()} />}
-        </Card>
+        <Panel testID={`leagues-${view.kind}`} style={{ padding: 18, gap: 10 }}>
+          <Txt style={{ fontWeight: '600', fontSize: 18 }}>{view.kind === 'opt-in' ? t('community.leaguesScreen.joinALeague') : view.kind === 'guest' ? t('community.leaguesScreen.signInFirst') : view.kind === 'offline' ? t('community.leaguesScreen.youAreOffline') : t('community.leaguesScreen.leagues')}</Txt>
+          <Txt testID="leagues-message" style={{ color: C.sub, lineHeight: 22 }}>{view.message}</Txt>
+          {view.kind === 'opt-in' && <Btn testID="league-join" label={t('community.leaguesScreen.joinALeague')} disabled={busy} onPress={() => void setOpt(true)} />}
+          {view.kind === 'guest' && <Btn testID="league-go-profile" label={t('community.leaguesScreen.goToProfileToSign')} tone="secondary" small onPress={() => router.push('/profile')} />}
+          {(view.kind === 'offline' || view.kind === 'error') && <Btn testID="league-retry" label={t('community.leaguesScreen.tryAgain')} tone="secondary" small onPress={() => void load()} />}
+        </Panel>
       )}
 
       {view?.kind === 'standings' && (
         <>
-          <Card testID="leagues-standings">
-            <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub }}>{t('community.leaguesScreen.thisWeek')}</Txt>
-            <Txt testID="league-tier" style={{ fontSize: 26, fontWeight: '800' }}>{t('community.leaguesScreen.league', { tierName: view.tierName })}</Txt>
-            <Txt testID="league-summary">{view.summary}</Txt>
+          <Panel testID="leagues-standings" title={t('community.leaguesScreen.thisWeek')} style={{ padding: 18, gap: 10 }}>
+            <Txt testID="league-tier" style={{ fontSize: 26, fontWeight: '600', letterSpacing: -0.5 }}>{t('community.leaguesScreen.league', { tierName: view.tierName })}</Txt>
+            <Txt testID="league-summary" style={{ lineHeight: 22 }}>{view.summary}</Txt>
             <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-              <Txt testID="league-my-rank" style={{ fontWeight: '700' }}>{view.myRank ? t('community.leaguesScreen.rank', { myRank: view.myRank }) : t('community.leaguesScreen.notRankedYet')}</Txt>
-              <Txt testID="league-my-xp" style={{ fontWeight: '700' }}>{t('community.leaguesScreen.xpThisWeek', { myXp: view.myXp })}</Txt>
-              <Txt testID="league-time-left" style={{ color: C.sub }}>{view.timeLeft}</Txt>
+              <Mono testID="league-my-rank" style={{ fontSize: 14 }}>{view.myRank ? t('community.leaguesScreen.rank', { myRank: view.myRank }) : t('community.leaguesScreen.notRankedYet')}</Mono>
+              <Mono testID="league-my-xp" style={{ fontSize: 14 }}>{t('community.leaguesScreen.xpThisWeek', { myXp: view.myXp })}</Mono>
+              <Txt testID="league-time-left" style={{ color: C.muted, fontSize: 14 }}>{view.timeLeft}</Txt>
             </View>
-            <Txt testID="league-explainer" style={{ fontSize: 13, color: C.sub }}>{view.explainer}</Txt>
-          </Card>
+          </Panel>
 
-          <View style={{ gap: 6 }} testID="league-table" accessibilityRole="list">
-            {view.rows.map((r) => (
-              <View
-                key={r.rank}
-                testID={`league-row-${r.rank}`}
-                accessible
-                accessibilityLabel={t('community.leaguesScreen.rankXp', { rank: r.rank, name: r.name, weeklyXp: r.weeklyXp, zoneLabel: r.zoneLabel })}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: r.isMe ? C.selBg : C.card, borderRadius: 12, padding: 10, borderLeftWidth: 6, borderLeftColor: ZONE_COLOR[r.zone], borderWidth: r.isMe ? 2 : 0, borderColor: C.primary }}
-              >
-                <Txt style={{ width: 30, fontWeight: '800' }}>{String(r.rank)}</Txt>
-                <Txt style={{ flex: 1, fontWeight: r.isMe ? '800' : '500' }}>{r.name}</Txt>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Txt style={{ fontWeight: '700' }}>{`${r.weeklyXp} XP`}</Txt>
-                  <Txt style={{ fontSize: 12, color: C.sub }}>{r.zoneLabel}</Txt>
-                </View>
-              </View>
-            ))}
-          </View>
-          <Btn testID="league-leave" small tone="sand" label={t('community.leaguesScreen.leaveLeagues')} disabled={busy} onPress={() => void setOpt(false)} />
+          <LeagueTable rows={view.rows} promoteCount={view.promoteCount} testID="league-table" rowTestIDPrefix="league-row" />
+          <Txt testID="league-explainer" style={{ fontSize: 12, color: C.muted, lineHeight: 18 }}>{view.explainer}</Txt>
+          <Btn testID="league-leave" small tone="secondary" label={t('community.leaguesScreen.leaveLeagues')} disabled={busy} onPress={() => void setOpt(false)} style={{ alignSelf: 'flex-start' }} />
         </>
       )}
     </ScreenFrame>

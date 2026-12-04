@@ -53,3 +53,14 @@ export function ShareCard(props: ShareProps) {
     </Suspense>
   );
 }
+
+const InnerLeaguePreview = lazy(() => load().then((m) => ({ default: m.LeaguePreview })));
+
+/** Profile's top-five league card, loaded on first render so the league code stays out of the first download. */
+export function LeaguePreview() {
+  return (
+    <Suspense fallback={null}>
+      <InnerLeaguePreview />
+    </Suspense>
+  );
+}

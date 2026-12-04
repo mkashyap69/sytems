@@ -1,7 +1,7 @@
 // Community: one place that links to everything social and shared, plus Plans and Your data.
 import { useRouter, type Href } from 'expo-router';
-import { View } from 'react-native';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Pressable, View } from 'react-native';
+import { LineIcon, SectionLabel, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { CommunityFrame } from './ui';
 import { t } from '../i18n';
@@ -46,15 +46,26 @@ export function CommunityHub() {
     <CommunityFrame title={t('community.communityHub.community')} testID="community">
       <Txt style={{ color: C.sub }}>{t('community.communityHub.everythingHereNeedsAConnection')}</Txt>
       {SECTIONS.map((s) => (
-        <Card key={s.heading} testID={`community-${s.heading.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
-          <Txt style={{ fontWeight: '800', fontSize: 18 }}>{s.heading}</Txt>
-          {s.entries.map((e) => (
-            <View key={e.id} style={{ gap: 4 }}>
-              <Btn testID={`community-open-${e.id}`} small tone="sand" label={e.title} accessibilityHint={e.plain} onPress={() => router.push(e.href)} />
-              <Txt style={{ fontSize: 13, color: C.sub }}>{e.plain}</Txt>
-            </View>
+        <View key={s.heading} testID={`community-${s.heading.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
+          <SectionLabel style={{ paddingBottom: 4 }}>{s.heading}</SectionLabel>
+          {s.entries.map((e, i) => (
+            <Pressable
+              key={e.id}
+              testID={`community-open-${e.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={e.title}
+              accessibilityHint={e.plain}
+              onPress={() => router.push(e.href)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12, borderBottomWidth: i === s.entries.length - 1 ? 0 : 1, borderBottomColor: C.line, opacity: pressed ? 0.7 : 1 })}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt style={{ fontSize: 15, fontWeight: '500' }}>{e.title}</Txt>
+                <Txt style={{ fontSize: 13, lineHeight: 19, color: C.muted }}>{e.plain}</Txt>
+              </View>
+              <LineIcon name="chevron" size={14} color={C.inactive} />
+            </Pressable>
           ))}
-        </Card>
+        </View>
       ))}
     </CommunityFrame>
   );

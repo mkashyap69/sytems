@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { usePlayer } from '../progress';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Mono, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { achievementCounts, achievementGrid } from './achievementsView';
 import { ScreenFrame } from './ScreenFrame';
@@ -17,27 +17,29 @@ export function AchievementsScreen() {
   const [sharing, setSharing] = useState<number | null>(null);
   return (
     <ScreenFrame title={t('community.achievementsScreen.achievements')} testID="achievements">
-      <Txt testID="achievements-count" style={{ color: C.sub }}>{t('community.achievementsScreen.ofUnlocked', { unlocked: counts.unlocked, total: counts.total })}</Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <Mono testID="achievements-count" style={{ color: C.sub, fontSize: 13 }}>{t('community.achievementsScreen.ofUnlocked', { unlocked: counts.unlocked, total: counts.total })}</Mono>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {grid.map((a) => {
           const streakDays = a.unlocked ? Number(STREAK_ID.exec(a.id)?.[1] ?? 0) : 0;
+          const ink = a.unlocked ? C.primaryFg : C.sub;
+          const sub = a.unlocked ? '#4A4F5C' : C.muted;
           return (
-            <Card
+            <View
               key={a.id}
               testID={`achievement-${a.id}`}
-              style={{ flexBasis: '47%', flexGrow: 1, minWidth: 220, opacity: a.unlocked ? 1 : 0.8, backgroundColor: a.unlocked ? C.card : C.raised, borderColor: a.unlocked ? C.amber : C.line }}
+              style={{ flexBasis: '47%', flexGrow: 1, minWidth: 150, padding: 14, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: a.unlocked ? C.primaryBg : C.line, backgroundColor: a.unlocked ? C.primaryBg : C.card }}
             >
               <View accessible accessibilityLabel={`${a.title}. ${a.unlocked ? `Unlocked ${a.date}` : `Locked. ${a.hint}`}`} style={{ gap: 4 }}>
-                <Txt style={{ fontSize: 12, fontWeight: '800', color: a.unlocked ? C.goodDark : C.sub }}>{a.unlocked ? t('community.achievementsScreen.unlocked') : t('community.achievementsScreen.locked')}</Txt>
-                <Txt style={{ fontWeight: '800', fontSize: 17 }}>{a.title}</Txt>
-                <Txt style={{ fontSize: 14, color: C.sub }}>{a.hint}</Txt>
-                <Txt testID={`achievement-${a.id}-status`} style={{ fontSize: 13, color: a.unlocked ? C.goodDark : C.sub }}>
+                <Txt style={{ fontSize: 11, letterSpacing: 0.8, fontWeight: '500', color: sub }}>{(a.unlocked ? t('community.achievementsScreen.unlocked') : t('community.achievementsScreen.locked')).toUpperCase()}</Txt>
+                <Txt style={{ fontWeight: '600', fontSize: 16, color: ink }}>{a.title}</Txt>
+                <Txt style={{ fontSize: 13, lineHeight: 19, color: sub }}>{a.hint}</Txt>
+                <Mono testID={`achievement-${a.id}-status`} style={{ fontSize: 12, color: sub }}>
                   {a.unlocked ? t('community.achievementsScreen.unlockedBytes', { date: a.date, bytes: a.bytes }) : t('community.achievementsScreen.rewardBytes', { bytes: a.bytes })}
-                </Txt>
+                </Mono>
               </View>
-              {streakDays > 0 && <Btn small tone="sand" testID={`share-${a.id}`} label={sharing === streakDays ? t('community.achievementsScreen.hideCard') : t('community.achievementsScreen.share')} onPress={() => setSharing((s) => (s === streakDays ? null : streakDays))} />}
+              {streakDays > 0 && <Btn small tone="secondary" testID={`share-${a.id}`} label={sharing === streakDays ? t('community.achievementsScreen.hideCard') : t('community.achievementsScreen.share')} onPress={() => setSharing((s) => (s === streakDays ? null : streakDays))} style={{ backgroundColor: C.bg, borderColor: C.bg }} textStyle={{ color: C.ink }} />}
               {streakDays > 0 && sharing === streakDays && <ShareCard input={{ kind: 'streak-milestone', days: streakDays }} testID="streak-share-card" />}
-            </Card>
+            </View>
           );
         })}
       </View>

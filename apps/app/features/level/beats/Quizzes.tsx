@@ -36,8 +36,8 @@ export function Gremlin({ beat, onAdvance }: Props<'gremlinAttack'>) {
   const ok = picked !== null && beat.options[picked]!.correct;
   return (
     <Shell footer={picked !== null && <Btn testID="advance" label={t('level.quizzes.continue')} onPress={onAdvance} />}>
-      <Card style={{ borderColor: C.bad }}>
-        <Txt style={{ fontWeight: '800', color: C.badDark, fontSize: 13 }}>{t('level.quizzes.gremlinAttack')}</Txt>
+      <Card>
+        <Txt style={{ fontSize: 12, color: C.muted }}>{t('level.quizzes.gremlinAttack')}</Txt>
         <Txt style={{ fontSize: 18, lineHeight: 26 }}>{beat.event}</Txt>
       </Card>
       <Txt style={{ fontSize: 20, fontWeight: '700' }}>{beat.question}</Txt>

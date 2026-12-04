@@ -3,7 +3,7 @@
 // entitlement, so nothing here grants Pro.
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Mono, Panel, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { community } from './client';
 import { attempt } from './failure';
@@ -28,41 +28,39 @@ export function PlansScreen() {
     } else setMessage(a.message);
   };
 
+  const isPro = plan.kind === 'pro';
   return (
     <CommunityFrame title={t('community.plansScreen.plans')} testID="plans">
-      <Card testID="plan-current">
-        <Txt testID="plan-headline" style={{ fontSize: 20, fontWeight: '800' }}>{state.status === 'loading' ? t('community.plansScreen.checkingYourPlan') : plan.headline}</Txt>
-        <Txt testID="plan-detail" style={{ color: C.sub }}>{plan.detail}</Txt>
+      <View testID="plan-current" style={{ gap: 6 }}>
+        <Txt testID="plan-headline" accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600', letterSpacing: -0.4 }}>{state.status === 'loading' ? t('community.plansScreen.checkingYourPlan') : plan.headline}</Txt>
+        <Txt testID="plan-detail" style={{ color: C.sub, lineHeight: 22 }}>{plan.detail}</Txt>
         {state.status === 'ok' && state.data.plan === 'free' && (
-          <Txt testID="plan-free-note" style={{ fontSize: 13, color: C.sub }}>{t('community.plansScreen.freezeLimit', { limit: state.data.limits.maxFreezes ?? t('community.plansScreen.noLimit') })}</Txt>
+          <Txt testID="plan-free-note" style={{ fontSize: 13, color: C.muted }}>{t('community.plansScreen.freezeLimit', { limit: state.data.limits.maxFreezes ?? t('community.plansScreen.noLimit') })}</Txt>
         )}
-      </Card>
+      </View>
       {state.status === 'failed' && <FailureCard failure={state.failure} onRetry={reload} testID="plan-failure" />}
 
-      <Card testID="plan-table">
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Txt style={{ flex: 2, fontSize: 12, fontWeight: '800', color: C.sub }}>{t('community.plansScreen.what')}</Txt>
-          <Txt style={{ flex: 1.3, fontSize: 12, fontWeight: '800', color: C.sub }}>{t('community.plansScreen.free')}</Txt>
-          <Txt style={{ flex: 1.3, fontSize: 12, fontWeight: '800', color: C.sub }}>{t('community.plansScreen.pro')}</Txt>
-        </View>
-        {PLAN_ROWS.map((r) => (
-          <View key={r.title} testID={`plan-row-${r.title.toLowerCase().replace(/[^a-z]+/g, '-')}`} style={{ flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>
-            <View style={{ flex: 2, gap: 2 }}>
-              <Txt style={{ fontWeight: '800', fontSize: 15 }}>{r.title}</Txt>
-              <Txt style={{ fontSize: 12, color: C.sub }}>{r.plain}</Txt>
+      <View testID="plan-table" style={{ gap: 12 }}>
+        <Panel title={t('community.plansScreen.free')} style={{ padding: 18, gap: 0 }}>
+          {PLAN_ROWS.map((r, i) => (
+            <View key={r.title} testID={`plan-row-${r.title.toLowerCase().replace(/[^a-z]+/g, '-')}`} style={{ gap: 2, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.line }}>
+              <Txt style={{ fontWeight: '500', fontSize: 15 }}>{r.title}</Txt>
+              <Txt style={{ fontSize: 12, color: C.muted, lineHeight: 18 }}>{r.plain}</Txt>
+              <Mono style={{ fontSize: 13, color: C.sub, marginTop: 2 }}>{r.free}</Mono>
             </View>
-            <Txt style={{ flex: 1.3, fontSize: 14 }}>{r.free}</Txt>
-            <Txt style={{ flex: 1.3, fontSize: 14, fontWeight: '700' }}>{r.pro}</Txt>
-          </View>
-        ))}
-      </Card>
-
-      {plan.kind !== 'pro' && (
-        <View style={{ gap: 8 }}>
-          <Btn testID="upgrade-pro" label={t('community.plansScreen.upgradeToPro')} onPress={upgrade} />
-          <Txt style={{ fontSize: 12, color: C.sub }}>{t('community.plansScreen.theCorePathStaysFree')}</Txt>
-        </View>
-      )}
+          ))}
+        </Panel>
+        <Panel title={t('community.plansScreen.pro')} style={{ padding: 18, gap: 0, borderColor: C.borderStrong }}>
+          {PLAN_ROWS.map((r, i) => (
+            <View key={r.title} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.line }}>
+              <Txt style={{ flex: 1, fontSize: 14 }}>{r.title}</Txt>
+              <Mono style={{ flex: 1, fontSize: 13, textAlign: 'right' }}>{r.pro}</Mono>
+            </View>
+          ))}
+          {!isPro && <Btn testID="upgrade-pro" label={t('community.plansScreen.upgradeToPro')} onPress={upgrade} style={{ marginTop: 14 }} />}
+        </Panel>
+      </View>
+      {!isPro && <Txt style={{ fontSize: 12, color: C.muted }}>{t('community.plansScreen.theCorePathStaysFree')}</Txt>}
       <Message testID="upgrade-message" text={message} />
     </CommunityFrame>
   );

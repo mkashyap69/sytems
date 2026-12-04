@@ -1,7 +1,7 @@
 // Teams: my teams, create one, or join with an invite link someone gave me.
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, PanelTitle, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
@@ -49,13 +49,13 @@ export function TeamsScreen() {
         }
       </Loader>
       <Card testID="team-create-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.teamsScreen.createATeam')}</Txt>
+        <PanelTitle>{t('community.teamsScreen.createATeam')}</PanelTitle>
         <Field testID="team-create-name" label={t('community.teamsScreen.teamName')} value={name} onChangeText={setName} maxLength={60} />
         <Btn testID="team-create" small tone="good" label={t('community.teamsScreen.createTeam')} onPress={() => void create()} />
         {failure && <FailureCard failure={failure} testID="team-create-failure" />}
       </Card>
       <Card testID="team-join-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.teamsScreen.joinWithAnInvite')}</Txt>
+        <PanelTitle>{t('community.teamsScreen.joinWithAnInvite')}</PanelTitle>
         <Field testID="team-join-input" label={t('community.teamsScreen.pasteTheInviteLink')} value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} />
         <Btn testID="team-join" small label={t('community.teamsScreen.openInvite')} disabled={pasted.trim() === ''} onPress={() => router.push(`/team-invite/${encodeURIComponent(tokenFromInput(pasted))}`)} />
       </Card>

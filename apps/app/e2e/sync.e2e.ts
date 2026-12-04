@@ -44,6 +44,11 @@ function startSyncServer(): http.Server {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
     const body = Buffer.concat(chunks);
+    // Profile previews the league; this server only knows sync, so the player is simply not in one.
+    if (req.method === 'GET' && new URL(req.url ?? '/', 'http://x').pathname === '/league') {
+      res.writeHead(200, { ...CORS, 'content-type': 'application/json' }).end(JSON.stringify({ optedIn: false, weekStart: '2026-01-05', tier: null, tierName: null, standings: [], me: null, promoteCount: 0, demoteCount: 0 }));
+      return;
+    }
     const r = new Request(`http://x${req.url}`, { method: req.method, headers: req.headers as Record<string, string>, body: req.method === 'POST' ? body : undefined });
     const out = await handler(r);
     if (req.method === 'POST' && out.status === 200) {
@@ -329,7 +334,8 @@ describe('web app with sync configured (fake auth, local sync server)', () => {
     await until('restoring finished', async () => (await b.locator('[data-testid="restoring"]').count()) === 0);
 
     // The same level shows as completed on the Path, and it is saved in B's own member slot.
-    await b.locator('[data-testid="tab-path"]').last().click();
+    await b.locator('[data-testid="tab-town"]').last().click();
+    await b.locator('[data-testid="city-seg-path"]').last().click();
     await until('level completed on B', async () => /Completed|Tested out/.test(await b.locator(`[data-testid="status-${level.levelId}"]`).innerText()));
     const slot = (await b.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]'), `stackopolis.progress.events.v1.u.${aUser}`)) as { type: string }[];
     expect(slot.some((e) => e.type === 'LevelCompleted')).toBe(true);

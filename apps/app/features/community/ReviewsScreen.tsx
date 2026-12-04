@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { OpenReviewRequest } from '@stackopolis/api-client';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, PanelTitle, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
@@ -29,7 +29,7 @@ export function ReviewsScreen() {
       <Txt style={{ color: C.sub }}>{t('community.reviewsScreen.shareADesignAskFor')}</Txt>
 
       <Card testID="ask-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.reviewsScreen.askForAReview')}</Txt>
+        <PanelTitle>{t('community.reviewsScreen.askForAReview')}</PanelTitle>
         <Loader state={designs.state} onRetry={designs.reload} testID="ask-loading">
           {(list) => {
             const sharable = list.filter((b) => b.shared && !b.hidden);
@@ -40,14 +40,14 @@ export function ReviewsScreen() {
       </Card>
 
       <Card testID="open-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.reviewsScreen.designsWaitingForAReview')}</Txt>
+        <PanelTitle>{t('community.reviewsScreen.designsWaitingForAReview')}</PanelTitle>
         <Loader state={open.state} onRetry={open.reload} testID="open-loading">
           {(list) => (list.length === 0 ? <Txt testID="open-empty" style={{ color: C.sub }}>{t('community.reviewsScreen.nothingIsWaitingRightNow')}</Txt> : list.map((r) => <OpenRow key={r.id} req={r} onDone={refresh} />))}
         </Loader>
       </Card>
 
       <Card testID="mine-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.reviewsScreen.reviewsOnMyDesigns')}</Txt>
+        <PanelTitle>{t('community.reviewsScreen.reviewsOnMyDesigns')}</PanelTitle>
         <Loader state={mine.state} onRetry={mine.reload} testID="mine-loading">
           {(list) =>
             list.length === 0 ? (

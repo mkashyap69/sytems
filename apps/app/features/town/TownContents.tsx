@@ -66,14 +66,14 @@ function Building({ b, hue, onSelect, reducedMotion }: { b: TownBuilding; hue: s
     ring.current.scale.set(k, 1, k);
     (ring.current.material as THREE.MeshStandardMaterial).emissiveIntensity = reducedMotion ? 1 : 0.6 + 0.6 * k;
   });
-  const wall = b.lit ? hue : b.current ? '#5A4B2A' : '#23262E';
+  const wall = b.lit ? hue : b.current ? '#3A3E48' : '#23262E';
   return (
     <group position={[b.x, 0, b.z]} onClick={onSelect ? (e) => { e.stopPropagation(); onSelect(b.levelId); } : undefined}>
       {b.open ? (
         <>
           {Array.from({ length: b.floors }, (_, i) => (
             <group key={i}>
-              <Block size={[BODY, FLOOR_HEIGHT - 0.06, BODY]} position={[0, i * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, 0]} color={wall} emissive={b.current ? '#FFC24D' : undefined} />
+              <Block size={[BODY, FLOOR_HEIGHT - 0.06, BODY]} position={[0, i * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, 0]} color={wall} emissive={b.current ? '#6B7080' : undefined} />
               {(b.lit || b.current) && [-0.55, 0.55].map((wx) => (
                 <Block key={wx} size={[0.5, 0.5, 0.08]} position={[wx, i * FLOOR_HEIGHT + FLOOR_HEIGHT / 2, BODY / 2 + 0.02]} color="#FFD166" emissive="#FFB703" radius={0.04} />
               ))}
@@ -90,7 +90,7 @@ function Building({ b, hue, onSelect, reducedMotion }: { b: TownBuilding; hue: s
       {b.current && (
         <mesh ref={ring} position={[0, topY + 0.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[1.5, 0.1, 8, 32]} />
-          <meshStandardMaterial color="#F5B700" emissive="#F5B700" emissiveIntensity={1} />
+          <meshStandardMaterial color="#E8EAF0" emissive="#E8EAF0" emissiveIntensity={1} />
         </mesh>
       )}
     </group>

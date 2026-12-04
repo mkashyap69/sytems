@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { Btn, Txt } from '../ui/kit';
-import { C, FONT } from '../ui/theme';
+import { C, MONO } from '../ui/theme';
 import { formatEstimate, fractionToValue, parseEstimate, stepValue, valueToFraction, type Scale } from './logScale';
 import { t } from '../i18n';
 
@@ -19,7 +19,7 @@ interface Props {
   fontFamily?: string | undefined;
 }
 
-export function EstimateField({ id, scale, unit, value, onChange, disabled, accent = C.primary, fontFamily }: Props) {
+export function EstimateField({ id, scale, unit, value, onChange, disabled, accent = C.ink, fontFamily }: Props) {
   const [width, setWidth] = useState(0);
   const [text, setText] = useState<string | null>(null);
   const f = value === null ? 0 : valueToFraction(value, scale);
@@ -48,8 +48,8 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
         onResponderMove={(e) => fromX(e.nativeEvent.locationX)}
         style={{ height: 40, justifyContent: 'center' }}
       >
-        <View pointerEvents="none" style={{ height: 8, borderRadius: 4, backgroundColor: C.sand }}>
-          <View style={{ width: `${Math.round(f * 100)}%`, height: 8, borderRadius: 4, backgroundColor: value === null ? C.sandDark : accent }} />
+        <View pointerEvents="none" style={{ height: 8, borderRadius: 4, backgroundColor: C.line }}>
+          <View style={{ width: `${Math.round(f * 100)}%`, height: 8, borderRadius: 4, backgroundColor: value === null ? C.borderStrong : accent }} />
         </View>
         {value !== null && (
           <View
@@ -59,12 +59,12 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
         )}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} pointerEvents="none">
-        <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{formatEstimate(scale.min)}</Txt>
-        <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{t('practice.estimateField.eachNotchIsAMultiple', { unit })}</Txt>
-        <Txt style={{ fontSize: 12, color: C.sub, fontFamily }}>{formatEstimate(scale.max)}</Txt>
+        <Txt style={{ fontSize: 12, color: C.muted, fontFamily: fontFamily ?? MONO }}>{formatEstimate(scale.min)}</Txt>
+        <Txt style={{ fontSize: 12, color: C.muted, fontFamily: fontFamily ?? MONO }}>{t('practice.estimateField.eachNotchIsAMultiple', { unit })}</Txt>
+        <Txt style={{ fontSize: 12, color: C.muted, fontFamily: fontFamily ?? MONO }}>{formatEstimate(scale.max)}</Txt>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <Btn testID={`est-${id}-down`} small tone="sand" label={t('practice.estimateField.lower')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, -1))} />
+        <Btn testID={`est-${id}-down`} small tone="secondary" label={t('practice.estimateField.lower')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, -1))} />
         <TextInput
           testID={`est-${id}-input`}
           accessibilityLabel={t('practice.estimateField.yourEstimateIn', { unit })}
@@ -79,9 +79,9 @@ export function EstimateField({ id, scale, unit, value, onChange, disabled, acce
             if (v !== null) onChange(v);
           }}
           onBlur={() => setText(null)}
-          style={{ flex: 1, minWidth: 120, borderWidth: 2, borderColor: C.borderStrong, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 18, fontFamily: fontFamily ?? FONT, color: C.ink, backgroundColor: C.raised }}
+          style={{ flex: 1, minWidth: 120, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, minHeight: 46, fontSize: 18, fontFamily: fontFamily ?? MONO, color: C.ink, backgroundColor: C.raised }}
         />
-        <Btn testID={`est-${id}-up`} small tone="sand" label={t('practice.estimateField.higher')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, 1))} />
+        <Btn testID={`est-${id}-up`} small tone="secondary" label={t('practice.estimateField.higher')} disabled={disabled} onPress={() => set(stepValue(value ?? fractionToValue(0.5, scale), scale, 1))} />
       </View>
     </View>
   );

@@ -40,12 +40,12 @@ export function TownMap({ town, onSelect }: { town: TownLayout; onSelect: (level
                     >
                       <View style={styles.stack}>
                         {Array.from({ length: b.floors }, (_, i) => (
-                          <View key={i} style={[styles.floor, { backgroundColor: b.lit ? C.amber : b.current ? C.ink : C.borderStrong }, !b.open && { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.inactive, borderStyle: 'dashed' }]} />
+                          <View key={i} style={[styles.floor, { backgroundColor: b.lit ? C.ink : b.current ? C.sub : C.borderStrong }, !b.open && { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.inactive, borderStyle: 'dashed' }]} />
                         ))}
                       </View>
                       <Txt numberOfLines={2} style={{ fontSize: 13, fontWeight: '500', textAlign: 'center', color: b.open ? C.ink : C.muted }}>{b.title}</Txt>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                        {b.lit && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.amber }} />}
+                        {b.lit && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.ink }} />}
                         <Txt testID={`town-status-${b.levelId}`} style={{ fontSize: 11, color: C.muted }}>{statusWord(b)}</Txt>
                       </View>
                     </Pressable>

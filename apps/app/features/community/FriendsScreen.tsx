@@ -1,6 +1,6 @@
 // Friends: my friend code, add by code, requests, the friends list (weekly XP and streak), block and unblock.
 import { useState } from 'react';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, Mono, PanelTitle, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
@@ -44,11 +44,11 @@ export function FriendsScreen() {
   return (
     <CommunityFrame title={t('community.friendsScreen.friends')} testID="friends">
       <Card testID="friend-code-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.friendsScreen.yourFriendCode')}</Txt>
+        <PanelTitle>{t('community.friendsScreen.yourFriendCode')}</PanelTitle>
         <Loader state={code.state} onRetry={code.reload} testID="friend-code-loading">
           {(c) => (
             <>
-              <Txt testID="friend-code" selectable style={{ fontSize: 28, fontWeight: '800', letterSpacing: 2 }}>{c.code}</Txt>
+              <Mono testID="friend-code" selectable style={{ fontSize: 28, letterSpacing: 3 }}>{c.code}</Mono>
               <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.friendsScreen.shareItWithSomeoneYou')}</Txt>
               <Row>
                 <Btn testID="friend-code-copy" small tone="sand" label={t('community.friendsScreen.copyCode')} onPress={() => void copyOrShare(c.code, 'My Stackopolis friend code').then((h) => setMessage(h === 'copied' ? 'Code copied.' : h === 'shared' ? 'Shared.' : 'Could not copy. Select the code and copy it.'))} />
@@ -59,7 +59,7 @@ export function FriendsScreen() {
       </Card>
 
       <Card>
-        <Txt style={{ fontWeight: '800' }}>{t('community.friendsScreen.addAFriend')}</Txt>
+        <PanelTitle>{t('community.friendsScreen.addAFriend')}</PanelTitle>
         <Field testID="friend-add-input" label={t('community.friendsScreen.theirFriendCode')} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} maxLength={12} />
         <Btn testID="friend-add" small label={t('community.friendsScreen.sendRequest')} onPress={() => void add()} />
         <Message testID="friends-message" tone="good" text={message} />
@@ -70,7 +70,7 @@ export function FriendsScreen() {
         {(r) =>
           r.incoming.length > 0 || r.outgoingCount > 0 ? (
             <Card testID="friend-requests">
-              <Txt style={{ fontWeight: '800' }}>{t('community.friendsScreen.requests')}</Txt>
+              <PanelTitle>{t('community.friendsScreen.requests')}</PanelTitle>
               {r.incoming.map((q) => (
                 <Row key={q.id} testID={`request-${q.id}`}>
                   <Txt style={{ flex: 1, minWidth: 120 }}>{t('community.friendsScreen.wantsToBeFriends', { displayName: q.displayName })}</Txt>
@@ -85,7 +85,7 @@ export function FriendsScreen() {
       </Loader>
 
       <Card testID="friend-list">
-        <Txt style={{ fontWeight: '800' }}>{t('community.friendsScreen.friends')}</Txt>
+        <PanelTitle>{t('community.friendsScreen.friends')}</PanelTitle>
         <Loader state={friends.state} onRetry={friends.reload} testID="friends-loading">
           {(list) =>
             list.length === 0 ? (
@@ -110,7 +110,7 @@ export function FriendsScreen() {
         {(list) =>
           list.length > 0 ? (
             <Card testID="block-list">
-              <Txt style={{ fontWeight: '800' }}>{t('community.friendsScreen.blocked')}</Txt>
+              <PanelTitle>{t('community.friendsScreen.blocked')}</PanelTitle>
               {list.map((b) => (
                 <Row key={b.id} testID={`block-${b.id}`}>
                   <Txt style={{ flex: 1 }}>{b.displayName}</Txt>

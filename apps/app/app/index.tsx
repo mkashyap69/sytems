@@ -46,7 +46,7 @@ export default function Home() {
       <View style={styles.pills}>
         <View style={[styles.pill, h.repair ? { borderColor: C.amber } : null]}>
           <Svg width={14} height={14} viewBox="0 0 14 14">
-            <Path d="M7 1 C9 4 11 5.5 11 8.5 A4 4 0 0 1 3 8.5 C3 6.5 4.5 5.5 5 4 C6 5.5 7 5 7 1 Z" fill={C.amber} />
+            <Path d="M7 1 C9 4 11 5.5 11 8.5 A4 4 0 0 1 3 8.5 C3 6.5 4.5 5.5 5 4 C6 5.5 7 5 7 1 Z" fill={h.repair ? C.amber : C.muted} />
           </Svg>
           <Mono testID="streak" style={styles.pillText} accessibilityLabel={t('home.streakDays', { streak: h.streak })}>{String(h.streak)}</Mono>
           <Txt style={styles.pillUnit}>{t('home.dayStreak')}</Txt>
@@ -64,8 +64,6 @@ export default function Home() {
         </Txt>
       )}
       {!h.repair && h.notDoneToday && <Txt testID="streak-nudge" style={styles.small}>{t('home.todayIsNotDoneYet')}</Txt>}
-      <ProgressBar fraction={h.xpForNext === 0 ? 0 : h.xpIntoLevel / h.xpForNext} label={t('home.progressToTheNextLevel')} />
-
       <View style={{ gap: 8 }}>
         <View style={styles.between}>
           <SectionLabel>{t('home.todaySGoal')}</SectionLabel>
@@ -91,14 +89,14 @@ export default function Home() {
         <SectionLabel style={{ paddingBottom: 6 }}>{t('home.alsoToday')}</SectionLabel>
         <ListRow
           testID="due-card"
-          dot={C.copy}
+          icon="rounds"
           label={h.dueCount > 0 ? t('home.morningRoundsDue', { dueCount: h.dueCount }) : t('home.morningRoundsNothingDue')}
-          onPress={() => router.replace('/review')}
+          onPress={() => router.push('/review')}
         />
-        <ListRow testID="open-daily" dot={C.alert} label={t('home.dailyIncident')} onPress={() => router.push('/daily')} />
-        <ListRow testID="open-leagues" dot={C.queue} label={t('home.leagues')} onPress={() => router.push('/leagues')} />
-        <ListRow testID="open-dojo" dot={C.write} label={t('home.interviewDojo')} onPress={() => router.push('/dojo')} />
-        <ListRow testID="open-community" dot={C.read} label={t('home.community')} onPress={() => router.push('/community')} last />
+        <ListRow testID="open-daily" icon="incident" label={t('home.dailyIncident')} onPress={() => router.push('/daily')} />
+        <ListRow testID="open-leagues" icon="leagues" label={t('home.leagues')} onPress={() => router.push('/leagues')} />
+        <ListRow testID="open-dojo" icon="dojo" label={t('home.interviewDojo')} onPress={() => router.push('/dojo')} />
+        <ListRow testID="open-community" icon="community" label={t('home.community')} onPress={() => router.push('/community')} last />
       </View>
 
       <View style={styles.footer}>

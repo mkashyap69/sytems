@@ -3,15 +3,15 @@
 import { useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { buildSharePayload, type ShareInput } from '@stackopolis/game-core/share';
-import { Btn, StarRow, Txt } from '../ui/kit';
+import { Btn, Mono, PipMark, StarRow, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
 import { outcomeMessage, shareCard, type ShareEnv } from './share';
 import { t } from '../i18n';
 
 const CELL_STYLE = {
-  pass: { bg: C.goodBg, edge: C.good, word: 'Pass' },
-  near: { bg: C.warnBg, edge: C.amber, word: 'Near' },
-  fail: { bg: C.badBg, edge: C.bad, word: 'Fail' },
+  pass: { color: C.goodText, word: 'Pass' },
+  near: { color: C.warnText, word: 'Near' },
+  fail: { color: C.badText, word: 'Fail' },
 } as const;
 
 function platformEnv(): ShareEnv {
@@ -49,10 +49,13 @@ export function ShareCard({ input, testID = 'share-card' }: { input: ShareInput;
         testID={testID}
         accessible
         accessibilityLabel={payload.text.replace(/\n/g, '. ')}
-        style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.borderStrong, padding: 16, gap: 8 }}
+        style={{ backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, padding: 18, gap: 10 }}
       >
-        <Txt style={{ fontSize: 12, fontWeight: '800', color: C.sub, letterSpacing: 1 }}>{t('community.shareCard.stackopolis')}</Txt>
-        <Txt testID={`${testID}-title`} style={{ fontSize: 22, fontWeight: '800' }}>{payload.title}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <PipMark size={28} />
+          <Txt style={{ fontSize: 12, color: C.muted, letterSpacing: 0.8 }}>{t('community.shareCard.stackopolis').toUpperCase()}</Txt>
+        </View>
+        <Txt testID={`${testID}-title`} accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600', letterSpacing: -0.4 }}>{payload.title}</Txt>
         <Txt style={{ fontSize: 15, color: C.sub }}>{payload.line}</Txt>
         {payload.stars !== null && <StarRow stars={payload.stars} size={30} />}
         {payload.cells && payload.cells.length > 0 && (
@@ -63,9 +66,9 @@ export function ShareCard({ input, testID = 'share-card' }: { input: ShareInput;
                 <View
                   key={i}
                   testID={`${testID}-cell-${c.result}`}
-                  style={{ backgroundColor: s.bg, borderColor: s.edge, borderWidth: 2, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, minWidth: 92 }}
+                  style={{ backgroundColor: C.bg, borderColor: C.border, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, minWidth: 92 }}
                 >
-                  <Txt style={{ fontSize: 12, fontWeight: '800' }}>{s.word}</Txt>
+                  <Txt style={{ fontSize: 12, fontWeight: '600', color: s.color }}>{s.word}</Txt>
                   <Txt style={{ fontSize: 13 }}>{c.label}</Txt>
                 </View>
               );
@@ -74,12 +77,12 @@ export function ShareCard({ input, testID = 'share-card' }: { input: ShareInput;
         )}
         <View style={{ gap: 2, marginTop: 4 }}>
           {payload.stats.map((s) => (
-            <Txt key={s.label} style={{ fontSize: 14 }}>{`${s.label}: ${s.value}`}</Txt>
+            <Mono key={s.label} style={{ fontSize: 13 }}>{`${s.label}: ${s.value}`}</Mono>
           ))}
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Btn testID={`${testID}-share`} small tone="sand" label={t('community.shareCard.share')} onPress={() => void onShare()} />
+        <Btn testID={`${testID}-share`} small tone="secondary" label={t('community.shareCard.share')} onPress={() => void onShare()} />
         {message !== '' && <Txt testID={`${testID}-message`} accessibilityLiveRegion="polite" style={{ fontSize: 14, color: C.sub, flex: 1 }}>{message}</Txt>}
       </View>
     </View>

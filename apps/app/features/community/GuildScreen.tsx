@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Guild } from '@stackopolis/api-client';
-import { Btn, Card, Txt } from '../ui/kit';
+import { Btn, Card, PanelTitle, Txt, Mono } from '../ui/kit';
 import { C } from '../ui/theme';
 import { community } from './client';
 import { attempt, type FailureView } from './failure';
@@ -44,12 +44,12 @@ function NoGuild({ onChanged }: { onChanged: () => void }) {
     <>
       <Txt style={{ color: C.sub }}>{t('community.guildScreen.aGuildIsASmall')}</Txt>
       <Card testID="guild-join-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.joinWithACode')}</Txt>
+        <PanelTitle>{t('community.guildScreen.joinWithACode')}</PanelTitle>
         <Field testID="guild-join-code" label={t('community.guildScreen.guildCode')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} />
         <Btn testID="guild-join" small label={t('community.guildScreen.joinGuild')} onPress={() => void join()} />
       </Card>
       <Card testID="guild-create-card">
-        <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.startAGuild')}</Txt>
+        <PanelTitle>{t('community.guildScreen.startAGuild')}</PanelTitle>
         <Field testID="guild-create-name" label={t('community.guildScreen.guildName3To30')} value={name} onChangeText={setName} maxLength={30} />
         <Btn testID="guild-create" small tone="good" label={t('community.guildScreen.createGuild')} onPress={() => void create()} />
       </Card>
@@ -87,12 +87,12 @@ function Mine({ guild, onChanged }: { guild: Guild; onChanged: () => void }) {
         <Txt testID="guild-total" style={{ color: C.sub }}>{v.total}</Txt>
         <Txt style={{ fontSize: 13, color: C.sub }}>{t('community.guildScreen.guildCodeShareItSo')}</Txt>
         <Row>
-          <Txt testID="guild-code" selectable style={{ fontSize: 22, fontWeight: '800', letterSpacing: 2 }}>{v.code}</Txt>
+          <Mono testID="guild-code" selectable style={{ fontSize: 24, letterSpacing: 3 }}>{v.code}</Mono>
           <Btn testID="guild-code-copy" small tone="sand" label={t('community.guildScreen.copyCode')} onPress={() => void copyOrShare(v.code, `Join my Stackopolis guild: ${v.name}`).then((h) => setMessage(h === 'copied' ? 'Code copied.' : h === 'shared' ? 'Shared.' : 'Could not copy.'))} />
         </Row>
       </Card>
       <Card testID="guild-board">
-        <Txt style={{ fontWeight: '800' }}>{t('community.guildScreen.thisWeek')}</Txt>
+        <PanelTitle>{t('community.guildScreen.thisWeek')}</PanelTitle>
         {v.rows.map((r) => (
           <View key={r.memberId} testID={`guild-row-${r.rank}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap', backgroundColor: r.isMe ? C.selBg : 'transparent', borderRadius: 8, padding: 6 }}>
             <Txt style={{ width: 28, fontWeight: '800' }}>{String(r.rank)}</Txt>
@@ -108,7 +108,7 @@ function Mine({ guild, onChanged }: { guild: Guild; onChanged: () => void }) {
         <Card testID="guild-leave-confirm">
           <Txt>{leaveWarning(guild)}</Txt>
           <Row>
-            <Btn testID="guild-leave-yes" small tone="dark" label={t('community.guildScreen.leaveGuild')} onPress={() => void leave()} />
+            <Btn testID="guild-leave-yes" small tone="danger" label={t('community.guildScreen.leaveGuild')} onPress={() => void leave()} />
             <Btn testID="guild-leave-no" small tone="sand" label={t('community.guildScreen.stay')} onPress={() => setConfirm(false)} />
           </Row>
         </Card>

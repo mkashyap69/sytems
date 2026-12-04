@@ -18,23 +18,23 @@ export function GateQuestionView({ q, onAnswer }: Props) {
   if (q.kind === 'quiz')
     return (
       <View style={{ gap: 10 }}>
-        <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.prompt}</Txt>
+        <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '600', lineHeight: 28, letterSpacing: -0.2 }}>{q.prompt}</Txt>
         {q.choices.map((c, i) => (
-          <Btn key={i} testID={`gq-choice-${i}`} tone="sand" label={c} onPress={() => onAnswer(i)} />
+          <Btn key={i} testID={`gq-choice-${i}`} tone="secondary" label={c} onPress={() => onAnswer(i)} />
         ))}
       </View>
     );
   if (q.kind === 'trueFalse')
     return (
       <View style={{ gap: 10 }}>
-        <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.statement}</Txt>
-        <Btn testID="gq-true" tone="sand" label={t('practice.gateQuestion.true')} onPress={() => onAnswer(true)} />
-        <Btn testID="gq-false" tone="sand" label={t('practice.gateQuestion.false')} onPress={() => onAnswer(false)} />
+        <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '600', lineHeight: 28, letterSpacing: -0.2 }}>{q.statement}</Txt>
+        <Btn testID="gq-true" tone="secondary" label={t('practice.gateQuestion.true')} onPress={() => onAnswer(true)} />
+        <Btn testID="gq-false" tone="secondary" label={t('practice.gateQuestion.false')} onPress={() => onAnswer(false)} />
       </View>
     );
   return (
     <View style={{ gap: 10 }}>
-      <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '700', lineHeight: 28 }}>{q.prompt}</Txt>
+      <Txt testID="gq-prompt" style={{ fontSize: 20, fontWeight: '600', lineHeight: 28, letterSpacing: -0.2 }}>{q.prompt}</Txt>
       <Card>
         <EstimateField id={`gq-${q.id}`} scale={scaleFor({ accepted: q.accepted })} unit={q.unit} value={guess} onChange={setGuess} />
       </Card>

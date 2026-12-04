@@ -260,7 +260,7 @@ async function main() {
     await tid('drill').waitFor();
     const drill = CONTENT.dojoDrill['dojo.url-shortener'];
     for (const door of drill.doors) {
-      assert.match(await text('drill-door-title'), new RegExp(`DOOR ${door.door} OF 7: ${door.name.toUpperCase()}`));
+      assert.match(await text('drill-door-title'), new RegExp(`Door ${door.door} of 7: ${door.name}`));
       assert.equal(await text('drill-prompt'), door.prompt);
       if (door.door === 1) await shot('drill-1-write');
       await tid('drill-notes').fill(`My notes for ${door.name}: ${door.modelAnswer[0]}`);
@@ -280,6 +280,7 @@ async function main() {
       const model = await text(`drill-model-${door.door}`);
       assert.match(model, /Model answer outline/);
     }
+    await tid('drill-model-1-toggle').click(); // model answers sit in a collapsible panel
     assert.match(await text('drill-door-1'), new RegExp(drill.doors[0].modelAnswer[0].slice(0, 25).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     await shot('drill-3-scorecard');
     const readyText = await text('drill-readiness');
@@ -310,7 +311,7 @@ async function main() {
     const gym = CONTENT.estimationDrill['dojo.estimation-gym-1'];
     for (const [i, item] of gym.items.entries()) {
       assert.equal(await text('gym-scenario'), item.scenario);
-      assert.match(await text('gym-count'), new RegExp(`${i + 1} OF ${gym.items.length}`));
+      assert.match(await text('gym-count'), new RegExp(`${i + 1} of ${gym.items.length}`));
       await tid(`est-${item.id}-input`).fill(String(i === 0 ? item.answer * 1000 : item.answer));
       await tid('gym-check').click();
       if (i === 0) {
