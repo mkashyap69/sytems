@@ -128,7 +128,7 @@ Choose at onboarding (changeable later): **Casual 5 min · Regular 10 min · Ser
 ### The daily session (about 10 min for "Regular")
 1. **Morning Rounds** (2 to 3 min): spaced-repetition reviews framed as "inspect your city". Overdue concepts show as flickering buildings that need maintenance.
 2. **New Lesson** (5 to 8 min): the next story beat.
-3. **Daily Incident** (optional, 2 to 4 min): one global puzzle a day, the same for every player. Shareable result grid (e.g. `Incident #142 🟩🟩🟨 fixed in 3 probes`).
+3. **Daily Incident** (optional, 2 to 4 min): one global puzzle a day, the same for every player. Shareable result line (e.g. `Incident #142: fixed in 3 probes`, drawn as a row of pass/fail squares).
 
 ### Streak mechanics (habit-forming, not shaming)
 - **Streak** = consecutive days with the daily goal met, computed in the user's local time zone.
@@ -237,7 +237,7 @@ The Interview Dojo uses the same Studio look as the rest of the app (chat with W
 Pinch out of the city and it flattens into the map. All three views read the same simulation and use the same grading.
 
 ### The world *is* the simulation (3D view)
-| System concept | What you see in Block Town |
+| System concept | What you see in the 3D view |
 |----------------|----------------------------|
 | Request | A **Pip** drone flying hop by hop along a red (read) or blue (write) road: host gate, kitchen, ready shelf, storeroom, back to the customer |
 | Latency / queueing | Pips **circle and wait** above a busy block. The swarm grows as utilization nears 100% |

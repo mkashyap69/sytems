@@ -38,9 +38,9 @@ Every concept is written at three depths. Players can tap **"Go deeper"** at any
 
 | Layer | Voice | Example: *Cache* |
 |-------|-------|------------------|
-| 🟢 **Plain** | A friend explaining over coffee. No jargon, analogy-led. | "A shelf by the counter with the most popular items, so you don't walk to the storeroom every time." |
-| 🔵 **Builder** | A senior engineer explaining at work. Real terms, how it actually works. | "An in-memory key-value store (like Redis) in front of the database. On a read, check the cache first. On a miss, read the DB and store the result with a TTL. This is called cache-aside." |
-| 🟣 **Interview** | What you'd say in an interview. Precise, with numbers and trade-offs. | "I'd use cache-aside with Redis. Reads are about 100× more frequent than writes, and with 80/20 key popularity a cache of about 20% of the working set should give a hit rate above 80%. On writes I'd invalidate the key rather than update it, to avoid races. TTL with jitter prevents synchronized expiry. Risks: stale reads, cache stampede on hot keys (mitigate with request coalescing), and cold-start after a cache restart." |
+| **Plain** | A friend explaining over coffee. No jargon, analogy-led. | "A shelf by the counter with the most popular items, so you don't walk to the storeroom every time." |
+| **Builder** | A senior engineer explaining at work. Real terms, how it actually works. | "An in-memory key-value store (like Redis) in front of the database. On a read, check the cache first. On a miss, read the DB and store the result with a TTL. This is called cache-aside." |
+| **Interview** | What you'd say in an interview. Precise, with numbers and trade-offs. | "I'd use cache-aside with Redis. Reads are about 100× more frequent than writes, and with 80/20 key popularity a cache of about 20% of the working set should give a hit rate above 80%. On writes I'd invalidate the key rather than update it, to avoid races. TTL with jitter prevents synchronized expiry. Risks: stale reads, cache stampede on hot keys (mitigate with request coalescing), and cold-start after a cache restart." |
 
 ## 4. Plain-words style guide (rules for every content author)
 
@@ -184,7 +184,7 @@ Quizzes, sorting, sequencing, configs, estimations (graded on order of magnitude
 ### 10.2 Build grading
 - **Goal checks** from the simulator: SLO met, budget met, error rate, survived the Gremlin.
 - **Structural rules:** no single point of failure, the cache sits on the read path, writes are idempotent, and so on.
-- **Stars:** ★ meets goals, ★★ meets goals under budget, ★★★ Hard-Mode-level resilience or elegance.
+- **Stars:** 1 star meets goals, 2 stars meets goals under budget, 3 stars Hard-Mode-level resilience or elegance.
 
 ### 10.3 Boss rubric (per Door, each scored 0 to 3)
 

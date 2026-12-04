@@ -9,12 +9,12 @@ Strategy: **prove the core loop with a small, polished slice first**, then scale
 ### Phase 0: Foundations & Spikes (~2–3 weeks)
 **Goal:** de-risk the hardest technical bets and set up the factory.
 - Monorepo (pnpm + Turborepo), Expo app running on **iOS, Android, and Web**, CI pipeline.
-- **3D spike:** the Rush Hour district in Block Town style (bevelled blocks, colored roads, instanced Pips) in React Three Fiber inside the Expo app. Measure frame rate, memory and load time on a mid-range Android phone, an iPhone, and Safari/Chrome on the web. **Go/no-go on the device tiers** (and when to fall back to the Map view).
+- **3D spike:** the Rush Hour district as the optional 3D view (night palette, colored roads, instanced Pips) in React Three Fiber inside the Expo app. Measure frame rate, memory and load time on a mid-range Android phone, an iPhone, and Safari/Chrome on the web. **Go/no-go on the device tiers** (and when to fall back to the Map view).
 - **Map view spike:** the same graph as a metro map, switching from the city with a pinch.
-- **Art pipeline test:** one block character (Pip) modeled, rigged and exported to glTF with 3 animation clips and swappable face textures, loaded in the app.
+- **Art pipeline test:** one character (Pip) modeled, rigged and exported to glTF with 3 animation clips and swappable face textures, loaded in the app.
 - **Sim engine v0:** Client, Load Balancer, Server, Cache, Database, plus 10 golden scenarios.
 - **Content schema + `content-cli` v0** with one sample level running end to end from YAML.
-- Final Block Town style board (palette, block kit, color code, characters with expressions) and metaphor dictionary sign-off.
+- Final style board (originally Block Town, replaced by Studio in Dec 2026: palette, type, color code, Pip mark) and metaphor dictionary sign-off.
 
 **Exit:** one level, authored in YAML, playable on all three platforms.
 
@@ -132,8 +132,8 @@ Crash-free sessions ≥ 99.5% · canvas at 60 fps on target devices · API p95 <
 |------|--------|-----------|
 | Content volume / accuracy | Very high | Concept graph + CI coverage linter, AI-assisted drafting with mandatory expert review, vertical-slice-first, analytics-driven rework |
 | 3D performance on low-end Android and older iPhones | High | Phase 0 spike on real devices. Simple block geometry, device tiers, instancing, and the Map view as a full fallback. |
-| 3D art cost (5 characters, ~13 districts of buildings) | Medium | Block Town keeps it low: buildings are procedural bevelled blocks, characters are block-built with swappable face textures. Budget a part-time 3D artist from Phase 1 for the characters. |
-| Looking childish or derivative | Medium | Smooth bevels, calm palette, clean UI, expressive characters; no pixel textures or voxel terrain. Test with working engineers in Phase 1. |
+| 3D art cost (5 characters, ~13 districts of buildings) | Medium | Studio keeps it low: the City view is a flat dot-grid diagram, and the optional 3D view uses procedural blocks in a night palette. Budget a part-time 3D artist from Phase 1 for the characters. |
+| Looking childish or derivative | Medium | Resolved by the Studio direction (Dec 2026): a dark pro-tool look with hairline borders and no bevels. Test with working engineers in Phase 1. |
 | App size from 3D assets | Medium | Stream each World's assets on demand. Only World 0–1 ship in the app. |
 | Simulator feels "fake" or misleading | High | Explicitly "pedagogical, not production" with real-world anchors. Golden scenarios. Expert sign-off per World. |
 | Boredom / drop-off mid-journey | High | Mission rotation rules, adaptive difficulty, story cliffhangers, events, step-level analytics ([Game Design §7](01-game-design.md#7-anti-boredom--anti-drift-playbook)) |
@@ -165,7 +165,7 @@ These are your calls. My recommendation is listed for each.
 
 1. Lock decisions 1–3 (name, art direction, backend).
 2. Set up the monorepo, the Expo app (iOS/Android/Web), and CI.
-3. Run the **Block Town 3D spike**, the **Map view spike** and the **sim engine v0**. Make the device-tier go/no-go call.
+3. Run the **3D view spike**, the **Map view spike** and the **sim engine v0**. Make the device-tier go/no-go call.
 4. Write the **concept graph for W0–W1** and the first 3 levels in YAML.
 5. Build the lesson player + 4 mission types and get one level playable end to end on all platforms.
 

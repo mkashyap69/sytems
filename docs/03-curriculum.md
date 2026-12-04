@@ -4,10 +4,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 
 **How to read this document**
 - **World → Chapter (X.Y) → Levels (bullets).** Each bullet is roughly one 5 to 8 minute lesson built with the 7 Story Beats ([Learning Design §2](02-learning-design.md#2-anatomy-of-a-lesson-the-7-story-beats)).
-- **🧰 Unlocks:** canvas components that become available.
-- **👾 Gremlin:** failure modes the player experiences in that World.
-- **🏆 Capstones:** World Boss designs, done with the Seven Doors framework.
-- **🎤 Interview Card highlights:** the questions this World makes you ready for.
+- **Unlocks:** canvas components that become available.
+- **Gremlins:** failure modes the player experiences in that World.
+- **Capstones:** World Boss designs, done with the Seven Doors framework.
+- **Interview Card highlights:** the questions this World makes you ready for.
 - Each World has a **Fast-Track Gate** per chapter for experienced players.
 
 ---
@@ -29,7 +29,7 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 | W10 | **The Vault** | Thieves target the bank | Security, privacy, payments | Payment System, Auth/SSO Service, Digital Wallet |
 | W11 | **The Refinery** | Data everywhere, insight nowhere | Data engineering, analytics, search | Ad Click Aggregator, Search Autocomplete, Top-K Trending |
 | W12 | **The Oracle** | An AI arrives in town | AI/LLM systems, RAG, agents, evals | RAG Support Bot, AI Coding-Agent Platform, LLM Gateway |
-| ★ | **Grand Expeditions** | Famous systems of the world | Everything, combined | 20 classic designs + **Launch Day** finale |
+| GE | **Grand Expeditions** | Famous systems of the world | Everything, combined | 20 classic designs + **Launch Day** finale |
 
 ---
 
@@ -58,9 +58,9 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Where data lives and what happens when the server reboots (persistence).
 - When one server isn't enough. *Cliffhanger: the stand gets mentioned on a popular blog...*
 
-🧰 Client, Server, Database (single)  ·  👾 Server reboot loses in-memory orders; disk fills up
-🏆 **Lemonade Online:** design a single-server ordering site and narrate a request's journey in plain words.
-🎤 *Explain client-server architecture. What's the difference between latency and throughput? Roughly how fast is memory vs disk vs network?*
+**Unlocks:** Client, Server, Database (single)  ·  **Gremlins:** Server reboot loses in-memory orders; disk fills up
+**Capstone:** **Lemonade Online:** design a single-server ordering site and narrate a request's journey in plain words.
+**Interview Cards:** *Explain client-server architecture. What's the difference between latency and throughput? Roughly how fast is memory vs disk vs network?*
 
 ---
 
@@ -105,9 +105,9 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - WebRTC and peer-to-peer basics (STUN/TURN in plain words).
 - Bandwidth vs latency vs jitter, and why video calls care.
 
-🧰 DNS, Reverse Proxy, Firewall, Region/AZ zones, WebSocket Gateway  ·  👾 DNS misconfiguration, expired certificate, packet loss, high RTT
-🏆 **"What happens when you type a URL and press Enter?"** Follow Pip through the entire journey (DNS → TCP → TLS → HTTP → server → response → render) and explain every hop. The Gremlin breaks a different hop each attempt.
-🎤 *TCP vs UDP? How does DNS resolution work? HTTP/2 vs HTTP/3? WebSockets vs SSE vs long polling? Walk through a TLS handshake. What's a reverse proxy?*
+**Unlocks:** DNS, Reverse Proxy, Firewall, Region/AZ zones, WebSocket Gateway  ·  **Gremlins:** DNS misconfiguration, expired certificate, packet loss, high RTT
+**Capstone:** **"What happens when you type a URL and press Enter?"** Follow Pip through the entire journey (DNS → TCP → TLS → HTTP → server → response → render) and explain every hop. The Gremlin breaks a different hop each attempt.
+**Interview Cards:** *TCP vs UDP? How does DNS resolution work? HTTP/2 vs HTTP/3? WebSockets vs SSE vs long polling? Walk through a TLS handshake. What's a reverse proxy?*
 
 ---
 
@@ -153,10 +153,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Feature flags and A/B tests on the client. Accessibility (a11y) and internationalization (i18n).
 - Frontend observability: real-user monitoring, error tracking.
 
-🧰 Browser, Mobile App, Static Host, Service Worker, Edge Function  ·  👾 Giant bundle, layout shift, XSS injection, stale cached JS after deploy
-🏆 **Design a Typeahead/Autocomplete UI** (debouncing, caching, race conditions, keyboard and screen-reader support).
-🏆 **Design an Infinite News Feed client** (virtualization, pagination, optimistic likes, offline).
-🎤 *SSR vs CSR vs SSG? How would you make a slow page fast? Explain CORS. How do you prevent XSS and CSRF? How does browser caching work? Design a frontend for X.*
+**Unlocks:** Browser, Mobile App, Static Host, Service Worker, Edge Function  ·  **Gremlins:** Giant bundle, layout shift, XSS injection, stale cached JS after deploy
+**Capstone:** **Design a Typeahead/Autocomplete UI** (debouncing, caching, race conditions, keyboard and screen-reader support).
+**Capstone:** **Design an Infinite News Feed client** (virtualization, pagination, optimistic likes, offline).
+**Interview Cards:** *SSR vs CSR vs SSG? How would you make a slow page fast? Explain CORS. How do you prevent XSS and CSRF? How does browser caching work? Design a frontend for X.*
 
 ---
 
@@ -191,11 +191,11 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 **3.5 Work that can wait** *(teaser for W6)*
 - Background jobs and cron. Why some work shouldn't happen during the request.
 
-🧰 API Gateway, Auth Service, Rate Limiter, Background Worker (basic)  ·  👾 Double-charged order on retry, brute-force login, a client hammering the API, leaked token
-🏆 **Design a Rate Limiter** (algorithms, storage, distributed counting, race conditions, headers, failure behavior: fail-open vs fail-closed).
-🏆 **Design the API for a food-delivery app** (resources, endpoints, pagination, idempotency, versioning, webhooks).
-🎤 *REST vs gRPC vs GraphQL? Sessions vs JWT? How does OAuth work? Design a rate limiter. What makes an API idempotent and why does it matter?*
-🚪 **Interview Dojo opens:** the Seven Doors framework is introduced here.
+**Unlocks:** API Gateway, Auth Service, Rate Limiter, Background Worker (basic)  ·  **Gremlins:** Double-charged order on retry, brute-force login, a client hammering the API, leaked token
+**Capstone:** **Design a Rate Limiter** (algorithms, storage, distributed counting, race conditions, headers, failure behavior: fail-open vs fail-closed).
+**Capstone:** **Design the API for a food-delivery app** (resources, endpoints, pagination, idempotency, versioning, webhooks).
+**Interview Cards:** *REST vs gRPC vs GraphQL? Sessions vs JWT? How does OAuth work? Design a rate limiter. What makes an API idempotent and why does it matter?*
+**Interview Dojo opens:** the Seven Doors framework is introduced here.
 
 ---
 
@@ -235,10 +235,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Time-based keys, soft deletes, audit columns.
 - IDs: auto-increment vs UUID vs time-sortable IDs *(deeper in W7)*.
 
-🧰 SQL DB, Key-Value Store, Document DB, Wide-Column DB, Object Storage, Search Index  ·  👾 Missing index causes a full scan under load, lost update from concurrent writes, deadlock, disk full
-🏆 **Design a URL Shortener**: requirements, estimation, base62 vs hashing vs key-generation service, collisions, DB choice, 301 vs 302 redirects, caching hot links, analytics, expiry, custom aliases, abuse prevention.
-🏆 **Design Pastebin**: blob storage, metadata, expiry, rate limits, read-heavy caching.
-🎤 *SQL vs NoSQL? How does an index work and when does it hurt? Explain ACID and isolation levels. B-tree vs LSM tree? Design a URL shortener.*
+**Unlocks:** SQL DB, Key-Value Store, Document DB, Wide-Column DB, Object Storage, Search Index  ·  **Gremlins:** Missing index causes a full scan under load, lost update from concurrent writes, deadlock, disk full
+**Capstone:** **Design a URL Shortener**: requirements, estimation, base62 vs hashing vs key-generation service, collisions, DB choice, 301 vs 302 redirects, caching hot links, analytics, expiry, custom aliases, abuse prevention.
+**Capstone:** **Design Pastebin**: blob storage, metadata, expiry, rate limits, read-heavy caching.
+**Interview Cards:** *SQL vs NoSQL? How does an index work and when does it hurt? Explain ACID and isolation levels. B-tree vs LSM tree? Design a URL shortener.*
 
 ---
 
@@ -282,10 +282,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Database connection limits and pooling. Read/write splitting.
 - Capacity planning with back-of-envelope math.
 
-🧰 Load Balancer (L4/L7), Cache, CDN, Read Replica, Shard Router, Autoscaling Group  ·  👾 Viral spike, cache stampede, hot key, replica lag shows stale data, a shard melts
-🏆 **Design a Photo-Sharing App**: presigned uploads, object storage, thumbnails, CDN, metadata DB, basic feed, like counters.
-🏆 **Scale from 1 to 10 Million Users**: the classic step-by-step growth story, played live on the canvas.
-🎤 *How does a load balancer work? Explain caching strategies and invalidation. How would you shard this table? What's consistent hashing? How do you handle a hot key?*
+**Unlocks:** Load Balancer (L4/L7), Cache, CDN, Read Replica, Shard Router, Autoscaling Group  ·  **Gremlins:** Viral spike, cache stampede, hot key, replica lag shows stale data, a shard melts
+**Capstone:** **Design a Photo-Sharing App**: presigned uploads, object storage, thumbnails, CDN, metadata DB, basic feed, like counters.
+**Capstone:** **Scale from 1 to 10 Million Users**: the classic step-by-step growth story, played live on the canvas.
+**Interview Cards:** *How does a load balancer work? Explain caching strategies and invalidation. How would you shard this table? What's consistent hashing? How do you handle a hot key?*
 
 ---
 
@@ -319,10 +319,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Batch vs stream. Windows (tumbling, sliding, session). Event time vs processing time, watermarks, late data.
 - Stateful stream processing, checkpoints, exactly-once in streams.
 
-🧰 Queue, Pub/Sub Topic, Event Stream, Worker Pool, Scheduler, Dead-Letter Queue, Stream Processor  ·  👾 Poison message blocks a queue, duplicate deliveries, consumer lag explodes, out-of-order events, lost event from dual writes
-🏆 **Design a Notification System**: push/SMS/email, templates, user preferences, priorities, rate limits, retries, deduplication, provider failover, delivery tracking.
-🏆 **Design a Web Crawler**: URL frontier, politeness, robots.txt, dedup (hashes, bloom filters), DNS caching, distributed workers, recrawl freshness.
-🎤 *Queue vs pub/sub vs stream? How do you get exactly-once processing? What's the outbox pattern? How do you handle a poison message? Event sourcing vs CRUD?*
+**Unlocks:** Queue, Pub/Sub Topic, Event Stream, Worker Pool, Scheduler, Dead-Letter Queue, Stream Processor  ·  **Gremlins:** Poison message blocks a queue, duplicate deliveries, consumer lag explodes, out-of-order events, lost event from dual writes
+**Capstone:** **Design a Notification System**: push/SMS/email, templates, user preferences, priorities, rate limits, retries, deduplication, provider failover, delivery tracking.
+**Capstone:** **Design a Web Crawler**: URL frontier, politeness, robots.txt, dedup (hashes, bloom filters), DNS caching, distributed workers, recrawl freshness.
+**Interview Cards:** *Queue vs pub/sub vs stream? How do you get exactly-once processing? What's the outbox pattern? How do you handle a poison message? Event sourcing vs CRUD?*
 
 ---
 
@@ -363,11 +363,11 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 **7.8 Clever little structures**
 - Bloom & cuckoo filters, HyperLogLog, count-min sketch, Merkle trees, skip lists, tries. Consistent hashing revisited.
 
-🧰 Coordinator (consensus cluster), Gossip Ring, Quorum settings, Clock (skew knob), Lock Service  ·  👾 Network partition, split brain, clock skew reorders events, lost update under last-write-wins, stuck 2PC coordinator
-🏆 **Design a Distributed Key-Value Store**: partitioning, replication, tunable quorums, versioning, conflict resolution, gossip, failure handling, storage engine.
-🏆 **Design a Unique ID Generator** that works across data centers.
-🏆 **Design a Distributed Cache.**
-🎤 *Explain CAP and PACELC. Strong vs eventual consistency? How does Raft elect a leader? What is split brain and how do fencing tokens help? 2PC vs sagas? How do vector clocks work? What's a CRDT?*
+**Unlocks:** Coordinator (consensus cluster), Gossip Ring, Quorum settings, Clock (skew knob), Lock Service  ·  **Gremlins:** Network partition, split brain, clock skew reorders events, lost update under last-write-wins, stuck 2PC coordinator
+**Capstone:** **Design a Distributed Key-Value Store**: partitioning, replication, tunable quorums, versioning, conflict resolution, gossip, failure handling, storage engine.
+**Capstone:** **Design a Unique ID Generator** that works across data centers.
+**Capstone:** **Design a Distributed Cache.**
+**Interview Cards:** *Explain CAP and PACELC. Strong vs eventual consistency? How does Raft elect a leader? What is split brain and how do fencing tokens help? 2PC vs sagas? How do vector clocks work? What's a CRDT?*
 
 ---
 
@@ -405,10 +405,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 **8.7 Many tenants**
 - Multi-tenancy models (shared, schema-per-tenant, DB-per-tenant). Noisy neighbors, isolation, per-tenant limits.
 
-🧰 Service (bounded context), Service Registry, Service Mesh, Circuit Breaker (wire property), Container Cluster, Function (serverless), Feature Flag  ·  👾 Cascading failure, retry storm, bad deploy, schema change breaks consumers, noisy neighbor
-🏆 **Design an E-commerce Checkout**: cart, inventory reservation, orders, payment saga, idempotency, outbox, notifications.
-🏆 **Break the Monolith:** migrate the Lemonade Stand monolith *you built in W0* into services using the strangler fig, without downtime.
-🎤 *Monolith vs microservices: when and why? How do you draw service boundaries? What is a circuit breaker? Blue-green vs canary? How would you migrate a monolith?*
+**Unlocks:** Service (bounded context), Service Registry, Service Mesh, Circuit Breaker (wire property), Container Cluster, Function (serverless), Feature Flag  ·  **Gremlins:** Cascading failure, retry storm, bad deploy, schema change breaks consumers, noisy neighbor
+**Capstone:** **Design an E-commerce Checkout**: cart, inventory reservation, orders, payment saga, idempotency, outbox, notifications.
+**Capstone:** **Break the Monolith:** migrate the Lemonade Stand monolith *you built in W0* into services using the strangler fig, without downtime.
+**Interview Cards:** *Monolith vs microservices: when and why? How do you draw service boundaries? What is a circuit breaker? Blue-green vs canary? How would you migrate a monolith?*
 
 ---
 
@@ -442,10 +442,10 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 **9.6 Money matters**
 - Cost models, cost per request, right-sizing, reserved vs spot capacity, storage tiers, egress costs, FinOps basics.
 
-🧰 Metrics Store, Log Pipeline, Tracer, Alert Manager, Multi-Region toggle, Backup Vault  ·  👾 Silent failure (no alert), alert storm, region outage, backup that can't be restored, p99 spike from one slow dependency
-🏆 **Design a Metrics Monitoring & Alerting System**: push vs pull collection, time-series storage, downsampling, retention, queries, alert evaluation, notifications.
-🏆 **Boss Event: Region Down Day.** Keep the whole city running while an entire region goes dark.
-🎤 *What's an SLO and an error budget? How do you design for 99.99%? Logs vs metrics vs traces? Why p99 and not the average? Explain RPO/RTO. How would you load test this?*
+**Unlocks:** Metrics Store, Log Pipeline, Tracer, Alert Manager, Multi-Region toggle, Backup Vault  ·  **Gremlins:** Silent failure (no alert), alert storm, region outage, backup that can't be restored, p99 spike from one slow dependency
+**Capstone:** **Design a Metrics Monitoring & Alerting System**: push vs pull collection, time-series storage, downsampling, retention, queries, alert evaluation, notifications.
+**Capstone:** **Boss Event: Region Down Day.** Keep the whole city running while an entire region goes dark.
+**Interview Cards:** *What's an SLO and an error budget? How do you design for 99.99%? Logs vs metrics vs traces? Why p99 and not the average? Explain RPO/RTO. How would you load test this?*
 
 ---
 
@@ -478,11 +478,11 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 **10.6 Trust in money**
 - Ledgers and double-entry bookkeeping. Idempotent payments. Reconciliation. Fraud detection basics.
 
-🧰 WAF, KMS, Secrets Vault, Audit Log, Ledger DB, Tokenizer  ·  👾 SQL injection, IDOR leaks another user's data, DDoS, leaked secret in logs, double payment
-🏆 **Design a Payment System**: payment intents, payment-provider integration, idempotency, ledger, reconciliation, retries, webhooks, reducing PCI scope.
-🏆 **Design an Authentication / SSO Service.**
-🏆 **Design a Digital Wallet.**
-🎤 *How do you store passwords? Encryption at rest vs in transit? How would you protect against DDoS? Explain SSRF. How do payments avoid double charges? How do you delete a user's data everywhere?*
+**Unlocks:** WAF, KMS, Secrets Vault, Audit Log, Ledger DB, Tokenizer  ·  **Gremlins:** SQL injection, IDOR leaks another user's data, DDoS, leaked secret in logs, double payment
+**Capstone:** **Design a Payment System**: payment intents, payment-provider integration, idempotency, ledger, reconciliation, retries, webhooks, reducing PCI scope.
+**Capstone:** **Design an Authentication / SSO Service.**
+**Capstone:** **Design a Digital Wallet.**
+**Interview Cards:** *How do you store passwords? Encryption at rest vs in transit? How would you protect against DDoS? Explain SSRF. How do payments avoid double charges? How do you delete a user's data everywhere?*
 
 ---
 
@@ -513,11 +513,11 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Candidate generation → ranking → re-ranking. Feature stores. Offline vs online computation.
 - A/B testing and experimentation platforms.
 
-🧰 Batch Job, Orchestrator, Data Lake, Warehouse, Stream Processor (advanced), Search Cluster, Feature Store  ·  👾 Data skew stalls a job, late events skew counts, duplicate clicks inflate billing, a bad backfill
-🏆 **Design an Ad Click Aggregator / Real-Time Analytics**: stream processing, dedup, windows, reconciliation with batch.
-🏆 **Design a Search Autocomplete System**: data collection, trie / top-k, caching, freshness.
-🏆 **Design a Top-K / Trending Topics System.**
-🎤 *Batch vs stream? Data lake vs warehouse? How does a search engine index documents? How do you count unique visitors at scale? Design autocomplete.*
+**Unlocks:** Batch Job, Orchestrator, Data Lake, Warehouse, Stream Processor (advanced), Search Cluster, Feature Store  ·  **Gremlins:** Data skew stalls a job, late events skew counts, duplicate clicks inflate billing, a bad backfill
+**Capstone:** **Design an Ad Click Aggregator / Real-Time Analytics**: stream processing, dedup, windows, reconciliation with batch.
+**Capstone:** **Design a Search Autocomplete System**: data collection, trie / top-k, caching, freshness.
+**Capstone:** **Design a Top-K / Trending Topics System.**
+**Interview Cards:** *Batch vs stream? Data lake vs warehouse? How does a search engine index documents? How do you count unique visitors at scale? Design autocomplete.*
 
 ---
 
@@ -546,15 +546,15 @@ The complete learning path: **13 Worlds**, about **200 levels**, **28 capstones*
 - Offline evals, golden sets, model-as-judge, online metrics and A/B tests, regression gates.
 - Guardrails, PII redaction, abuse monitoring.
 
-🧰 LLM Endpoint, Embedding Service, Vector DB, Agent Runner, Sandbox, Eval Harness, Prompt Cache  ·  👾 Prompt injection via a retrieved document, runaway agent loop burns the budget, model provider outage, stale index
-🏆 **Design a Customer-Support Chatbot with RAG.**
-🏆 **Design an AI Coding-Agent Platform**: task queue, sandboxes, repo access, review gates, cost controls, observability. *(The very world the user described.)*
-🏆 **Design an LLM Inference Gateway**: routing, quotas, caching, fallbacks, metering.
-🎤 *How does RAG work and when does it fail? How would you serve an LLM at scale? How do you evaluate an LLM feature? How do you defend against prompt injection? Design an agent platform.*
+**Unlocks:** LLM Endpoint, Embedding Service, Vector DB, Agent Runner, Sandbox, Eval Harness, Prompt Cache  ·  **Gremlins:** Prompt injection via a retrieved document, runaway agent loop burns the budget, model provider outage, stale index
+**Capstone:** **Design a Customer-Support Chatbot with RAG.**
+**Capstone:** **Design an AI Coding-Agent Platform**: task queue, sandboxes, repo access, review gates, cost controls, observability. *(The very world the user described.)*
+**Capstone:** **Design an LLM Inference Gateway**: routing, quotas, caching, fallbacks, metering.
+**Interview Cards:** *How does RAG work and when does it fail? How would you serve an LLM at scale? How do you evaluate an LLM feature? How do you defend against prompt injection? Design an agent platform.*
 
 ---
 
-## ★ Grand Expeditions: Famous Systems (Endgame)
+## Grand Expeditions: Famous Systems (Endgame)
 
 Each Expedition is a full **Seven Doors** design + 2 or 3 Gremlin incidents + an optional mock interview. They unlock as their prerequisite Worlds are completed. These are the classic interview questions, so completing them = interview-ready.
 
@@ -581,12 +581,12 @@ Each Expedition is a full **Seven Doors** design + 2 or 3 Gremlin incidents + an
 | 19 | **Flash Sale System** | Spikes, inventory contention, queues, fairness | W5, W6, W7 |
 | 20 | **Q&A Forum with Voting** | Counters, ranking, caching, moderation | W4, W5 |
 
-### 🎆 Grand Finale: Launch Day, the Festival of a Billion
+### Grand Finale: Launch Day, the Festival of a Billion
 A multi-stage final Boss that brings everything together: design the city-wide platform for a billion visitors, then survive a gauntlet of Gremlin events (viral spike, region outage, DDoS, data corruption, a poisoned AI document) and finish with a full mock interview. Completing it awards the **Chief Architect** title and a shareable certificate.
 
 ---
 
-## 🚪 Interview Dojo (parallel track, opens after W3)
+## Interview Dojo (parallel track, opens after W3)
 
 Skills that turn knowledge into interview performance, practiced in short drills.
 
@@ -606,7 +606,7 @@ Skills that turn knowledge into interview performance, practiced in short drills
 
 ---
 
-## 📌 Numbers to Remember (reference sheet, unlocked progressively)
+## Numbers to Remember (reference sheet, unlocked progressively)
 
 Always approximate. The goal is the right order of magnitude.
 
