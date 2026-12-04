@@ -1,0 +1,123 @@
+kind: dojoDrill
+id: dojo.rag-support-bot
+system: "Customer-support chatbot with RAG"
+plainSystem: "A help desk where the Oracle checks the library first, cites its pages and hands hard cases to a person"
+concepts: [chunking-retrieval, ann-indexes, hybrid-search-reranking, rag-citations-freshness, permission-aware-retrieval, llm-caching, offline-evals, rag-support-bot]
+level: w12.capstone-rag-support-bot
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing a customer-support chatbot with RAG?"
+    plainPrompt: "Ask the Mayor what the bot may answer, who it serves, how fast and how good it must be."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Scope: answer-only from the help center, or also take actions such as order changes? Which channels and languages? Which topics are off limits and must go to a person (billing disputes, legal, safety)?"
+      - "Knowledge: what sources (help pages, PDFs, past tickets), how many documents, how often they change, and whether some are staff-only or per-customer."
+      - "Scale: about 50,000 conversations a day, 5 messages each, so about 250,000 questions a day; peak maybe 30 to 50 per second."
+      - "Quality and risk: target answer accuracy, how bad a wrong answer is, a settled-rate goal that must not trade away accuracy."
+      - "Non-functional: first token under about 1.5 s, 99.9 percent availability, data residency and PII handling. Out of scope: voice, and training our own model."
+    checklist:
+      - { id: scope, text: "Asks what the bot may answer or do, and which topics go to a human", weight: 2, mustHave: true }
+      - { id: sources, text: "Asks about knowledge sources, volume, change rate and access rules", weight: 2 }
+      - { id: scale, text: "States scale in conversations and peak questions per second", weight: 2 }
+      - { id: quality, text: "Names accuracy and risk targets, not just containment", weight: 2 }
+      - { id: nonfunctional, text: "Names latency, availability and privacy needs", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate traffic, token cost, index size and latency."
+    plainPrompt: "How many questions a second, how many pieces per answer, what does it cost and how big is the shelf?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "250,000 questions a day is about 3 per second on average. With a 10 times peak factor, about 30 per second."
+      - "Per answer: about 3,000 input tokens (instructions plus 5 passages plus history) and 400 output. At rough prices of 3 and 15 dollars per million, that is about 1.5 cents."
+      - "Monthly: 7.5 million questions x 1.5 cents is about 110,000 dollars with no savings. A 30 percent cache hit and routing easy questions to a small model could roughly halve it."
+      - "Index: 3,000 pages x about 10 chunks is 30,000 chunks, tiny. With 5 million chunks at 1,536 dimensions x 4 bytes, about 31 GB, so one or a few nodes."
+      - "Latency budget: rewrite 300 ms, retrieval 50 ms, re-rank 200 ms, first token 600 ms, so about 1.2 s to the first word, then streaming."
+    checklist:
+      - { id: qps, text: "Derives average and peak questions per second", weight: 2 }
+      - { id: tokens, text: "Estimates input and output tokens per answer and cost", weight: 2, mustHave: true }
+      - { id: monthly, text: "Gives a monthly cost and a lever to reduce it", weight: 1 }
+      - { id: index, text: "Sizes the index from chunks x dimensions x bytes", weight: 2 }
+      - { id: latency, text: "Adds up a latency budget by stage", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API and the shape of an answer."
+    plainPrompt: "What does a customer send, and what comes back on the slip, with sources?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/conversations/{id}/messages with the text, locale and an idempotency key. Streams the reply over server-sent events."
+      - "Response events: tokens as they arrive, then a final event with citations (chunk id, title, URL, updated date), a confidence value and a handoff flag."
+      - "POST /v1/conversations/{id}/feedback for thumbs and reasons, and POST /v1/conversations/{id}/handoff to reach a person."
+      - "Auth: the customer's session gives identity and groups, which are passed to retrieval as the permission filter."
+      - "Ingestion contract: a webhook or event per document change, with source id, version and ACL, handled idempotently."
+    checklist:
+      - { id: message-api, text: "Defines the message endpoint with streaming and an idempotency key", weight: 2, mustHave: true }
+      - { id: citations, text: "Returns citations and a handoff or confidence signal", weight: 2 }
+      - { id: feedback, text: "Includes a feedback path", weight: 1 }
+      - { id: identity, text: "Passes caller identity to retrieval for permissions", weight: 2 }
+  - door: 4
+    name: Data
+    prompt: "Choose the stores and the shape of a chunk and a conversation."
+    plainPrompt: "What goes on each shelf label, and where do conversations and the exam paper live?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Chunk record: id, text, vector, source id, URL, section path, updated at, language, allowed groups, embedding model version."
+      - "Vector index with a keyword index alongside (one engine that does both, or a vector database plus a search engine). HNSW is fine below a few million vectors."
+      - "Source of truth stays in the document system. The index is derived and can be rebuilt, which also covers an embedding model change."
+      - "Conversations in a relational or document store: messages, retrieved chunk ids, model, prompt version, tokens, latency, feedback. PII redacted, retention about 30 to 90 days."
+      - "A golden set table: question, expected sources, expected answer notes, topic, must-pass flag."
+    checklist:
+      - { id: chunk, text: "Lists chunk fields including permissions and model version", weight: 2, mustHave: true }
+      - { id: index, text: "Chooses a vector plus keyword index and justifies it", weight: 2 }
+      - { id: derived, text: "Says the index is derived and rebuildable", weight: 1 }
+      - { id: logs, text: "Stores conversations with traces, with PII redaction and retention", weight: 2 }
+      - { id: golden, text: "Keeps a golden set for evals", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk through one question."
+    plainPrompt: "Draw the front door, the library, the Oracle and the checks, then follow one question."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Chat client, then a gateway with auth and rate limits, then the bot service."
+      - "Bot flow: rewrite the follow-up into a standalone query, embed it, hybrid search with the caller's permission filter for about 50 candidates, re-rank to 5, build the prompt with answer-only-from-passages rules."
+      - "Call the model through an LLM gateway (cache, routing, fallback provider), stream tokens, then run a groundedness check and verify citations. If confidence is low or the topic is sensitive, hand off with the context."
+      - "Offline: an ingestion service consumes document-change events, chunks, embeds and upserts, with a nightly reconciliation job."
+      - "Side systems: a response cache, a trace and metrics pipeline, a feedback store, and an eval runner in CI."
+    checklist:
+      - { id: boxes, text: "Shows gateway, bot service, retrieval, model gateway and ingestion", weight: 2, mustHave: true }
+      - { id: flow, text: "Walks one question through rewrite, retrieve, re-rank, answer, check", weight: 2 }
+      - { id: handoff, text: "Includes abstention and human handoff", weight: 2 }
+      - { id: ingestion, text: "Shows event-driven ingestion and reconciliation", weight: 1 }
+      - { id: fallback, text: "Includes caching and a fallback provider", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on retrieval quality and on grounded, safe answers."
+    plainPrompt: "How does the library find the right passage, and how do we stop the Oracle making things up?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Chunking: structure-aware, a few hundred tokens with 10 to 15 percent overlap, retrieve small and expand to the parent section. Titles and section paths are prepended to each chunk for context."
+      - "Retrieval: hybrid with reciprocal rank fusion, filters applied inside the search, then a cross-encoder re-ranker on about 50 candidates, adding roughly 100 to 300 ms. Measure recall@k and MRR on the golden set."
+      - "Grounding: instruct the model to answer only from the passages, require citation ids, verify that cited ids exist, and run a groundedness check on key claims. Below a tuned retrieval threshold, abstain and hand off."
+      - "Prompt injection: retrieved text is untrusted data. The bot has no tools that change anything, no secrets in the prompt, and outputs are scanned. Control who can edit indexed pages."
+      - "Evals: a golden set of a few hundred questions, an LLM judge calibrated to human labels, a CI gate on slices, then online thumbs-down and escalation tracking."
+    checklist:
+      - { id: retrieval, text: "Explains hybrid retrieval, filters and re-ranking with a measured metric", weight: 2, mustHave: true }
+      - { id: grounding, text: "Explains citations, groundedness and abstention", weight: 2 }
+      - { id: injection, text: "Addresses prompt injection through documents", weight: 2 }
+      - { id: evals, text: "Describes a golden set and a regression gate", weight: 2 }
+  - door: 7
+    name: Stress Test
+    prompt: "What if traffic grows ten times, the provider fails, or the index goes stale?"
+    plainPrompt: "What if ten times as many citizens write in, the Oracle's house closes, or the library is out of date?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times traffic is about 300 questions a second: bot services are stateless and scale out, the vector index adds replicas, and the main limit is provider token quota and cost, so I raise quotas, cache more, and route easy questions to a small model."
+      - "Provider outage: the gateway fails over to a second provider behind a circuit breaker, with prompts regression-tested on it. In the worst case the bot says it is unavailable and offers a human."
+      - "Stale index: alert on index lag and failed ingests, reconcile nightly, show updated dates in citations, and purge cached answers when sources change."
+      - "Monitor: time to first token, retrieval recall on a canary set, thumbs-down and escalation rates, groundedness failures, cost per conversation. Revisit: a feedback loop that turns failed conversations into new golden cases."
+    checklist:
+      - { id: scale, text: "Scales the pipeline and names provider quota and cost as limits", weight: 2 }
+      - { id: provider, text: "Handles a provider outage with failover", weight: 2, mustHave: true }
+      - { id: stale, text: "Handles a stale index with monitoring", weight: 2 }
+      - { id: monitoring, text: "Names quality and cost metrics", weight: 1 }
+      - { id: honest, text: "Says what you would revisit", weight: 1 }

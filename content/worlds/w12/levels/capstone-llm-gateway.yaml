@@ -1,0 +1,182 @@
+kind: level
+id: w12.capstone-llm-gateway
+order: 1
+world: w12
+chapter: capstone-llm-gateway
+title: "Capstone: the Oracle gateway"
+plainTitle: "Design one front desk that every team uses to reach every Oracle"
+concepts: [llm-gateway]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Thirty teams now call Oracles from three different houses, each with their own keys, bills and outages. I want one front desk for all of it: fair shares, a spare when a house fails, and a bill I can read."
+      - speaker: Wren
+        text: "That is the gateway. It reuses everything you learned: turnstiles, ready shelves, spares, door guards and receipts, all in one place."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Teams talk to one address with one style of request. The desk talks to every Oracle house in that house's own language."
+      - plain: "At the door it checks the team's pass, their allowance of pieces and the size of the request."
+      - plain: "Then it looks on the ready shelf. If the same question was answered recently and it is safe to reuse, no Oracle is asked."
+      - plain: "Otherwise, it picks a house by the model asked for, the price, the speed and who is free. If that house fails, a spare takes over."
+      - plain: "Answers stream straight back. The desk counts the pieces used and writes them against the team's account."
+      - plain: "Door guards hide private details and a receipt of every call goes to the watchtower."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The one shared front desk for every Oracle is the Oracle desk."
+        reveal:
+          term: oracle-desk
+          definition: "LLM gateway: a shared service that gives teams one API for many models and providers, and centralizes auth, quotas, caching, routing, fallbacks, guardrails and metering."
+      - plain: "Counting the pieces each team uses and charging them is the piece ledger."
+        reveal:
+          term: piece-ledger
+          definition: "Usage metering: record input and output tokens, model, team and cost for every request, from the final streamed usage, to support chargeback, budgets and alerts."
+      - plain: "A cap on one team's spending is a team purse."
+        reveal:
+          term: team-purse
+          definition: "Budget cap: a monthly or daily spend and token limit per team or key, with warnings before the cap and a defined behavior at it."
+      - plain: "Translating one request style into each house's language is house translation."
+        reveal:
+          term: house-translation
+          definition: "Provider abstraction: a common request and response format that the gateway maps to each provider's API, including streaming, tool calls and errors."
+  - beat: play
+    type: build
+    title: "Build the Oracle desk"
+    prompt: "Teams send 60 requests a second to the desk, and one Oracle house can answer about 50. At 6 seconds that house goes dark for a while. Add a turnstile at the door, a ready shelf for repeat requests, and a second house so the desk keeps answering."
+    starter:
+      nodes:
+        - { id: teams, kind: client, plainName: "Teams", realName: "Clients" }
+        - { id: desk, kind: server, plainName: "Oracle desk", realName: "LLM gateway", capacityRps: 300, baseLatencyMs: 20 }
+        - { id: house-a, kind: database, plainName: "First Oracle house", realName: "Provider A", capacityRps: 50, baseLatencyMs: 250 }
+      edges:
+        - { from: teams, to: desk }
+        - { from: desk, to: house-a }
+    palette: [rateLimiter, cache, database]
+    goals:
+      - survives: { eventType: crash }
+      - p99LatencyMs: { max: 1500 }
+      - errorRate: { max: 0.05 }
+      - readPathIncludes: { kind: rateLimiter }
+    scenario:
+      readRps: 60
+      writeRps: 0
+      curve: steady
+      durationSec: 24
+      events:
+        - { atSec: 6, type: crash, target: house-a, durationSec: 12 }
+    solution:
+      nodes:
+        - { id: turnstile, kind: rateLimiter, plainName: "Turnstile", realName: "Rate limiter", config: { limitRps: 100 } }
+        - { id: shelf, kind: cache, plainName: "Ready shelf", realName: "Response cache", config: { hitRatioTarget: 0.8 } }
+        - { id: house-b, kind: database, plainName: "Second Oracle house", realName: "Provider B", capacityRps: 50, baseLatencyMs: 250 }
+      edges:
+        - { from: teams, to: turnstile }
+        - { from: turnstile, to: desk }
+        - { from: desk, to: shelf }
+        - { from: shelf, to: house-a }
+        - { from: shelf, to: house-b }
+    hints:
+      - "Teams, then the turnstile, then the desk. The desk checks the shelf before any Oracle house."
+      - "The shelf can lead to both houses, so a miss can go to whichever is open."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's gateway"
+    prompt: "Vex says: 'The gateway is simple: it forwards everything.' Tap what will hurt."
+    vexSays: "One shared key for every team. We will sort out the bill at the end of the month."
+    settings:
+      - { id: keys, label: "Provider keys", value: "One shared provider key, with no per-team identity" }
+      - { id: quota, label: "Limits", value: "Only a global requests-per-minute limit" }
+      - { id: metering, label: "Usage counting", value: "Count requests, not tokens, at the start of each call" }
+      - { id: failover, label: "When a provider fails", value: "Retry the same provider five times, immediately" }
+      - { id: streaming, label: "Streaming path", value: "Proxy with buffering on, then compression" }
+      - { id: logging, label: "Request logs", value: "Redacted prompts and responses, 30-day retention, access controlled" }
+      - { id: cache-scope, label: "Response cache", value: "Keyed by team, model, parameters and prompt" }
+    flaws:
+      - id: shared-key
+        kind: other
+        target: { setting: keys }
+        plain: "Nobody knows who spent what, and one team's flood can use up everyone's provider limit."
+        real: "No tenant identity or isolation"
+        explanation: "Without per-team identity there is no fair share, no chargeback, and no way to cut off one misbehaving caller."
+        fix: "Issue each team its own gateway key mapped to a tenant, with quotas, budgets and provider keys held only by the gateway."
+      - id: request-only-limits
+        kind: other
+        target: { setting: quota }
+        plain: "One huge request counts the same as a tiny one, so a single team can eat the capacity."
+        real: "Limits not based on tokens or fairness"
+        explanation: "LLM cost and load scale with tokens, and a global limit lets one tenant starve the others."
+        fix: "Add per-tenant token-per-minute and request limits, a maximum tokens per request, and a global limit for the fleet."
+      - id: bad-metering
+        kind: other
+        target: { setting: metering }
+        plain: "The bill is wrong, because output lengths are unknown at the start and streams can be cut short."
+        real: "Metering before the call finishes"
+        explanation: "Actual usage is only known at the end, and cancelled or failed calls still cost money."
+        fix: "Reserve an estimate for the limit check, then record actual tokens from the provider's final usage, including partial streams."
+      - id: retry-storm
+        kind: other
+        target: { setting: failover }
+        plain: "A struggling provider is buried under five instant retries from every team."
+        real: "Retry storm with no fallback"
+        explanation: "Immediate retries multiply the load on a sick dependency and keep it down."
+        fix: "Use capped exponential backoff with jitter, a circuit breaker per provider, and a fallback to another provider."
+      - id: buffering-proxy
+        kind: other
+        target: { setting: streaming }
+        plain: "Customers see nothing, then a wall of text, because the stream is held back."
+        real: "Response buffering breaks streaming"
+        explanation: "Streaming only works when each chunk is forwarded as soon as it arrives."
+        fix: "Disable buffering and compression on streaming routes, and test through the full production path."
+    decoys:
+      - target: { setting: logging }
+        explanation: "Fine. Redaction, short retention and access control make logs useful without making them a liability."
+      - target: { setting: cache-scope }
+        explanation: "Fine. Including the team in the key prevents leaks across tenants."
+  - beat: choose
+    type: estimationSprint
+    title: "Size the desk"
+    scenario: "Thirty teams use the gateway. At peak it sees 60 requests a second, averaging 2,500 input and 400 output tokens each. Rough prices: 3 dollars per million input tokens and 15 dollars per million output tokens. The shelf serves about 25 percent of requests."
+    prompt: "Work out the provider token load and a month of spend at a steady 15 requests a second on average."
+    givens:
+      - { label: "Peak requests per second", value: "60" }
+      - { label: "Tokens per request", value: "2,500 in, 400 out" }
+      - { label: "Average requests per second over a month", value: "15, about 39 million a month" }
+      - { label: "Shelf hit share", value: "25 percent" }
+    quantities:
+      - id: peak-tokens
+        label: "Provider tokens per minute at peak"
+        plainLabel: "Millions of tokens per minute sent to the Oracles at peak"
+        unit: "million tokens per minute"
+        answer: 7.8
+        accepted: { min: 5, max: 12 }
+        steps:
+          - "75 percent of 60 requests a second reach a provider, about 45 a second."
+          - "Each uses about 2,900 tokens, so 45 x 2,900 is about 130,000 tokens a second."
+          - "Times 60 seconds is about 7.8 million tokens a minute, so quotas with the providers must be at least this high."
+      - id: monthly-spend
+        label: "Monthly spend"
+        plainLabel: "Dollars a month, with the shelf in place"
+        unit: "dollars"
+        answer: 395000
+        accepted: { min: 250000, max: 600000 }
+        steps:
+          - "About 39 million requests a month, 75 percent reach a provider, so about 29 million."
+          - "Cost per request: 2,500 tokens at 3 dollars per million is 0.75 cents, plus 400 at 15 per million is 0.6 cents, about 1.35 cents."
+          - "29 million x 0.0135 dollars is about 395,000 dollars a month. At this scale, metering and budgets are essential."
+    rememberThis: "At gateway scale, small per-request costs turn into big bills, and provider quotas become a capacity limit. Meter tokens per team and set budgets before the bill arrives."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "One front desk gives teams one address, one pass each, fair allowances and one bill."
+      - "The desk checks the shelf, picks a house, falls back to a spare, and streams the answer through."
+      - "Count real pieces used per team, and keep every call on a receipt."
+    interviewCard:
+      question: "Design an LLM inference gateway."
+      answer: "Clarify: internal teams or external customers, models and providers, streaming, peak load such as 1,000 requests a second, and goals for latency overhead, availability and cost control. Contract: an OpenAI-style chat API with streaming, a tenant key per team, and usage returned on completion. Flow: authenticate and map the key to a tenant, run input guardrails and PII redaction, check token-based quotas by reserving an estimate, check an exact and optionally semantic cache scoped by tenant, then route by requested model, cost, health and latency to a provider, with retries using backoff, a per-provider circuit breaker and an ordered fallback within a deadline. Stream the response through with buffering off, settle usage from the final token counts, and emit a trace and a metering event to a queue for billing. Data: tenants, keys, quotas, budgets, model catalog and routing rules in a config store, usage aggregated in a warehouse. At 1,000 requests a second the gateway is stateless and horizontally scaled, with Redis for counters, and the added latency should stay in the tens of milliseconds. Watch provider quota headroom, time to first token, error rate by provider, cache hit rate, spend per tenant and budget alerts."
+    sayItLikeAPro: "A stateless gateway with tenant keys, token quotas, tenant-scoped caching, provider failover and metering settled from real usage."
+    cliffhanger: "The Oracle now lives safely in the city, from its first word to its last bill. Pip, you are ready for the Grand Expeditions."

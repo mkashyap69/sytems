@@ -1,0 +1,123 @@
+kind: level
+id: w12.the-oracles-desk
+order: 1
+world: w12
+chapter: serving-the-oracle
+title: "The Oracle's desk"
+plainTitle: "Inference serving: GPUs, batching and the KV cache"
+concepts: [inference-serving]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Forty citizens now ask the Oracle every second. The Oracle works at one huge, expensive desk, and the line has reached the harbor."
+      - speaker: Wren
+        text: "The Oracle thinks on special machines called GPUs. They are costly and few, so we must make every minute of their time count."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The Oracle's desk is a very powerful machine with many tiny calculators, built to do lots of the same sum at once."
+      - plain: "Answering one citizen at a time leaves most of those calculators idle. It is like a bus that drives off with one passenger."
+      - plain: "So the desk gathers several citizens' questions and answers them in one go, like a bus that waits a moment to fill up."
+      - plain: "Waiting to fill the bus delays the first passenger a little. But the bus carries far more people per hour."
+      - plain: "Some passengers finish their answer early, others write long essays. A good desk lets new passengers hop on whenever a seat frees up."
+      - plain: "The Oracle also keeps notes about the papers already on the desk, so it does not reread them for every new word it writes."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The machine that does thousands of small sums at once is a graphics card for thinking."
+        reveal:
+          term: thinking-engine
+          definition: "GPU: a processor built for massive parallel math. LLM inference needs GPUs with a lot of fast memory to hold the weights, and they are scarce and costly."
+      - plain: "Answering several questions together is bus-sized grouping."
+        reveal:
+          term: bus-sized-grouping
+          definition: "Batching: processing several requests together so the GPU does one pass for all of them. It raises throughput at the cost of a little extra wait per request."
+      - plain: "Letting new passengers hop on as seats free up is hop-on seating."
+        reveal:
+          term: hop-on-seating
+          definition: "Continuous batching: the server adds new requests to the running batch at every step, instead of waiting for the whole batch to finish. It keeps the GPU busy and cuts queueing."
+      - plain: "The desk's notes about papers already read are the page-notes shelf."
+        reveal:
+          term: page-notes-shelf
+          definition: "KV cache: the stored attention keys and values for tokens already processed, so each new token reuses them. It speeds up generation but takes GPU memory for every active request."
+      - plain: "Sending each question to the right model and the right machine is the dispatcher."
+        reveal:
+          term: oracle-dispatcher
+          definition: "Model serving router: picks a model replica for a request, balancing load and keeping requests that share a prompt prefix on the same GPU where it helps."
+  - beat: play
+    type: configPuzzle
+    title: "Fill the bus"
+    prompt: "Forty questions arrive every second. One at a time, the desk handles only 8 a second and the line grows without end. Choose how many questions ride together and how long the desk waits to fill a batch. Keep the 99th-slowest answer under 1,500 ms and the dropped questions under 5 percent."
+    graph:
+      nodes:
+        - { id: citizens, kind: client, plainName: "Citizens", realName: "Clients" }
+        - { id: desk, kind: server, plainName: "Oracle desk", realName: "GPU inference server", capacityRps: 8, baseLatencyMs: 300 }
+      edges:
+        - { from: citizens, to: desk }
+    controls:
+      - id: batch-size
+        plainLabel: "How many questions ride together"
+        label: "Batch size"
+        target: { node: desk, setting: capacityRps }
+        values:
+          - { label: "1 at a time (about 8 a second)", value: 8 }
+          - { label: "8 together (about 30 a second)", value: 30 }
+          - { label: "32 together (about 160 a second)", value: 160 }
+        start: 8
+      - id: batch-wait
+        plainLabel: "How long the desk waits to fill the bus"
+        label: "Max batch wait"
+        target: { node: desk, setting: baseLatencyMs }
+        values:
+          - { label: "0 ms wait (answer takes about 300 ms)", value: 300 }
+          - { label: "100 ms wait (about 400 ms)", value: 400 }
+          - { label: "1,500 ms wait (about 1,500 ms)", value: 1500 }
+        start: 300
+    goals:
+      - p99LatencyMs: { max: 1500 }
+      - errorRate: { max: 0.05 }
+    scenario: { readRps: 40, writeRps: 0, curve: steady, durationSec: 24 }
+    reference:
+      - { control: batch-size, value: 160 }
+      - { control: batch-wait, value: 400 }
+    hints:
+      - "One at a time cannot keep up with 40 a second. Group more questions together."
+      - "A very long wait to fill the bus fixes capacity but adds seconds to every answer. A short wait is enough when traffic is busy."
+  - beat: breakIt
+    type: gremlinAttack
+    event: "The desk uses fixed batches: it waits for all 32 passengers to finish before the next bus leaves. Today one citizen asks for a 4,000-word story while the rest want one-line answers."
+    question: "What happens, and what is the fix?"
+    options:
+      - text: "Thirty-one short answers sit finished but wait on the long one. Use continuous batching so finished seats are refilled at once."
+        correct: true
+      - text: "Nothing: the short answers are sent as soon as they finish, so the batch never stalls."
+        correct: false
+      - text: "Make every batch size 1, so no citizen is held back by another."
+        correct: false
+    explanation: "With static batching the whole batch is held until the slowest request ends, wasting both time and GPU capacity. Continuous batching adds and removes requests at every token step, so short answers leave early and new ones board. The remaining limit is memory: each active request holds KV cache, so the desk can only seat so many at once."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "The line is still too long at peak. You can buy more GPUs, or make each GPU serve more requests at once. Which first?"
+    options:
+      - label: "Raise batch size and tune continuous batching first"
+        pros: ["Often several times more throughput on the same hardware", "No new machines to buy and manage"]
+        cons: ["Each request waits a little longer", "Limited by GPU memory, since every active request holds KV cache"]
+      - label: "Add more GPUs"
+        pros: ["Direct, predictable capacity", "No latency penalty for each user"]
+        cons: ["GPUs are expensive and sometimes hard to get", "Idle GPUs still cost money, so low use wastes it"]
+    bestOption: 0
+    explanation: "Raise utilization before you buy hardware: a GPU that is half idle is the costly part. When memory or latency limits are reached, add GPUs. Track GPU use, queue time and tokens per second per GPU to see which limit you are hitting."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A GPU wastes money if it answers one question at a time, so serving groups many requests together."
+      - "Continuous batching refills seats as soon as they free up, so one long answer does not hold everyone back."
+      - "The KV cache saves rereading, but it eats GPU memory for each active request."
+    interviewCard:
+      question: "How would you serve an LLM at scale?"
+      answer: "LLM decoding is memory-bandwidth bound, so a single request badly underuses a GPU. I serve through an engine that does continuous batching, which adds and removes requests at every token step so throughput rises several times as a rough anchor, at the price of a little more latency per request. Each active request holds KV cache in GPU memory, so memory, not compute, usually caps concurrency, and I watch it. In front I put a router that balances load across replicas, with queues, request timeouts and autoscaling on queue depth and GPU use, remembering GPU capacity is slow to add. I would also quantize or choose a smaller model if quality allows, cache shared prompt prefixes, and track TTFT, tokens per second and GPU utilization."
+    sayItLikeAPro: "Throughput comes from batching, concurrency is capped by KV-cache memory, and I scale on queue depth rather than CPU."
+    cliffhanger: "The desk now serves a crowd. But a customer sees nothing until the whole answer is ready, and one customer is hogging the desk. What next?"

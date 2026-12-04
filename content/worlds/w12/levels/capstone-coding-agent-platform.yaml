@@ -1,0 +1,159 @@
+kind: level
+id: w12.capstone-coding-agent-platform
+order: 1
+world: w12
+chapter: capstone-coding-agent-platform
+title: "Capstone: the coding-agent platform"
+plainTitle: "Design a town where Oracles safely do programming jobs"
+concepts: [coding-agent-platform]
+minutes: 12
+capstone: true
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Our builders want to hand programming chores to Oracles: fix this test, upgrade that library. Ten thousand tasks a day, each running for minutes, none allowed to break the town."
+      - speaker: Wren
+        text: "This is your final exam for the world, Pip. Queue the work, lock each job in its own room, guard the keys, review the results and watch the bill."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "A builder files a task. The front desk checks who they are, stamps the task and puts it on the task rail. It does not wait for the work."
+      - plain: "Runners pick tasks off the rail. Each task gets a fresh locked room with a copy of the code, and nothing else."
+      - plain: "Inside, the Oracle reads files, runs tests and edits code. It reaches the outside only through a narrow, watched gate."
+      - plain: "The Oracle holds no master keys. A broker lends it a short-lived pass for this repository and nothing more."
+      - plain: "The result is never pushed straight to the main branch. It becomes a proposed change, with tests and a trace, for a person to review."
+      - plain: "Every job has a purse of steps, tokens and minutes. A watchtower tracks cost, success and stuck runs per team."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "A proposed change that waits for a person's yes is a proposal for review."
+        reveal:
+          term: proposal-for-review
+          definition: "Pull request as the output: the agent pushes to its own branch and opens a PR. Branch protection, required tests and a human reviewer decide whether it merges."
+      - plain: "A short-lived pass for one repository is a lent pass."
+        reveal:
+          term: lent-pass
+          definition: "Scoped, short-lived credential: a token limited to one repo and a few permissions, issued per task and revoked when the task ends."
+      - plain: "The narrow, watched gate to the outside is an allowlist gate."
+        reveal:
+          term: allowlist-gate
+          definition: "Egress allowlist: the sandbox may only reach approved hosts, such as the package mirror and the model gateway, through a proxy that logs requests."
+      - plain: "A fresh locked room that starts in a fraction of a second from a ready copy is a ready room."
+        reveal:
+          term: ready-room
+          definition: "Warm sandbox pool: pre-started sandboxes with the repo cloned or snapshotted, so a task starts quickly without sharing state with other tasks."
+  - beat: play
+    type: build
+    title: "Queue the chores"
+    prompt: "Builders send 40 tasks a second at normal times, and a burst three times bigger arrives at 6 seconds. The record store can take about 100 a second, and sandbox runners are slow. Put the tasks on a rail and add runners so nothing is dropped and the line clears quickly."
+    starter:
+      nodes:
+        - { id: builders, kind: client, plainName: "Builders", realName: "Clients" }
+        - { id: desk, kind: server, plainName: "Task desk", realName: "Agent API", capacityRps: 400, baseLatencyMs: 30 }
+        - { id: records, kind: database, plainName: "Run records", realName: "Run store", capacityRps: 100, baseLatencyMs: 20 }
+      edges:
+        - { from: builders, to: desk }
+        - { from: desk, to: records }
+    palette: [queue, worker]
+    goals:
+      - errorRate: { max: 0.02 }
+      - queueLagSec: { max: 30 }
+    scenario:
+      readRps: 0
+      writeRps: 40
+      curve: spike
+      durationSec: 30
+      spike: { atSec: 6, durationSec: 8, multiplier: 3 }
+    solution:
+      nodes:
+        - { id: rail, kind: queue, plainName: "Task rail", realName: "Task queue", config: { maxDepth: 5000 } }
+        - { id: runner-1, kind: worker, plainName: "Runner one", realName: "Sandboxed runner", capacityRps: 70 }
+        - { id: runner-2, kind: worker, plainName: "Runner two", realName: "Sandboxed runner", capacityRps: 70 }
+      edges:
+        - { from: desk, to: rail }
+        - { from: rail, to: runner-1 }
+        - { from: rail, to: runner-2 }
+        - { from: runner-1, to: records }
+        - { from: runner-2, to: records }
+    hints:
+      - "The desk should put tasks on the rail and answer at once. Runners take them off and write the results."
+      - "Runners together must keep up with the normal load, and the burst can wait a little on the rail."
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's agent platform"
+    prompt: "Vex says: 'It works great on my laptop, so ship it!' Tap what is dangerous."
+    vexSays: "One big shared machine runs every agent. It uses my own cloud key so it can do anything."
+    settings:
+      - { id: isolation, label: "Where tasks run", value: "All agents share one machine and one file system" }
+      - { id: credentials, label: "Credentials in the sandbox", value: "The team's admin cloud key, so the agent never gets blocked" }
+      - { id: network, label: "Network access from the sandbox", value: "Open to the whole internet" }
+      - { id: merge, label: "What happens to the result", value: "The agent pushes straight to the main branch" }
+      - { id: limits, label: "Limits per run", value: "None, the agent runs until it decides it is done" }
+      - { id: tracing, label: "Run records", value: "Every model call and tool call stored with cost and run id" }
+      - { id: task-queue, label: "How tasks are accepted", value: "Queued with an id, the caller gets the id back immediately" }
+    flaws:
+      - id: shared-machine
+        kind: other
+        target: { setting: isolation }
+        plain: "One agent's mess, or one poisoned page, reaches every other job and every other team's code."
+        real: "No per-task isolation"
+        explanation: "Agents run untrusted generated code, so they need the same isolation as any untrusted code."
+        fix: "Give each task its own container or microVM from a warm pool, with a throwaway file system."
+      - id: admin-key
+        kind: other
+        target: { setting: credentials }
+        plain: "A tricked agent can read or destroy anything the key allows."
+        real: "Over-privileged long-lived credentials"
+        explanation: "The blast radius of a prompt injection equals the permissions the agent holds."
+        fix: "Issue a short-lived token scoped to one repo, with the fewest permissions that work."
+      - id: open-internet
+        kind: other
+        target: { setting: network }
+        plain: "Stolen code can be sent anywhere, and any web page can talk to the agent."
+        real: "Unrestricted egress"
+        explanation: "Open network access is the easy exfiltration path after an injection."
+        fix: "Allow only a package mirror, the model gateway and the git host, through a logging proxy."
+      - id: direct-push
+        kind: other
+        target: { setting: merge }
+        plain: "A bad change goes live without a person looking at it."
+        real: "No review gate"
+        explanation: "Generated code can be wrong or malicious, and review catches it where tests do not."
+        fix: "Push to a branch, open a pull request, require passing tests and a human approval to merge."
+      - id: no-limits
+        kind: other
+        target: { setting: limits }
+        plain: "A stuck agent can run all night and run up a huge bill."
+        real: "No budgets or loop detection"
+        explanation: "Cost per step grows as the history grows, so loops get expensive quickly."
+        fix: "Enforce caps on steps, tokens, dollars and wall time per run and per team, and detect repeats."
+    decoys:
+      - target: { setting: tracing }
+        explanation: "Fine. Traces with run id and cost are how you debug and audit agents."
+      - target: { setting: task-queue }
+        explanation: "Fine. Runs take minutes, so accept, queue and return an id."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "How strongly should each task's room be sealed from the others?"
+    options:
+      - label: "A container per task, from a warm pool"
+        pros: ["Starts in well under a second from a pool", "Dense and cheap, since many share one machine"]
+        cons: ["Containers share the host kernel, so a kernel bug can break out", "Weaker isolation for running hostile code"]
+      - label: "A lightweight virtual machine per task (microVM)"
+        pros: ["A separate kernel per task, so a much stronger wall", "The usual choice for running untrusted code from many tenants"]
+        cons: ["Heavier to start and to run, so more warm capacity and cost", "More operations work to manage"]
+    bestOption: 1
+    explanation: "Agents run code written by a model that may have been tricked, for many teams on shared hardware. That is the case for the stronger wall. If all tasks belong to one trusted team and the code is reviewed, containers with hardening can be enough. Measure start-up time and cost before deciding."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Accept tasks fast, queue them, and let sandboxed runners drain the rail, each in a fresh locked room."
+      - "No master keys: lend a short pass for one repository, and only let the room reach an allowlist."
+      - "The result is a proposal for review, and every run has a purse and a receipt."
+    interviewCard:
+      question: "Design an AI coding-agent platform."
+      answer: "Clarify: who submits tasks (developers, CI, tickets), the scale, say 10,000 tasks a day averaging 10 minutes, so about 70 concurrent runs on average and several hundred at peak as a rough anchor, and what an agent may do: edit code, run tests, open a pull request, never merge itself. Flow: an API authenticates and stamps the task with an id and budget, then writes it to a durable queue and returns the id. Runners lease tasks, with a visibility timeout and checkpoints, and run each in an ephemeral microVM or hardened container from a warm pool, with the repo mounted, a scoped short-lived token, and an egress allowlist through a proxy that also fronts the model gateway. The agent loop runs with budgets on steps, tokens, dollars and time, loop detection and idempotent tools. Output is a branch and pull request with test results and a link to the trace, and humans review and merge. Observability: a trace per run, cost and success rate per team, queue depth, sandbox start time and stuck-run alerts. Risks: prompt injection from repo content, secret leakage, runaway cost and flaky tests, handled by isolation, least privilege, budgets and review."
+    sayItLikeAPro: "Queue, sandbox, scoped credentials, budgets, trace and human review: the agent proposes, humans merge."
+    cliffhanger: "The platform runs. But how do you know the agent's changes are actually good, and that tomorrow's update will not make things worse?"

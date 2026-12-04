@@ -1,0 +1,123 @@
+kind: dojoDrill
+id: dojo.coding-agent-platform
+system: "AI coding-agent platform"
+plainSystem: "A town where Oracles do programming chores in locked rooms and hand back proposals for review"
+concepts: [tool-use-agent-loops, multi-agent-memory, agent-sandboxes, prompt-injection, human-in-the-loop, idempotent-agent-tools, agent-budgets-tracing, coding-agent-platform]
+level: w12.capstone-coding-agent-platform
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing an AI coding-agent platform?"
+    plainPrompt: "Ask the Mayor who gives the Oracles chores, what they may touch and what must never happen."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Who submits tasks (developers, tickets, CI failures), and what kinds: fix a test, upgrade a dependency, write a feature? How long does a task usually run?"
+      - "Boundaries: may the agent merge or deploy, or only open a pull request? Which repos, which languages, and access to internal services or secrets?"
+      - "Scale: about 10,000 tasks a day, 10 minutes each, peak 5 times the average; several hundred teams."
+      - "Trust and safety: is the repo content trusted? Compliance rules on code leaving the network? Cost limits per team?"
+      - "Non-functional: task start within about 30 seconds, results observable, 99.9 percent availability. Out of scope: training models, and a new IDE."
+    checklist:
+      - { id: tasks, text: "Asks who submits tasks and what kinds, with durations", weight: 2 }
+      - { id: authority, text: "Asks what the agent may do: pull request only, or merge and deploy", weight: 2, mustHave: true }
+      - { id: scale, text: "States scale in tasks per day and concurrency", weight: 2 }
+      - { id: safety, text: "Asks about trust, secrets, compliance and cost limits", weight: 2 }
+      - { id: nonfunctional, text: "Names start latency, availability and scope limits", weight: 1 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate concurrency, sandbox capacity, token cost and storage."
+    plainPrompt: "How many locked rooms at once, what does a job cost and how much do we store?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "10,000 tasks a day at 10 minutes each is 100,000 task-minutes, about 70 running at once on average; peak 5 times is about 350 concurrent sandboxes."
+      - "A sandbox of 2 vCPU and 4 GB means about 700 vCPU and 1.4 TB RAM at peak, so on the order of 25 to 40 large hosts with headroom."
+      - "Model cost: a typical run of 30 steps with a growing context reads about 1 to 2 million input tokens; at rough prices that is 3 to 6 dollars a run, so 30,000 to 60,000 dollars a day without caps. This is the cost to control."
+      - "Traces: 30 steps x 5 KB is about 150 KB a run, so 1.5 GB a day, kept for 90 days is about 135 GB."
+      - "Task rate: 10,000 a day is about 0.1 per second average, 1 per second at peak, trivial for a queue."
+    checklist:
+      - { id: concurrency, text: "Derives concurrent sandboxes from rate times duration, with a peak factor", weight: 2, mustHave: true }
+      - { id: hosts, text: "Converts that into hosts or CPU and memory", weight: 1 }
+      - { id: cost, text: "Estimates model cost per run and per day", weight: 2 }
+      - { id: storage, text: "Estimates trace storage and retention", weight: 1 }
+  - door: 3
+    name: Contract
+    prompt: "Define the API for tasks, runs and approvals."
+    plainPrompt: "How does a builder file a chore, watch it, and say yes or no to risky steps?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/tasks with repo, base branch, instructions, budget and an idempotency key, returning 202 and a task id."
+      - "GET /v1/tasks/{id} for status (queued, running, waiting for approval, done, failed) and links to the pull request and the trace, and an event stream for progress."
+      - "POST /v1/tasks/{id}/approvals with the decision for a pending action, and POST /v1/tasks/{id}/cancel."
+      - "Internal: runner lease API (lease, heartbeat, complete) with a visibility timeout so crashed runners release tasks."
+      - "Tools exposed to the agent are schema-defined and each mutating tool takes an idempotency key from run id and step."
+    checklist:
+      - { id: submit, text: "Defines async task submission with 202, id and idempotency key", weight: 2, mustHave: true }
+      - { id: status, text: "Defines status, progress and result links", weight: 1 }
+      - { id: approvals, text: "Defines approval and cancel operations", weight: 2 }
+      - { id: lease, text: "Describes runner leasing with heartbeats", weight: 2 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model and stores."
+    plainPrompt: "Where do tasks, run records, code copies and receipts live?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Tasks table: id, owner, repo, status, budget, created, lease owner and expiry. A relational database fits, with an index on status and created time."
+      - "Queue: a durable queue or the table itself with leasing, partitioned by priority and tenant for fairness."
+      - "Run steps: run id, step number, model call, tool call, arguments, result, tokens, cost and latency, in append-only storage, with large outputs in object storage."
+      - "Code: shallow clones or snapshots cached per repo so a sandbox starts fast, and the agent's work is committed to a branch in the git host, which is the durable result."
+      - "Credentials and budgets: per-task tokens issued by a broker and revoked at completion, and usage counters per team in Redis."
+    checklist:
+      - { id: tasks, text: "Models tasks with status and lease fields", weight: 2, mustHave: true }
+      - { id: queue, text: "Chooses a durable queue with fairness across tenants", weight: 1 }
+      - { id: steps, text: "Stores an append-only step trace with large payloads in object storage", weight: 2 }
+      - { id: code, text: "Explains how repo state reaches the sandbox and where results live", weight: 2 }
+      - { id: creds, text: "Handles credentials as short-lived scoped tokens", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk through one task."
+    plainPrompt: "Draw the task desk, the rail, the locked rooms, the gate to the Oracle and the review step."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients and CI call the API gateway, then the task API, which authenticates, applies team quotas, stamps the budget and writes to the task store and queue."
+      - "A runner fleet leases tasks and starts each in an ephemeral microVM from a warm pool, mounting a repo snapshot. Inside, the agent loop calls the LLM gateway and tools."
+      - "The sandbox reaches the outside only through an egress proxy with an allowlist: package mirror, git host and the LLM gateway. A credential broker issues a repo-scoped short-lived token."
+      - "Output: push to a branch, open a pull request with test results and the trace link. Humans review and merge. Risky actions pause for approval."
+      - "Observability: traces per run, metrics for queue depth, sandbox start time, success and cost per team, and alerts for stuck runs."
+    checklist:
+      - { id: boxes, text: "Shows API, queue, runners, sandboxes, LLM gateway and git host", weight: 2, mustHave: true }
+      - { id: isolation, text: "Explains per-task isolation, egress control and scoped credentials", weight: 2 }
+      - { id: review, text: "Ends in a pull request and human review", weight: 2 }
+      - { id: flow, text: "Walks one task from submission to result", weight: 1 }
+      - { id: observability, text: "Includes traces, metrics and alerts", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on sandboxing and on keeping agents within budget and under control."
+    plainPrompt: "How do the locked rooms really work, and how do we stop a stuck or tricked Oracle?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Isolation: a microVM per task gives a separate kernel, a stronger boundary than a shared-kernel container for untrusted code from many teams. Warm pools with a prepared snapshot bring start-up to about a second or less as a rough anchor."
+      - "Network and secrets: default-deny egress, a logging proxy, no ambient credentials, a repo-scoped token for the task, and nothing sensitive in the prompt or the environment."
+      - "Prompt injection: repo files, issues and web pages are untrusted. Containment, not detection, is the main defense: least privilege, no merge rights, human review, approvals for destructive actions, and output scanning for secrets."
+      - "Budgets: per-run caps on steps, tokens, dollars and wall time, enforced by the runtime, plus loop detection on repeated calls or no progress. Per-team daily caps with alerts."
+      - "Reliability: leases with heartbeats and a visibility timeout, checkpointed state so a run resumes, idempotent tools keyed by run id and step, and a dead-letter path for poison tasks."
+    checklist:
+      - { id: isolation, text: "Justifies microVMs or containers and describes warm pools", weight: 2, mustHave: true }
+      - { id: network, text: "Describes egress allowlist and scoped short-lived credentials", weight: 2 }
+      - { id: injection, text: "Treats repo and web content as untrusted and contains the damage", weight: 2 }
+      - { id: budgets, text: "Enforces budgets and loop detection in the runtime", weight: 2 }
+      - { id: reliability, text: "Covers leases, checkpoints and idempotent tools", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What if load grows ten times, a model provider fails, or an agent goes rogue?"
+    plainPrompt: "What if ten times as many chores arrive, the Oracle's house closes, or one Oracle goes off the rails?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "10 times load: about 3,500 concurrent sandboxes at peak, so autoscale host pools on queue depth, keep a warm buffer, apply per-team fairness and priorities, and spread across regions. Provider token quotas become the real ceiling, so negotiate higher quotas and use the gateway to route across providers."
+      - "Provider outage: the LLM gateway fails over to another model, runs pause and retry from the last checkpoint rather than fail, and queues absorb the delay."
+      - "Rogue or injected agent: the blast radius is one sandbox with no secrets and a branch-only push. Kill switches per run, per team and global, and alerts on odd egress or sudden spend."
+      - "Monitor: queue wait, sandbox start time, task success rate, cost per task, stuck runs and human review time. Revisit: automatic evals on past tasks before changing the model or prompts."
+    checklist:
+      - { id: scale, text: "Scales sandbox hosts and names model quota as a limit", weight: 2 }
+      - { id: provider, text: "Handles a provider outage with checkpointed retries and failover", weight: 2, mustHave: true }
+      - { id: rogue, text: "Limits the blast radius and has kill switches", weight: 2 }
+      - { id: monitoring, text: "Names the key metrics and alerts", weight: 1 }
+      - { id: honest, text: "Says what you would revisit", weight: 1 }

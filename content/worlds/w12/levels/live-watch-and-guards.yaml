@@ -1,0 +1,95 @@
+kind: level
+id: w12.live-watch-and-guards
+order: 2
+world: w12
+chapter: is-it-any-good
+title: "Live watch and guards"
+plainTitle: "Online metrics, A/B tests, guardrails and PII redaction"
+concepts: [online-evals, guardrails-pii]
+minutes: 10
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "The bot is live. Someone pasted a full credit card number into a chat, and it now sits in our logs. Another visitor is using the help desk to write his homework."
+      - speaker: Wren
+        text: "Two jobs now: watch how the bot does with real citizens, and put guards at its doors, both going in and coming out."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The practice exam cannot predict everything. Real citizens ask odd things, so we also watch the live town."
+      - plain: "Quiet signals tell us how it is going: thumbs down, people asking for a human, people asking the same thing again."
+      - plain: "To test a change, show half the citizens the old bot and half the new one, and compare their signals."
+      - plain: "Guards stand at the door in. They hide private details such as card numbers, and turn away obvious attacks."
+      - plain: "Guards also stand at the door out. They check the answer for leaked secrets, unsafe advice and claims with no source."
+      - plain: "Watchers look at patterns over time: one account asking thousands of odd questions is probably misusing the bot."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "Quiet signals from real use, such as thumbs down and handoffs, are town signals."
+        reveal:
+          term: town-signals
+          definition: "Online metrics: user feedback, escalation rate, resolution rate, retry and rephrase rate, latency, cost per conversation, and sampled human review of live traffic."
+      - plain: "Showing two versions to two groups and comparing is a split trial."
+        reveal:
+          term: split-trial
+          definition: "A/B test for LLM features: randomly assign users to versions and compare metrics. Needs enough traffic and time, and guardrail metrics such as safety and cost alongside the win metric."
+      - plain: "Hiding private details before they are stored or sent on is private-detail hiding."
+        reveal:
+          term: private-detail-hiding
+          definition: "PII redaction: detect and mask personal data such as card numbers, emails and ID numbers in prompts, logs and traces, using patterns and models, before storage or third-party calls."
+      - plain: "The checks at the door in and the door out are door guards."
+        reveal:
+          term: door-guards
+          definition: "Guardrails: input and output filters for safety, policy and format, such as injection screening, topic limits, toxicity and leak checks, and schema validation, backed by monitoring."
+      - plain: "Spotting an account that is misusing the bot is misuse watching."
+        reveal:
+          term: misuse-watching
+          definition: "Abuse monitoring: track per-account patterns such as volume, off-topic use and repeated attack attempts, then rate limit, challenge or block."
+  - beat: play
+    type: sortIt
+    title: "Which door, or which watch?"
+    prompt: "Sort each safeguard by where it acts."
+    buckets: ["Door in (before the Oracle)", "Door out (before the customer)", "Watching over time"]
+    items:
+      - { text: "Mask card numbers in the customer's message", bucket: "Door in (before the Oracle)" }
+      - { text: "Screen for 'ignore your instructions' style attacks", bucket: "Door in (before the Oracle)" }
+      - { text: "Check the answer cites a real retrieved page", bucket: "Door out (before the customer)" }
+      - { text: "Block answers that include internal codes or secrets", bucket: "Door out (before the customer)" }
+      - { text: "Alert when thumbs-down rate rises after a release", bucket: "Watching over time" }
+      - { text: "Flag one account sending thousands of off-topic questions", bucket: "Watching over time" }
+  - beat: breakIt
+    type: gremlinAttack
+    event: "One account sends 40,000 requests in a day, writing essays and code through the support bot, which runs on your Oracle bill. Meanwhile, the logs of the bot keep every raw message, including pasted card numbers."
+    question: "What are the right fixes?"
+    options:
+      - text: "Per-account quotas and anomaly alerts, a topic guard, and PII redaction before logging, with short retention and access control on logs."
+        correct: true
+      - text: "Turn off logging entirely, so there is nothing to leak or monitor."
+        correct: false
+      - text: "Ask users politely in the prompt not to misuse the bot."
+        correct: false
+    explanation: "Abuse is a cost and safety problem: set quotas per account, watch patterns, and keep the bot to its topic. Logs are both a debugging tool and a liability, so redact PII before storing, keep retention short, restrict access, and check that vendors do not train on your data unless you allow it. Turning off logging removes the evidence you need to debug and to detect abuse."
+  - beat: choose
+    type: speedRound
+    title: "Quick checks"
+    prompt: "True or false, then pick. Go fast."
+    timeLimitSec: 40
+    items:
+      - { kind: trueFalse, id: a-b-needs-traffic, statement: "A thumbs-down rate that moves from 4.0 to 4.2 percent on 300 conversations is clear evidence a change is worse.", answer: false, explanation: "Small samples are noisy. Run longer, or use enough traffic and a significance check before judging.", concept: online-evals }
+      - { kind: trueFalse, id: redact-before-log, statement: "PII should be masked before prompts and traces are written to logs.", answer: true, explanation: "Once raw private data is in logs, it spreads to backups and tools, and is hard to remove.", concept: guardrails-pii }
+      - { kind: trueFalse, id: guard-is-perfect, statement: "A good input filter makes prompt injection impossible.", answer: false, explanation: "Filters reduce risk but can be bypassed. Combine them with least privilege and output checks.", concept: guardrails-pii }
+      - { kind: pickOne, id: guardrail-metric, question: "You A/B test a cheaper prompt. Which metric guards against a hidden harm?", choices: ["Average latency only", "Escalation rate and answer-quality score next to cost", "Number of tokens saved"], answerIndex: 1, explanation: "A cheaper prompt can quietly reduce quality. Track quality and escalation alongside the win metric.", concept: online-evals }
+      - { kind: pickOne, id: first-defense, question: "One account floods the bot with off-topic requests. What helps most first?", choices: ["Per-account quotas and alerts", "A longer system prompt", "A bigger model"], answerIndex: 0, explanation: "Quotas bound the damage and alerts expose the pattern. Prompts and model size do not.", concept: guardrails-pii }
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Watch real use: thumbs down, handoffs and repeats tell you what the practice exam missed."
+      - "Test a change on a split of citizens, and compare quality and cost, not only one number."
+      - "Guard both doors, hide private details before they are stored, and watch for accounts misusing the bot."
+    interviewCard:
+      question: "How do you evaluate and protect an LLM feature in production?"
+      answer: "Online I track outcome metrics such as resolution and escalation rate, user feedback, rephrase rate, latency and cost per conversation, plus a sampled human review queue, and I segment them by topic. For changes I run an A/B test with random assignment, a pre-chosen primary metric, guardrail metrics for quality, safety and cost, and enough traffic and duration to get a real signal, rolling out gradually with a kill switch. For safety I add guardrails at both ends: input screening for injection and off-topic use, PII detection and redaction before prompts go to a vendor and before anything is logged, and output checks for leaks, policy, groundedness and schema validity. Abuse is bounded by per-account quotas and anomaly alerts, and I keep log retention short and access controlled. Failures found online feed back into the golden set."
+    sayItLikeAPro: "Offline gates before release, A/B with guardrail metrics during, and redaction, quotas and monitoring forever after."
+    cliffhanger: "You now know how to build, serve, ground, arm and grade an Oracle. One last job: a front desk that every team in town shares to reach all the Oracles."

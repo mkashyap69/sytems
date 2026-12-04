@@ -1,0 +1,91 @@
+kind: level
+id: w12.cite-fresh-and-private
+order: 4
+world: w12
+chapter: giving-the-oracle-a-library
+title: "Cite it, keep it fresh, keep it private"
+plainTitle: "Citations, freshness and permission-aware retrieval"
+concepts: [rag-citations-freshness, permission-aware-retrieval]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "A customer got an answer, 'Returns take 30 days.' The policy changed to 14 days last week. The old page was still on the shelf."
+      - speaker: Mayor Hale
+        text: "And worse: a staff-only page about refund exceptions was quoted to a customer. Fix both, and let customers see where each answer came from."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Every answer should point to the passages it used, like footnotes. A customer, or a checker, can open the page and verify it."
+      - plain: "If the Oracle cannot find anything useful, the honest answer is 'I could not find that', and a way to reach a person."
+      - plain: "Books change. When a page is edited, its old passages must come off the shelf and new ones go on, soon after the edit."
+      - plain: "Each passage remembers when it was last updated, so older, replaced pages can be ranked lower or removed."
+      - plain: "Some pages are for staff only. Before any passage reaches the Oracle, check that this particular customer may read it."
+      - plain: "Filter at the shelf, not after the Oracle has read it. Once the Oracle has seen a secret, it may repeat it."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The footnotes that point to the passages used are source notes."
+        reveal:
+          term: source-notes
+          definition: "Citations: the answer links to the retrieved chunks it relied on. Built by having the model reference chunk ids, then checking those ids exist and support the claim."
+      - plain: "Admitting the library has no answer is an honest shrug."
+        reveal:
+          term: honest-shrug
+          definition: "Abstention or fallback: when retrieval confidence is low, the bot says it does not know and offers a human, instead of guessing from the model's memory."
+      - plain: "Keeping the shelf in step with the books is shelf upkeep."
+        reveal:
+          term: shelf-upkeep
+          definition: "Index freshness: re-ingest changed documents (via events, webhooks or scheduled crawls), delete removed ones, and monitor how stale the index is."
+      - plain: "Checking who may read a passage as part of the search is a guest list at the shelf."
+        reveal:
+          term: guest-list-at-the-shelf
+          definition: "Permission-aware retrieval: store access rules as metadata and filter by the caller's identity at query time, before any text reaches the model."
+  - beat: play
+    type: sequenceIt
+    title: "A page is edited"
+    prompt: "A help page changes from 30 days to 14 days. Put the upkeep steps in order."
+    steps:
+      - "The editor saves the page and an event is sent"
+      - "The ingestion job loads the new version"
+      - "It cuts new passages and finds the old passages by the page's source id"
+      - "It adds the new passages, then removes the old ones"
+      - "Any saved answers that used the page are purged"
+      - "A freshness check confirms the new passages are searchable and logs the delay"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A nightly crawler is meant to refresh the index, but its credentials expired three weeks ago. Nobody noticed. The bot keeps answering confidently from three-week-old pages."
+    question: "What would have caught this early, and what limits the harm?"
+    options:
+      - text: "A freshness metric with an alert, such as the age of the newest update per source, plus showing the page date and expiring old content."
+        correct: true
+      - text: "Nothing could: stale indexes are unavoidable and invisible."
+        correct: false
+      - text: "Run the crawler twice a day. That alone guarantees freshness."
+        correct: false
+    explanation: "An index that silently stops updating looks perfectly healthy, so monitor freshness directly: lag between a document change and its searchability, last successful crawl per source, and a count of failed jobs. Event-driven updates beat nightly crawls for pages that matter. Show the last-updated date in citations, and set a maximum age for time-sensitive content."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Each passage has a list of groups allowed to read it. Where should the permission check happen?"
+    options:
+      - label: "Filter inside the search, using the caller's groups"
+        pros: ["Forbidden text never leaves the index, so it cannot leak into a prompt", "Top results are all allowed, so recall stays good"]
+        cons: ["Needs permissions copied into the index and kept in sync", "Filtered ANN search is slower and harder to tune"]
+      - label: "Search first, then drop passages the caller may not see"
+        pros: ["Simple, with permissions checked in one place", "Works with any index"]
+        cons: ["Top results may all be forbidden, leaving few or none", "Forbidden text may be logged or cached on the way"]
+    bestOption: 0
+    explanation: "Filtering inside the search is the safer default. Keep permissions fresh too: when a user loses access, the change must reach the index quickly, and a final check against the source system can catch drift. Never rely on telling the model not to reveal secrets."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "Cite the passages used, and say 'I could not find that' when the library has no answer."
+      - "Keep the shelf in step with the books, and alert on how old the shelf is."
+      - "Check who may read a passage at the shelf, before the Oracle ever sees it."
+    interviewCard:
+      question: "How do you handle citations, freshness and access control in RAG?"
+      answer: "For citations, each chunk gets an id, the prompt asks the model to cite ids, and I verify every cited id was retrieved and, where possible, that the quoted text supports the claim. If retrieval confidence is low I abstain and hand off to a human. For freshness, document changes emit events that trigger an incremental re-ingest keyed by source id, which upserts new chunks and deletes the old ones, with a nightly reconciliation as a safety net. I monitor index lag and failed ingests, and store updated-at to rank or expire stale content. For access control, ACL metadata is stored on each chunk and the caller's identity filters at query time, before the text enters the prompt, because a model told to keep a secret can still leak it. I keep permission changes propagating quickly and verify high-risk documents against the source system."
+    sayItLikeAPro: "Filter by permission at retrieval, cite what you used, and treat index freshness as a metric with an alert."
+    cliffhanger: "The bot can find, cite and respect the rules. Time to put the whole help desk together, from the first question to the last check."

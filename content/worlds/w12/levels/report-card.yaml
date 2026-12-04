@@ -1,0 +1,91 @@
+kind: level
+id: w12.report-card
+order: 1
+world: w12
+chapter: is-it-any-good
+title: "The report card"
+plainTitle: "Offline evals, golden sets, model-as-judge and regression gates"
+concepts: [offline-evals, regression-gates]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Pip
+        text: "I improved the bot's instructions so it sounds friendlier. It felt great on my five test questions. Then a customer said it now gets refund dates wrong."
+      - speaker: Wren
+        text: "Five questions are a feeling, not a measurement. The Oracle's answers vary, so we need a proper exam, and a rule that no change ships if the grade drops."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "Collect a few hundred real questions, with the right answer or the right source page for each. This is the exam paper."
+      - plain: "Run the bot on the whole paper after every change and compute a score. You see what got better and what got worse."
+      - plain: "Marking free-text answers by hand is slow. So a second Oracle can act as the marker, using a clear rubric."
+      - plain: "The marker has habits. It may like long answers or the first answer it sees, so we check it against human marks."
+      - plain: "Add every new failure to the paper, so the same mistake cannot return unnoticed."
+      - plain: "A gate at the door: if the new version scores worse than the old one on the paper, it cannot go out."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The exam paper of real questions with known good answers is the exam paper."
+        reveal:
+          term: exam-paper
+          definition: "Golden set (eval set): curated examples with expected answers, expected sources or a grading rubric. A few hundred well-chosen cases beat thousands of random ones."
+      - plain: "Running the exam on the bot, before customers see anything, is a practice exam."
+        reveal:
+          term: practice-exam
+          definition: "Offline evaluation: score a model, prompt or pipeline on a fixed dataset, for retrieval (recall@k), answer quality, safety and cost."
+      - plain: "An Oracle that marks other answers using a rubric is a marking Oracle."
+        reveal:
+          term: marking-oracle
+          definition: "LLM-as-judge: a model scores outputs against a rubric. Cheap and scalable, but biased toward length and position, so calibrate it against human labels."
+      - plain: "The rule that blocks a worse version from going out is a grade gate."
+        reveal:
+          term: grade-gate
+          definition: "Regression gate: a CI check that runs the eval suite and fails the change if key metrics drop below the baseline or a threshold."
+  - beat: play
+    type: sequenceIt
+    title: "From a change to a release"
+    prompt: "Put the steps of a safe release in order."
+    steps:
+      - "Someone changes the prompt, the model or the retrieval settings"
+      - "The practice exam runs on the full exam paper"
+      - "Scores are compared with the last released version, per topic"
+      - "If any key score drops past the allowed margin, the grade gate blocks the change"
+      - "If it passes, the change goes to a small share of customers first"
+      - "New failures found in production are added to the exam paper"
+  - beat: breakIt
+    type: gremlinAttack
+    event: "A prompt tweak raises the average score from 82 to 84 percent. Two weeks later, the support team reports that refund-date answers got much worse. The eval report showed only the overall average."
+    question: "What was missed?"
+    options:
+      - text: "The average hid a drop in one slice. Report scores by topic, keep must-pass cases for critical topics, and gate on slices as well as the average."
+        correct: true
+      - text: "The test was too small, so any result is meaningless."
+        correct: false
+      - text: "Scores never predict real quality, so evals are not worth running."
+        correct: false
+    explanation: "Averages can rise while one important category falls. Slice scores by topic, language and difficulty, and mark high-stakes cases as must-pass. Also check the score noise: with a few hundred cases and variable outputs, small changes can be chance, so repeat runs or use paired comparisons before declaring a win."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "You need to grade 2,000 free-text answers after every change. Who marks them?"
+    options:
+      - label: "A marking Oracle (LLM-as-judge) with a rubric"
+        pros: ["Minutes instead of days, and cheap enough to run on every change", "Consistent when the rubric is clear"]
+        cons: ["Biased: may prefer long or confident answers", "Must be checked against human marks, or it quietly drifts"]
+      - label: "Human reviewers"
+        pros: ["The gold standard for nuance and tone", "Catch problems the rubric did not foresee"]
+        cons: ["Slow and costly, so not possible on every change", "Reviewers disagree, so you need guidelines and overlap"]
+    bestOption: 0
+    explanation: "Use both, each where it fits: the judge for frequent regression checks, humans to build and refresh the labeled set and to audit the judge, say a regular sample a week. Prefer simple checks where they work, such as exact match, citation present, valid format and retrieval recall, since they are cheap and reliable."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "A few hundred real questions with known good answers make a practice exam you can run on every change."
+      - "A marking Oracle scales the grading, but it has biases, so check it against human marks."
+      - "A grade gate stops any change that makes the scores worse, in any important slice."
+    interviewCard:
+      question: "How do you evaluate an LLM feature offline?"
+      answer: "I build a golden set from real traffic, a few hundred cases stratified by topic and difficulty, each with an expected answer, expected source documents or a rubric, and I grow it with every production failure. I evaluate the pipeline in parts: retrieval with recall at k and MRR, generation with groundedness and correctness, and safety checks, plus cost and latency. For free text I use cheap deterministic checks first, then an LLM judge with a clear rubric, calibrated against human labels and audited regularly for length and position bias. I report slices, not just averages, mark critical cases as must-pass, and account for noise by repeating runs. The suite runs in CI as a regression gate, blocking a merge if key metrics fall below baseline, and then I validate online."
+    sayItLikeAPro: "Golden set, rubric-based judge calibrated to humans, sliced scores and a CI gate: no eval, no release."
+    cliffhanger: "The practice exam passes. But real customers ask odd things the paper never imagined, and some try to misuse the bot. What do we watch once it is live?"

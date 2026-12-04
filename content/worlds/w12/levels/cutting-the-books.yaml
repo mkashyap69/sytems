@@ -1,0 +1,127 @@
+kind: level
+id: w12.cutting-the-books
+order: 1
+world: w12
+chapter: giving-the-oracle-a-library
+title: "Cutting the books"
+plainTitle: "RAG ingestion: chunking documents and embedding them"
+concepts: [chunking-retrieval]
+minutes: 9
+beats:
+  - beat: hook
+    type: story
+    lines:
+      - speaker: Mayor Hale
+        text: "Our help center has 3,000 pages. I want the Oracle to answer from them, not from its old schooling. Hand it the library!"
+      - speaker: Pip
+        text: "But the whole library will not fit on the Oracle's desk. And a customer only needs one paragraph at a time."
+      - speaker: Wren
+        text: "Then we cut the books into good pieces, give each a meaning address, and shelve them. This is the Oracle checking the library before it answers."
+  - beat: picture
+    type: pictureCards
+    cards:
+      - plain: "The library is shelved once, before any customer arrives. Each page is cleaned, cut into passages and filed."
+      - plain: "Cut too small and a passage loses its context, like a sentence that starts with 'It also costs more'. More than what?"
+      - plain: "Cut too large and a passage mixes many topics. Its meaning address is a blurry average, and the Oracle's desk fills up fast."
+      - plain: "Cut along natural seams: headings, paragraphs, list items. Let neighboring passages overlap a little so no idea is split."
+      - plain: "Each passage keeps a label: which book, which section, who may read it and when it was updated."
+      - plain: "At question time, the Oracle looks up the few best passages, reads them, and answers from them, saying where it found them."
+  - beat: nameIt
+    type: pictureCards
+    cards:
+      - plain: "The Oracle looking things up in the library before it answers is library-backed answering."
+        reveal:
+          term: library-backed-answering
+          definition: "Retrieval-augmented generation (RAG): retrieve relevant documents for the question, put them in the prompt, and have the model answer from them. It grounds the answer in your data without retraining."
+      - plain: "Cutting pages into passages is passage-cutting."
+        reveal:
+          term: passage-cutting
+          definition: "Chunking: splitting documents into pieces, often a few hundred tokens, ideally along headings and paragraphs, with a little overlap between neighbors."
+      - plain: "The label on each passage, who and where and when, is a shelf label."
+        reveal:
+          term: shelf-label
+          definition: "Chunk metadata: source, section, URL, updated time, language and access rules, stored with each vector. It enables filtering, citations and cleanup."
+      - plain: "The one-time job of cleaning, cutting, addressing and shelving everything is shelving day."
+        reveal:
+          term: shelving-day
+          definition: "The ingestion pipeline: load, clean, chunk, embed, and write chunks with metadata into the vector index. It reruns for new and changed documents."
+  - beat: play
+    type: sequenceIt
+    title: "Shelving day"
+    prompt: "Put the ingestion steps in order, from a new help page to a searchable shelf."
+    steps:
+      - "Load the page and strip menus, ads and page furniture"
+      - "Cut it into passages along headings and paragraphs, with a small overlap"
+      - "Attach a shelf label to each passage: source, section, access rules, updated date"
+      - "Turn each passage into a meaning address with the mapmaker"
+      - "Write the address, the text and the label to the nearest-neighbours shelf"
+      - "Run a few test questions to check the right passages come back"
+  - beat: breakIt
+    type: spotTheFlaw
+    title: "Vex's shelving day"
+    prompt: "Vex says: 'I loaded the whole library in one afternoon!' Tap what will make the answers poor."
+    vexSays: "Every PDF is one passage. No labels. We can tidy up later."
+    settings:
+      - { id: chunk-size, label: "Passage size", value: "A whole 40-page PDF as one passage" }
+      - { id: overlap, label: "Overlap between neighbors", value: "None, cut every 300 tokens wherever it lands, even mid-sentence" }
+      - { id: metadata, label: "Shelf labels", value: "Only the text, no source or date" }
+      - { id: embed-model, label: "Mapmaker used for passages and questions", value: "The same model for both" }
+      - { id: cleaning, label: "Cleaning", value: "Headers and footers repeated on every page are kept in" }
+      - { id: batch-embed, label: "How passages are embedded", value: "In batches, with retries on failure" }
+    flaws:
+      - id: giant-chunk
+        kind: other
+        target: { setting: chunk-size }
+        plain: "A 40-page passage has a blurry address and cannot fit on the desk with others."
+        real: "Chunks far too large"
+        explanation: "One vector cannot represent forty topics, and large chunks waste the context window on irrelevant text."
+        fix: "Split into passages of a few hundred tokens along headings and paragraphs."
+      - id: blind-cut
+        kind: other
+        target: { setting: overlap }
+        plain: "Cuts that land mid-sentence strand half an idea in one passage and half in another."
+        real: "No structure-aware splitting or overlap"
+        explanation: "Fixed-size cuts at arbitrary points break sentences and separate a claim from its condition."
+        fix: "Split on headings and paragraphs first, then by size, with an overlap of roughly 10 to 15 percent as a rough rule."
+      - id: no-labels
+        kind: other
+        target: { setting: metadata }
+        plain: "Nothing can be cited, filtered, refreshed or deleted, because no one knows where a passage came from."
+        real: "Missing chunk metadata"
+        explanation: "Citations, access control, freshness and cleanup all depend on metadata stored with the vector."
+        fix: "Store source id, URL, section, updated time, language and permissions with each chunk."
+      - id: boilerplate
+        kind: other
+        target: { setting: cleaning }
+        plain: "The same footer is on thousands of passages, so searches keep returning footers."
+        real: "Boilerplate in the index"
+        explanation: "Repeated text makes unrelated chunks look similar and crowds out useful ones."
+        fix: "Strip navigation, headers, footers and duplicates before chunking."
+    decoys:
+      - target: { setting: embed-model }
+        explanation: "Fine, and in fact required. Queries and documents must use the same embedding model."
+      - target: { setting: batch-embed }
+        explanation: "Fine. Batching cuts cost and time, and retries handle transient failures."
+  - beat: choose
+    type: tradeoffDuel
+    prompt: "Pick a passage size for the help center. Customers ask specific questions such as 'How long do I have to return shoes?'"
+    options:
+      - label: "Small passages, around 100 to 200 tokens"
+        pros: ["Precise matches: the address reflects one idea", "The desk holds many passages, so several angles fit"]
+        cons: ["Context can be lost, such as which product a sentence is about", "More chunks, so more vectors to store and search"]
+      - label: "Larger passages, around 600 to 1,000 tokens"
+        pros: ["Keeps surrounding context together", "Fewer vectors to store"]
+        cons: ["Blurrier matches, because one address covers several ideas", "More tokens per answer, so slower and costlier calls"]
+    bestOption: 0
+    explanation: "Rough anchor: a few hundred tokens along natural seams is a sound starting point. Many teams retrieve small passages and then expand to the parent section when needed. Test sizes against a set of real questions, because the best size depends on your documents."
+  - beat: pocketIt
+    type: pocketIt
+    recap:
+      - "RAG means the Oracle looks up the library first, then answers from what it found."
+      - "Cut books along natural seams, with a little overlap, into passages of a few hundred tokens."
+      - "Keep a shelf label with every passage, because citations, permissions and cleanup depend on it."
+    interviewCard:
+      question: "How does a RAG ingestion pipeline work?"
+      answer: "Offline, I load documents, clean them, split them into chunks along structure such as headings and paragraphs, typically a few hundred tokens as a rough default with 10 to 15 percent overlap, embed each chunk with one embedding model, and store vector, text and metadata in a vector index. Metadata includes source id, URL, section, updated time and access rules so I can cite, filter by permission and delete or refresh a document by its source id. The pipeline is incremental and idempotent: a content hash per document decides what to re-embed, and a changed embedding model forces a full rebuild. I validate with a small set of real questions and check retrieval quality before any generation."
+    sayItLikeAPro: "Chunk by structure with overlap, carry metadata on every chunk, and make ingestion incremental and idempotent."
+    cliffhanger: "The library is shelved, millions of passages deep. How can we find the closest ones in a few milliseconds without checking every single shelf?"

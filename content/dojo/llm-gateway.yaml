@@ -1,0 +1,124 @@
+kind: dojoDrill
+id: dojo.llm-gateway
+system: "LLM inference gateway"
+plainSystem: "One front desk that every team uses to reach every Oracle, with fair shares, spares and a bill"
+concepts: [inference-serving, streaming-responses, llm-quotas, model-routing-fallbacks, llm-caching, guardrails-pii, llm-gateway]
+level: w12.capstone-llm-gateway
+doors:
+  - door: 1
+    name: Clarify
+    prompt: "What would you ask before designing an LLM gateway?"
+    plainPrompt: "Ask the Mayor who the teams are, which Oracles they need and what the desk must guarantee."
+    timeBoxMin: 5
+    modelAnswer:
+      - "Users: internal teams only, or external customers too? How many tenants, and do they need separate budgets, keys and data rules?"
+      - "Models: which providers and self-hosted models, and what features: chat, embeddings, tool calls, streaming, images?"
+      - "Scale: for example 1,000 requests a second at peak, average 300, around 3,000 tokens per request, 40 percent streaming to end users."
+      - "Policies: quotas, budget caps, PII rules, allowed models per team, logging and retention, data residency."
+      - "Non-functional: added gateway latency under about 20 ms at p99, 99.95 percent availability, and accurate usage for billing. Out of scope: training and a prompt-management UI."
+    checklist:
+      - { id: tenants, text: "Asks about tenants, keys, budgets and isolation", weight: 2, mustHave: true }
+      - { id: models, text: "Asks which models, providers and features", weight: 1 }
+      - { id: scale, text: "States scale in requests per second and tokens", weight: 2 }
+      - { id: policy, text: "Asks about quotas, PII, logging and residency", weight: 2 }
+      - { id: nonfunctional, text: "Names added latency, availability and billing accuracy", weight: 2 }
+  - door: 2
+    name: Estimate
+    prompt: "Estimate request rate, token throughput, provider quota and cost."
+    plainPrompt: "How many questions a second, how many pieces, how much quota do we need from the houses and what is the bill?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "Peak 1,000 requests a second, average 300. At 2,600 input and 400 output tokens, the peak is about 3 million tokens a second, so about 180 million tokens per minute across providers."
+      - "Cost: about 1.4 cents per request at rough prices of 3 and 15 dollars per million. 300 per second x 2.6 million seconds is about 780 million requests a month, so about 11 million dollars a month before caching, which is why budgets and routing matter."
+      - "A 20 percent cache hit and routing half of the traffic to a model 5 times cheaper cut that by about half."
+      - "Gateway capacity: it only proxies, so one instance handles about 1,000 requests a second with streams held open. Open connections: 1,000 per second x 10 s average stream is about 10,000 concurrent, so 10 to 20 instances for headroom."
+      - "Counter store: 1,000 quota checks a second is trivial for a small Redis cluster, and per-tenant counters are small."
+    checklist:
+      - { id: qps, text: "Derives peak and average requests per second", weight: 1 }
+      - { id: tokens, text: "Estimates token throughput and compares it to provider quotas", weight: 2, mustHave: true }
+      - { id: cost, text: "Estimates monthly cost and the levers to reduce it", weight: 2 }
+      - { id: connections, text: "Estimates concurrent streaming connections and instance count", weight: 2 }
+  - door: 3
+    name: Contract
+    prompt: "Define the gateway API and its error behavior."
+    plainPrompt: "What does a team send to the desk, and what do they read when the desk says wait or no?"
+    timeBoxMin: 4
+    modelAnswer:
+      - "POST /v1/chat/completions in a common format, with model (or a logical alias such as support-fast), messages, max tokens, stream flag and optional tools. Tenant identity comes from the API key."
+      - "Streamed responses use server-sent events and end with a usage event holding input and output tokens, the model that served the request and the cost."
+      - "Errors: 429 with Retry-After for quota, 400 for oversized prompts, 502 or 503 when all providers fail, and a request id on everything."
+      - "Admin API: manage keys, quotas, budgets, allowed models, routing rules and fallbacks per alias, with audit logs."
+      - "Idempotency-Key on non-streaming calls so client retries do not double charge."
+    checklist:
+      - { id: api, text: "Defines a unified chat endpoint with aliases and streaming", weight: 2, mustHave: true }
+      - { id: usage, text: "Returns usage and the serving model in the response", weight: 2 }
+      - { id: errors, text: "Defines 429, 4xx and 5xx behavior with Retry-After", weight: 1 }
+      - { id: admin, text: "Defines how rules, keys and budgets are managed", weight: 1 }
+  - door: 4
+    name: Data
+    prompt: "Choose the data model and stores for config, counters and usage."
+    plainPrompt: "Where do keys, allowances, rules and the usage ledger live?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Config store (relational database, cached in each instance): tenants, hashed keys, aliases, routing rules, quotas, budgets and provider credentials in a secrets manager."
+      - "Counters in Redis: tokens per minute and requests per minute per tenant and key as token buckets, plus provider-level counters. Sharded by tenant."
+      - "Usage events: one per request with tenant, model, provider, tokens, latency, status and cost, written to a queue and then to a warehouse for billing and dashboards."
+      - "Cache: Redis or a similar store keyed by tenant, model, parameters and a prompt hash, with TTLs. An optional semantic cache with a vector index."
+      - "Traces and logs with PII redacted, short retention and access control."
+    checklist:
+      - { id: config, text: "Models tenants, keys, aliases, rules and budgets", weight: 2, mustHave: true }
+      - { id: counters, text: "Uses a shared counter store keyed by tenant", weight: 2 }
+      - { id: usage, text: "Writes usage events asynchronously to a warehouse", weight: 2 }
+      - { id: cache, text: "Scopes the cache by tenant with TTLs", weight: 1 }
+      - { id: logs, text: "Redacts PII and limits retention", weight: 1 }
+  - door: 5
+    name: Sketch
+    prompt: "Draw the architecture and walk through one streamed request."
+    plainPrompt: "Draw the door, the turnstile, the shelf, the choosing of a house and the way back."
+    timeBoxMin: 9
+    modelAnswer:
+      - "Clients, then a load balancer with buffering off, then stateless gateway instances. Each request: authenticate, load tenant config, redact and screen input, check and reserve token quota in Redis."
+      - "Cache lookup. On a miss, the router picks a provider by alias rules, health, cost and remaining provider quota, and calls it with a timeout, retries with backoff and a circuit breaker."
+      - "On failure, fall back to the next provider in the alias chain within a total deadline. Stream tokens straight back, count tokens, and on completion settle the quota and emit a usage event and a trace."
+      - "Provider adapters translate to each vendor's API. Self-hosted models sit behind the same interface on GPU servers with continuous batching."
+      - "Control plane: admin API and dashboards, config pushed to instances, alerts on spend and error rates."
+    checklist:
+      - { id: boxes, text: "Shows gateway, counter store, cache, adapters and providers", weight: 2, mustHave: true }
+      - { id: flow, text: "Walks one request from auth through quota, cache, routing and streaming", weight: 2 }
+      - { id: fallback, text: "Shows retries, breakers and an ordered fallback", weight: 2 }
+      - { id: metering, text: "Settles usage after the stream ends", weight: 1 }
+      - { id: control, text: "Separates control plane from data plane", weight: 1 }
+  - door: 6
+    name: Deep Dive
+    prompt: "Go deep on token-based quotas and on routing with fallbacks."
+    plainPrompt: "How do we count pieces fairly, and how do we pick and swap Oracles without a storm?"
+    timeBoxMin: 11
+    modelAnswer:
+      - "Quota: a token bucket per tenant for tokens per minute and for requests per minute. Before the call, reserve input tokens plus the requested max output tokens, then refund the unused part when the response ends, using the provider's final usage. Cancelled streams are charged for tokens already produced."
+      - "Atomicity: reserve and refund run as a Lua script in Redis. A global limit is set below the sum of provider quotas, and per-tenant limits give fair shares, with a burst allowance."
+      - "Routing: aliases map to ordered lists of models with weights. Routers prefer cheaper models, use health from recent error rates and latencies, and skip providers near their own rate limit."
+      - "Failure handling: timeouts per attempt, capped exponential backoff with jitter, a circuit breaker per provider, and a total deadline. Prompts are tested against every model in a chain, and the response records which model answered."
+      - "Streaming: no buffering through the stack, keep-alives, and cancellation of the upstream call when the client disconnects."
+    checklist:
+      - { id: reserve, text: "Explains reserve and settle token accounting", weight: 2, mustHave: true }
+      - { id: atomic, text: "Makes counters atomic and shared", weight: 1 }
+      - { id: routing, text: "Explains alias-based routing with health and cost", weight: 2 }
+      - { id: failure, text: "Covers backoff, breakers, deadlines and tested fallbacks", weight: 2 }
+      - { id: streaming, text: "Handles streaming and cancellation", weight: 1 }
+  - door: 7
+    name: Stress Test
+    prompt: "What if a provider fails, one tenant floods the gateway, or load grows ten times?"
+    plainPrompt: "What if a house closes, one team floods the desk, or ten times as many requests arrive?"
+    timeBoxMin: 5
+    modelAnswer:
+      - "Provider outage: breakers open within seconds and traffic shifts to fallbacks. I check that the fallbacks have enough quota to carry the load, or shed low-priority tenants first."
+      - "Noisy tenant: per-tenant token limits and concurrency caps, priority tiers, and a budget cap with warnings at 80 percent and a defined hard stop. Alerts on spend spikes."
+      - "10 times load, about 10,000 requests a second: gateway instances scale out horizontally (about 100 to 200), Redis is sharded by tenant, and provider quotas become the ceiling, so spread across providers and regions and buy committed capacity."
+      - "Redis failure: fall back to per-instance limits with a conservative share, fail open for normal tenants, fail closed for tenants near their budget."
+      - "Monitor: time to first token and error rate per provider, cache hit rate, quota rejections per tenant, spend against budget, and gateway added latency. Revisit: semantic caching safety and cost-aware routing driven by eval scores."
+    checklist:
+      - { id: provider, text: "Handles provider outage with breakers and capacity-aware fallback", weight: 2, mustHave: true }
+      - { id: noisy, text: "Isolates a noisy tenant with limits and budgets", weight: 2 }
+      - { id: scale, text: "Scales instances and names provider quotas as the ceiling", weight: 2 }
+      - { id: counterfail, text: "Plans for the counter store failing", weight: 1 }
+      - { id: monitoring, text: "Names metrics and says what to revisit", weight: 1 }
