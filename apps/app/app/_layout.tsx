@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { ServicesHost } from '../features/services/lazy';
 import { initLocale, t, useLocale } from '../features/i18n';
 import { applyDirection } from '../features/i18n/direction';
-import { reloadContentForLocale } from '../features/level/content';
+import { reloadContentForLocale, useContentIndexReady } from '../features/level/content';
 import { useStudioFonts } from '../features/ui/fonts';
 import { C, fontFor } from '../features/ui/theme';
 
@@ -18,6 +18,7 @@ export default function RootLayout() {
   const { locale } = useLocale();
   const [services, setServices] = useState(false);
   const fontsReady = useStudioFonts();
+  const indexReady = useContentIndexReady();
   useEffect(() => {
     void initLocale();
   }, []);
@@ -29,7 +30,7 @@ export default function RootLayout() {
     const h = setTimeout(() => setServices(true), 0);
     return () => clearTimeout(h);
   }, []);
-  if (!fontsReady) return null;
+  if (!fontsReady || !indexReady) return null;
   return (
     <Fragment>
     <StudioStatusBar />

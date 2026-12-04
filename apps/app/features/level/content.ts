@@ -1,11 +1,11 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Concept, DojoDrill, EstimationDrill, Gate, Level, Term, World } from '@stackopolis/content-schema';
-import index from '../../generated/content.index.json';
 import { CONTENT_LOCALES } from '../../generated/content.locales';
 import { currentLocale } from '../i18n';
 
 // Two tiers, so the web start-up bundle does not grow with the content:
-//  - the index (worlds, level titles and order, concept ids) is bundled and always there;
+//  - the index (worlds, level titles and order, concept ids) is its own small chunk, loaded once at boot by the root
+//    layout (loadContentIndex) before any screen renders, so every screen can read contentIndex synchronously;
 //  - the full bundle (beats, questions, terms) is generated/content.json, loaded on demand with loadContent().
 // Both files are written by `pnpm content:build`.
 
@@ -56,7 +56,30 @@ export interface ContentIndex {
   drill: Record<string, DrillSummary>;
 }
 
-export const contentIndex = index as unknown as ContentIndex;
+/** Filled in place by loadContentIndex(); the root layout renders no screen until it has run. */
+export const contentIndex: ContentIndex = { world: {}, level: {}, conceptIds: [], gate: {}, drill: {} };
+
+let indexPending: Promise<void> | null = null;
+/** Loads the index once (a separate chunk on web). Safe to call again. */
+export function loadContentIndex(): Promise<void> {
+  indexPending ??= import('../../generated/content.index.json').then((m) => {
+    Object.assign(contentIndex, (m.default ?? m) as unknown as ContentIndex);
+  });
+  return indexPending;
+}
+
+/** True once the index is in memory. */
+export function useContentIndexReady(): boolean {
+  const [ready, setReady] = useState(contentIndex.conceptIds.length > 0);
+  useEffect(() => {
+    let live = true;
+    void loadContentIndex().then(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return ready;
+}
 
 export const getWorld = (id: string): World | undefined => contentIndex.world[id];
 export const getLevelTitle = (id: string): string | undefined => contentIndex.level[id]?.title;
