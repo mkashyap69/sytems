@@ -8,7 +8,9 @@ export interface Capstone {
   referenceDesign: string;
 }
 
-export const CAPSTONES: readonly Capstone[] = [
+import { GENERATED_CAPSTONES } from './capstones.generated';
+
+const HAND_WRITTEN: readonly Capstone[] = [
   {
     id: 'url-shortener',
     title: 'Link shortener',
@@ -52,5 +54,8 @@ export const CAPSTONES: readonly Capstone[] = [
     ].join('\n'),
   },
 ];
+
+/** Hand-written capstones first; then one per content drill the hand-written list does not cover (see capstones.generated.ts). */
+export const CAPSTONES: readonly Capstone[] = [...HAND_WRITTEN, ...GENERATED_CAPSTONES.filter((g) => !HAND_WRITTEN.some((h) => h.id === g.id))];
 
 export const capstoneById = (id: string): Capstone | undefined => CAPSTONES.find((c) => c.id === id);

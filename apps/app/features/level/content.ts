@@ -44,6 +44,8 @@ export interface DrillSummary {
   system: string;
   concepts: string[];
   level?: string;
+  /** Set on Grand Expedition drills (never the incidents; those load with the full bundle). */
+  expedition?: { number: number; title: string; requires: string[] };
 }
 export interface ContentIndex {
   world: Record<string, World>;

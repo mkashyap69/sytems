@@ -20,6 +20,8 @@ const DIST = path.join(APP, 'dist-journey');
 const OUT = path.join(APP, 'e2e-screenshots', 'journey');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.glb': 'model/gltf-binary', '.ico': 'image/x-icon', '.css': 'text/css', '.ttf': 'font/ttf' };
 const CONTENT = JSON.parse(fs.readFileSync(path.join(APP, 'generated', 'content.json'), 'utf8'));
+// The Dojo opens after World 3 (see features/dojo/unlock.ts): a player who reaches it has finished every W3 level, when the content has that world.
+const W3_LEVELS = Object.keys(CONTENT.level ?? {}).filter((id) => CONTENT.level[id].world === 'w3');
 const DAY = 86_400_000;
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
@@ -100,10 +102,17 @@ async function main() {
   const newContext = async (opts = {}) => {
     const c = await browser.newContext({ viewport: opts.viewport ?? PHONE, timezoneId: 'UTC', permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true, deviceScaleFactor: 1 });
     if (opts.seedOnboarded)
-      await c.addInitScript((id) => {
+      await c.addInitScript(({ id, w3 }) => {
         const key = 'stackopolis.progress.events.v1';
-        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify([{ id, at: Date.now() - 86_400_000, type: 'OnboardingCompleted', dailyGoalMinutes: 10, tz: 0 }]));
-      }, crypto.randomUUID());
+        if (!localStorage.getItem(key))
+          localStorage.setItem(
+            key,
+            JSON.stringify([
+              { id, at: Date.now() - 86_400_000, type: 'OnboardingCompleted', dailyGoalMinutes: 10, tz: 0 },
+              ...w3.map((levelId) => ({ id: `${id}:${levelId}`, at: Date.now() - 86_000_000, type: 'LevelCompleted', levelId, stars: 2, xp: 40 })),
+            ]),
+          );
+      }, { id: crypto.randomUUID(), w3: W3_LEVELS });
     if (opts.accounts) await c.addInitScript((dir) => localStorage.setItem('stackopolis.fakeauth.accounts.v1', dir), opts.accounts);
     return c;
   };
@@ -471,6 +480,16 @@ async function main() {
 
     await step('dojo-seven-doors', 'Interview Dojo: Seven Doors drill with scorecard and model answers', '/dojo', async () => {
       await go('/');
+      if (W3_LEVELS.length) {
+        // The Dojo opens after World 3. Finish its levels the way the shop step adds practice days, then reload.
+        await page.evaluate((levels) => {
+          const key = 'stackopolis.progress.events.v1';
+          const log = JSON.parse(localStorage.getItem(key) ?? '[]');
+          for (const levelId of levels) log.push({ id: crypto.randomUUID(), at: Date.now() - 60_000, type: 'LevelCompleted', levelId, stars: 2, xp: 40 });
+          localStorage.setItem(key, JSON.stringify(log));
+        }, W3_LEVELS);
+        await page.reload({ waitUntil: 'load' });
+      }
       await tid('open-dojo').click();
       await tid('dojo-home').waitFor();
       await tid('dojo-drill-dojo.url-shortener').click();

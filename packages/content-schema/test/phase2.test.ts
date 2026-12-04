@@ -158,6 +158,41 @@ describe("dojoDrill", () => {
   });
 });
 
+describe("expedition", () => {
+  const drill = () => {
+    const d = structuredClone(load("dojo/url-shortener.yaml"));
+    d.expedition = {
+      number: 4, title: "News feed", requires: ["w4"],
+      incidents: [1, 2].map((i) => ({
+        id: `inc-${i}`, event: "A spike hits.", question: "What now?",
+        options: [{ text: "Scale out", correct: true }, { text: "Wait", correct: false }], explanation: "Add capacity.",
+      })),
+    };
+    return d;
+  };
+  it("a drill without an expedition still validates", () => expect(issues(load("dojo/url-shortener.yaml"))).toEqual([]));
+  it("a valid expedition validates", () => expect(issues(drill())).toEqual([]));
+  it("number is 1..21", () => {
+    let d = drill(); d.expedition.number = 0; has(issues(d), "expedition.number");
+    d = drill(); d.expedition.number = 22; has(issues(d), "expedition.number");
+    d = drill(); d.expedition.number = 21; expect(issues(d)).toEqual([]);
+  });
+  it("requires valid world ids, at least one", () => {
+    let d = drill(); d.expedition.requires = []; has(issues(d), "expedition.requires");
+    d = drill(); d.expedition.requires = ["w13"]; has(issues(d), "world id");
+  });
+  it("2 to 5 incidents", () => {
+    let d = drill(); d.expedition.incidents = d.expedition.incidents.slice(0, 1); has(issues(d), "expedition.incidents");
+    d = drill(); d.expedition.incidents = Array.from({ length: 6 }, (_, i) => ({ ...d.expedition.incidents[0], id: `i-${i}` })); has(issues(d), "expedition.incidents");
+  });
+  it("incident ids are unique", () => { const d = drill(); d.expedition.incidents[1].id = "inc-1"; has(issues(d), "duplicate incident id"); });
+  it("2 to 4 options with a correct one", () => {
+    let d = drill(); d.expedition.incidents[0].options[0].correct = false; has(issues(d), "at least one correct");
+    d = drill(); d.expedition.incidents[0].options = d.expedition.incidents[0].options.slice(0, 1); has(issues(d), "options");
+    d = drill(); d.expedition.incidents[0].options = Array.from({ length: 5 }, () => ({ text: "x", correct: true })); has(issues(d), "options");
+  });
+});
+
 describe("estimationDrill", () => {
   const drill = () => structuredClone(load("dojo/estimation-gym-1.yaml"));
   it("rules", () => {

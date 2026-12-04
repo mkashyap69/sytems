@@ -237,6 +237,7 @@ export function validateDir(contentDir: string, opts: { skip?: readonly string[]
 
   errors.push(...checkLevelOrders(files));
   errors.push(...checkCapstones(files));
+  errors.push(...checkExpeditions(files));
 
   for (const f of files) {
     const d = f.data;
@@ -296,6 +297,20 @@ export function validateDir(contentDir: string, opts: { skip?: readonly string[]
   }
 
   return { files, errors, fileCount: paths.length };
+}
+
+/** Expedition numbers are unique across drills. (`requires` only needs to be a valid world id, which the schema checks: later worlds may not exist yet.) */
+export function checkExpeditions(files: LoadedFile[]): string[] {
+  const errors: string[] = [];
+  const seen = new Map<number, string>();
+  for (const f of files) {
+    if (f.data.kind !== "dojoDrill" || !f.data.expedition) continue;
+    const n = f.data.expedition.number;
+    const prev = seen.get(n);
+    if (prev) errors.push(`${f.path}: expedition.number duplicate expedition number ${n} (also in ${prev})`);
+    else seen.set(n, f.path);
+  }
+  return errors;
 }
 
 export function compile(files: LoadedFile[]): Record<ContentKind, Record<string, ContentFile>> {

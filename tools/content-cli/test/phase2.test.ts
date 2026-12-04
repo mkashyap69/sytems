@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { stringify } from "yaml";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -108,6 +111,33 @@ describe("references", () => {
     expect(errs.length).toBeGreaterThan(0);
     expect(errs[0]).toContain("second capstone in chapter");
     expect(checkCapstones(real.files)).toEqual([]);
+  });
+});
+
+describe("expeditions", () => {
+  const expedition = (number: number) => ({
+    number, title: "News feed", requires: ["w4", "w5"],
+    incidents: [1, 2].map((i) => ({ id: `inc-${i}`, event: "A spike hits.", question: "What now?", options: [{ text: "Scale out", correct: true }, { text: "Wait", correct: false }], explanation: "Add capacity." })),
+  });
+  const write = (dirPath: string, name: string, number: number) => {
+    const d = get("dojo.url-shortener");
+    d.id = `dojo.${name}`;
+    d.expedition = expedition(number);
+    writeFileSync(join(dirPath, `${name}.yaml`), stringify(d));
+  };
+  it("accepts distinct numbers and worlds that do not exist yet", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "content-exp-"));
+    try {
+      write(tmp, "a", 1); write(tmp, "b", 2);
+      expect(validateDir(tmp).errors.filter((e) => e.includes("expedition"))).toEqual([]);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
+  });
+  it("rejects a duplicate expedition number", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "content-exp-"));
+    try {
+      write(tmp, "a", 3); write(tmp, "b", 3);
+      expect(validateDir(tmp).errors.some((e) => e.includes("duplicate expedition number 3"))).toBe(true);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
   });
 });
 

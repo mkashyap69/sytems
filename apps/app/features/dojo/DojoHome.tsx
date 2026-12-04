@@ -3,12 +3,15 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { BAND_LABELS } from '@stackopolis/dojo/sevenDoors';
 import { contentIndex, useContent } from '../level/content';
-import { usePlayer } from '../progress';
+import { curriculum, usePlayer } from '../progress';
 import { Btn, Mono, Panel, Txt } from '../ui/kit';
 import { TabScreen } from '../ui/TabScreen';
 import { bestScore, pct, readinessView } from './readiness';
 import { capstoneOfDrill, DOOR_NAMES } from './interviewFlow';
 import { Tag } from './ui';
+import { dojoLock, expeditionRows, regularDrills, type ExpeditionRow } from './unlock';
+import { worldNames } from './ExpeditionGuard';
+import { useExpeditionAccess } from './useExpeditionAccess';
 import { t } from '../i18n';
 import { C } from '../ui/theme';
 
@@ -20,8 +23,27 @@ export function DojoHome() {
   const full = useContent();
   const { state, events } = usePlayer();
   const ready = readinessView(state, events, CONCEPT_IDS, DRILLS);
-  const drills = full ? Object.values(full.dojoDrill) : [];
+  const drills = full ? regularDrills(Object.values(full.dojoDrill)) : [];
+  const expeditions = expeditionRows(DRILLS, curriculum, state);
+  const access = useExpeditionAccess(expeditions.some((e) => e.unlocked));
+  const lock = dojoLock(curriculum, state);
   const gyms = full ? Object.values(full.estimationDrill) : [];
+  if (!lock.open) {
+    const after = contentIndex.world[lock.worldId]?.title ?? lock.worldId.toUpperCase();
+    return (
+      <TabScreen active="dojo" testID="dojo-home">
+        <View style={{ gap: 4 }}>
+          <Txt accessibilityRole="header" style={{ fontSize: 28, fontWeight: '600', letterSpacing: -0.5 }}>{t('practice.dojoHome.interviewDojo')}</Txt>
+        </View>
+        <Panel title={t('practice.dojoLock.title')} testID="dojo-locked">
+          <Txt style={{ fontSize: 20, fontWeight: '600', letterSpacing: -0.3 }}>{t('practice.dojoLock.opensAfter', { world: after })}</Txt>
+          <Txt style={{ fontSize: 14, color: C.sub, lineHeight: 21 }}>{t('practice.dojoLock.body')}</Txt>
+          <Mono testID="dojo-locked-progress" style={{ fontSize: 13, color: C.muted }}>{t('practice.dojoLock.progress', { done: lock.done, total: lock.total })}</Mono>
+          <Btn testID="dojo-locked-path" label={t('practice.dojoLock.goToPath')} onPress={() => router.push('/path')} style={{ alignSelf: 'flex-start' }} />
+        </Panel>
+      </TabScreen>
+    );
+  }
   return (
     <TabScreen active="dojo" testID="dojo-home">
       <View style={{ gap: 4 }}>
@@ -74,6 +96,16 @@ export function DojoHome() {
         );
       })}
 
+      {expeditions.length > 0 && (
+        <View testID="dojo-expeditions" style={{ gap: 16 }}>
+          <Txt style={{ fontWeight: '600', fontSize: 18, letterSpacing: -0.3 }}>{t('practice.expedition.sectionTitle')}</Txt>
+          <Txt style={{ fontSize: 14, color: C.sub, lineHeight: 21 }}>{t('practice.expedition.sectionHelp')}</Txt>
+          {expeditions.map((e) => (
+            <ExpeditionCard key={e.id} row={e} access={access} onStart={() => router.push(`/dojo/drill/${e.id}`)} onPlans={() => router.push(access === 'sign-in' ? '/profile' : '/plans')} />
+          ))}
+        </View>
+      )}
+
       {gyms.length > 0 && <Txt style={{ fontWeight: '600', fontSize: 18, letterSpacing: -0.3 }}>{t('practice.dojoHome.estimationGym')}</Txt>}
       {gyms.map((g) => (
         <Panel key={g.id} title={t('practice.dojoHome.gym')} testID={`dojo-gym-card-${g.id}`}>
@@ -90,3 +122,25 @@ const readyOf = (r: ReturnType<typeof readinessView>, id: string): number | null
   const s = r.systems.find((x) => x.id === id);
   return s && (s.readiness.parts.interviews !== undefined || s.readiness.parts.drills !== undefined) ? s.readiness.readiness : null;
 };
+
+function ExpeditionCard({ row, access, onStart, onPlans }: { row: ExpeditionRow; access: ReturnType<typeof useExpeditionAccess>; onStart: () => void; onPlans: () => void }) {
+  const finale = row.number === 21;
+  return (
+    <Panel title={finale ? t('practice.expedition.launchDay') : t('practice.expedition.number', { n: row.number })} testID={`dojo-expedition-${row.id}`}>
+      <Txt style={{ fontWeight: '600', fontSize: 18 }}>{row.title}</Txt>
+      {!row.unlocked ? (
+        <>
+          <Txt testID={`dojo-expedition-lock-${row.id}`} style={{ fontSize: 14, color: C.sub }}>{t('practice.expedition.opensAfter', { worlds: worldNames(row.missing) })}</Txt>
+          <Btn testID={`dojo-expedition-start-${row.id}`} small tone="secondary" disabled label={t('practice.expedition.locked')} onPress={onStart} style={{ alignSelf: 'flex-start' }} />
+        </>
+      ) : access === 'allowed' ? (
+        <Btn testID={`dojo-expedition-start-${row.id}`} small label={t('practice.expedition.start')} onPress={onStart} style={{ alignSelf: 'flex-start' }} />
+      ) : (
+        <>
+          <Txt testID={`dojo-expedition-pro-${row.id}`} style={{ fontSize: 14, color: C.sub }}>{access === 'checking' ? t('practice.expedition.checking') : access === 'sign-in' ? t('practice.expedition.signIn') : access === 'offline' ? t('practice.expedition.offline') : t('practice.expedition.proBody')}</Txt>
+          {access !== 'checking' && access !== 'offline' && <Btn testID={`dojo-expedition-plans-${row.id}`} small tone="secondary" label={access === 'sign-in' ? t('sprint.goToProfile') : t('sprint.seePlans')} onPress={onPlans} style={{ alignSelf: 'flex-start' }} />}
+        </>
+      )}
+    </Panel>
+  );
+}

@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { generatedCapstones, handWrittenIds, renderGenerated } from "./capstones.ts";
 import { compile, findRepoRoot, LOCALES_DIR, uncoveredConcepts, validateDir } from "./lib.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -60,7 +61,25 @@ switch (cmd) {
     }
     break;
   }
+  case "capstones": {
+    // AI interview capstones for every dojo drill the hand-written list does not cover.
+    const r = loadOrExit();
+    const aiSrc = join(root, "packages", "ai", "src");
+    const out = join(aiSrc, "capstones.generated.ts");
+    const text = renderGenerated(generatedCapstones(r.files, handWrittenIds(readFileSync(join(aiSrc, "capstones.ts"), "utf8"))));
+    if (process.argv.includes("--check")) {
+      if (!existsSync(out) || readFileSync(out, "utf8") !== text) {
+        console.error("packages/ai/src/capstones.generated.ts is stale: run `pnpm content capstones`");
+        process.exit(1);
+      }
+      console.log("capstones.generated.ts is up to date");
+    } else {
+      writeFileSync(out, text);
+      console.log(`wrote ${out}`);
+    }
+    break;
+  }
   default:
-    console.error("usage: content <validate|compile [--out <path>] [--dir <path>]|coverage>");
+    console.error("usage: content <validate|compile [--out <path>] [--dir <path>]|coverage|capstones [--check]>");
     process.exit(2);
 }

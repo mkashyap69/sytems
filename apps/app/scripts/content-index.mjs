@@ -17,7 +17,7 @@ export function writeContentIndex(fullPath, indexPath) {
   const gate = {};
   for (const [id, g] of Object.entries(full.gate ?? {})) gate[id] = { id: g.id, world: g.world, ...(g.chapter ? { chapter: g.chapter } : {}), title: g.title, plainTitle: g.plainTitle };
   const drill = {};
-  for (const [id, d] of Object.entries(full.dojoDrill ?? {})) drill[id] = { id: d.id, system: d.system, concepts: d.concepts, ...(d.level ? { level: d.level } : {}) };
+  for (const [id, d] of Object.entries(full.dojoDrill ?? {})) drill[id] = { id: d.id, system: d.system, concepts: d.concepts, ...(d.level ? { level: d.level } : {}), ...(d.expedition ? { expedition: { number: d.expedition.number, title: d.expedition.title, requires: d.expedition.requires } } : {}) };
   writeFileSync(indexPath, `${JSON.stringify({ world: full.world, level, conceptIds, gate, drill })}\n`);
   console.log(`wrote ${indexPath}`);
 }

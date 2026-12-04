@@ -10,6 +10,9 @@ import { useContent } from '../level/content';
 import { record } from '../progress';
 import { Btn, Mono, Panel, Txt } from '../ui/kit';
 import { Path, Svg } from '../ui/svg';
+import { ExpeditionGuard } from './ExpeditionGuard';
+import { ExpeditionIncidents } from './ExpeditionIncidents';
+import { incidentScore } from './unlock';
 import { Collapsible, DojoHeader, DojoShell, DoorBar, ScoreDots } from './ui';
 import { drillEvent, flowProgress, flowReducer, initFlow, scoreFlow } from './flow';
 import { pct } from './readiness';
@@ -21,6 +24,7 @@ export function DrillScreen({ id }: { id: string }) {
   const drill = full?.dojoDrill[id];
   if (!full) return <DojoShell testID="drill-loading"><Txt style={{ color: C.sub }}>{t('practice.drillScreen.settingUpTheBoard')}</Txt></DojoShell>;
   if (!drill) return <Missing id={id} />;
+  if (drill.expedition) return <ExpeditionGuard drill={drill}><Drill drill={drill} /></ExpeditionGuard>;
   return <Drill drill={drill} />;
 }
 
@@ -58,16 +62,19 @@ function Drill({ drill }: { drill: DojoDrill }) {
   const [attempt] = useState(() => randomUuid());
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const recorded = useRef(false);
+  // Expedition drills: the incidents come after the last door, before the scorecard. null until they are answered.
+  const [picks, setPicks] = useState<Record<string, number> | null>(null);
+  const needIncidents = flow.stage === 'summary' && !!drill.expedition && picks === null;
   const door = drill.doors[flow.door]!;
   const score = useMemo(() => (flow.stage === 'summary' ? scoreFlow(drill, flow) : null), [drill, flow]);
   const toggle = (key: string) => setOpen((o) => ({ ...o, [key]: !o[key] }));
 
   // The scorecard is recorded once, when the drill ends.
   useEffect(() => {
-    if (!score || recorded.current) return;
+    if (!score || needIncidents || recorded.current) return;
     recorded.current = true;
     record({ id: `dr:${attempt}`, ...drillEvent(drill, score) });
-  }, [score, drill, attempt]);
+  }, [score, needIncidents, drill, attempt]);
 
   const progress = flowProgress(drill, flow);
   const leave = () => router.dismissTo('/dojo');
@@ -87,6 +94,13 @@ function Drill({ drill }: { drill: DojoDrill }) {
     </DojoHeader>
   );
 
+  if (needIncidents && drill.expedition)
+    return (
+      <DojoShell testID="drill-incidents" header={header}>
+        <ExpeditionIncidents expedition={drill.expedition} onDone={setPicks} />
+      </DojoShell>
+    );
+
   if (flow.stage === 'summary' && score) {
     return (
       <DojoShell testID="drill-summary" header={header}>
@@ -98,6 +112,13 @@ function Drill({ drill }: { drill: DojoDrill }) {
           </Mono>
           <Txt style={{ fontSize: 13, color: C.muted, lineHeight: 20 }}>{t('practice.drillScreen.sevenDoorsScored0To')}</Txt>
         </Panel>
+        {drill.expedition && picks && (
+          <Panel title={t('practice.expedition.incidents')} testID="drill-incident-score">
+            <Mono style={{ fontSize: 15, color: C.sub }}>
+              {t('practice.expedition.incidentsRight', { right: incidentScore(drill.expedition.incidents, picks).right, total: drill.expedition.incidents.length })}
+            </Mono>
+          </Panel>
+        )}
         {score.doors.map((d) => {
           const src = drill.doors[d.door - 1]!;
           return (
@@ -127,7 +148,7 @@ function Drill({ drill }: { drill: DojoDrill }) {
         )}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           <Btn testID="drill-done" label={t('practice.drillScreen.backToTheDojo')} onPress={leave} />
-          <Btn testID="drill-again" tone="secondary" label={t('practice.drillScreen.runTheDrillAgain')} onPress={() => { recorded.current = false; dispatch({ type: 'restart' }); }} />
+          <Btn testID="drill-again" tone="secondary" label={t('practice.drillScreen.runTheDrillAgain')} onPress={() => { recorded.current = false; setPicks(null); dispatch({ type: 'restart' }); }} />
         </View>
       </DojoShell>
     );

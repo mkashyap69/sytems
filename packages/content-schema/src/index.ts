@@ -824,6 +824,39 @@ export const DoorDrillSchema = z
   .strict();
 export type DoorDrill = z.infer<typeof DoorDrillSchema>;
 
+export const ExpeditionIncidentSchema = z
+  .object({
+    id: slug,
+    event: text,
+    question: text,
+    options: z.array(z.object({ text, correct: z.boolean() }).strict()).min(2).max(4),
+    explanation: text,
+  })
+  .strict()
+  .superRefine((inc, ctx) => {
+    if (!inc.options.some((o) => o.correct)) ctx.addIssue({ code: "custom", path: ["options"], message: "an incident needs at least one correct option" });
+  });
+export type ExpeditionIncident = z.infer<typeof ExpeditionIncidentSchema>;
+
+/** A Grand Expedition: a full Seven Doors drill plus Gremlin incidents; unlocked by finishing the required worlds. */
+export const ExpeditionSchema = z
+  .object({
+    /** 1..20 are the expeditions; 21 is the Launch Day finale. */
+    number: z.number().int().min(1).max(21),
+    title: text,
+    requires: z.array(WorldIdSchema).min(1),
+    incidents: z.array(ExpeditionIncidentSchema).min(2).max(5),
+  })
+  .strict()
+  .superRefine((e, ctx) => {
+    const seen = new Set<string>();
+    e.incidents.forEach((inc, i) => {
+      if (seen.has(inc.id)) ctx.addIssue({ code: "custom", path: ["incidents", i, "id"], message: `duplicate incident id "${inc.id}"` });
+      seen.add(inc.id);
+    });
+  });
+export type Expedition = z.infer<typeof ExpeditionSchema>;
+
 export const DojoDrillSchema = z
   .object({
     kind: z.literal("dojoDrill"),
@@ -833,6 +866,7 @@ export const DojoDrillSchema = z
     concepts: z.array(slug).min(1),
     /** Capstone level of this system, for per-system readiness. */
     level: slug.optional(),
+    expedition: ExpeditionSchema.optional(),
     doors: z.array(DoorDrillSchema).length(7, "a drill needs exactly 7 doors"),
   })
   .strict()

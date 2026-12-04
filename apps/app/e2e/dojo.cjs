@@ -61,7 +61,12 @@ function startApi() {
   });
 }
 
-const onboarded = () => [{ id: crypto.randomUUID(), at: Date.now() - 86_400_000, type: 'OnboardingCompleted', dailyGoalMinutes: 10, tz: 0 }];
+// The Dojo opens after World 3 (see features/dojo/unlock.ts), so a seeded player has finished every W3 level when the content has that world.
+const w3Done = () =>
+  Object.keys(CONTENT.level ?? {})
+    .filter((id) => CONTENT.level[id].world === 'w3')
+    .map((levelId) => ({ id: crypto.randomUUID(), at: Date.now() - 86_000_000, type: 'LevelCompleted', levelId, stars: 2, xp: 40 }));
+const onboarded = () => [{ id: crypto.randomUUID(), at: Date.now() - 86_400_000, type: 'OnboardingCompleted', dailyGoalMinutes: 10, tz: 0 }, ...w3Done()];
 
 async function main() {
   assert.ok(fs.existsSync(path.join(PLAIN, 'index.html')), 'run build:web first');
